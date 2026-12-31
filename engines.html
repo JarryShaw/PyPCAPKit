@@ -848,16 +848,20 @@ fallback in order.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The figures under <a class="reference internal" href="#test-environment">Test Environment</a>, <a class="reference internal" href="#test-results">Test Results</a> and
-<a class="reference internal" href="#test-results-relative">Test Results (Relative)</a> are copied here by hand from a benchmark report;
-nothing regenerates them on this page. The <code class="docutils literal notranslate"><span class="pre">Engine</span> <span class="pre">Benchmark</span></code> workflow,
-<code class="file docutils literal notranslate"><span class="pre">.github/workflows/benchmark.yml</span></code>, measures every engine on every
-interpreter it is tested on, weekly and on dispatch, and posts its
-environment and ratio tables to the <code class="docutils literal notranslate"><span class="pre">benchmark:</span> <span class="pre">weekly</span> <span class="pre">engine</span> <span class="pre">benchmark</span>
-<span class="pre">report</span></code> thread in the <code class="docutils literal notranslate"><span class="pre">CI</span> <span class="pre">reports</span></code> Discussions category (see
-<a class="reference internal" href="contributing/workflows.html#ci-reports"><span class="std std-ref">CI Reports (#2030)</span></a>); the per-version table is in the run’s job summary and its
-<code class="docutils literal notranslate"><span class="pre">benchmark-out-&lt;attempt&gt;</span></code> artifact. <code class="file docutils literal notranslate"><span class="pre">examples/benchmark/run.sh</span></code> produces the same
-tables on any machine with Docker, and <code class="file docutils literal notranslate"><span class="pre">examples/benchmark/README.md</span></code>
-explains what each one measures.</p>
+<a class="reference internal" href="#test-results-relative">Test Results (Relative)</a> come from the run the first of them names. The
+<code class="docutils literal notranslate"><span class="pre">Engine</span> <span class="pre">Benchmark</span></code> workflow, <code class="file docutils literal notranslate"><span class="pre">.github/workflows/benchmark.yml</span></code>,
+measures every engine on every interpreter it is tested on, weekly and on
+dispatch, and posts its environment and ratio tables to the <code class="docutils literal notranslate"><span class="pre">benchmark:</span>
+<span class="pre">weekly</span> <span class="pre">engine</span> <span class="pre">benchmark</span> <span class="pre">report</span></code> thread in the <code class="docutils literal notranslate"><span class="pre">CI</span> <span class="pre">reports</span></code> Discussions
+category (see <a class="reference internal" href="contributing/workflows.html#ci-reports"><span class="std std-ref">CI Reports (#2030)</span></a>); the per-version table is in the run’s job
+summary and its <code class="docutils literal notranslate"><span class="pre">benchmark-out-&lt;attempt&gt;</span></code> artifact. A scheduled run, or a
+dispatch left at its defaults, that measures every version in full also
+rewrites the three sections with
+<code class="file docutils literal notranslate"><span class="pre">util/benchmark_tables.py</span></code> and proposes them in a pull request from
+<code class="docutils literal notranslate"><span class="pre">bot/engine-benchmark</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4412">#4412</a>).
+<code class="file docutils literal notranslate"><span class="pre">examples/benchmark/run.sh</span></code> produces the same tables on any machine
+with Docker, and <code class="file docutils literal notranslate"><span class="pre">examples/benchmark/README.md</span></code> explains what each one
+measures.</p>
 </div>
 <section id="engine-support-by-python-version">
 <h2>Engine Support by Python Version<a class="headerlink" href="#engine-support-by-python-version" title="Link to this heading">¶</a></h2>

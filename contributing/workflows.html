@@ -3386,13 +3386,21 @@ drifted.</p></td>
 request kinds <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_issue_pr_roles_1103_unit.py</span></code>
 checks each role against.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/member_sections.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/benchmark_tables.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Push</span> <span class="pre">the</span> <span class="pre">tables</span> <span class="pre">and</span> <span class="pre">open</span> <span class="pre">or</span> <span class="pre">update</span> <span class="pre">their</span> <span class="pre">pull</span> <span class="pre">request</span></code> in
+<code class="docutils literal notranslate"><span class="pre">benchmark.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pr</span></code>, as <code class="docutils literal notranslate"><span class="pre">--publish</span></code> (<a class="reference internal" href="#engine-benchmark-tables-4412">Engine Benchmark Tables
+(#4412)</a>).</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/benchmark_tables.py</span> <span class="pre">&lt;results&gt;</span> <span class="pre">--run-id</span> <span class="pre">&lt;id&gt;</span></code> writes a run’s
+tables into <code class="file docutils literal notranslate"><span class="pre">docs/source/engines.rst</span></code>; <code class="docutils literal notranslate"><span class="pre">--check</span></code> prints the diff
+instead and exits non-zero on one.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/member_sections.py</span></code></p></td>
 <td><p>No workflow: <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_member_sections_2907_unit.py</span></code>
 fails on a page out of step (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2907">#2907</a>).</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/member_sections.py</span> <span class="pre">--write</span></code> rewrites each class’s member list
 on the docs pages; <code class="docutils literal notranslate"><span class="pre">--check</span></code> prints what it would change.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/shipped_names.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/shipped_names.py</span></code></p></td>
 <td><p>No workflow: CI checks out no tags, so the fixture it writes is checked in
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2534">#2534</a>).</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">python3</span> <span class="pre">util/shipped_names.py</span> <span class="pre">&lt;tag&gt;</span></code> writes
@@ -3616,9 +3624,9 @@ that names a particular action.</p>
 <li><p><strong>No persisted token.</strong> Each <code class="docutils literal notranslate"><span class="pre">actions/checkout</span></code> sets <code class="docutils literal notranslate"><span class="pre">persist-credentials:</span>
 <span class="pre">false</span></code>, keeping the job’s token out of <code class="file docutils literal notranslate"><span class="pre">.git/config</span></code>, where any later step
 could reuse it. A deploy-key push goes over ssh and needs none. The <code class="docutils literal notranslate"><span class="pre">pr</span></code> jobs of
-<a class="reference internal" href="#python-versions">Python Versions</a> and Issue and PR Kinds push with the release App’s token after
-<code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">auth</span> <span class="pre">setup-git</span></code>, which makes <strong class="program">gh</strong> git’s credential helper, reading
-the token from <code class="docutils literal notranslate"><span class="pre">GH_TOKEN</span></code> rather than from disk.</p></li>
+<a class="reference internal" href="#python-versions">Python Versions</a>, Issue and PR Kinds and Engine Benchmark push with the release
+App’s token after <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">auth</span> <span class="pre">setup-git</span></code>, which makes <strong class="program">gh</strong> git’s credential
+helper, reading the token from <code class="docutils literal notranslate"><span class="pre">GH_TOKEN</span></code> rather than from disk.</p></li>
 <li><p><strong>A cap on every job.</strong> Each job that runs steps sets <code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code>, measured
 from its past runs, where GitHub’s default is six hours. A job that publishes, or
 that a publish waits on, has a generous cap, since one that fires mid-publish
@@ -3825,6 +3833,33 @@ Where moving the branch would change a workflow file <code class="docutils liter
 that token cannot push, it deletes the branch and pushes it afresh, which closes
 its open pull request, if any, and opens a new one.</p>
 </section>
+<section id="engine-benchmark-tables-4412">
+<h2>Engine Benchmark Tables (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4412">#4412</a>)<a class="headerlink" href="#engine-benchmark-tables-4412" title="Link to this heading">¶</a></h2>
+<p><strong>Engine Benchmark</strong> (<code class="file docutils literal notranslate"><span class="pre">benchmark.yml</span></code>) keeps the Test Environment, Test Results
+and Test Results (Relative) sections of <a class="reference internal" href="../engines.html"><span class="doc">Engine Comparison</span></a> current. Its <code class="docutils literal notranslate"><span class="pre">pr</span></code> job runs
+after a <code class="docutils literal notranslate"><span class="pre">benchmark</span></code> that measured every version in full, on <code class="docutils literal notranslate"><span class="pre">main</span></code>, from the
+schedule or a dispatch whose inputs are all at their defaults, since the page compares
+absolute times within one runner and a partial run would put gaps in place of figures.
+It enters <code class="docutils literal notranslate"><span class="pre">release-app</span></code>, mints a release App token with contents and pull requests
+write, downloads the run’s <code class="docutils literal notranslate"><span class="pre">benchmark-out-&lt;attempt&gt;</span></code> artifact, and runs
+<code class="file docutils literal notranslate"><span class="pre">util/benchmark_tables.py</span></code> with <code class="docutils literal notranslate"><span class="pre">--publish</span></code> after <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">auth</span> <span class="pre">setup-git</span></code>. The
+script puts <code class="docutils literal notranslate"><span class="pre">report.py</span></code>’s snippets on the page in place of the three sections,
+keeping the Test Environment lead and adding a row naming the run; it refuses a
+snippet with a literal row marker, which only a <code class="docutils literal notranslate"><span class="pre">report.py</span></code> older than its footnotes
+wrote. It commits the page on top of the commit <code class="docutils literal notranslate"><span class="pre">benchmark</span></code> measured, with an
+<code class="docutils literal notranslate"><span class="pre">Engine-Benchmark-Run</span></code> trailer naming the run, force-pushes
+<code class="docutils literal notranslate"><span class="pre">bot/engine-benchmark</span></code>, and opens that branch’s one pull request or rewrites the
+open one’s body to name the run. It proposes nothing when the page or the open pull
+request already holds the tables, warns and proposes nothing when <code class="docutils literal notranslate"><span class="pre">main</span></code>’s page
+names a newer run, and never pushes <code class="docutils literal notranslate"><span class="pre">main</span></code>. While the pull request is open, a commit
+pushed to the branch by hand, amended into its commit or not, other than a merge of
+<code class="docutils literal notranslate"><span class="pre">main</span></code> such as GitHub’s “Update branch”, or a newer run’s proposal holds the branch
+as it is, with a warning. A workflow file <code class="docutils literal notranslate"><span class="pre">main</span></code> changed since makes it recreate the
+branch.</p>
+<p>The body lists each prose claim about the engines’ order, from the script’s
+<code class="docutils literal notranslate"><span class="pre">CLAIMS</span></code>, that the run’s observed ranges no longer bear out, and the claim is left
+for a hand edit.</p>
+</section>
 <section id="sync-develop-2942">
 <h2>Sync Develop (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>)<a class="headerlink" href="#sync-develop-2942" title="Link to this heading">¶</a></h2>
 <p><strong>Sync Develop</strong> (<code class="file docutils literal notranslate"><span class="pre">sync-develop.yml</span></code>) keeps <code class="docutils literal notranslate"><span class="pre">develop</span></code> level with <code class="docutils literal notranslate"><span class="pre">main</span></code>, so a
@@ -3923,10 +3958,11 @@ checks, as a pull request the filter skips would wait on them (<a class="referen
 <li><p><code class="docutils literal notranslate"><span class="pre">pypi</span></code> – <code class="docutils literal notranslate"><span class="pre">environment:</span> <span class="pre">pypi</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">conda</span></code> – <code class="docutils literal notranslate"><span class="pre">environment:</span> <span class="pre">anaconda</span></code></p></li>
 </ul>
-<p>The <code class="docutils literal notranslate"><span class="pre">pr</span></code> jobs of <code class="docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">cron-issue-pr-kinds.yml</span></code> and
-<code class="docutils literal notranslate"><span class="pre">sync-develop.yml</span></code>, and <code class="docutils literal notranslate"><span class="pre">stable-branch.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">mirror</span></code>, declare <code class="docutils literal notranslate"><span class="pre">environment:</span>
-<span class="pre">release-app</span></code>, for the release App’s key (see <a class="reference internal" href="#python-versions">Python Versions</a>, <a class="reference internal" href="#issue-and-pr-kinds-2561">Issue and PR Kinds
-(#2561)</a>, <a class="reference internal" href="#sync-develop-2942">Sync Develop (#2942)</a> and <a class="reference internal" href="#stable-branch-3077">Stable Branch (#3077)</a>).
+<p>The <code class="docutils literal notranslate"><span class="pre">pr</span></code> jobs of <code class="docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">cron-issue-pr-kinds.yml</span></code>,
+<code class="docutils literal notranslate"><span class="pre">benchmark.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">sync-develop.yml</span></code>, and <code class="docutils literal notranslate"><span class="pre">stable-branch.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">mirror</span></code>,
+declare <code class="docutils literal notranslate"><span class="pre">environment:</span> <span class="pre">release-app</span></code>, for the release App’s key (see <a class="reference internal" href="#python-versions">Python
+Versions</a>, <a class="reference internal" href="#issue-and-pr-kinds-2561">Issue and PR Kinds (#2561)</a>, <a class="reference internal" href="#engine-benchmark-tables-4412">Engine Benchmark Tables (#4412)</a>, <a class="reference internal" href="#sync-develop-2942">Sync
+Develop (#2942)</a> and <a class="reference internal" href="#stable-branch-3077">Stable Branch (#3077)</a>).
 That environment has no reviewer, as the owner ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2648">#2648</a> that only
 Create Release waits for an approval, and it deploys from <code class="docutils literal notranslate"><span class="pre">main</span></code> alone, where
 those jobs run.
@@ -4190,6 +4226,7 @@ which it injects only into the pages it serves, switches versions.</p>
 <li><a class="reference internal" href="#dependency-updates-1968">Dependency Updates (#1968)</a></li>
 <li><a class="reference internal" href="#python-versions">Python Versions</a></li>
 <li><a class="reference internal" href="#issue-and-pr-kinds-2561">Issue and PR Kinds (#2561)</a></li>
+<li><a class="reference internal" href="#engine-benchmark-tables-4412">Engine Benchmark Tables (#4412)</a></li>
 <li><a class="reference internal" href="#sync-develop-2942">Sync Develop (#2942)</a></li>
 <li><a class="reference internal" href="#stable-branch-3077">Stable Branch (#3077)</a></li>
 <li><a class="reference internal" href="#conda-dry-run-3917">Conda Dry Run (#3917)</a></li>
