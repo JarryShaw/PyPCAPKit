@@ -40,8 +40,12 @@ class VLAN(Protocol):
 
     #: Tag control information.
     tci: 'TCI'
-    #: Protocol (Internet Layer).
+    #: Length/Type, an EtherType or the length of the payload.
     type: 'EtherType'
 
     if TYPE_CHECKING:
+        #: Octets captured past the length a Length/Type field gives, the pad
+        #: among them, present only when there are any (:issue:`4424`).
+        trailer: 'bytes'
+
         def __init__(self, tci: 'TCI', type: 'EtherType') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin

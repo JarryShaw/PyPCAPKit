@@ -77,6 +77,9 @@ TCPHEADER_HOME = 'pcapkit.corekit.const.tcp_header'
 #: The domain name constants' home.
 DOMAIN_NAME_HOME = 'pcapkit.corekit.const.domain_name'
 
+#: The Ethernet frame constants' home.
+ETHERNET_FRAME_HOME = 'pcapkit.corekit.const.ethernet_frame'
+
 #: Each moved constant: its new home, its name, its old module, and whether the old
 #: module still reads it, so still binds it by import.
 MOVED = (
@@ -98,6 +101,8 @@ MOVED = (
     (DOMAIN_NAME_HOME, 'POINTER_LIMIT', 'pcapkit.protocols.application.dns.const', False),
     # #3349: the name cap, which DHCP's Domain Search option reads as well as DNS.
     (DOMAIN_NAME_HOME, 'NAME_LIMIT', 'pcapkit.protocols.application.dns.const', False),
+    # #4424: the Length/Type field's largest length, which VLAN reads as well as Ethernet.
+    (ETHERNET_FRAME_HOME, 'LENGTH_MAX', 'pcapkit.protocols.link.ethernet.const', False),
 )
 
 #: Each moved helper, as :data:`MOVED` gives a constant (#2897).

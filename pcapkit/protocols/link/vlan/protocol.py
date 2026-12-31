@@ -45,17 +45,20 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.vlan.priority_level import PriorityLevel as Enum_PriorityLevel
-from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN
+from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN, LENGTH_MAX
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.extent import keep_trailer
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
 from pcapkit.protocols.link.vlan.data import TCI as Data_TCI
 from pcapkit.protocols.link.vlan.data import VLAN as Data_VLAN
+from pcapkit.protocols.link.vlan.mimic import MIMIC_RULES
 from pcapkit.protocols.link.vlan.schema import TCI as Schema_TCI
 from pcapkit.protocols.link.vlan.schema import VLAN as Schema_VLAN
 from pcapkit.utilities.conformance import engine_verdict
-from pcapkit.utilities.exceptions import UnsupportedCall
+from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 
 if TYPE_CHECKING:
     from typing import Any, Literal, NoReturn, Optional, Type
@@ -114,10 +117,20 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
        :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as DPKT reads
        it (:ref:`mimic-mode-cdp`).
 
-       Its payload runs to the frame's end, so a capture cut behind it is
+       Its payload runs to the frame's end, or as far as a length gives (below),
+       so a capture cut behind it is
        recorded on its data under every :envvar:`PCAPKIT_MIMIC` value, and its
        rebuild reads the frame as cut and counts the octets cut off on the wire,
        as its parse did (:issue:`4124`).
+
+       A ``type`` up to ``0x05DC`` is a length, as Ethernet's Length/Type field
+       is (:ieee:`802.3-2022` §3.2.6): the payload it bounds is dissected as
+       :class:`~pcapkit.protocols.link.llc.protocol.LLC`, handed the pad as an
+       EtherType's payload is, and the octets past it are kept as its
+       ``trailer``, where it was kept raw with the rest of the frame; under the
+       DPKT mimic it still is, as DPKT reads it (:ref:`mimic-mode-vlan`).
+       :meth:`make` takes the ``trailer``, and refuses a length that is not
+       that of its ``payload`` (:issue:`4424`).
 
     """
 
@@ -153,7 +166,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         """
         return ('VLAN', 'C_Tag', 'S_Tag')
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_VLAN':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_VLAN':
         """Read 802.1Q/802.1ad VLAN tag type.
 
         Structure of 802.1Q/802.1ad VLAN tag type [:ieee:`802.1Q-2018`]:
@@ -191,7 +204,17 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             ),
             type=schema.type,
         )
-        return self._decode_next_layer(vlan, schema.type, length - self.length)
+
+        # NOTE: Octets captured past a Length belong to this layer, as Ethernet keeps its own (#4424).
+        keep_trailer(schema, vlan, alias=self.alias, length='Length/Type', padded_to=kwargs.get('padded_to'))
+
+        # NOTE: A header the capture cut leaves a negative length, which keeps the next layer
+        # raw however the cut left the Length/Type field, as for Ethernet (#1170).
+        _type = schema.type
+        remaining = length - self.length
+        if _type <= LENGTH_MAX and remaining >= 0 and engine_verdict(MIMIC_RULES.length) is None:
+            return self._decode_next_layer(vlan, _type, _type)
+        return self._decode_next_layer(vlan, _type, remaining)
 
     def make(self, *,
              tci: 'Optional[Schema_TCI | TCIType]' = None,
@@ -200,6 +223,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
              vid: 'int' = 0,
              type: 'Enum_EtherType | int' = Enum_EtherType.Internet_Protocol_version_4,
              payload: 'bytes | ProtocolBase | Schema' = b'',
+             trailer: 'bytes' = b'',
              **kwargs: 'Any') -> 'Schema_VLAN':
         """Make (construct) packet data.
 
@@ -209,8 +233,12 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             pcp: Priority Code Point (PCP) field.
             dei: Drop Eligible Indicator (DEI) field.
             vid: VLAN Identifier (VID) field.
-            type: EtherType field.
+            type: Length/Type: an EtherType, or, up to ``0x05DC``, the length
+                of the payload, which it has to be but in a rebuild of a cut
+                frame, or under the DPKT mimic, which reads it as an EtherType.
             payload: Payload field.
+            trailer: Octets after the payload a length gives, such as the pad;
+                written as is.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -219,7 +247,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         Raises:
             ProtocolError: If ``pcp``, the ``pcp`` of ``tci``, or ``type`` is
                 a name, a :obj:`bool`, or a member or code its field cannot
-                carry.
+                carry; if a length is not that of ``payload``; or if
+                ``trailer`` is given with no length to end the payload.
 
         """
         if tci is not None:
@@ -229,6 +258,15 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         pcp_value = self._make_index(pcp, Enum_PriorityLevel, bits=3, name='PCP')
         type_value = self._make_index(type, Enum_EtherType, bits=16, name='EtherType')
 
+        # NOTE: A trailer reads back as payload unless a length ends the payload before it, and
+        # another length moves octets between the two, unless a rebuild of a cut frame carries it.
+        if type_value <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length) is None:
+            size = len(payload if isinstance(payload, (bytes, bytearray)) else bytes(payload))
+            if type_value != size and cut_at(self) is None:
+                raise ProtocolError(f'{self.alias}: length {int(type_value)} is not the {size} octet(s) of the payload')
+        elif trailer:
+            raise ProtocolError(f'{self.alias}: trailer given, but EtherType {type_value!r} gives no length')
+
         return Schema_VLAN(
             tci={
                 'pcp': pcp_value,
@@ -237,6 +275,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             },
             type=type_value,
             payload=payload,
+            trailer=trailer,
         )
 
     @classmethod
@@ -279,7 +318,10 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
                 <pcapkit.protocols.protocol.Protocol.unpack>`)
 
         Returns:
-            Instance of next layer, the one :meth:`Link._import_ethertype
+            Instance of next layer: :class:`~pcapkit.protocols.link.llc.protocol.LLC`
+            where ``proto`` is a length but under the DPKT mimic
+            (:ref:`mimic-mode-vlan`), and otherwise the one
+            :meth:`Link._import_ethertype
             <pcapkit.protocols.link.link.Link._import_ethertype>` imports for
             ``proto``.
 
@@ -292,6 +334,10 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         """
         if TYPE_CHECKING:
             protocol: 'Type[ProtocolBase]'
+
+        # NOTE: An LLC PDU is handed the pad as an EtherType's payload is, 46 octets, not 42 (#4323, #4424).
+        if proto <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length) is None:
+            return self._import_llc(proto, length, packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN)
 
         file_ = self._get_payload()
         if length is None:

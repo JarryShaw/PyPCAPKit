@@ -37,6 +37,7 @@ from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.llc.modifier_function import ModifierFunction as Enum_ModifierFunction
 from pcapkit.const.llc.supervisory_function import SupervisoryFunction as Enum_SupervisoryFunction
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
+from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.llc.data import LLC as Data_LLC
@@ -95,6 +96,13 @@ class LLC(Link[Data_LLC, Schema_LLC],
     itself, is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
     .. versionadded:: 1.9.0
+
+    .. versionchanged:: 1.13.0
+
+       Behind an 802.3 frame, the next layer is handed the pad, less this
+       header, as ``padded_to``, so it reads the zero octets of the pad past
+       its own length as pad, with no
+       :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4358`).
 
     """
 
@@ -157,7 +165,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_LLC':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_LLC':
         """Read IEEE 802.2 Logical Link Control.
 
         Structure of LLC PDU [IEEE Std 802.2]:
@@ -229,6 +237,13 @@ class LLC(Link[Data_LLC, Schema_LLC],
         # NOTE: A DSAP whose standard fixes the SSAP too, as RFC 1042 does SNAP's, is handed
         # on only with that SSAP; a DSAP alone would decode more than the standard defines.
         paired = not self.__paired__.get(llc.dsap, False) or llc.ssap == llc.dsap
+        # NOTE: An 802.3 frame pads its MAC client data to 46 octets (IEEE 802.3-2022), and a sender
+        # counting the pad in the Length puts it inside this PDU, so the information field is padded
+        # to that less the address and control fields (IEEE Std 802.2) (#4358).
+        padded_to = kwargs.get('padded_to')
+        if padded_to is not None:
+            padded_to -= self.length
+        self._padded_to = padded_to  # pylint: disable=attribute-defined-outside-init
         return self._decode_next_layer(llc, schema.dsap if user and paired else -1, length - self.length)
 
     def make(self, *,
@@ -441,3 +456,44 @@ class LLC(Link[Data_LLC, Schema_LLC],
             raise ProtocolError(f'{self.alias}: invalid {namespace.__name__}: {value:#04x} sets a bit '
                                 f'outside {mask:#04x}')
         return value
+
+    @beholder  # type: ignore[arg-type]
+    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
+                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import next layer extractor.
+
+        Arguments:
+            proto: next layer protocol index, the DSAP, or ``-1`` where
+                :meth:`read` hands on none
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack
+                <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of next layer, the class :attr:`__proto__` registers for
+            ``proto``, handed as ``padded_to`` the octets the frame carrying
+            this PDU pads the information field to, where it pads the PDU, as
+            :class:`~pcapkit.protocols.link.ethernet.protocol.Ethernet` does
+            (:issue:`4358`).
+
+        """
+        if TYPE_CHECKING:
+            protocol: 'Type[ProtocolBase]'
+
+        state = {} if self._padded_to is None else {'padded_to': self._padded_to}
+        file_ = self._get_payload()
+        if length is None:
+            length = len(file_)
+
+        empty = self._empty_next_layer(file_, length)
+        if empty is not None:
+            protocol = empty
+        elif self._sigterm:
+            from pcapkit.protocols.misc.raw.protocol import \
+                Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
+        else:
+            protocol = self._lookup_next_layer(self.__proto__, proto)
+
+        return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
+                                      layer=self._exlayer, protocol=self._exproto,
+                                      context=self._exctx, **state)

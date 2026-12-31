@@ -388,14 +388,14 @@ class TestExtentHelpers(unittest.TestCase):
         from pcapkit.corekit.fields.extent import Extent
         from pcapkit.corekit.schema.extent import extent_of
         from pcapkit.protocols.application.ospfv2.schema import OSPFv2
-        from pcapkit.protocols.link.vlan.schema import VLAN
+        from pcapkit.protocols.link.snap.schema import SNAP
 
         extent = Extent('length', 'packet', 4)
         schema = _declare(extent)
         self.assertIs(extent_of(schema), extent)
         self.assertIs(extent_of(schema.unpack(b'\x01\x00\x04\x00')), extent)
         self.assertIsInstance(extent_of(OSPFv2), Extent)
-        for other in (None, VLAN, object()):
+        for other in (None, SNAP, object()):
             with self.subTest(other=other):
                 self.assertIsNone(extent_of(other))
 
@@ -462,7 +462,7 @@ class TestExtentHelpers(unittest.TestCase):
         from pcapkit.corekit.fields.extent import Extent
         from pcapkit.corekit.schema.extent import keep_trailer
         from pcapkit.protocols.link.eapol.data import EAPOL
-        from pcapkit.protocols.link.vlan.schema import VLAN
+        from pcapkit.protocols.link.snap.schema import SNAP
 
         schema = _declare(Extent('length', 'packet', 4))
         data = EAPOL(version=1, type=1, length=0)
@@ -472,7 +472,7 @@ class TestExtentHelpers(unittest.TestCase):
             keep_trailer(schema.unpack(b'\x01\x00\x04\x00\xee'), data, alias='Test', length='Length')
         self.assertEqual(data.trailer, b'\xee')
         with self.assertRaisesRegex(TypeError, 'declares no extent'):
-            keep_trailer(VLAN.unpack(bytes(4)), data, alias='Test', length='Length')
+            keep_trailer(SNAP.unpack(bytes(5)), data, alias='Test', length='Length')
 
 
 class TestMigratedSites(unittest.TestCase):

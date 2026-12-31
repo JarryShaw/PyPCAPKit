@@ -101,6 +101,11 @@ Both tags share these, since their layouts are identical.
    :members:
    :show-inheritance:
 
+Auxiliary Functions
+~~~~~~~~~~~~~~~~~~~
+
+.. autofunction:: pcapkit.protocols.link.vlan.schema.vlan_payload_length
+
 Type Stubs
 ~~~~~~~~~~
 
@@ -125,6 +130,61 @@ Data Models
 .. autoclass:: pcapkit.protocols.link.vlan.data.TCI
    :members:
    :show-inheritance:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.vlan.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.vlan.mimic.MIMIC_RULES
+   :no-value:
+
+.. _mimic-mode-vlan:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - VLAN, a Length/Type field up to ``0x05DC``,
+       :meth:`VLAN._import_next_layer
+       <pcapkit.protocols.link.vlan.protocol.VLAN._import_next_layer>`
+     - unset
+     - it is a length, as Ethernet's is (:ieee:`802.3-2022` §3.2.6): the
+       payload it bounds is read as
+       :class:`~pcapkit.protocols.link.llc.protocol.LLC`, handed the pad as an
+       EtherType's payload is, and the octets past it are kept as the
+       ``trailer``
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_vlan`` hands such a field to ``dissect_802_3``,
+       which bounds the LLC PDU by it and adds the rest as a trailer
+       (:file:`dissectors/packet-vlan.c`, :file:`dissectors/packet-ieee8023.c`),
+       though it reads a payload opening ``0xFFFF`` as raw IPX, which
+       :mod:`pcapkit` does not follow, as its Ethernet reads such a payload as
+       LLC too
+   * -
+     - ``dpkt``
+     - it is read as an EtherType, so the payload runs to the frame's end and is
+       kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
+       ``Ethernet._unpack_data`` looks a tag's type up in ``_typesw``, which maps
+       no length but EDP's ``0x00BB``, and keeps the rest of the frame where it
+       finds none (:file:`dpkt/ethernet.py`)
+   * -
+     - ``scapy``
+     - as unset, as ``Dot1Q`` reads its payload as ``LLC`` where its type is up
+       to 1500, and the octets past it as padding (:file:`scapy/layers/l2.py`)
 
 .. rubric:: Footnotes
 

@@ -229,7 +229,7 @@ enumerations generated from the vendor registries.
    resolutions, the record header length, the Byte-Order Magic and the block
    minimums.
 *  :mod:`pcapkit.corekit.const.ethernet_frame` -- the payload length Ethernet
-   pads to, which VLAN hands on as well.
+   pads to and the Length/Type field's largest length, which VLAN reads as well.
 *  :mod:`pcapkit.corekit.const.ip_header` -- the IPv4, IPv6 and IP
    Authentication Header lengths and offsets, and
    :data:`~pcapkit.corekit.const.ip_header.IP_MAX_LENGTH`.

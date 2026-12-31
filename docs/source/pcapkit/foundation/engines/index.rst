@@ -220,7 +220,7 @@ for each value, unset first:
      - :ref:`EAP <mimic-mode-eap>`, :ref:`GRE <mimic-mode-gre>`,
        :ref:`L2TPv3 <mimic-mode-l2tpv3>`,
        :ref:`MPLS <mimic-mode-mpls>`, :ref:`PPP <mimic-mode-ppp>`,
-       :ref:`SNAP <mimic-mode-snap>`
+       :ref:`SNAP <mimic-mode-snap>`, :ref:`VLAN <mimic-mode-vlan>`
    * - Internet
      - :ref:`AH <mimic-mode-ah>`, :ref:`ESP <mimic-mode-esp>`,
        :ref:`HIP <mimic-mode-hip>`, :ref:`HOPOPT <mimic-mode-hopopt>`,

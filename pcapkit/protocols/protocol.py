@@ -326,7 +326,8 @@ _LAYERS = ('link', 'internet', 'transport', 'application')
 #:   ``chained``, whether a TLS record or a BGP message follows another in its segment;
 #: * ``fcs``, whether an 802.11 frame ends with its FCS, as radiotap's Flags say;
 #: * ``padded_to``, the octets Ethernet and VLAN pad their payload to, whose zero
-#:   octets a trailer counts as pad (:issue:`4323`).
+#:   octets a trailer counts as pad (:issue:`4323`), and which LLC and SNAP hand on
+#:   less their own headers (:issue:`4358`).
 _NEXT_LAYER_KEYWORDS = frozenset({'alias', 'error', 'packet', '__packet__', 'version',
                                   'extension', '_exthdr_depth', 'framed', 'chained', 'fcs',
                                   'padded_to'})

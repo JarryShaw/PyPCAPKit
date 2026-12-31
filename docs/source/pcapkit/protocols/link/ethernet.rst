@@ -33,7 +33,10 @@ the length of an IEEE 802.2 :class:`~pcapkit.protocols.link.llc.protocol.LLC`
 PDU, and the octets past it are kept as ``ethernet.trailer``
 (:ieee:`802.3-2022` §3.2.6). Those past the pad that brings the PDU to 46 octets
 (§3.2.7), such as a captured FCS, warn as a
-:class:`~pcapkit.utilities.warnings.TrailerWarning`.
+:class:`~pcapkit.utilities.warnings.TrailerWarning`. Where a sender counts the
+pad in the length, it is handed through LLC and SNAP to the layer they carry,
+which reads its zero octets past its own length as pad, as an EtherType's
+payload does.
 
 .. autoclass:: pcapkit.protocols.link.ethernet.protocol.Ethernet
    :no-members:
@@ -99,8 +102,11 @@ Constants
 
 .. versionadded:: 1.9.0
 
-.. autodata:: pcapkit.protocols.link.ethernet.const.LENGTH_MAX
-   :no-value:
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.link.ethernet.const.LENGTH_MAX``, now
+   :data:`pcapkit.corekit.const.ethernet_frame.LENGTH_MAX`, as VLAN reads it as
+   well (:issue:`4424`).
 
 .. rubric:: Footnotes
 
