@@ -51,8 +51,8 @@ Octets      Bits        Name                    Description
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _next_exthdr_depth
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

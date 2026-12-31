@@ -603,6 +603,15 @@ class UDP(Transport[Data_UDP, Schema_UDP],
            given no ``checksum`` over the payload, with
            :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` on (:issue:`4437`).
 
+           A ``len`` absent from the data model given to :meth:`from_data` is
+           computed here (:issue:`4084`), and the options and their checksum it
+           holds are passed on (:issue:`4332`).
+
+           A ``total_length`` or ``pseudo`` added to the data model given to
+           :meth:`from_data` takes effect, and a ``total_length`` beside a ``len``
+           raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`; its
+           ``options`` build without an ``ocs``, as with ``ocs=None`` (:issue:`4407`).
+
         """
         # NOTE: An explicit ``total_length`` is written as given, so a
         # snaplen-truncated capture rebuilds with its declared length (#1155).
@@ -712,6 +721,12 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: Passed through so a truncated capture rebuilds with the length on the wire (#1155).
+        'len': 'total_length',
+    }
+
     def __length_hint__(self) -> 'Literal[8]':
         """Return an estimated length for the object."""
         return 8
@@ -719,37 +734,6 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_UDP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           * A ``len`` absent from ``data`` is left for :meth:`make` to compute
-             (:issue:`4084`).
-           * The options and their checksum are passed on, where ``data`` holds
-             them (:issue:`4332`).
-
-        """
-        made = {
-            'srcport': data.srcport,
-            'dstport': data.dstport,
-            'checksum': data.checksum,
-            # NOTE: Passed through so a truncated capture rebuilds with the
-            # length on the wire (#1155).
-            'total_length': data.get('len'),
-            'payload': cls._make_payload(data),
-        }
-        if 'options' in data:
-            made.update(options=data.options, ocs=data.ocs)
-        return made
 
     def _read_surplus(self, schema: 'Schema_UDP') -> 'Optional[tuple[bytes, Option, bytes]]':
         """Read the surplus area as UDP options, where :rfc:`9868` has a receiver process them.

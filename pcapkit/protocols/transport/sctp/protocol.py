@@ -1214,6 +1214,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[12]':
         """Return an estimated length for the object."""
         return 12
@@ -1221,26 +1224,6 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_SCTP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'srcport': data.srcport,
-            'dstport': data.dstport,
-            'vtag': data.vtag,
-            'chksum': data.chksum,
-            'chunks': data.chunks,
-            'trailer': data.get('trailer', b''),
-        }
 
     def _read_sctp_chunks(self) -> 'Chunks':
         """Read SCTP chunk list.

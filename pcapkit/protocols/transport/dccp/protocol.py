@@ -621,6 +621,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[12]':
         """Return an estimated length for the object."""
         return DCCP_MIN_HEADER_LEN  # type: ignore[return-value]
@@ -637,7 +640,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``type``, ``x`` and ``options``,
+            which a cut capture's Data Offset decides.
 
         .. versionchanged:: 1.13.0
 
@@ -645,6 +650,11 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
            octets their makers write, so the rebuild gives the capture's
            octets back rather than raising :exc:`AttributeError`
            (:issue:`4078`).
+
+           Derived from :attr:`__rebuild_aliases__` but for ``type``, ``x`` and
+           ``options``, so a field absent from ``data`` is left out, for
+           :meth:`make`'s default, and a ``pseudo`` a hand-edited ``data`` adds takes
+           effect (:issue:`4407`).
 
         """
         options, type_, x = data.get('options'), data.type, data.x
@@ -663,25 +673,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
             options, _ = fill_short_options(data, options, data.hdr_len - fixed, (Enum_Option.Padding, padding),
                                             width=width)
-        return {
-            'srcport': data.srcport,
-            'dstport': data.dstport,
-            'ccval': data.ccval,
-            'cscov': data.cscov,
-            'checksum': data.checksum,
-            'reserved': data.reserved,
-            'type': type_,
-            'x': x,
-            'seq_reserved': data.get('seq_reserved', 0),
-            'seq': data.seq,
-            'ack_reserved': data.get('ack_reserved', 0),
-            'ack': data.get('ack', 0),
-            'service_code': data.get('service_code', 0),
-            'reset_code': data.get('reset_code', Enum_ResetCode.Unspecified),
-            'reset_data': data.get('reset_data', bytes(3)),
-            'options': options,
-            'payload': cls._make_payload(data),
-        }
+        return {**super()._make_data(data), 'type': type_, 'x': x, 'options': options}
 
     def _read_dccp_options(self) -> 'Option':
         """Read DCCP option list.
