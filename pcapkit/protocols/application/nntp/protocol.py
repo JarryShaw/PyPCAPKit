@@ -282,6 +282,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             Key-value pairs for protocol construction.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the message type (#4323).
         kind = getattr(data, 'type', None)
         if kind == Type.RESPONSE:
             return {

@@ -259,6 +259,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
             Key-value pairs for protocol construction.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on version exchange or packet (#4323).
         if getattr(data, 'type', None) == Type.BINARY_PACKET:
             return {
                 'number': getattr(data, 'number', None),

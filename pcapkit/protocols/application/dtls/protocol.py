@@ -893,6 +893,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
            default of :meth:`make` (:issue:`4083`).
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the record's layout (#4323).
         if data.get('content_type') == Enum_ContentType.tls12_cid:
             data = cast('Data_DTLSCIDCiphertext', data)
             return {

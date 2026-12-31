@@ -294,6 +294,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             Key-value pairs for protocol construction.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the message type (#4323).
         kind = getattr(data, 'type', None)
         if kind == Type.RESPONSE:
             return {

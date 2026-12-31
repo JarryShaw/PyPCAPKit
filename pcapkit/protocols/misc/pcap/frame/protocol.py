@@ -452,6 +452,16 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'frame_info': {
+            'ts_sec': 'ts_sec',
+            'ts_usec': 'ts_usec',
+            'incl_len': 'incl_len',
+            'orig_len': 'orig_len',
+        },
+    }
+
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                  num: 'int', header: 'Data_Header',
@@ -590,7 +600,8 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``packet``.
 
         Notes:
             The frame index and the global header are context of the PCAP file
@@ -603,14 +614,15 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
            An ``incl_len`` or ``orig_len`` absent from ``data`` is left for :meth:`make` to
            compute (:issue:`4084`).
 
+           Derived from :attr:`__rebuild_aliases__` but for ``packet``, so a ``frame_info``
+           absent from ``data`` leaves its keywords to :meth:`make`'s defaults. A key a
+           hand-edited ``data`` adds that names a keyword of :meth:`make` takes effect, and
+           one also named by ``frame_info``, such as ``ts_sec``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
+
         """
-        return {
-            'ts_sec': data.frame_info.ts_sec,
-            'ts_usec': data.frame_info.ts_usec,
-            'incl_len': data.frame_info.get('incl_len'),
-            'orig_len': data.frame_info.get('orig_len'),
-            'packet': cls._make_payload(data),
-        }
+        # NOTE: ``packet`` is the rebuilt payload, which ProtocolBase gives only as ``payload`` (#4407).
+        return {**super()._make_data(data), 'packet': cls._make_payload(data)}
 
     def _decode_next_layer(self, dict_: 'Data_Frame', proto: 'Optional[int]' = None,
                            length: 'Optional[int]' = None, *, packet: 'Optional[dict[str, Any]]' = None) -> 'Data_Frame':  # pylint: disable=arguments-differ

@@ -500,12 +500,26 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
 
         Returns:
             Key-value pairs for protocol construction, including the ``version``
-            that :meth:`make` dispatches on.
+            that :meth:`make` dispatches on; for a member declaring
+            :attr:`__rebuild_aliases__`, those its table derives.
 
         Raises:
             ProtocolError: If ``data`` is neither HTTP/1.* nor HTTP/2 data.
 
+        .. versionchanged:: 1.13.0
+
+           A member declaring :attr:`__rebuild_aliases__` rebuilds from it, so an HTTP/1.*
+           ``header`` absent from ``data`` is left to :meth:`make`'s default, and an absent
+           ``receipt`` is refused as an invalid start line. A key a hand-edited ``data``
+           adds that names a member's :meth:`make` keyword takes effect, and one also named
+           by a sub-model, as ``method`` is by ``receipt``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
+
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the version (#4323).
+        # NOTE: A member rebuilds from its own table, which this dispatch would only call back into (#4407).
+        if cls.__rebuild_aliases__ is not None:
+            return super()._make_data(data)
         # NOTE: Neither versioned data model has a ``version`` field, so the
         # version is the class of ``data``.
         HTTPv1 = _HTTPV1.klass  # pylint: disable=invalid-name

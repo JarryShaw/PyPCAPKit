@@ -635,6 +635,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'flags': ('flags', lambda flags: 0 if flags is None else flags.__value__),
+        'preface': ('preface', bool),
+    }
+
     def __length_hint__(self) -> 'Literal[9]':
         """Return an estimated length for the object."""
         return 9
@@ -651,20 +657,16 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``frame``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``frame`` (:issue:`4407`).
 
         """
-        # NOTE: No ``length``: ``make`` computes the Length from the frame it builds, and
-        # ``ProtocolBase.__init__`` would take a ``length`` as the octets to parse back.
-        return {
-            'type': data.type,
-            'flags': data.flags.__value__ if data.flags is not None else 0,
-            'reserved': data.reserved,
-            'sid': data.sid,
-            'frame': data,
-            'payload': cls._make_payload(data),
-            'preface': bool(data.get('preface')),
-        }
+        # NOTE: ``frame`` is ``data`` itself, which no entry of the table can name (#4407).
+        return {**super()._make_data(data), 'frame': data}
 
     @staticmethod
     def _make_http_length(frame: 'bytes | Schema_FrameType', flags: 'Flags') -> 'int':
