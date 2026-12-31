@@ -120,7 +120,6 @@ the area unread and so reads none of them back.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_surplus
    .. automethod:: _make_surplus
    .. automethod:: _read_opt_unassigned
@@ -133,6 +132,7 @@ the area unread and so reads none of them back.
    .. automethod:: _make_opt_mds
    .. automethod:: _check_options
    .. automethod:: _make_udp_options
+   .. automethod:: _make_data
 
 .. _mimic-mode-udp:
 

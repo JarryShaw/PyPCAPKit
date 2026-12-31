@@ -244,6 +244,9 @@ class T2(Transport[Data_T2, Schema_T2],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[1]':
         """Return an estimated length for the object."""
         return 1
@@ -251,24 +254,6 @@ class T2(Transport[Data_T2, Schema_T2],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_T2') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'aid': data.aid,
-            'srcport': data.get('srcport'),
-            'dstport': data.get('dstport'),
-            'payload': cls._make_payload(data),
-        }
 
     @staticmethod
     def _header_length(aid: 'int') -> 'int':

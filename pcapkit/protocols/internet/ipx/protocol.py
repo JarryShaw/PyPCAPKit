@@ -222,6 +222,15 @@ class IPX(Internet[Data_IPX, Schema_IPX],
            Takes ``total_length`` ahead of ``dst`` (:issue:`1315`), which
            shifts every later positional argument.
 
+        .. versionchanged:: 1.13.0
+
+           A ``len`` absent from the data model given to :meth:`from_data` is
+           computed here (:issue:`4084`).
+
+           A ``total_length`` added to the data model given to :meth:`from_data`
+           takes effect, and one beside a ``len`` raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
+
         """
         type_val = self._make_index(type, Enum_Packet, bits=8, name='packet type')
         if total_length is None:
@@ -294,6 +303,15 @@ class IPX(Internet[Data_IPX, Schema_IPX],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: ``make`` takes an address as its twelve octets. A lambda, as the class is unbound
+        # while its body runs.
+        'dst': ('dst', lambda addr: IPX._make_ipx_address(addr)),
+        'len': 'total_length',
+        'src': ('src', lambda addr: IPX._make_ipx_address(addr)),
+    }
+
     def __length_hint__(self) -> 'Literal[30]':
         """Return an estimated length for the object."""
         return 30
@@ -301,32 +319,6 @@ class IPX(Internet[Data_IPX, Schema_IPX],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_IPX') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``len`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
-
-        """
-        return {
-            'chksum': data.chksum,
-            'count': data.count,
-            'type': data.type,
-            'total_length': data.get('len'),
-            'dst': cls._make_ipx_address(data.dst),
-            'src': cls._make_ipx_address(data.src),
-            'payload': cls._make_payload(data),
-        }
 
     def _read_ipx_address(self, addr: 'bytes') -> 'Data_Address':
         """Read IPX address field.

@@ -582,6 +582,16 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'class': 'traffic_class',
+        'label': 'flow_label',
+        'limit': 'hop_limit',
+        # NOTE: The parsed payload length, passed through rather than recomputed by ``make``,
+        # so a truncated capture rebuilds with the length that was on the wire (#1155).
+        'payload': 'payload_length',
+    }
+
     def __length_hint__(self) -> 'Literal[40]':
         """Return an estimated length for the object."""
         return IPV6_HEADER_LEN  # type: ignore[return-value]
@@ -637,7 +647,16 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``payload``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``payload``, so a field
+           absent from ``data`` is left out, for :meth:`make`'s default, and a key of
+           ``data`` naming a keyword an entry already gives, such as ``hop_limit``
+           beside ``limit``, raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`4407`).
 
         """
         # NOTE: Rebuilt from ``__exthdr__`` alone, never guessed from the keys of ``data``,
@@ -654,18 +673,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 headers = b''.join(proto.from_data(info).data for proto, info in chain)
             payload = headers + upper.data
 
-        return {
-            'traffic_class': data['class'],
-            'flow_label': data.label,
-            'next': data.next,
-            'hop_limit': data.limit,
-            'src': data.src,
-            'dst': data.dst,
-            # NOTE: The parsed payload length, passed through rather than recomputed by ``make``,
-            # so a truncated capture rebuilds with the length that was on the wire (#1155).
-            'payload_length': data.payload,
-            'payload': payload,
-        }
+        return {**super()._make_data(data), 'payload': payload}
 
     def _decode_next_layer(self, ipv6: 'Data_IPv6', proto: 'Optional[int]' = None,  # type: ignore[override] # pylint: disable=arguments-differ,arguments-renamed
                            length: 'Optional[int]' = None, *, packet: 'Optional[dict[str, Any]]' = None) -> 'Data_IPv6':  # pylint: disable=arguments-differ

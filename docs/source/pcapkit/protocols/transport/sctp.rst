@@ -81,7 +81,6 @@ Octets      Bits        Name                    Description
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_sctp_chunks
    .. automethod:: _make_sctp_chunks
    .. automethod:: _decode_next_layer
@@ -182,6 +181,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_sctp_causes
    .. automethod:: _make_sctp_cause
    .. automethod:: _make_param_types
+   .. automethod:: _make_data
 
 .. _mimic-mode-sctp:
 

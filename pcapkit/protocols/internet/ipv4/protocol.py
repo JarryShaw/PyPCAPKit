@@ -920,6 +920,28 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'flags': {
+            'reserved': 'reserved',
+            'df': 'df',
+            'mf': 'mf',
+        },
+        # NOTE: Passed through rather than recomputed by ``make``, so a truncated capture
+        # rebuilds with the length that was on the wire (#1155).
+        'len': 'total_length',
+        # NOTE: ``make`` takes ``offset`` in 8-octet units but ``data.offset`` is in octets, so
+        # scale it down for an exact round trip, as ``IPv6_Frag`` does.
+        'offset': ('offset', lambda offset: offset // 8),
+        'tos': {
+            'pre': 'tos_pre',
+            'del': 'tos_del',
+            'thr': 'tos_thr',
+            'rel': 'tos_rel',
+            'ecn': 'tos_ecn',
+        },
+    }
+
     if TYPE_CHECKING:
         # NOTE: ``protocol`` stops a parse and is a field of a construction, so each
         # shape types it as such (#3081); the ``__init__`` called is the inherited one.
@@ -983,7 +1005,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``options`` and ``padding``.
 
         .. versionchanged:: 1.13.0
 
@@ -992,6 +1015,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            count as the octets their makers write, so the rebuild gives the
            capture's octets back rather than raising :exc:`AttributeError`
            (:issue:`4078`).
+
+           Derived from :attr:`__rebuild_aliases__` but for ``options`` and
+           ``padding``, so a field absent from ``data`` is left out, for
+           :meth:`make`'s default, and a key of ``data`` naming a keyword an entry
+           already gives, such as ``df`` beside ``flags``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
         options, padding = getattr(data, 'options', None), getattr(data, 'padding', None)
@@ -1010,35 +1039,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
             options, padding = fill_short_options(data, options, data.hdr_len - IPV4_HEADER_LEN,
                                                   (Enum_OptionNumber.EOOL, eool), padding, width=width)
-        # NOTE: ``make`` takes ``offset`` in 8-octet units but ``data.offset`` is in octets, so
-        # scale it down for an exact round trip, as ``IPv6_Frag._make_data`` does.
-        return {
-            'tos_pre': data.tos.pre,
-            'tos_del': data.tos['del'],
-            'tos_thr': data.tos.thr,
-            'tos_rel': data.tos.rel,
-            'tos_ecn': data.tos.ecn,
-            'id': data.id,
-            'reserved': data.flags.reserved,
-            'df': data.flags.df,
-            'mf': data.flags.mf,
-            'offset': data.offset // 8,
-            'ttl': data.ttl,
-            'protocol': data.protocol,
-            'checksum': data.checksum,
-            'src': data.src,
-            'dst': data.dst,
-            # NOTE: ``options`` is on ``data`` only when ``hdr_len`` exceeds the fixed header
-            # (see :meth:`read`), so it is read defensively.
-            'options': options,
-            # NOTE: Passed through rather than recomputed by ``make``, so a truncated capture
-            # rebuilds with the length that was on the wire (#1155).
-            'total_length': data.get('len'),
-            # NOTE: And the octets after End of Option List, which no option records. The header
-            # length is not passed, so edited options recompute it.
-            'padding': padding,
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: ``options`` is on ``data`` only when ``hdr_len`` exceeds the fixed header (see
+        # :meth:`read`), so it is read defensively, as ``padding``, the octets after End of Option
+        # List, which no option records. The header length is not passed, so edited options recompute it.
+        return {**super()._make_data(data), 'options': options, 'padding': padding}
 
     def _read_ipv4_options(self, length: 'int') -> 'Option':
         """Read IPv4 option list.

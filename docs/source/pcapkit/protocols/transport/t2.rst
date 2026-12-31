@@ -67,9 +67,9 @@ looked up by (NTCIP 2201 v01.15 section 2.2.4):
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _header_length
    .. automethod:: _next_layer_port
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

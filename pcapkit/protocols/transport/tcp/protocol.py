@@ -1011,6 +1011,27 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: Moved to ``ack_no`` before ``flags`` gives its ``ack`` flag the keyword ``ack``.
+        'ack': 'ack_no',
+        'flags': {
+            'ns': 'ns',
+            'cwr': 'cwr',
+            'ece': 'ece',
+            'urg': 'urg',
+            'ack': 'ack',
+            'psh': 'psh',
+            'rst': 'rst',
+            'syn': 'syn',
+            'fin': 'fin',
+            'reserved': 'reserved',
+        },
+        'seq': 'seq_no',
+        'urgent_pointer': 'urgent',
+        'window_size': 'window',
+    }
+
     def __length_hint__(self) -> 'Literal[20]':
         """Return an estimated length for the object."""
         return TCP_MIN_HEADER_LEN  # type: ignore[return-value]
@@ -1027,7 +1048,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``options`` and ``padding``.
 
         .. versionchanged:: 1.13.0
 
@@ -1035,6 +1057,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            octets their makers write, so the rebuild gives the capture's
            octets back rather than raising :exc:`AttributeError`
            (:issue:`4078`).
+
+           Derived from :attr:`__rebuild_aliases__` but for ``options`` and
+           ``padding``, so a field absent from ``data`` is left out, for
+           :meth:`make`'s default. A ``pseudo`` a hand-edited ``data`` adds takes
+           effect, and a key of ``data`` naming a keyword an entry already gives,
+           such as ``seq_no`` beside ``seq``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
         options, padding = getattr(data, 'options', None), getattr(data, 'padding', b'')
@@ -1052,28 +1081,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
             options, padding = fill_short_options(data, options, data.hdr_len - TCP_MIN_HEADER_LEN,
                                                   (Enum_Option.End_of_Option_List, eool), padding, width=width)
-        return {
-            'srcport': data.srcport,
-            'dstport': data.dstport,
-            'seq_no': data.seq,
-            'ack_no': data.ack,
-            'ns': data.flags.ns,
-            'cwr': data.flags.cwr,
-            'ece': data.flags.ece,
-            'urg': data.flags.urg,
-            'ack': data.flags.ack,
-            'psh': data.flags.psh,
-            'rst': data.flags.rst,
-            'syn': data.flags.syn,
-            'fin': data.flags.fin,
-            'window': data.window_size,
-            'checksum': data.checksum,
-            'urgent': data.urgent_pointer,
-            'options': options,
-            'padding': padding,
-            'reserved': data.flags.reserved,
-            'payload': cls._make_payload(data),
-        }
+        return {**super()._make_data(data), 'options': options, 'padding': padding}
 
     def _read_tcp_options(self, size: 'int') -> 'Option':
         """Read TCP option list.
