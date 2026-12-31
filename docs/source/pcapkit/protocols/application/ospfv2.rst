@@ -7,29 +7,31 @@ OSPFv2 - Open Shortest Path First Version 2
 :mod:`pcapkit.protocols.application.ospfv2.protocol` contains
 :class:`~pcapkit.protocols.application.ospfv2.protocol.OSPFv2`, which implements an
 extractor for Open Shortest Path First version 2 (OSPFv2) [:rfc:`2328`], whose
-header (:rfc:`2328#appendix-A.3.1`) is:
+header (:rfc:`2328#appendix-A.3.1`), with the Instance ID of :rfc:`6549#section-2`, is:
 
 .. table::
 
-   ====== ===== ================== ===============================
-   Octets Bits  Name               Description
-   ====== ===== ================== ===============================
-   0          0 ``ospf.version``   Version Number
-   ------ ----- ------------------ -------------------------------
-   1          8 ``ospf.type``      Type
-   ------ ----- ------------------ -------------------------------
-   2         16 ``ospf.len``       Packet Length (header included)
-   ------ ----- ------------------ -------------------------------
-   4         32 ``ospf.router_id`` Router ID
-   ------ ----- ------------------ -------------------------------
-   8         64 ``ospf.area_id``   Area ID
-   ------ ----- ------------------ -------------------------------
-   12        96 ``ospf.chksum``    Checksum
-   ------ ----- ------------------ -------------------------------
-   14       112 ``ospf.autype``    Authentication Type
-   ------ ----- ------------------ -------------------------------
-   16       128 ``ospf.auth``      Authentication
-   ====== ===== ================== ===============================
+   ====== ===== ==================== ===============================
+   Octets Bits  Name                 Description
+   ====== ===== ==================== ===============================
+   0          0 ``ospf.version``     Version Number
+   ------ ----- -------------------- -------------------------------
+   1          8 ``ospf.type``        Type
+   ------ ----- -------------------- -------------------------------
+   2         16 ``ospf.len``         Packet Length (header included)
+   ------ ----- -------------------- -------------------------------
+   4         32 ``ospf.router_id``   Router ID
+   ------ ----- -------------------- -------------------------------
+   8         64 ``ospf.area_id``     Area ID
+   ------ ----- -------------------- -------------------------------
+   12        96 ``ospf.chksum``      Checksum
+   ------ ----- -------------------- -------------------------------
+   14       112 ``ospf.instance_id`` Instance ID
+   ------ ----- -------------------- -------------------------------
+   15       120 ``ospf.autype``      Authentication Type
+   ------ ----- -------------------- -------------------------------
+   16       128 ``ospf.auth``        Authentication
+   ====== ===== ==================== ===============================
 
 .. versionadded:: 1.8.1
 
@@ -79,6 +81,26 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
+   * - OSPFv2, the Instance ID and the AuType,
+       :class:`~pcapkit.protocols.application.ospfv2.schema.OSPFv2` and
+       :meth:`OSPFv2.make <pcapkit.protocols.application.ospfv2.protocol.OSPFv2.make>`
+     - unset
+     - read and built as an 8-bit Instance ID and an 8-bit AuType
+       (:rfc:`6549#section-2`), each reader of the AuType taking the 8-bit one
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_ospf`` reads ``ospf.instance_id`` and an 8-bit
+       ``ospf.auth.type`` (:file:`dissectors/packet-ospf.c`)
+   * -
+     - ``dpkt``
+     - read and built as a 16-bit AuType (:rfc:`2328#appendix-A.3.1`), with no
+       Instance ID, which ``make`` refuses but as 0, as ``OSPF`` reads ``atype`` as
+       ``H`` (:file:`dpkt/ospf.py`)
+   * -
+     - ``scapy``
+     - read and built as a 16-bit AuType, with no Instance ID, which ``make``
+       refuses but as 0, as ``OSPF_Hdr`` reads ``authtype`` as a
+       ``ShortEnumField`` (:file:`scapy/contrib/ospf.py`)
    * - OSPFv2, the Authentication of AuType 2 and its digest,
        :func:`~pcapkit.protocols.application.ospfv2.schema.ospf_auth_data_selector`
        and :meth:`OSPFv2.make <pcapkit.protocols.application.ospfv2.protocol.OSPFv2.make>`
@@ -91,10 +113,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - as unset, as ``dissect_ospf`` reads the Key ID, Auth Data Len and sequence
        number at the same offsets, and Auth Data Len octets after the packet as the
-       digest (:file:`dissectors/packet-ospf.c`). It reads the AuType in 8 bits,
-       after an Instance ID (:rfc:`6549`), which :mod:`pcapkit` does not
-       follow, as it reads the 16-bit AuType of :rfc:`2328#appendix-A.3.1` and has
-       no multiple instances
+       digest (:file:`dissectors/packet-ospf.c`)
    * -
      - ``dpkt``
      - 8 octets, and no digest placed, as ``OSPF`` reads every Authentication as 8

@@ -21,8 +21,8 @@ the Open Shortest Path First (OSPF) family [*]_. Each version is a member of its
      - 24 octets, AuType and Authentication
    * - 2
      - :class:`~pcapkit.protocols.application.ospfv2.protocol.OSPFv2`
-     - :rfc:`2328`
-     - 24 octets, AuType and Authentication
+     - :rfc:`2328`, :rfc:`6549`
+     - 24 octets, Instance ID, an 8-bit AuType and Authentication
    * - 3
      - :class:`~pcapkit.protocols.application.ospfv3.protocol.OSPFv3`
      - :rfc:`5340`

@@ -78,12 +78,17 @@ class ExtendedCryptographicAuthentication(Data):
 
 @info_final
 class OSPFv2(Protocol):
-    """Data model for OSPFv2 packet (:rfc:`2328#appendix-A.3.1`).
+    """Data model for OSPFv2 packet (:rfc:`2328#appendix-A.3.1`, :rfc:`6549#section-2`).
 
     .. versionadded:: 1.8.1
 
        Renamed from ``OSPF`` in ``pcapkit.protocols.application.ospf.data``
        (:issue:`3105`).
+
+    .. versionchanged:: 1.13.0
+
+       Holds the Instance ID, and :attr:`autype` in 8 bits, but where
+       :ref:`mimic-mode-ospfv2` reads a 16-bit AuType (:issue:`4430`).
 
     """
 
@@ -103,6 +108,9 @@ class OSPFv2(Protocol):
     autype: 'Authentication'
 
     if TYPE_CHECKING:
+        #: Instance ID (:rfc:`6549#section-2`), absent where :ref:`mimic-mode-ospfv2`
+        #: reads its octet as the high octet of a 16-bit :attr:`autype`.
+        instance_id: 'int'
         #: Authentication.
         auth: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication'
         #: Octets captured past the Packet Length, present only when there are

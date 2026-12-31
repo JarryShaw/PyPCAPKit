@@ -21,8 +21,8 @@ Open Shortest Path First (OSPF) family [*]_. Each version is a member of its own
      - 24 octets, AuType and Authentication
    * - 2
      - :class:`~pcapkit.protocols.application.ospfv2.protocol.OSPFv2`
-     - :rfc:`2328`
-     - 24 octets, AuType and Authentication
+     - :rfc:`2328`, :rfc:`6549`
+     - 24 octets, Instance ID, an 8-bit AuType and Authentication
    * - 3
      - :class:`~pcapkit.protocols.application.ospfv3.protocol.OSPFv3`
      - :rfc:`5340`
@@ -161,7 +161,8 @@ def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
 
     .. versionchanged:: 1.13.0
 
-       Leaves AuType 3's checksum unused, as AuType 2's (:issue:`4357`).
+       Leaves AuType 3's checksum unused, as AuType 2's (:issue:`4357`), and reads
+       the 8-bit AuType after the Instance ID (:rfc:`6549#section-2`, :issue:`4430`).
 
     """
     if schema.version == 2 and schema.auth_type in (
@@ -192,7 +193,8 @@ def _make_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
 
     .. versionchanged:: 1.13.0
 
-       Leaves AuType 3's checksum zero, as AuType 2's (:issue:`4357`).
+       Leaves AuType 3's checksum zero, as AuType 2's (:issue:`4357`), and reads
+       the 8-bit AuType after the Instance ID (:rfc:`6549#section-2`, :issue:`4430`).
 
     """
     if schema.version == 2 and schema.auth_type in (

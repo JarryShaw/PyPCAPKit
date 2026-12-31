@@ -8,7 +8,7 @@ from pcapkit.const.ospf.authentication import Authentication as Enum_Authenticat
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
 from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField
-from pcapkit.corekit.fields.misc import PayloadField, SchemaField, SwitchField
+from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BytesField, PaddingField
 from pcapkit.corekit.schema.value_rules import must_be_zero
@@ -25,6 +25,18 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
+
+
+def _ospfv2_instance_id(pkt: 'dict[str, Any]') -> 'bool':  # pylint: disable=unused-argument
+    """Whether the octet before the AuType is the Instance ID (:rfc:`6549#section-2`),
+    but where :ref:`mimic-mode-ospfv2` reads it as the high octet of a 16-bit AuType."""
+    return engine_verdict(MIMIC_RULES.instance_id) != 'autype'
+
+
+def _ospfv2_auth_type(pkt: 'dict[str, Any]') -> 'Field':
+    """The AuType, 8 bits after the Instance ID (:rfc:`6549#section-2`), but 16 bits
+    (:rfc:`2328#appendix-A.3.1`) where :ref:`mimic-mode-ospfv2` reads no Instance ID."""
+    return EnumField(length=1 if _ospfv2_instance_id(pkt) else 2, namespace=Enum_Authentication)
 
 
 def ospf_auth_data_selector(pkt: 'dict[str, Any]') -> 'Field':
@@ -48,7 +60,8 @@ def ospf_auth_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     .. versionchanged:: 1.13.0
 
        Reads AuType 3 as :rfc:`7474#section-3` lays it out (:issue:`4357`), and AuType 2
-       as octets where :ref:`mimic-mode-ospfv2` does (:issue:`4422`).
+       as octets where :ref:`mimic-mode-ospfv2` does (:issue:`4422`). Reads the 8-bit
+       AuType after the Instance ID (:rfc:`6549#section-2`, :issue:`4430`).
 
     """
     if pkt['auth_type'] == Enum_Authentication.Cryptographic_authentication \
@@ -151,12 +164,18 @@ LLS = TrailerBlock('lls', _ospfv2_lls, _lls_size)
 @schema_final
 class OSPFv2(Schema):
     """Header schema for OSPFv2 packet: the 24-octet header of
-    :rfc:`2328#appendix-A.3.1`.
+    :rfc:`2328#appendix-A.3.1`, its AuType split into an Instance ID and an 8-bit
+    AuType (:rfc:`6549#section-2`).
 
     .. versionadded:: 1.8.1
 
        Renamed from ``OSPF`` in ``pcapkit.protocols.application.ospf.schema``
        (:issue:`3105`).
+
+    .. versionchanged:: 1.13.0
+
+       Reads the Instance ID and an 8-bit AuType in place of the 16-bit AuType, but
+       where :ref:`mimic-mode-ospfv2` reads that (:issue:`4430`).
 
     """
 
@@ -172,8 +191,11 @@ class OSPFv2(Schema):
     area_id: 'IPv4Address' = IPv4AddressField()
     #: Checksum.
     checksum: 'bytes' = BytesField(length=2)
+    #: Instance ID (:rfc:`6549#section-2`), absent where :ref:`mimic-mode-ospfv2` reads
+    #: a 16-bit AuType.
+    instance_id: 'int' = ConditionalField(UInt8Field(default=0), _ospfv2_instance_id)
     #: Authentication type.
-    auth_type: 'Enum_Authentication' = EnumField(length=2, namespace=Enum_Authentication)
+    auth_type: 'Enum_Authentication' = SwitchField(selector=_ospfv2_auth_type)
     #: Authentication data.
     auth_data: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication' = SwitchField(
         selector=ospf_auth_data_selector,
@@ -190,7 +212,7 @@ class OSPFv2(Schema):
         def __init__(self, version: 'int', type: 'Enum_Packet', length: 'int',
                      router_id: 'IPv4Address | bytes | str | int',
                      area_id: 'IPv4Address | bytes | str | int',
-                     checksum: 'bytes', auth_type: 'Enum_Authentication',
+                     checksum: 'bytes', instance_id: 'int', auth_type: 'Enum_Authentication',
                      auth_data: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication',
                      payload: 'bytes | ProtocolBase | Schema',
                      trailer: 'bytes' = b'') -> 'None': ...

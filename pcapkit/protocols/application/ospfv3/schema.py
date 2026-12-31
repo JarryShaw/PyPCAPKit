@@ -60,8 +60,9 @@ AT = TrailerBlock('at', _ospfv3_at, _block_size(2, 1))
 @schema_final
 class OSPFv3(Schema):
     """Header schema for OSPFv3 packet: the 16-octet header of
-    :rfc:`5340#appendix-A.3.1`, which has an Instance ID and a reserved octet
-    in place of OSPFv2's AuType and Authentication fields.
+    :rfc:`5340#appendix-A.3.1`, which has the Instance ID OSPFv2 has
+    (:rfc:`6549#section-2`), then a reserved octet in place of OSPFv2's AuType,
+    and no Authentication field.
 
     .. versionadded:: 1.8.1
 
