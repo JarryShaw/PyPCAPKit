@@ -4,8 +4,7 @@
 The ``udp-option`` family of :file:`examples/generators/option_families/udp.py`. Each
 SAFE code reaches the generic reader, :meth:`UDP._read_opt_unassigned
 <pcapkit.protocols.transport.udp.protocol.UDP._read_opt_unassigned>`; each UNSAFE one
-drops every option, as FRAG does until it has a layout, and the surplus area is kept
-whole as the trailer.
+drops every option, and the surplus area is kept whole as the trailer.
 
 """
 from __future__ import annotations
@@ -27,15 +26,10 @@ class UDPCodesTests(_ledger.CodesLedger):
     FAMILY_MODULE = 'udp'
 
     UNDISSECTED = {
-        'udp-option': (
-            'Fragmentation',
-            'RFC_3692_style_UNSAFE_experiments',
-        ),
+        'udp-option': (),
     }
     FORMATLESS = {
         'udp-option': {
-            'Reserved_for_UNSAFE_Compression': 'RFC 9868 section 12.1: reserved for the UCMP option',
-            'Reserved_for_UNSAFE_Encryption': 'RFC 9868 section 12.2: reserved for the UENC option',
             'Reserved_UNSAFE': 'IANA UDP Option Kind Numbers: Reserved',
         },
     }

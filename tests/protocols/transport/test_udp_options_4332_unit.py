@@ -52,9 +52,8 @@ UNREAD = {
     'Length octet missing': datagram(b'ab', b'\x0a'),
     'Extended Length below its header': datagram(b'ab', b'\x0a\xff\x00\x03'),
     'UNSAFE kind unregistered': datagram(b'ab', b'\xc8\x04\x05\x06'),
-    'UEXP, unregistered': datagram(b'', b'\xfe\x04\x12\x34'),
-    'FRAG with user data': datagram(b'ab', b'\x03\x0a' + bytes(8)),
-    'FRAG twice': datagram(b'', b'\x03\x0a' + bytes(8) + b'\x03\x0a' + bytes(8)),
+    'Frag. Start before its FRAG': datagram(b'ab', b'\x03\x0a' + bytes(8)),
+    'FRAG twice': datagram(b'', (b'\x03\x0a\x00\x1e' + bytes(6)) * 2),
     'FRAG malformed': datagram(b'', b'\x03\x0b' + bytes(9)),
     'area shorter than the OCS': b'\x03\xe8\x07\xd0\x00\x0a\x00\x00ab\x01',
 }
@@ -220,7 +219,8 @@ class TestUDPOptions(unittest.TestCase):
             'zero OCS, UDP checksum left to the IP layer': ({'options': mds, 'ocs': b'\x00\x00'},
                                                             'computed or left to the IP layer'),
             'OCS fails': ({'options': mds, 'ocs': b'\x12\x34'}, 'fails over the options'),
-            'FRAG': ({'options': [(K.Fragmentation, {'data': bytes(8)})]}, 'FRAG is not yet supported'),
+            'FRAG beside user data': ({'options': [(K.Fragmentation, {'data': bytes(8)})]},
+                                      'FRAG beside 2 octets of user data'),
             'UNSAFE kind unregistered': ({'options': [(200, {'data': b'ab'})]}, 'UNSAFE option is not supported'),
             'Length overruns the area': ({'options': [b'\x0a\x09\x05']}, 'overruns the area'),
             'Length past the payload': ({'options': mds, 'total_length': 12}, 'does not end at the payload'),
@@ -229,14 +229,16 @@ class TestUDPOptions(unittest.TestCase):
             with self.subTest(name), self.assertRaisesRegex(ProtocolError, message):
                 UDP.from_fields(payload=b'ab', **fields)
 
-    def test_a_fragment_is_kept_unread(self) -> None:
-        """A FRAG's fragment data holds no options, so an area with a FRAG is kept whole, silently (section 11.4)."""
+    def test_a_fragment_is_its_frags_data(self) -> None:
+        """A FRAG's fragment data holds no options, so the FRAG holds it, read as no option (section 11.4, #4438)."""
+        from pcapkit.const.udp.option import Option as K
         for data in (b'\x01\x04\x04\x05\xb4\x00', b'\x00data', b'\xc2\x02'):
             with self.subTest(data=data):
                 octets = fragment(data)
                 packet = self.parse(octets)
-                self.assertNotIn('options', packet.info)
-                self.assertEqual(packet.info.trailer, octets[8:])
+                self.assertEqual(list(packet.info.options.keys()), [K.Fragmentation])
+                self.assertEqual(packet.info.options[K.Fragmentation].data, data)
+                self.assertNotIn('trailer', packet.info)
                 self.assertEqual(packet.caught, [])
                 self.assertEqual(self.rebuild(packet), octets)
 
@@ -276,14 +278,14 @@ class TestUDPOptions(unittest.TestCase):
             with self.assertWarns(RegistryWarning):
                 UDP.register_option(code, 'echo')
             self.assertEqual(UDP.__option__.get(code), 'echo')
-            UDP.register_option(K.RFC_3692_style_UNSAFE_experiments, 'unassigned')
-            self.assertIn('options', self.parse(UNREAD['UEXP, unregistered']).info)
+            UDP.register_option(200, 'unassigned')
+            self.assertIn(200, self.parse(datagram(b'', b'\x03\x0a\x00\x16' + bytes(6) + b'\xc8\x02')).info.options)
             with self.assertRaises(RegistryError):
                 register_udp_option(code, 'no_such_option')
         finally:
             UDP.__option__[code] = 'auth'
-            UDP.__option__.pop(K.RFC_3692_style_UNSAFE_experiments, None)
-        self.assertIsNone(UDP.__option__.get(K.RFC_3692_style_UNSAFE_experiments))
+            UDP.__option__.pop(200, None)
+        self.assertIsNone(UDP.__option__.get(200))
 
 
 if __name__ == '__main__':

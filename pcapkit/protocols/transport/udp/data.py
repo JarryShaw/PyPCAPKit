@@ -17,8 +17,9 @@ __all__ = [
     'UDP',
 
     'Option',
-    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'AdditionalPayloadChecksum', 'MaximumDatagramSize',
-    'MaximumReassembledDatagramSize', 'Echo', 'Timestamp', 'Authentication', 'Experimental',
+    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'AdditionalPayloadChecksum', 'Fragmentation',
+    'MaximumDatagramSize', 'MaximumReassembledDatagramSize', 'Echo', 'Timestamp', 'Authentication', 'Experimental',
+    'Compression', 'Encryption',
 ]
 
 
@@ -138,6 +139,35 @@ class AdditionalPayloadChecksum(Option):
 
 
 @info_final
+class Fragmentation(Option):
+    """Data model for UDP Fragmentation (FRAG) option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Frag. Start, where the fragment data begins, from the start of the UDP
+    #: header.
+    start: 'int'
+    #: Identification.
+    id: 'int'
+    #: Frag. Offset, where the fragment data goes in the original datagram.
+    offset: 'int'
+    #: Fragment data, from the Frag. Start to the end of the datagram, which
+    #: :rfc:`9868#section-11.4` has the option contain.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        #: Reassembled Datagram Option Start (RDOS), held only by a terminal
+        #: fragment's option, whose ``length`` is 12.
+        rdos: 'int'
+
+        # pylint: disable-next=unused-argument,super-init-not-called,redefined-builtin
+        def __init__(self, kind: 'OptionKind', length: 'int', start: 'int', id: 'int', offset: 'int',
+                     data: 'bytes') -> 'None': ...
+
+
+@info_final
 class MaximumDatagramSize(Option):
     """Data model for UDP Maximum Datagram Size (MDS) option.
 
@@ -227,7 +257,7 @@ class Authentication(Option):
 
 @info_final
 class Experimental(Option):
-    """Data model for UDP Experimental (EXP) option.
+    """Data model for UDP Experimental (EXP) and UNSAFE Experimental (UEXP) options.
 
     .. versionadded:: 1.13.0
 
@@ -246,3 +276,43 @@ class Experimental(Option):
 
         # pylint: disable-next=unused-argument,super-init-not-called
         def __init__(self, kind: 'OptionKind', length: 'int', exid: 'ExID | int', data: 'bytes') -> 'None': ...
+
+
+@info_final
+class Compression(Option):
+    """Data model for UDP UNSAFE Compression (UCMP) option, reserved with no format yet.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option contents.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        #: Extended Length, held only by an option in the extended format,
+        #: whose ``length`` is 255.
+        ext_length: 'int'
+
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', data: 'bytes') -> 'None': ...
+
+
+@info_final
+class Encryption(Option):
+    """Data model for UDP UNSAFE Encryption (UENC) option, reserved with no format yet.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option contents.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        #: Extended Length, held only by an option in the extended format,
+        #: whose ``length`` is 255.
+        ext_length: 'int'
+
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', data: 'bytes') -> 'None': ...

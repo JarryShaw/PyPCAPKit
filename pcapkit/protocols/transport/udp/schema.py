@@ -13,14 +13,15 @@ from pcapkit.corekit.fields.numbers import (EnumField, PortEnumField, UInt8Field
                                             UInt32Field)
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.protocols.transport.udp.const import EXTENDED_LENGTH
+from pcapkit.protocols.transport.udp.const import EXTENDED_LENGTH, OPTION_LENGTHS
 
 __all__ = [
     'UDP',
 
     'Option',
-    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'AdditionalPayloadChecksum', 'MaximumDatagramSize',
-    'MaximumReassembledDatagramSize', 'Echo', 'Timestamp', 'Authentication', 'Experimental',
+    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'AdditionalPayloadChecksum', 'Fragmentation',
+    'MaximumDatagramSize', 'MaximumReassembledDatagramSize', 'Echo', 'Timestamp', 'Authentication', 'Experimental',
+    'Compression', 'Encryption',
 ]
 
 if TYPE_CHECKING:
@@ -144,6 +145,33 @@ class AdditionalPayloadChecksum(Option, code=Enum_Option.Additional_Payload_Chec
 
 
 @schema_final
+class Fragmentation(Option, code=Enum_Option.Fragmentation):
+    """Header schema for UDP Fragmentation (FRAG) option (:rfc:`9868#section-11.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Frag. Start, where the fragment data begins, from the start of the UDP header.
+    start: 'int' = UInt16Field()
+    #: Identification.
+    id: 'int' = UInt32Field()
+    #: Frag. Offset, where the fragment data goes in the original datagram.
+    offset: 'int' = UInt16Field()
+    #: Reassembled Datagram Option Start (RDOS), present only in a terminal
+    #: fragment's option, of Length 12.
+    rdos: 'int' = ConditionalField(
+        UInt16Field(),
+        lambda pkt: pkt['length'] == max(OPTION_LENGTHS[Enum_Option.Fragmentation]),
+    )
+
+    if TYPE_CHECKING:
+        # pylint: disable-next=redefined-builtin
+        def __init__(self, kind: 'Enum_Option', length: 'int', start: 'int', id: 'int', offset: 'int',
+                     rdos: 'Optional[int]' = None) -> 'None': ...
+
+
+@schema_final
 class MaximumDatagramSize(Option, code=Enum_Option.Maximum_Datagram_Size):
     """Header schema for UDP Maximum Datagram Size (MDS) option (:rfc:`9868#section-11.5`).
 
@@ -224,8 +252,10 @@ class Authentication(Option, code=Enum_Option.RESERVED_for_Authentication):
 
 
 @schema_final
-class Experimental(Option, code=Enum_Option.RFC_3692_style_experiments):
-    """Header schema for UDP Experimental (EXP) option (:rfc:`9868#section-11.10`).
+class Experimental(Option, code=[Enum_Option.RFC_3692_style_experiments,
+                                 Enum_Option.RFC_3692_style_UNSAFE_experiments]):
+    """Header schema for UDP Experimental (EXP) and UNSAFE Experimental (UEXP) options
+    (:rfc:`9868#section-11.10`, :rfc:`9868#section-12.3`).
 
     .. versionadded:: 1.13.0
 
@@ -238,6 +268,38 @@ class Experimental(Option, code=Enum_Option.RFC_3692_style_experiments):
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', exid: 'int', data: 'bytes',
+                     ext_length: 'Optional[int]' = None) -> 'None': ...
+
+
+@schema_final
+class Compression(Option, code=Enum_Option.Reserved_for_UNSAFE_Compression):
+    """Header schema for UDP UNSAFE Compression (UCMP) option (:rfc:`9868#section-12.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option contents, which no specification defines yet.
+    data: 'bytes' = BytesField(length=_value_length)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes',
+                     ext_length: 'Optional[int]' = None) -> 'None': ...
+
+
+@schema_final
+class Encryption(Option, code=Enum_Option.Reserved_for_UNSAFE_Encryption):
+    """Header schema for UDP UNSAFE Encryption (UENC) option (:rfc:`9868#section-12.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option contents, which no specification defines yet.
+    data: 'bytes' = BytesField(length=_value_length)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes',
                      ext_length: 'Optional[int]' = None) -> 'None': ...
 
 
