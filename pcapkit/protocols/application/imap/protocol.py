@@ -402,6 +402,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             Key-value pairs for protocol construction.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the message type (#4323).
         kind = getattr(data, 'type', None)
         if kind == Type.CONTINUE_REQ:
             fields = ('text',)  # type: tuple[str, ...]

@@ -363,34 +363,15 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
         )
 
     ##########################################################################
-    # Utilities.
+    # Data models.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_SSLv2') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
 
-        Only the fields :meth:`make` accepts are passed, so derived fields
-        such as ``record_length`` raise no
-        :class:`~pcapkit.utilities.warnings.UnknownFieldWarning`, and
-        ``payload`` carries any chained next record through a
-        :meth:`~pcapkit.protocols.protocol.Protocol.from_data` round trip.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'msg_type': data.msg_type,
-            'two_byte_header': data.two_byte_header,
-            'is_escape': data.is_escape,
-            'padding': data.padding,
-            'body': data.body,
-            'payload': cls._make_payload(data),
-        }
+    ##########################################################################
+    # Utilities.
+    ##########################################################################
 
     def _make_sslv2_client_hello(self,
                                 client_version: 'Enum_Version | int' = Enum_Version.SSLv2,

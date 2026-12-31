@@ -1637,6 +1637,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                  num: 'int', sct: 'int', ctx: 'Optional[Context]',
@@ -1794,13 +1797,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``block``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``block`` (:issue:`4407`).
 
         """
-        return {
-            'type': data.type,
-            'block': data,
-        }
+        # NOTE: ``block`` is ``data`` itself, which no entry of the table can name (#4407).
+        return {**super()._make_data(data), 'block': data}
 
     def _read_block_short(self, schema: 'Schema_EnhancedPacketBlock | Schema_PacketBlock | Schema_UnknownBlock', *,
                           header: 'Schema_PCAPNG') -> 'Data_EnhancedPacketBlock | Data_PacketBlock':

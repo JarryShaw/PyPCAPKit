@@ -264,6 +264,15 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'magic_number': {
+            'byteorder': 'byteorder',
+            'nanosecond': 'nanosecond',
+        },
+        'version': None,
+    }
+
     @overload
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., **kwargs: 'Any') -> 'None': ...
     @overload
@@ -323,19 +332,22 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``version_major`` and
+            ``version_minor``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for the version, which ``data``
+           must still hold, so a ``magic_number`` absent from ``data`` leaves ``byteorder``
+           and ``nanosecond`` to :meth:`make`'s defaults. A key a hand-edited ``data`` adds
+           that names a keyword of :meth:`make`, such as ``bigendian``, takes effect, and
+           one also named by ``magic_number``, such as ``byteorder``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
-        return {
-            'byteorder': data.magic_number.byteorder,
-            'nanosecond': data.magic_number.nanosecond,
-            'version_major': data.version.major,
-            'version_minor': data.version.minor,
-            'thiszone': data.thiszone,
-            'sigfigs': data.sigfigs,
-            'snaplen': data.snaplen,
-            'network': data.network,
-        }
+        # NOTE: ``version`` is a VersionInfo, no mapping, so no entry of the table can spread it (#4407).
+        return {**super()._make_data(data), 'version_major': data.version.major, 'version_minor': data.version.minor}
 
     def _make_magic(self, byteorder: 'Literal["big", "little"]' = sys.byteorder,
                     lilendian: 'Optional[bool]' = None, bigendian: 'Optional[bool]' = None,

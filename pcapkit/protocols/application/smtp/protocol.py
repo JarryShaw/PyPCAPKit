@@ -232,6 +232,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             Key-value pairs for protocol construction.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the message type (#4323).
         kind = getattr(data, 'type', None)
         if kind == Type.COMMAND:
             return {

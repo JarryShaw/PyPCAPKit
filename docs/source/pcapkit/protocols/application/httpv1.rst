@@ -66,10 +66,10 @@ structure of an HTTP/1.* message is:
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_http_header
    .. automethod:: _read_http_body
    .. automethod:: _check_field_line
+   .. automethod:: _make_data
 
 .. _mimic-mode-httpv1:
 

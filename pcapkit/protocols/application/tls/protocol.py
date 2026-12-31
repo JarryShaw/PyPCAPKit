@@ -305,6 +305,11 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
             StructError: If ``version`` or the record length, or a field of
                 ``content``, does not fit its width.
 
+        .. versionchanged:: 1.13.0
+
+           A key a hand-edited ``data`` adds to :meth:`from_data` that names a keyword of
+           this method, such as ``data``, takes effect (:issue:`4407`).
+
         """
         content_type_ = self._make_index(content_type, Enum_ContentType, bits=8, name='content type')
 
@@ -499,6 +504,9 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[5]':
         """Return an estimated length for the object."""
         return _RECORD_HEADER_LENGTH  # type: ignore[return-value]
@@ -506,24 +514,6 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_TLS') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'content_type': data.content_type,
-            'version': data.version,
-            'content': data.content,
-            'payload': cls._make_payload(data),
-        }
 
     def _read_tls_record(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_TLS':  # pylint: disable=unused-argument
         """Read a TLS/SSLv3+ record, identifying its concrete tier as it goes.

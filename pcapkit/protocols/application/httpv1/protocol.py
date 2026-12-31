@@ -329,34 +329,29 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         return ('HTTP/1',)
 
     ##########################################################################
-    # Utilities.
+    # Data models.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_HTTP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
         # NOTE: ``read`` records an empty body as :obj:`None`, the public ``info.body``;
         # ``make`` concatenates ``bytes``, so ``None`` is translated back here (#1050).
-        return {
-            'http_version': data.receipt.version,  # type: ignore[attr-defined]
-            'method': getattr(data.receipt, 'method', None),
-            'uri': getattr(data.receipt, 'uri', None),
-            'status': getattr(data.receipt, 'status', None),
-            'message': getattr(data.receipt, 'message', None),
-            'headers': data.header,
-            'body': b'' if data.body is None else data.body,
-            'charset': getattr(data.receipt, 'charset', None),
-            'raw_line': getattr(data.receipt, 'raw_line', None),
-            'raw_header': getattr(data, 'raw_header', ()),
-        }
+        'body': ('body', lambda body: b'' if body is None else body),
+        'header': 'headers',
+        'receipt': {
+            'version': 'http_version',
+            'method': 'method',
+            'uri': 'uri',
+            'status': 'status',
+            'message': 'message',
+            'charset': 'charset',
+            'raw_line': 'raw_line',
+        },
+    }
+
+    ##########################################################################
+    # Utilities.
+    ##########################################################################
 
     def _read_http_header(self, header: 'bytes') -> 'tuple[Data_Header, OrderedMultiDict[str, str]]':
         """Read HTTP/1.* header.

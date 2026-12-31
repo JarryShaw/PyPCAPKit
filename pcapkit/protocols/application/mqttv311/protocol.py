@@ -319,6 +319,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
             member, ``length_width``, and the keywords of the packet type's maker.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives are the packet type's maker's (#4323).
         fields = {
             'version': data.get('version'),
             'type': data.get('type'),

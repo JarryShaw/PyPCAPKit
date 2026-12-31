@@ -85,9 +85,9 @@ a ``CLIENT-MASTER-KEY`` reads ``SSLv2:SSLv2``. The exceptions:
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _make_sslv2_client_hello
    .. automethod:: _make_sslv2_server_hello
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

@@ -1566,7 +1566,8 @@ class HTTPUnitTests(unittest.TestCase):
         enum_schema = proto.make(method=Method.HEAD, uri='/head')
         object_schema = proto.make(method=SimpleNamespace(value='TRACE'), uri='/trace')
         data = DummyData(
-            receipt=SimpleNamespace(version='1.1', method=Method.GET, uri='/index.html'),
+            # A mapping, as a parsed receipt is, for the rebuild to spread (#4407).
+            receipt=DummyData(version='1.1', method=Method.GET, uri='/index.html'),
             header=headers,
             body=b'body',
             raw_header=(),

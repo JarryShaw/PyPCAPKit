@@ -279,29 +279,15 @@ class FTP(Application[Data_FTP, Schema_FTP],
         return _TCP.klass.ftp  # type: ignore[return-value]
 
     ##########################################################################
-    # Utilities.
+    # Data models.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_FTP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
 
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'cmmd': getattr(data, 'cmmd', None),
-            'code': getattr(data, 'code', None),
-            'args': getattr(data, 'args', None),
-            'more': getattr(data, 'more', False),
-            'charset': getattr(data, 'charset', None),
-            'raw_cmmd': getattr(data, 'raw_cmmd', None),
-            'lines': getattr(data, 'lines', ()),
-        }
+    ##########################################################################
+    # Utilities.
+    ##########################################################################
 
     @staticmethod
     def _make_code(code: 'Enum_ReturnCode | int | str | bytes | bytearray') -> 'bytes':

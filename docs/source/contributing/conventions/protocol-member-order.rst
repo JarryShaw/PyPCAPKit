@@ -112,6 +112,9 @@ as a string-keyed registry map's.
 *  **A rebuild that picks its keywords by message type stays hand-written**, with a
    one-line ``# NOTE:`` saying why, rather than taking a table per layout, chosen on
    :issue:`4323`.
+*  **A versioned base's dispatching** ``_make_data()`` **hands a member that declares
+   its own table to the derived rebuild**, as
+   :class:`~pcapkit.protocols.application.http.protocol.HTTP`'s does (:issue:`4407`).
 *  **Each** ``@keyword_aliases`` **stays its builder's own table**, naming what a
    caller may pass, and does not move onto the data model, chosen on :issue:`4323`.
 
