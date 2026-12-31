@@ -1987,6 +1987,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'chksum': 'checksum',
+    }
+
     @overload
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
                       extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
@@ -2035,17 +2040,19 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``data``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``data``, so a field absent
+           from ``data`` is left out, for :meth:`make`'s default, and a ``checksum``
+           beside a ``chksum`` raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`4407`).
 
         """
-        return {
-            'next': data.next,
-            'type': data.type,
-            'reserved': data.reserved,
-            'checksum': data.chksum,
-            'data': data,
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: ``make`` takes the message data whole, which no entry of the table can name (#4407).
+        return {**super()._make_data(data), 'data': data}
 
     def _pad_mh_message(self, data: 'Schema_Packet | bytes') -> 'Schema_Packet | bytes':
         """Pad an MH message so that the Mobility Header aligns to 8 octets.

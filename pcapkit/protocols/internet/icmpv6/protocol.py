@@ -1215,6 +1215,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
@@ -1231,15 +1234,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``body``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``body``, so a field absent
+           from ``data`` is left out, for :meth:`make`'s default (:issue:`4407`).
 
         """
-        return {
-            'type': data.type,
-            'code': data.code,
-            'checksum': data.checksum,
-            'body': data,
-        }
+        # NOTE: ``make`` takes the message data whole, which no entry of the table can name (#4407).
+        return {**super()._make_data(data), 'body': data}
 
     @staticmethod
     def _fixed_part(kind: 'Optional[int]', data: 'bytes') -> 'int':

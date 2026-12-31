@@ -597,6 +597,13 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: The Next Header octet as read, which ``next`` is not for an overrun (#2768).
+        'declared_next': 'next',
+        'next': None,
+    }
+
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                  extension: 'bool' = ...,
@@ -739,7 +746,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IPv6_Ext') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: '_PT') -> 'dict[str, Any]':  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Emits the ``Hdr Ext Len`` octet and the body as they were read, so
@@ -753,13 +760,19 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``alias`` where ``data`` holds
+            a ``protocol``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``alias``, so a field
+           absent from ``data`` is left out, for :meth:`make`'s default (:issue:`4407`).
 
         """
-        return {
-            'next': data.declared_next,
-            'len': data.len,
-            'data': data.data,
-            'payload': cls._make_payload(data),
-            'alias': data.protocol,
-        }
+        made = super()._make_data(data)
+        # NOTE: ``alias`` is a keyword of ``read``, which no entry of the table can name, and no
+        # subclass's data model holds a ``protocol`` (#2768).
+        if 'protocol' in data:
+            made['alias'] = data['protocol']
+        return made

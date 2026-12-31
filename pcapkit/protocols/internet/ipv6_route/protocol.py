@@ -947,6 +947,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: The parsed header length, passed through as ``Hdr Ext Len`` rather than recomputed, so a cut
+        # capture rebuilds with the length on the wire (#1457); without one, ``make`` computes it (#4078).
+        'length': ('hdr_ext_len', lambda length: None if length is None else octets_to_ext_len(length)),
+    }
+
     @overload
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
                       extension: 'bool' = ..., src_ip: 'Optional[IPv6Address]'= ...,
@@ -1008,24 +1015,22 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``data``.
 
         .. versionchanged:: 1.13.0
 
            A ``data`` without ``length`` leaves ``Hdr Ext Len`` to :meth:`make`, which
            computes it, rather than raising :exc:`AttributeError` (:issue:`4078`).
 
+           Derived from :attr:`__rebuild_aliases__` but for ``data``, so a field absent
+           from ``data`` is left out, for :meth:`make`'s default. A ``dst`` a hand-edited
+           ``data`` adds takes effect, and a ``hdr_ext_len`` beside a ``length`` raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
+
         """
-        return {
-            'next': data.next,
-            'type': data.type,
-            'seg_left': data.seg_left,
-            'data': data,
-            # NOTE: The parsed header length, passed through as ``Hdr Ext Len`` rather than recomputed, so a cut
-            # capture rebuilds with the length on the wire (#1457); without one, ``make`` computes it (#4078).
-            'hdr_ext_len': None if getattr(data, 'length', None) is None else octets_to_ext_len(data.length),
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: ``make`` takes the routing data whole, which no entry of the table can name (#4407).
+        return {**super()._make_data(data), 'data': data}
 
     @staticmethod
     def _make_hdr_ext_len(data_length: 'int') -> 'int':

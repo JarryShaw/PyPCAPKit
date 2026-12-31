@@ -257,6 +257,13 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: ``make`` takes ``offset`` in 8-octet units but ``data.offset`` is in octets (see
+        # :meth:`read`), so scale it down for an exact data-to-schema round trip.
+        'offset': ('offset', lambda offset: offset // 8),
+    }
+
     @overload
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
                       extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
@@ -300,20 +307,17 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``reserved_octet``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``reserved_octet``, so a
+           field absent from ``data`` is left out, for :meth:`make`'s default
+           (:issue:`4407`).
 
         """
         # NOTE: A capture cut before the octet read none of it (#1458).
         reserved_octet = cls._fill_short_read(getattr(data, 'reserved_octet', b'\x00'),
                                               size=1, model=data, field='reserved')
-        # NOTE: ``make`` takes ``offset`` in 8-octet units but ``data.offset`` is in octets (see
-        # :meth:`read`), so scale it down for an exact data-to-schema round trip.
-        return {
-            'next': data.next,
-            'reserved_octet': reserved_octet,
-            'offset': data.offset // 8,
-            'reserved': data.reserved,
-            'mf': data.mf,
-            'id': data.id,
-            'payload': cls._make_payload(data),
-        }
+        return {**super()._make_data(data), 'reserved_octet': reserved_octet}

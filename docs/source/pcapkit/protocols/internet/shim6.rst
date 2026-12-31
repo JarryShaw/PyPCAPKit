@@ -65,10 +65,6 @@ Keepalive, Probe and Error, is kept as octets.
 
    .. automethod:: __post_init__
 
-   .. rubric:: Utilities
-
-   .. automethod:: _make_data
-
 Header Schemas
 --------------
 

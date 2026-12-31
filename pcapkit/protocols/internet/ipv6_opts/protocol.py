@@ -562,6 +562,9 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     @overload
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
                       extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
@@ -610,17 +613,19 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``len``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``len``, so a ``next`` or
+           ``options`` absent from ``data`` is left out, for :meth:`make`'s default
+           (:issue:`4407`).
 
         """
         # NOTE: A header the capture cut short declares an area its parsed options
         # do not fill, and is rebuilt with the Hdr Ext Len it declared (#2694).
-        return {
-            'next': data.next,
-            'options': data.options,
-            'payload': cls._make_payload(data),
-            'len': octets_to_ext_len(data.length) if cut_at(data) is not None else None,
-        }
+        return {**super()._make_data(data), 'len': octets_to_ext_len(data.length) if cut_at(data) is not None else None}
 
     def _read_ipv6_opts(self, length: 'int') -> 'Option':
         """Read IPv6-Opts options.
