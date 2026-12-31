@@ -107,6 +107,8 @@ EXPECTED_TO_REJECT_ZERO = frozenset({
     'pcapkit.const.tcp.encryption_protocol.EncryptionProtocol',
     # The TCP ExIDs are IANA's first-come rows of RFC 6994, and none is 0 (#2987).
     'pcapkit.const.tcp.exid.ExID',
+    # The UDP ExIDs are the same registry's UDP rows (RFC 9868 section 26), and none is 0 (#4437).
+    'pcapkit.const.udp.exid.ExID',
 })
 
 #: The four Mobility Header flag enumerations of GitHub issue #623, as

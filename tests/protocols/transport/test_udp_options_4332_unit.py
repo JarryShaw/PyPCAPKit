@@ -102,7 +102,7 @@ class TestUDPOptions(unittest.TestCase):
             return UDP.from_data(packet.info).data
 
     def test_options_read_at_their_fields(self) -> None:
-        """MDS is read at its fields (RFC 9868 section 11.5), TIME by the generic reader, after EOL the trailer."""
+        """MDS and TIME are read at their fields (RFC 9868 sections 11.5 and 11.8), after EOL the trailer."""
         from pcapkit.const.udp.option import Option as K
         octets = datagram(b'ab', b'\x04\x04\x05\x78\x08\x0a\x00\x00\x00\x05\x00\x00\x00\x06\x01\x00\x00\x00')
         packet = self.parse(octets)
@@ -113,7 +113,7 @@ class TestUDPOptions(unittest.TestCase):
                                                      K.End_of_Options_List])
         self.assertEqual((info.options[K.Maximum_Datagram_Size].length, info.options[K.Maximum_Datagram_Size].size),
                          (4, 1400))
-        self.assertEqual(info.options[K.Timestamp].data, b'\x00\x00\x00\x05\x00\x00\x00\x06')
+        self.assertEqual((info.options[K.Timestamp].tsval, info.options[K.Timestamp].tsecr), (5, 6))
         self.assertEqual(info.trailer, b'\x00\x00')
         self.assertEqual(self.rebuild(packet), octets)
 
@@ -152,7 +152,7 @@ class TestUDPOptions(unittest.TestCase):
         from pcapkit.protocols.transport.udp.protocol import UDP
         packet = UDP.from_fields(options=[(K.RFC_3692_style_experiments, {'data': bytes(300)})])
         option = packet.info.options[K.RFC_3692_style_experiments]
-        self.assertEqual((option.length, option.ext_length, len(option.data)), (255, 304, 300))
+        self.assertEqual((option.length, option.ext_length, option.exid, len(option.data)), (255, 306, 0, 300))
         self.assertEqual(self.rebuild(packet), packet.data)
 
     def test_sender_breaches_warn_and_are_refused(self) -> None:
@@ -268,7 +268,8 @@ class TestUDPOptions(unittest.TestCase):
         from pcapkit.utilities.warnings import RegistryWarning
         code = K.RESERVED_for_Authentication
         try:
-            register_udp_option(code, 'unassigned')
+            with self.assertWarns(RegistryWarning):
+                register_udp_option(code, 'unassigned')
             with warnings.catch_warnings():
                 warnings.simplefilter('error')
                 register_udp_option(code, 'unassigned')
@@ -280,9 +281,9 @@ class TestUDPOptions(unittest.TestCase):
             with self.assertRaises(RegistryError):
                 register_udp_option(code, 'no_such_option')
         finally:
-            UDP.__option__.pop(code, None)
+            UDP.__option__[code] = 'auth'
             UDP.__option__.pop(K.RFC_3692_style_UNSAFE_experiments, None)
-        self.assertIsNone(UDP.__option__.get(code))
+        self.assertIsNone(UDP.__option__.get(K.RFC_3692_style_UNSAFE_experiments))
 
 
 if __name__ == '__main__':

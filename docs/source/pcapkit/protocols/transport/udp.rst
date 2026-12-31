@@ -60,8 +60,8 @@ otherwise:
            overruns it, an UNSAFE kind UDP.__option__ holds no entry for, or a FRAG, which
            pcapkit does not support yet.
            So is one whose octets after EOL are not zero, which warns.
-           Otherwise its options are read, a malformed SAFE one as unassigned, and the
-           zeros after EOL are the trailer.
+           Otherwise its options are read, a malformed SAFE one, or a repeat of a kind that
+           does not repeat, as unassigned, and the zeros after EOL are the trailer.
        }
 
        PAD{"alignment octets zero,<br/>OCS passes?"}
@@ -70,7 +70,18 @@ otherwise:
        SPLIT -->|no| KEEP
        SPLIT -->|yes| ZERO{"octets after EOL zero?"}
        ZERO -->|"no, warns"| KEEP
-       ZERO -->|yes| READ["options, a malformed SAFE one as unassigned;<br/>the zeros after EOL as the trailer"]
+       ZERO -->|yes| READ["options, a malformed SAFE one or a repeat<br/>as unassigned;<br/>the zeros after EOL as the trailer"]
+
+Each SAFE option :rfc:`9868#section-11` lays out is read at its fields but FRAG's.
+Of a kind but FRAG, NOP, EXP and UEXP, a receiver interprets the first instance
+alone (:rfc:`9868#section-10`), so a later one is read as unassigned and warned of,
+as is a repeated EXP ExID and a run of more than seven NOPs
+(:rfc:`9868#section-11.2`), each on construction too with :envvar:`PCAPKIT_MIMIC`
+unset, as the RFC only advises the sender against them. Under
+:envvar:`PCAPKIT_CHECKSUM_VERIFY`, an APC records whether its CRC32c holds over the
+user data, taken in network byte order, and one longer than its layout fails
+(:rfc:`9868#section-11.3`); an EXP's ExID is a member of
+:class:`~pcapkit.const.udp.exid.ExID` where IANA records it for UDP.
 
 Under every engine, :meth:`UDP.make <pcapkit.protocols.transport.udp.protocol.UDP.make>`
 refuses options its reader would leave unread with :envvar:`PCAPKIT_MIMIC` unset: a
@@ -126,11 +137,23 @@ the area unread and so reads none of them back.
    .. automethod:: _read_opt_unassigned
    .. automethod:: _read_opt_eol
    .. automethod:: _read_opt_nop
+   .. automethod:: _read_opt_apc
    .. automethod:: _read_opt_mds
+   .. automethod:: _read_opt_mrds
+   .. automethod:: _read_opt_echo
+   .. automethod:: _read_opt_time
+   .. automethod:: _read_opt_auth
+   .. automethod:: _read_opt_exp
    .. automethod:: _make_opt_unassigned
    .. automethod:: _make_opt_eol
    .. automethod:: _make_opt_nop
+   .. automethod:: _make_opt_apc
    .. automethod:: _make_opt_mds
+   .. automethod:: _make_opt_mrds
+   .. automethod:: _make_opt_echo
+   .. automethod:: _make_opt_time
+   .. automethod:: _make_opt_auth
+   .. automethod:: _make_opt_exp
    .. automethod:: _check_options
    .. automethod:: _make_udp_options
 
@@ -256,7 +279,31 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.udp.schema.AdditionalPayloadChecksum
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.udp.schema.MaximumDatagramSize
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.MaximumReassembledDatagramSize
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Echo
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Timestamp
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Authentication
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Experimental
    :members:
    :show-inheritance:
 
@@ -290,7 +337,31 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.udp.data.AdditionalPayloadChecksum
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.udp.data.MaximumDatagramSize
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.MaximumReassembledDatagramSize
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.Echo
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.Timestamp
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.Authentication
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.Experimental
    :members:
    :show-inheritance:
 
@@ -314,6 +385,11 @@ the UDP options (:rfc:`9868`).
 
 .. autodata:: pcapkit.protocols.transport.udp.const.EXID_KINDS
    :no-value:
+
+.. autodata:: pcapkit.protocols.transport.udp.const.REPEATABLE
+   :no-value:
+
+.. autodata:: pcapkit.protocols.transport.udp.const.NOP_RUN_MAX
 
 Mimic Mode Tables
 -----------------

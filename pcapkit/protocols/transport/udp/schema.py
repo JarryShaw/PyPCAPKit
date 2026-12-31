@@ -9,7 +9,8 @@ from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtoco
 from pcapkit.const.udp.option import Option as Enum_Option
 from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
-from pcapkit.corekit.fields.numbers import EnumField, PortEnumField, UInt8Field, UInt16Field
+from pcapkit.corekit.fields.numbers import (EnumField, PortEnumField, UInt8Field, UInt16Field,
+                                            UInt32Field)
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.protocols.transport.udp.const import EXTENDED_LENGTH
@@ -18,7 +19,8 @@ __all__ = [
     'UDP',
 
     'Option',
-    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'MaximumDatagramSize',
+    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'AdditionalPayloadChecksum', 'MaximumDatagramSize',
+    'MaximumReassembledDatagramSize', 'Echo', 'Timestamp', 'Authentication', 'Experimental',
 ]
 
 if TYPE_CHECKING:
@@ -127,6 +129,21 @@ class NoOperation(Option, code=Enum_Option.No_Operation):
 
 
 @schema_final
+class AdditionalPayloadChecksum(Option, code=Enum_Option.Additional_Payload_Checksum):
+    """Header schema for UDP Additional Payload Checksum (APC) option (:rfc:`9868#section-11.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: CRC32c of the UDP user data, in network byte order.
+    checksum: 'bytes' = BytesField(length=4)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', checksum: 'bytes') -> 'None': ...
+
+
+@schema_final
 class MaximumDatagramSize(Option, code=Enum_Option.Maximum_Datagram_Size):
     """Header schema for UDP Maximum Datagram Size (MDS) option (:rfc:`9868#section-11.5`).
 
@@ -139,6 +156,89 @@ class MaximumDatagramSize(Option, code=Enum_Option.Maximum_Datagram_Size):
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'Enum_Option', length: 'int', size: 'int') -> 'None': ...
+
+
+@schema_final
+class MaximumReassembledDatagramSize(Option, code=Enum_Option.Maximum_Reassembled_Datagram_Size):
+    """Header schema for UDP Maximum Reassembled Datagram Size (MRDS) option (:rfc:`9868#section-11.6`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: MRDS size.
+    size: 'int' = UInt16Field()
+    #: MRDS segs.
+    segs: 'int' = UInt8Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', size: 'int', segs: 'int') -> 'None': ...
+
+
+@schema_final
+class Echo(Option, code=[Enum_Option.Request, Enum_Option.Response]):
+    """Header schema for UDP Request (REQ) and Response (RES) options (:rfc:`9868#section-11.7`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Token.
+    token: 'bytes' = BytesField(length=4)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', token: 'bytes') -> 'None': ...
+
+
+@schema_final
+class Timestamp(Option, code=Enum_Option.Timestamp):
+    """Header schema for UDP Timestamp (TIME) option (:rfc:`9868#section-11.8`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: TS Value (TSval).
+    tsval: 'int' = UInt32Field()
+    #: TS Echo Reply (TSecr).
+    tsecr: 'int' = UInt32Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', tsval: 'int', tsecr: 'int') -> 'None': ...
+
+
+@schema_final
+class Authentication(Option, code=Enum_Option.RESERVED_for_Authentication):
+    """Header schema for UDP Authentication (AUTH) option (:rfc:`9868#section-11.9`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option contents, which no specification defines yet.
+    data: 'bytes' = BytesField(length=_value_length)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes',
+                     ext_length: 'Optional[int]' = None) -> 'None': ...
+
+
+@schema_final
+class Experimental(Option, code=Enum_Option.RFC_3692_style_experiments):
+    """Header schema for UDP Experimental (EXP) option (:rfc:`9868#section-11.10`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: UDP ExID.
+    exid: 'int' = UInt16Field()
+    #: Option contents, after the ExID.
+    data: 'bytes' = BytesField(length=lambda pkt: _value_length(pkt) - 2)
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', exid: 'int', data: 'bytes',
+                     ext_length: 'Optional[int]' = None) -> 'None': ...
 
 
 @schema_final
