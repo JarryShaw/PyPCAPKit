@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from tests import _dependency_gates, _tiers
 from tests._support import write_module
-from tests.project._dependency_gate_cases import GATED, doctored_pyproject, doctored_workflow
+from tests.project._dependency_gate_cases import GATED, doctored_pyproject, doctored_workflow, throwaway_suite
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -1039,18 +1039,9 @@ class DependencyGateDegradationTests(unittest.TestCase):
         root = self.tmp_path / 'suite'
         (root / 'tests').mkdir(parents=True)
         write_module(root / 'tests', '_broken.py', 'def (:\n')
-        cached = (_dependency_gates._suite_readings, _dependency_gates.gated_scopes,
-                  _dependency_gates.flag_requirements)
-        with unittest.mock.patch.object(_tiers, 'ROOT', root), \
-                unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
-            for function in cached:
-                function.cache_clear()
-            try:
-                self.assertEqual(_dependency_gates.gated_scopes(), ())
-                self.assertEqual(_dependency_gates.flag_requirements(), {})
-            finally:
-                for function in cached:
-                    function.cache_clear()
+        with throwaway_suite(root):
+            self.assertEqual(_dependency_gates.gated_scopes(), ())
+            self.assertEqual(_dependency_gates.flag_requirements(), {})
 
     def test_a_missing_module_is_skipped_too(self) -> None:
         absent = self.tmp_path / 'test_absent_unit.py'
@@ -1076,7 +1067,6 @@ class DependencyGateDegradationTests(unittest.TestCase):
             'a module it never imports that does not decode': (
                 b'', {'other.py': b'X = 1\n# \xff\n'}, '', frozenset({'json'})),
         }  # type: dict[str, tuple[bytes, dict[str, bytes], str, Optional[frozenset[str]]]]
-        caches = [value for value in vars(_dependency_gates).values() if hasattr(value, 'cache_clear')]
         for index, (label, (prefix, files, body, reads)) in enumerate(rows.items()):
             for condition in conditions:
                 with self.subTest(case=label, condition=condition):
@@ -1089,21 +1079,14 @@ class DependencyGateDegradationTests(unittest.TestCase):
                     module.write_bytes(prefix + GATED.format(header=header + body, condition=condition).encode())
                     flags = {} if reads is None else {'HAS_X': reads}
                     inline = {} if reads is None else {condition: reads}
-                    with unittest.mock.patch.object(_tiers, 'ROOT', root), \
-                            unittest.mock.patch.object(_tiers, 'TESTS_ROOT', tests):
-                        for cache in caches:
-                            cache.cache_clear()
-                        try:
-                            self.assertEqual((_dependency_gates.module_flag_requirements(module),
-                                              _dependency_gates.module_inline_requirements(module),
-                                              len(_dependency_gates.module_gates(module, 'test_read_unit.py'))),
-                                             (flags, inline, 0 if reads is None else 1))
-                            self.assertEqual(_dependency_gates.flag_requirements(), {
-                                ('tests/test_read_unit.py', name): found
-                                for name, found in {**flags, **inline}.items()})
-                        finally:
-                            for cache in caches:
-                                cache.cache_clear()
+                    with throwaway_suite(root):
+                        self.assertEqual((_dependency_gates.module_flag_requirements(module),
+                                          _dependency_gates.module_inline_requirements(module),
+                                          len(_dependency_gates.module_gates(module, 'test_read_unit.py'))),
+                                         (flags, inline, 0 if reads is None else 1))
+                        self.assertEqual(_dependency_gates.flag_requirements(), {
+                            ('tests/test_read_unit.py', name): found
+                            for name, found in {**flags, **inline}.items()})
 
     def test_an_unrecognised_flag_shape_resolves_to_nothing(self) -> None:
         """And :class:`DependencyGateCoverageTests` is what makes that a failure.

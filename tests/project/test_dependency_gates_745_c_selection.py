@@ -18,7 +18,7 @@ import unittest
 from tests import _dependency_gates, _tiers
 from tests._steps import job_section
 from tests._support import write_module
-from tests.project._dependency_gate_cases import DependencyGateScanCase, doctored_workflow, readings
+from tests.project._dependency_gate_cases import DependencyGateScanCase, doctored_workflow, readings, throwaway_suite
 
 #: Test tier (#1958): reads the repository's text, the same on every interpreter,
 #: on ``latest`` alone (#3547).
@@ -277,6 +277,39 @@ class DependencyGateScanTests(DependencyGateScanCase):
         for module in sorted(modules):
             with self.subTest(module=module):
                 self.assertTrue(pathlib.PurePosixPath(module).name.startswith('test_'))
+
+    def test_a_throwaway_suite_neither_reads_nor_replaces_the_scan_around_it(self) -> None:
+        """The scan of a throwaway suite is its own, and the scan cached around it, each module's readings among it,
+        is still cached after it, not read again, with ``ROOT`` and ``TESTS_ROOT`` back, so a test reading the real
+        suite after one reuses its scan (#4418). The suite around it is a throwaway one too, so that this test reads
+        no real suite."""
+        flag = "import unittest\nfrom importlib.util import find_spec\n{0} = find_spec('dpkt') is not None\n\n\n" \
+            "@unittest.skipUnless({0}, 'skip')\nclass Tests(unittest.TestCase):\n    pass\n"
+        module, readers = 'tests/test_gated_unit.py', ('_suite_readings', 'gated_scopes', 'flag_requirements')
+        outer, inner = self.tmp_path / 'outer', self.tmp_path / 'inner'
+        for root, name in ((outer, 'HAS_OUTER'), (inner, 'HAS_INNER')):
+            (root / 'tests').mkdir(parents=True)
+            write_module(root / 'tests', 'test_gated_unit.py', flag.format(name))
+
+        def scan() -> 'tuple[list[str], dict[tuple[str, str], frozenset[str]], list[str]]':
+            return ([gate.flag for gate in _dependency_gates.gated_scopes()], _dependency_gates.flag_requirements(),
+                    sorted(_dependency_gates._suite_readings()[module]))
+
+        def misses() -> 'list[int]':
+            return [getattr(_dependency_gates, name).cache_info().misses for name in readers]
+
+        roots = (_tiers.ROOT, _tiers.TESTS_ROOT)
+        with throwaway_suite(outer):
+            before = scan()
+            with throwaway_suite(inner):
+                within = scan()
+            self.assertEqual((_tiers.ROOT, _tiers.TESTS_ROOT), (outer, outer / 'tests'))
+            missed = misses()
+            after = scan()
+            self.assertEqual(misses(), missed)
+        self.assertEqual((_tiers.ROOT, _tiers.TESTS_ROOT), roots)
+        self.assertEqual((before, within, after), tuple(([name], {(module, name): frozenset({'dpkt'})}, [name])
+                                                        for name in ('HAS_OUTER', 'HAS_INNER', 'HAS_OUTER')))
 
 
 class DependencyGateSelectionTests(unittest.TestCase):
