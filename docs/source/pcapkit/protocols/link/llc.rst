@@ -7,7 +7,9 @@ LLC - Logical Link Control
 :mod:`pcapkit.protocols.link.llc.protocol` contains
 :class:`~pcapkit.protocols.link.llc.protocol.LLC`,
 which implements the extractor for the IEEE 802.2 Logical Link
-Control (LLC) [*]_ PDU of ISO/IEC 8802-2, whose structure is:
+Control (LLC) [*]_ PDU of ISO/IEC 8802-2, and
+:class:`~pcapkit.protocols.link.llc.protocol.ControlFormat`, the format of its
+control field. The PDU's structure is:
 
 .. table::
 
@@ -89,6 +91,13 @@ Where the PDU comes from, and where its information field goes:
    .. automethod:: _make_function
    .. automethod:: _import_next_layer
    .. automethod:: _make_data
+
+Auxiliary Data
+--------------
+
+.. autoclass:: pcapkit.protocols.link.llc.protocol.ControlFormat
+   :members:
+   :show-inheritance:
 
 Header Schemas
 --------------

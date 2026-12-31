@@ -16,8 +16,6 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from typing import Literal
-
     from pcapkit.const.ieee802_11.control_subtype import ControlSubtype
     from pcapkit.const.ieee802_11.data_subtype import DataSubtype
     from pcapkit.const.ieee802_11.element_id import ElementID
@@ -25,6 +23,7 @@ if TYPE_CHECKING:
     from pcapkit.const.ieee802_11.extension_subtype import ExtensionSubtype
     from pcapkit.const.ieee802_11.management_subtype import ManagementSubtype
     from pcapkit.const.ieee802_11.type import Type
+    from pcapkit.protocols.link.ieee802_11.protocol import HTControlVariant
 
 __all__ = [
     'IEEE802_11',
@@ -142,14 +141,19 @@ class HTControl(Data):
 
     """
 
-    #: The variant, ``'HT'`` when bit 0 is clear, ``'VHT'`` when bit 0 is set
-    #: and bit 1 clear, and ``'HE'`` when both are set (:ieee:`802.11ax-2021`).
-    variant: 'Literal["HT", "VHT", "HE"]'
+    #: The variant, HT when bit 0 is clear, VHT when bit 0 is set and bit 1
+    #: clear, and HE when both are set (:ieee:`802.11ax-2021`).
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    A :class:`~pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant`
+    #:    member, where it was its name as a :class:`str` (:issue:`4455`).
+    variant: 'HTControlVariant'
     #: The whole field, as the little-endian integer read off the wire.
     value: 'int'
 
     if TYPE_CHECKING:
-        def __init__(self, variant: 'Literal["HT", "VHT", "HE"]', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, variant: 'HTControlVariant', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
