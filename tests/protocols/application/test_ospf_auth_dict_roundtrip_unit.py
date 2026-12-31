@@ -82,9 +82,10 @@ class TestOSPFAuthDictRoundTrip(unittest.TestCase):
     def test_make_accepts_dict_auth_data(self) -> None:
         from pcapkit.protocols.application.ospf.protocol import OSPF
 
+        # NOTE: Reserved octets zero, as a fresh construction refuses others (#4421).
         proto = OSPF.from_fields(version=2, router_id='1.1.1.1', auth_type=2,
-                                 auth_data={'reserved': b'\xbe\xef', 'key_id': 255, 'len': 16, 'seq': 0xffffffff})
-        self.assertEqual(proto.data, packet(2, crypto(reserved=0xbeef, key_id=255, seq=0xffffffff)))
+                                 auth_data={'reserved': b'\x00\x00', 'key_id': 255, 'len': 16, 'seq': 0xffffffff})
+        self.assertEqual(proto.data, packet(2, crypto(key_id=255, seq=0xffffffff)))
 
     def test_make_dict_auth_data_defaults_reserved_to_zero(self) -> None:
         from pcapkit.protocols.application.ospf.protocol import OSPF

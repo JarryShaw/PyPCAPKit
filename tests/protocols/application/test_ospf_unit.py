@@ -88,7 +88,8 @@ class OSPFUnitTests(unittest.TestCase):
         # No next-protocol field on the wire, so the -1 sentinel is dispatched.
         self.assertEqual(reader._decode_next_layer.call_args.args[1], -1)
 
-        crypto_schema = SchemaCryptoAuth(key_id=1, len=16, seq=99)
+        # NOTE: Reserved octets given, as read() checks them (#4421).
+        crypto_schema = SchemaCryptoAuth(reserved=b'\x00\x00', key_id=1, len=16, seq=99)
         crypto_reader = object.__new__(OSPFv2)
         crypto_reader.__header__ = SchemaOSPF(
             version=2,

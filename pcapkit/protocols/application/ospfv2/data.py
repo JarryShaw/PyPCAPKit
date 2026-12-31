@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from pcapkit.const.ospf.packet import Packet
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-__all__ = ['OSPFv2', 'CryptographicAuthentication']
+__all__ = ['OSPFv2', 'CryptographicAuthentication', 'ExtendedCryptographicAuthentication']
 
 
 @info_final
@@ -51,6 +51,32 @@ class CryptographicAuthentication(Data):
 
 
 @info_final
+class ExtendedCryptographicAuthentication(Data):
+    """Data model for OSPFv2 cryptographic authentication with extended sequence
+    numbers (:rfc:`7474#section-3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: The three reserved octets, as captured.
+    reserved: 'bytes'
+    #: Authentication data length, the sequence number's 8 octets included.
+    len: 'int'
+    #: Key ID.
+    key_id: 'int'
+
+    if TYPE_CHECKING:
+        #: Sequence number, the 8 octets after the packet (:rfc:`7474#section-2`), which
+        #: hold the boot count and then the packet counter. Present only where the
+        #: authentication data length and the trailer hold them.
+        seq: 'int'
+
+        # pylint: disable-next=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, reserved: 'bytes', len: 'int', key_id: 'int') -> 'None': ...
+
+
+@info_final
 class OSPFv2(Protocol):
     """Data model for OSPFv2 packet (:rfc:`2328#appendix-A.3.1`).
 
@@ -78,7 +104,7 @@ class OSPFv2(Protocol):
 
     if TYPE_CHECKING:
         #: Authentication.
-        auth: 'bytes | CryptographicAuthentication'
+        auth: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication'
         #: Octets captured past the Packet Length, present only when there are
         #: any.
         trailer: 'bytes'

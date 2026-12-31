@@ -524,11 +524,13 @@ class OtherMakerTests(_Case):
         self.assertWidth('OSPF', 'checksum', 2, lambda value: OSPF.from_fields(version=2, checksum=value).data,
                          rebuild, offset=12)
         auth = {'key_id': 1, 'len': 16, 'seq': 1}
-        self.assertWidth('OSPF', 'reserved octets', 2,
-                         lambda value: OSPF.from_fields(version=2,
-                                                        auth_type=Authentication.Cryptographic_authentication,
-                                                        auth_data={**auth, 'reserved': value}).data,
-                         rebuild, offset=16)
+        # NOTE: 0xFF octets set the reserved octets, which Wireshark builds silently (#4421).
+        with mimic('wireshark'):
+            self.assertWidth('OSPF', 'reserved octets', 2,
+                             lambda value: OSPF.from_fields(version=2,
+                                                            auth_type=Authentication.Cryptographic_authentication,
+                                                            auth_data={**auth, 'reserved': value}).data,
+                             rebuild, offset=16)
 
     def test_pcapng_zigbee_keys(self) -> None:
         # The ZigBee NWK and APS Key Secrets Data open with a 16-octet key.
@@ -657,8 +659,10 @@ class CapturedOctetTests(_Case):
         from pcapkit.const.ospf.authentication import Authentication
         from pcapkit.protocols.application.ospf.protocol import OSPF
 
-        data = OSPF.from_fields(version=2, auth_type=Authentication.Cryptographic_authentication,
-                                auth_data={'key_id': 1, 'len': 16, 'seq': 1, 'reserved': b'\xa1\xa2'}).data
+        # NOTE: Built as Wireshark builds reserved octets set, silently (#4421).
+        with mimic('wireshark'):
+            data = OSPF.from_fields(version=2, auth_type=Authentication.Cryptographic_authentication,
+                                    auth_data={'key_id': 1, 'len': 16, 'seq': 1, 'reserved': b'\xa1\xa2'}).data
         self.assertEqual(data.index(b'\xa1\xa2'), 16)
         start = data.index(b'\xa1\xa2')
         for cut in range(start - 1, start + 2):
@@ -699,8 +703,10 @@ class CapturedOctetTests(_Case):
         self.assertTrue(self.assertEditRefused(IPv6_Frag, IPv6_Frag.from_fields(next=59, reserved_octet=b'\xa1').data, b'\xa1',
                                                update('reserved_octet'),
                                                'IPv6-Frag: invalid reserved octet: must be 1 octet', extension=True))
-        data = OSPF.from_fields(version=2, auth_type=Authentication.Cryptographic_authentication,
-                                auth_data={'key_id': 1, 'len': 16, 'seq': 1, 'reserved': b'\xa1\xa2'}).data
+        # NOTE: Built as Wireshark builds reserved octets set, silently (#4421).
+        with mimic('wireshark'):
+            data = OSPF.from_fields(version=2, auth_type=Authentication.Cryptographic_authentication,
+                                    auth_data={'key_id': 1, 'len': 16, 'seq': 1, 'reserved': b'\xa1\xa2'}).data
         self.assertTrue(self.assertEditRefused(OSPF, data, b'\xa1\xa2',
                                                lambda info, value: info.auth.__update__({'reserved': value}),
                                                'OSPF: invalid reserved octets: must be 2 octets'))
@@ -752,8 +758,10 @@ class CapturedOctetTests(_Case):
                         IPv6_Route.from_data(info)
                     self.assertEqual(str(caught.exception),
                                      f'IPv6-Route: invalid reserved octets: must be 4 octets, not {value!r}')
-        ospf = OSPF.from_fields(version=2, auth_type=Authentication.Cryptographic_authentication,
-                                auth_data={'key_id': 1, 'len': 16, 'seq': 1, 'reserved': b'\xa1\xa2'}).data
+        # NOTE: Built as Wireshark builds reserved octets set, silently (#4421).
+        with mimic('wireshark'):
+            ospf = OSPF.from_fields(version=2, auth_type=Authentication.Cryptographic_authentication,
+                                    auth_data={'key_id': 1, 'len': 16, 'seq': 1, 'reserved': b'\xa1\xa2'}).data
         for width in (0, 1, 5):
             value = b'\xff' * width
             with self.subTest(protocol='OSPF', width=width):
