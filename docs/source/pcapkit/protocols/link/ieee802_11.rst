@@ -8,8 +8,10 @@ IEEE 802.11 - Wireless LAN MAC Header
 :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`, which implements
 the extractor for the IEEE 802.11 MAC header [*]_ of a protocol version 0
 frame, as a ``LINKTYPE_IEEE802_11`` capture carries it or
-:class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap` hands it on. Its fields, in
-the order they appear, numeric ones little-endian:
+:class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap` hands it on, and
+:class:`~pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant`, the variant
+of its HT Control field. Its fields, in the order they appear, numeric ones
+little-endian:
 
 .. table::
 
@@ -187,6 +189,13 @@ Scope
    .. automethod:: _get_payload
    .. automethod:: _import_next_layer
    .. automethod:: _make_data
+
+Auxiliary Data
+--------------
+
+.. autoclass:: pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant
+   :members:
+   :show-inheritance:
 
 Header Schemas
 --------------

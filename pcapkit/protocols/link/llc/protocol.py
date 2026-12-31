@@ -6,10 +6,11 @@
 .. module:: pcapkit.protocols.link.llc.protocol
 
 :mod:`pcapkit.protocols.link.llc.protocol` contains
-:class:`~pcapkit.protocols.link.llc.protocol.LLC` only,
+:class:`~pcapkit.protocols.link.llc.protocol.LLC`,
 which implements the extractor for the IEEE 802.2 Logical Link
-Control (LLC) [*]_ PDU of ISO/IEC 8802-2, whose structure is described as
-below:
+Control (LLC) [*]_ PDU of ISO/IEC 8802-2, and
+:class:`~pcapkit.protocols.link.llc.protocol.ControlFormat`, the format of its
+control field. The PDU's structure is described as below:
 
 .. table::
 
@@ -31,6 +32,7 @@ below:
 """
 import collections
 import types
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
@@ -38,6 +40,7 @@ from pcapkit.const.llc.modifier_function import ModifierFunction as Enum_Modifie
 from pcapkit.const.llc.supervisory_function import SupervisoryFunction as Enum_SupervisoryFunction
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.llc.data import LLC as Data_LLC
@@ -53,7 +56,26 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
-__all__ = ['LLC']
+__all__ = ['LLC', 'ControlFormat']
+
+
+class ControlFormat(EnumLookup, StrEnum):
+    """Format of the LLC control field (IEEE Std 802.2).
+
+    A closed set, so it is built on :class:`~pcapkit.corekit.enum.EnumLookup`
+    alone (:issue:`877`). Each member's value is the letter the standard names
+    the format by, so a member equals that letter as a :class:`str`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Information transfer format, whose low bit is ``0``.
+    I = 'I'
+    #: Supervisory format, whose two low bits are ``01``.
+    S = 'S'
+    #: Unnumbered format, whose two low bits are ``11``.
+    U = 'U'
 
 
 class LLC(Link[Data_LLC, Schema_LLC],
@@ -159,7 +181,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
     @property
     def length(self) -> 'Literal[3, 4]':
         """Header length of current protocol, the control field included."""
-        return 3 if self._info.control.format == 'U' else 4
+        return 3 if self._info.control.format == ControlFormat.U else 4
 
     ##########################################################################
     # Methods.
@@ -197,7 +219,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
         control_ext = schema.control_ext or 0
         if not control & 0b1:
             ctrl = Data_Control(
-                format='I',
+                format=ControlFormat.I,
                 function=None,
                 send_seq=control >> 1,
                 recv_seq=control_ext >> 1,
@@ -206,7 +228,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
             )
         elif not control & 0b10:
             ctrl = Data_Control(
-                format='S',
+                format=ControlFormat.S,
                 function=Enum_SupervisoryFunction.get(control & 0x0C),
                 send_seq=None,
                 recv_seq=control_ext >> 1,
@@ -215,7 +237,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
             )
         else:
             ctrl = Data_Control(
-                format='U',
+                format=ControlFormat.U,
                 function=Enum_ModifierFunction.get(control & 0xEC),
                 send_seq=None,
                 recv_seq=None,
@@ -233,7 +255,8 @@ class LLC(Link[Data_LLC, Schema_LLC],
 
         # NOTE: Only an I PDU and a UI PDU carry the service user's data; the information
         # field of an XID, TEST or FRMR PDU is LLC's own.
-        user = ctrl.format == 'I' or (ctrl.format == 'U' and ctrl.function == Enum_ModifierFunction.UI)
+        user = ctrl.format is ControlFormat.I or (ctrl.format is ControlFormat.U
+                                                  and ctrl.function == Enum_ModifierFunction.UI)
         # NOTE: A DSAP whose standard fixes the SSAP too, as RFC 1042 does SNAP's, is handed
         # on only with that SSAP; a DSAP alone would decode more than the standard defines.
         paired = not self.__paired__.get(llc.dsap, False) or llc.ssap == llc.dsap
@@ -250,7 +273,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
              dsap: 'Enum_LSAP | int' = Enum_LSAP.SNAP,
              ssap: 'Enum_LSAP | int' = Enum_LSAP.SNAP,
              cr: 'bool' = False,
-             format: 'Literal["I", "S", "U"]' = 'U',  # pylint: disable=redefined-builtin
+             format: 'ControlFormat' = ControlFormat.U,  # pylint: disable=redefined-builtin
              function: 'Optional[Enum_SupervisoryFunction | Enum_ModifierFunction | int]' = None,
              send_seq: 'Optional[int]' = None,
              recv_seq: 'Optional[int]' = None,
@@ -270,7 +293,8 @@ class LLC(Link[Data_LLC, Schema_LLC],
             dsap: DSAP address, its I/G bit included.
             ssap: SSAP address, an individual one.
             cr: C/R bit; :data:`True` for a response.
-            format: Format of the control field.
+            format: Format of the control field; a :class:`str` is taken as
+                the member whose letter it is.
             function: Supervisory function in the S format, or modifier
                 function in the U format, as the first octet of the control
                 field masked to its bits.
@@ -291,6 +315,11 @@ class LLC(Link[Data_LLC, Schema_LLC],
                 given that ``format`` does not carry; or if a value does not
                 fit its field.
 
+        .. versionchanged:: 1.13.0
+
+           ``format`` is a :class:`ControlFormat` member, where it was its letter
+           (:issue:`4455`).
+
         """
         dsap_ = self._make_index(dsap, Enum_LSAP, bits=8, name='DSAP')
         ssap_ = self._make_index(ssap, Enum_LSAP, bits=8, name='SSAP')
@@ -301,21 +330,23 @@ class LLC(Link[Data_LLC, Schema_LLC],
         cr_ = self._make_uint(cr, bits=1, name='C/R bit')
         pf_ = self._make_uint(poll_final, bits=1, name='P/F bit')
 
-        if format not in ('I', 'S', 'U'):
-            raise ProtocolError(f'{self.alias}: invalid control field format: {format!r}')
-        for name, given, carried in (('function', function, format != 'I'),
-                                     ('send_seq', send_seq, format == 'I'),
-                                     ('recv_seq', recv_seq, format != 'U'),
-                                     ('reserved', reserved, format == 'S')):
+        try:
+            format_ = ControlFormat(format)
+        except ValueError:
+            raise ProtocolError(f'{self.alias}: invalid control field format: {format!r}') from None
+        for name, given, carried in (('function', function, format_ is not ControlFormat.I),
+                                     ('send_seq', send_seq, format_ is ControlFormat.I),
+                                     ('recv_seq', recv_seq, format_ is not ControlFormat.U),
+                                     ('reserved', reserved, format_ is ControlFormat.S)):
             if given is not None and not carried:
-                raise ProtocolError(f'{self.alias}: {name} given, but the {format} format carries none')
+                raise ProtocolError(f'{self.alias}: {name} given, but the {format_} format carries none')
 
         recv = 0 if recv_seq is None else self._make_uint(recv_seq, bits=7, name='N(R)')
         control_ext = recv << 1 | pf_  # type: Optional[int]
-        if format == 'I':
+        if format_ is ControlFormat.I:
             send = 0 if send_seq is None else self._make_uint(send_seq, bits=7, name='N(S)')
             control = send << 1
-        elif format == 'S':
+        elif format_ is ControlFormat.S:
             func = self._make_function(function, Enum_SupervisoryFunction, 0x0C)
             bits = 0 if reserved is None else self._make_uint(reserved, bits=4, name='reserved')
             control = 0b01 | func | bits << 4

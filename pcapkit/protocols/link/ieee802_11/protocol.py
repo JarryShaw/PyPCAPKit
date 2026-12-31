@@ -5,11 +5,13 @@
 .. module:: pcapkit.protocols.link.ieee802_11.protocol
 
 :mod:`pcapkit.protocols.link.ieee802_11.protocol` contains
-:class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11` only, which implements
+:class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`, which implements
 the extractor for the IEEE 802.11 MAC header [*]_ of a protocol version 0
 frame, as a ``LINKTYPE_IEEE802_11`` capture carries it or
-:class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap` hands it on. Its fields, in
-the order they appear, numeric ones little-endian:
+:class:`~pcapkit.protocols.link.radiotap.protocol.Radiotap` hands it on, and
+:class:`~pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant`, the variant
+of its HT Control field. Its fields, in the order they appear, numeric ones
+little-endian:
 
 .. table::
 
@@ -75,6 +77,7 @@ versions 2 and 3 are reserved.
 """
 import collections
 import collections.abc
+from enum import StrEnum
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ieee802_11.control_subtype import ControlSubtype as Enum_ControlSubtype
@@ -87,6 +90,7 @@ from pcapkit.const.ieee802_11.management_subtype import ManagementSubtype as Enu
 from pcapkit.const.ieee802_11.type import Type as Enum_Type
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.io import _read_stream
 from pcapkit.protocols.link.ieee802_11.const import (AUTHENTICATION_WITH_ELEMENTS, DATA_WITH_BODY,
                                                      SUBTYPE)
@@ -159,7 +163,26 @@ if TYPE_CHECKING:
     #: Extension and fields.
     ExtensionConstructor = Callable[[Enum_ElementIDExtension, Mapping[str, Any]], bytes]
 
-__all__ = ['IEEE802_11']
+__all__ = ['IEEE802_11', 'HTControlVariant']
+
+
+class HTControlVariant(EnumLookup, StrEnum):
+    """Variant of the HT Control field (:ieee:`802.11-2020` §9.2.4.6).
+
+    A closed set, so it is built on :class:`~pcapkit.corekit.enum.EnumLookup`
+    alone (:issue:`877`). Each member's value is the name the standard gives
+    the variant, so a member equals that name as a :class:`str`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: HT variant, where bit 0 is clear.
+    HT = 'HT'
+    #: VHT variant, where bit 0 is set and bit 1 clear.
+    VHT = 'VHT'
+    #: HE variant, where bits 0 and 1 are set (:ieee:`802.11ax-2021`).
+    HE = 'HE'
 
 
 def _header_length(fields: 'Layout') -> 'int':
@@ -959,11 +982,11 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
 
         """
         if not value & 0b1:
-            variant = 'HT'  # type: Literal['HT', 'VHT', 'HE']
+            variant = HTControlVariant.HT
         elif not value & 0b10:
-            variant = 'VHT'
+            variant = HTControlVariant.VHT
         else:
-            variant = 'HE'
+            variant = HTControlVariant.HE
         return Data_HTControl(variant=variant, value=value)
 
     def _make_ht_control(self, value: 'Optional[int]') -> 'int':

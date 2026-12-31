@@ -634,7 +634,11 @@ That leaves the classes with something to decide:
        :class:`~pcapkit.protocols.internet.esp.protocol.ESPStatus`,
        :class:`~pcapkit.protocols.misc.pcapng.protocol.PacketDirection`,
        :class:`~pcapkit.protocols.misc.pcapng.protocol.PacketReception`, and the httpv2
-       :class:`~pcapkit.protocols.application.httpv2.schema.FrameType.Flags`.
+       :class:`~pcapkit.protocols.application.httpv2.schema.FrameType.Flags`. So are
+       :class:`~pcapkit.protocols.link.llc.protocol.ControlFormat` and
+       :class:`~pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant`
+       (:issue:`4455`): IEEE Std 802.2 and :ieee:`802.11-2020` name the bit patterns
+       they label, and no comparison rule applies to a name never sent on the wire.
      - **case-sensitive** -- nothing to cite, nothing to change
 
 Rows the audit deliberately left open rather than acting on, because each is
