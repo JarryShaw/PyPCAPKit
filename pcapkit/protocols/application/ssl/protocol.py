@@ -59,10 +59,11 @@ from pcapkit.const.tls.supplemental_data_type import \
     SupplementalDataType as Enum_SupplementalDataType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.fields.collections import ListField
-from pcapkit.corekit.fields.misc import ConditionalField, SchemaField
+from pcapkit.corekit.fields.misc import SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.schema.conditional import _held
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.protocols.application.application import Application
@@ -10918,9 +10919,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         out-of-range value when it packs, so each integer, a vector's length
         included, is packed by :meth:`~pcapkit.protocols.protocol.Protocol._make_pack`
         first and stored as the :class:`int` it packed. Each octet string is
-        stored as the :obj:`bytes` its buffer holds. A
-        :class:`~pcapkit.corekit.fields.misc.ConditionalField` whose test the
-        schema's values fail is absent, and is passed over.
+        stored as the :obj:`bytes` its buffer holds. A field is absent, and
+        passed over, where the schema's values fail the test of any
+        :class:`~pcapkit.corekit.fields.misc.ConditionalField` wrapping it.
 
         Args:
             schema: The schema, and every schema nested in it.
@@ -10935,10 +10936,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         for name, field in schema.__fields__.items():
             key = schema.__map__.get(name, name)
             value = schema.__dict__.get(key)  # type: Any
-            if isinstance(field, ConditionalField):
-                if not field.test(dict(schema.__dict__)):
-                    continue
-                field = field.field
+            # NOTE: Absent where any condition wrapping it fails, as ``Schema.pack`` writes it (#4400).
+            held = _held(field, dict(schema.__dict__))
+            if held is None:
+                continue
+            field = held
             if isinstance(value, Schema):
                 self._make_ext_values(value)
             elif isinstance(field, ListField) and isinstance(value, list):

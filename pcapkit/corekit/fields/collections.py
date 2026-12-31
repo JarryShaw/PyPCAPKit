@@ -5,10 +5,11 @@ import io
 from typing import TYPE_CHECKING, Generic, NamedTuple, TypeVar, cast
 
 from pcapkit.corekit.fields.field import FieldBase, _give_back_fill, _zero_filled_items
-from pcapkit.corekit.fields.misc import ConditionalField, ForwardMatchField, SchemaField
+from pcapkit.corekit.fields.misc import ForwardMatchField, SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.conditional import _present
 from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.utilities import config
@@ -1207,11 +1208,11 @@ class OptionField(ListField, Generic[_TS]):
         octets = 0
         try:
             for field in schema.__fields__.values():
-                field = field(context)
-                if isinstance(field, ConditionalField):
-                    if not field.test(context):
-                        continue
-                    field = field.field(context)
+                # NOTE: Absent where any condition wrapping it fails, as ``Schema.unpack`` reads it (#4400).
+                inner = _present(field(context), context)
+                if inner is None:
+                    continue
+                field = inner
                 if isinstance(field, ForwardMatchField):
                     continue
                 if isinstance(field, ListField) or field.length < 0:

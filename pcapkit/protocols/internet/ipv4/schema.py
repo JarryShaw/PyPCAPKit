@@ -204,6 +204,13 @@ def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
             a selector does not have for the schema it is about to return. It
             fails rather than guessing a width.
 
+    .. versionchanged:: 1.13.0
+
+       A field wrapped in nested
+       :class:`~pcapkit.corekit.fields.misc.ConditionalField` instances is
+       checked as the innermost field, so a variable-width one fails as it
+       does unwrapped (:issue:`4400`).
+
     """
     length = 0
     for name, field in schema.__fields__.items():
@@ -212,9 +219,11 @@ def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
         if isinstance(field, ForwardMatchField):
             continue
 
-        # NOTE: A Quick-Start suboption's only conditional field is the inherited ``length``,
-        # false only for ``EOOL`` and ``NOP``, neither a Quick-Start function, so always counted.
-        inner = field.field if isinstance(field, ConditionalField) else field
+        # NOTE: With no packet to test, a conditional field is counted, checked as its innermost (#4400);
+        # the only one shipped suboptions have, ``length``, fails only for ``EOOL``/``NOP``, not QS.
+        inner = field
+        while isinstance(inner, ConditionalField):
+            inner = inner.field
 
         # NOTE: A dynamic field reports its template's default width, so the length callback is
         # the signal; a ``SwitchField`` has none and reports zero until resolved.
