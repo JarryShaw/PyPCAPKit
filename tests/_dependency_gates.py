@@ -403,17 +403,29 @@ from __future__ import annotations
 import ast
 import builtins
 import collections.abc
+import contextlib
 import copy
 import functools
+import gc
+import hashlib
 import itertools
+import os
 import pathlib
+import pickle  # nosec: B403 -- reads only what this module wrote under the checkout it scans
 import re
 import string
+import sys
+import time
 import tokenize
 import unicodedata
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, TypeVar
 
 from tests import _tiers
+
+try:
+    import fcntl
+except ImportError:  # off POSIX, where two processes keeping one summary both scan
+    fcntl = None  # type: ignore[assignment]
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable, Iterator, Mapping, Optional
@@ -425,6 +437,7 @@ __all__ = [
     'Requirement', 'Gate', 'Job', 'Gap', 'Exclusion', 'PyPyExclusion', 'AmbiguousProvider',
     'requirement_key', 'provided_by', 'declared_requirements', 'extras_providing',
     'module_providers', 'contested_imports',
+    'SCAN_CACHE', 'SUMMARIES', 'scan_key', 'prime',
     'gated_scopes', 'module_gates', 'flag_requirements', 'module_flag_requirements',
     'flag_exclusions', 'module_flag_exclusions', 'module_inline_requirements',
     'flag_alternatives', 'module_flag_alternatives',
@@ -7763,7 +7776,140 @@ def _module_imports(path: 'pathlib.Path') -> 'dict[str, str]':
     return found
 
 
+#: Where each suite-wide summary is kept between processes, under :func:`scan_key`, so that a process asking after
+#: another kept it reads it rather than scanning (#4443); :data:`None` keeps none. It is used
+#: only while it is under :data:`~tests._tiers.ROOT`, so a test pointing the scan at a throwaway suite neither reads
+#: nor replaces it. git ignores ``.cache``, and the scan never reads a top-level dot directory.
+SCAN_CACHE = _tiers.ROOT / '.cache' / 'dependency-gates'  # type: Optional[pathlib.Path]
+
+#: Seconds :func:`_holding` sleeps between attempts at a lock another process holds.
+SCAN_LOCK_POLL = 0.1
+
+#: The suite-wide summaries :func:`_kept_on_disk` keeps, in the order :func:`prime` reads them.
+SUMMARIES = ('_suite_readings', 'gated_scopes', 'flag_requirements', 'flag_exclusions', 'flag_alternatives')
+
+_T = TypeVar('_T')
+
+
+def scan_key() -> 'str':
+    """A digest of everything a suite-wide scan reads, so that a summary kept under it is one of this very tree: the
+    interpreter, :data:`~tests._tiers.ROOT`, and the path of every directory, and the path and bytes of every
+    ``*.py`` file, under it outside a top-level dot directory and ``__pycache__``, which an import writes, this module
+    and :mod:`tests._tiers` among them (#4443). Read afresh on every call, in a fraction of a second."""
+    root = str(_tiers.ROOT)
+    digest = hashlib.sha256(repr((sys.version, sys.implementation.cache_tag, root)).encode('utf-8'))
+    for top, directories, files in os.walk(root):
+        directories[:] = sorted(name for name in directories
+                                if name != '__pycache__' and not (top == root and name.startswith('.')))
+        digest.update(f'\0d{os.path.relpath(top, root)}\0'.encode('utf-8', 'surrogateescape'))
+        for name in sorted(files):
+            if not name.endswith('.py'):
+                continue
+            try:
+                with open(os.path.join(top, name), 'rb') as file:
+                    data = file.read()
+            except OSError:
+                digest.update(f'\0u{name}\0'.encode('utf-8', 'surrogateescape'))
+                continue
+            digest.update(f'\0f{name}\0{len(data)}\0'.encode('utf-8', 'surrogateescape'))
+            digest.update(data)
+    return digest.hexdigest()
+
+
+@contextlib.contextmanager
+def _holding(path: 'pathlib.Path') -> 'Iterator[None]':
+    """Hold the lock file at ``path`` until the block ends, by :func:`fcntl.flock`, which the kernel drops with a
+    process that dies holding it. Polled rather than waited on, so that no interpreter keeps the GIL while it waits,
+    as GraalPy does in a blocking call (#1977); nothing is held where :mod:`fcntl` is missing or the lock cannot be
+    taken."""
+    with contextlib.ExitStack() as stack:
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            stream = stack.enter_context(open(path, 'ab'))
+        except OSError:
+            stream = None
+        while stream is not None and fcntl is not None:
+            try:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                time.sleep(SCAN_LOCK_POLL)
+            except OSError:
+                break
+            else:
+                break
+        yield
+
+
+def _scanning(compute: 'Callable[[], _T]') -> '_T':
+    """``compute()``, with the cyclic collector paused while it runs: the scan holds every tree it parses in its
+    caches, and each collection walks them all again. Measured locally, the gates of every test module took 95
+    seconds with it paused, against about 135 with it running (#4443)."""
+    paused = gc.isenabled()
+    gc.disable()
+    try:
+        return compute()
+    finally:
+        if paused:
+            gc.enable()
+
+
+def _keep_on_disk(name: 'str', compute: 'Callable[[], _T]') -> '_T':
+    """``compute()``, the suite-wide summary ``name``, as a process scanning this very tree kept it in
+    :data:`SCAN_CACHE`, or kept there now (#4443). It is kept only where :func:`scan_key` reads the same tree after
+    the scan as before it, so a file changed while it ran keeps nothing; a kept summary of any other tree is dropped,
+    and so is a file a process left half-written. One that cannot be read is no summary, and is read afresh. Of two
+    processes asking at once, the second waits for the first's rather than scanning too, where :func:`_holding` can
+    take the lock."""
+    if SCAN_CACHE is None or _tiers.ROOT not in SCAN_CACHE.parents:
+        return _scanning(compute)
+    key = scan_key()
+    path = SCAN_CACHE / key / f'{name}.pickle'
+    with _holding(path.with_suffix('.lock')):
+        try:
+            with open(path, 'rb') as file:
+                return pickle.load(file)  # nosec: B301 -- see the import
+        except Exception:  # nosec: B110 -- what pickle raises is open-ended (#4443)  # pylint: disable=broad-except
+            pass
+        value = _scanning(compute)
+        if scan_key() == key:
+            temporary = path.with_name(f'{path.name}.{os.getpid()}')
+            try:
+                for leftover in path.parent.glob(f'{path.name}.*'):  # a write a process died in (#4443)
+                    leftover.unlink(missing_ok=True)
+                with open(temporary, 'wb') as file:
+                    pickle.dump(value, file, pickle.HIGHEST_PROTOCOL)
+                os.replace(temporary, path)
+                for stale in SCAN_CACHE.iterdir():
+                    if stale.name != key and stale.is_dir():
+                        for entry in stale.iterdir():
+                            entry.unlink()
+                        stale.rmdir()
+            except OSError:
+                with contextlib.suppress(OSError):
+                    temporary.unlink()
+    return value
+
+
+def _kept_on_disk(summary: 'Callable[[], _T]') -> 'Callable[[], _T]':
+    """``summary``, read through :func:`_keep_on_disk` under its own name."""
+    @functools.wraps(summary)
+    def kept() -> '_T':
+        return _keep_on_disk(summary.__name__, summary)
+    return kept
+
+
+def prime() -> 'None':
+    """Read every suite-wide summary, of :data:`SUMMARIES`, so that a test asking for one finds it ready rather than
+    scanning inside its own time limit (#4443)."""
+    _suite_readings()
+    gated_scopes()
+    flag_requirements()
+    flag_exclusions()
+    flag_alternatives()
+
+
 @functools.lru_cache(maxsize=1)
+@_kept_on_disk
 def _suite_readings() -> 'dict[str, dict[str, _Reading]]':
     """Every module's flags and inline gates, keyed by path; the two never share a name."""
     readings = {}  # type: dict[str, dict[str, _Reading]]
@@ -7803,6 +7949,7 @@ def _resolved(field: 'str') -> 'dict[tuple[str, str], Any]':
 
 
 @functools.lru_cache(maxsize=1)
+@_kept_on_disk
 def flag_requirements() -> 'dict[tuple[str, str], frozenset[str]]':
     """``(module, flag)`` -> the modules that flag needs importable.
 
@@ -7829,6 +7976,7 @@ def flag_requirements() -> 'dict[tuple[str, str], frozenset[str]]':
 
 
 @functools.lru_cache(maxsize=1)
+@_kept_on_disk
 def flag_exclusions() -> 'dict[tuple[str, str], frozenset[str]]':
     """``(module, flag)`` -> the modules that flag needs *not* importable.
 
@@ -7843,6 +7991,7 @@ def flag_exclusions() -> 'dict[tuple[str, str], frozenset[str]]':
 
 
 @functools.lru_cache(maxsize=1)
+@_kept_on_disk
 def flag_alternatives() -> 'dict[tuple[str, str], tuple[frozenset[str], ...]]':
     """``(module, flag)`` -> the module sets any one of which the flag needs, for an ``or``.
 
@@ -7855,6 +8004,7 @@ def flag_alternatives() -> 'dict[tuple[str, str], tuple[frozenset[str], ...]]':
 
 
 @functools.lru_cache(maxsize=1)
+@_kept_on_disk
 def gated_scopes() -> 'tuple[Gate, ...]':
     """Every ``skipUnless`` gate, on a flag or an inline probe, in a module :program:`pytest` collects.
 
