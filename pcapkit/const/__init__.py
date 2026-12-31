@@ -90,6 +90,7 @@ if TYPE_CHECKING:
     from pcapkit.const.stp import *
     from pcapkit.const.tcp import *
     from pcapkit.const.tls import *
+    from pcapkit.const.udp import *
     from pcapkit.const.vlan import *
     from pcapkit.const.x2ap import *
     from pcapkit.const.xnap import *
@@ -304,6 +305,8 @@ __all__ = [
     'TLS_ContentType', 'TLS_HandshakeType', 'TLS_ExtensionType',
     'TLS_ECPointFormat', 'TLS_CertificateStatusType', 'TLS_PskKeyExchangeMode', 'TLS_CertificateCompressionAlgorithm',
     'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId', 'TLS_SupplementalDataType',
+    # UDP
+    'UDP_Option',
     # VLAN
     'VLAN_PriorityLevel',
     # X2AP
@@ -326,5 +329,5 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
     'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mpls', 'mqtt',
     'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rip', 'rna',
     'rserpool', 'rsvp', 'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp',
-    'tls', 'vlan', 'x2ap', 'xnap', 'xwap',
+    'tls', 'udp', 'vlan', 'x2ap', 'xnap', 'xwap',
 ))

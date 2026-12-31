@@ -37,6 +37,10 @@ def _wireshark_port(ports: 'tuple[int, int]', bound: 'set[int]') -> 'int':
 MIMIC_RULES = RuleSet(
     Rule('length', 'wireshark', 'flag'),
     Rule('length', ('dpkt', 'scapy'), 'accept'),
+    # The surplus area, which no engine reads as options (#4332): Wireshark's ``decode_udp_ports`` hands on
+    # the octets the Length counts alone, DPKT's ``UDP`` reads no Length, keeping them in its data, and Scapy's
+    # ``UDP.extract_padding`` keeps them as padding.
+    Rule('options', ('wireshark', 'dpkt', 'scapy'), 'unread'),
     # The port a next layer is looked up by, which ``decode_udp_ports`` takes as the lower one first
     # (#3763).
     Rule('next_port', 'wireshark', 'lower'),

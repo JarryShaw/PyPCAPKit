@@ -184,6 +184,7 @@ TO_DICT_FORMS = {
     'sctp-parameter': _from_pairs,
     'tcp-mptcp': _from_pairs,
     'tcp-option': _from_pairs,
+    'udp-option': _from_pairs,
 }  # type: dict[str, Callable[[Any, Any, Any], Any]]
 
 #: The families left out, and why: the keyword check does not run on them.

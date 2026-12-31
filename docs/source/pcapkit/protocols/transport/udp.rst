@@ -46,6 +46,40 @@ Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, the two are looked up as one, by th
 lower port unless only the higher is bound, as :ref:`Mimic Mode <mimic-mode-udp>`
 has it.
 
+The octets past the Length are the surplus area, read as UDP options
+(:rfc:`9868`) where a receiver processes them, and kept whole as the trailer
+otherwise:
+
+.. mermaid::
+
+   flowchart TD
+       accTitle: UDP Surplus Area
+       accDescr {
+           Flowchart: a surplus area whose alignment octets are not zero, or whose OCS
+           fails, is kept whole as the trailer, as is one holding a Length that under- or
+           overruns it, an UNSAFE kind UDP.__option__ holds no entry for, or a FRAG, which
+           pcapkit does not support yet.
+           So is one whose octets after EOL are not zero, which warns.
+           Otherwise its options are read, a malformed SAFE one as unassigned, and the
+           zeros after EOL are the trailer.
+       }
+
+       PAD{"alignment octets zero,<br/>OCS passes?"}
+       PAD -->|no| KEEP["the whole area as the trailer"]
+       PAD -->|yes| SPLIT{"every Length fits,<br/>no UNSAFE kind unregistered,<br/>no FRAG?"}
+       SPLIT -->|no| KEEP
+       SPLIT -->|yes| ZERO{"octets after EOL zero?"}
+       ZERO -->|"no, warns"| KEEP
+       ZERO -->|yes| READ["options, a malformed SAFE one as unassigned;<br/>the zeros after EOL as the trailer"]
+
+Under every engine, :meth:`UDP.make <pcapkit.protocols.transport.udp.protocol.UDP.make>`
+refuses options its reader would leave unread with :envvar:`PCAPKIT_MIMIC` unset: a
+FRAG, an UNSAFE kind with no entry, a Length that does not fit, a failing OCS, a zero
+OCS beside a UDP checksum, or a Length that does not end at the payload. The sender
+rules it warns of -- option order, octets after EOL not zero, an extended format at 254
+or less -- are refused only with :envvar:`PCAPKIT_MIMIC` unset, as each engine leaves
+the area unread and so reads none of them back.
+
 .. autoclass:: pcapkit.protocols.transport.udp.protocol.UDP
    :no-members:
    :show-inheritance:
@@ -66,6 +100,9 @@ has it.
    .. autoattribute:: __dstport__
       :no-value:
 
+   .. autoattribute:: __option__
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name
@@ -78,11 +115,24 @@ has it.
    .. automethod:: read
    .. automethod:: make
    .. automethod:: register_dstport
+   .. automethod:: register_option
    .. automethod:: index_member
 
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _read_surplus
+   .. automethod:: _make_surplus
+   .. automethod:: _read_opt_unassigned
+   .. automethod:: _read_opt_eol
+   .. automethod:: _read_opt_nop
+   .. automethod:: _read_opt_mds
+   .. automethod:: _make_opt_unassigned
+   .. automethod:: _make_opt_eol
+   .. automethod:: _make_opt_nop
+   .. automethod:: _make_opt_mds
+   .. automethod:: _check_options
+   .. automethod:: _make_udp_options
 
 .. _mimic-mode-udp:
 
@@ -156,6 +206,25 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read and built silently, as ``UDP.extract_padding`` cuts the
        payload at the Length less 8, a negative index, with no warning
        (:file:`scapy/layers/inet.py`)
+   * - UDP, the surplus area as options, :meth:`UDP._read_surplus
+       <pcapkit.protocols.transport.udp.protocol.UDP._read_surplus>`
+     - unset
+     - it is read as UDP options where :rfc:`9868#section-14` has a receiver
+       process them, the zeros after their EOL kept as the trailer, and kept
+       whole as the trailer otherwise
+   * -
+     - ``wireshark``
+     - it is kept whole as the trailer, as ``decode_udp_ports`` hands on the
+       octets the Length counts alone and reads no options
+       (:file:`dissectors/packet-udp.c`)
+   * -
+     - ``dpkt``
+     - it is kept whole as the trailer, as ``UDP`` reads no Length or options,
+       keeping the area in its data (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - it is kept whole as the trailer, as ``UDP.extract_padding`` keeps the
+       area as padding and reads no options (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
@@ -168,6 +237,26 @@ Header Schemas
    (:issue:`2534`).
 
 .. autoclass:: pcapkit.protocols.transport.udp.schema.UDP
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.UnassignedOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.EndOfOptionList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.NoOperation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.MaximumDatagramSize
    :members:
    :show-inheritance:
 
@@ -185,13 +274,46 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.udp.data.Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.UnassignedOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.EndOfOptionList
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.NoOperation
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.MaximumDatagramSize
+   :members:
+   :show-inheritance:
+
 Constants
 ---------
 
 .. module:: pcapkit.protocols.transport.udp.const
 
-:mod:`pcapkit.protocols.transport.udp.const` holds the engines' verdicts on a Length
-below the header's (:ref:`mimic-mode-udp`).
+:mod:`pcapkit.protocols.transport.udp.const` holds the lengths and kind ranges of
+the UDP options (:rfc:`9868`).
+
+.. autodata:: pcapkit.protocols.transport.udp.const.EXTENDED_LENGTH
+
+.. autodata:: pcapkit.protocols.transport.udp.const.UNSAFE_KIND_MIN
+
+.. autodata:: pcapkit.protocols.transport.udp.const.MUST_SUPPORT
+   :no-value:
+
+.. autodata:: pcapkit.protocols.transport.udp.const.OPTION_LENGTHS
+   :no-value:
+
+.. autodata:: pcapkit.protocols.transport.udp.const.EXID_KINDS
+   :no-value:
 
 Mimic Mode Tables
 -----------------
