@@ -1763,7 +1763,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             if not isinstance(data, Data_IntServ):
                 raise ProtocolError(f'{self.alias}: {name} invalid contents: {type(data).__name__}')
         else:
-            self._check_keywords(data, ('version', 'reserved', 'length', 'fragments'), name=name)
+            self._check_entry(data, Data_IntServ, name=name)
         version = self._make_uint(data.get('version', RSVP_INTSERV_VERSION), bits=4, name=f'{name} version')
         if version != RSVP_INTSERV_VERSION:
             report(f'{self.alias}: {name} no format for version {version}',
@@ -1799,13 +1799,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         self._check_rsvp_c_type(name, c_type, (1, 2, 3))
         # NOTE: A field of the other layout would be dropped from the octets, so that they read back
         # otherwise (#3572), and a model of it holds one.
+        model = Data_FlowLabelFilterSpec if c_type == 3 else Data_FilterSpec
         if isinstance(data, Info):
-            if not isinstance(data, Data_FlowLabelFilterSpec if c_type == 3 else Data_FilterSpec):
+            if not isinstance(data, model):
                 raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type '
                                     f'{int(c_type)}: {type(data).__name__}')
         else:
-            fields = ('address', 'reserved', 'flow_label' if c_type == 3 else 'port')
-            self._check_keywords(data, fields, name=name)
+            self._check_entry(data, model, name=name)
         address = self._make_rsvp_address(name, 1 if c_type == 1 else 2, data.get('address', 0))
         if c_type == 3:
             return address + bytes((self._make_uint(data.get('reserved', 0), bits=8, name=f'{name} reserved'),)) + \
@@ -1859,7 +1859,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             if not isinstance(element, Mapping):
                 raise ProtocolError(f'{self.alias}: {name} invalid policy element: {element!r}')
             if not isinstance(element, Info):
-                self._check_keywords(element, ('length', 'p_type', 'information'), name=f'{name} policy element')
+                self._check_entry(element, Data_PolicyElement, name=f'{name} policy element')
             information = element.get('information', b'')
             if not isinstance(information, (bytes, bytearray)):
                 raise ProtocolError(f'{self.alias}: {name} invalid policy information: {information!r}')
@@ -1948,15 +1948,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         layout = int(c_type)
         # NOTE: A field of another layout would be dropped from the octets, so that they read back
         # otherwise (#3572), and a model of it holds one.
+        model = (Data_LabelRequest, Data_ATMLabelRequest, Data_FrameRelayLabelRequest)[layout - 1]
         if isinstance(data, Info):
-            if not isinstance(data, (Data_LabelRequest, Data_ATMLabelRequest, Data_FrameRelayLabelRequest)[layout - 1]):
+            if not isinstance(data, model):
                 raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type {layout}: '
                                     f'{type(data).__name__}')
         else:
-            self._check_keywords(data, ('reserved', 'l3pid') + (
-                (), ('merge', 'min_reserved', 'min_vpi', 'min_vci', 'max_reserved', 'max_vpi', 'max_vci'),
-                ('min_reserved', 'dli', 'min_dlci', 'max_reserved', 'max_dlci'),
-            )[layout - 1], name=name)
+            self._check_entry(data, model, name=name)
         octets = self._make_pack(self._make_uint(data.get('reserved', 0), bits=16, name=f'{name} reserved'),
                                  size=2) + \
             self._make_pack(self._make_index(data.get('l3pid', Enum_EtherType.Internet_Protocol_version_4),
@@ -2087,14 +2085,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         name = self._rsvp_name('Class-Num', class_num)
         self._check_rsvp_c_type(name, c_type, (1, 7))
         affinities = ('exclude_any', 'include_any', 'include_all') if c_type == 1 else ()
+        model = Data_RASessionAttribute if affinities else Data_SessionAttribute
         if isinstance(data, Info):
-            if not isinstance(data, Data_RASessionAttribute if affinities else Data_SessionAttribute):
+            if not isinstance(data, model):
                 raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type {int(c_type)}: '
                                     f'{type(data).__name__}')
         else:
-            self._check_keywords(data, affinities + ('setup_priority', 'holding_priority', 'local_protection',
-                                                     'label_recording', 'se_style', 'reserved', 'name', 'padding'),
-                                name=name)
+            self._check_entry(data, model, name=name)
         session = data.get('name', b'')
         if not isinstance(session, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: {name} invalid name: {session!r}')
@@ -2296,13 +2293,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                 raise ProtocolError(f'{self.alias}: {sub} invalid subobject: {type(data).__name__}')
         else:
             layout = 0 if 'contents' in data and layout != 3 else layout
-            self._check_keywords(data, ('loose',) * explicit + ('type', 'length') + (
-                ('contents',),
-                ('address', 'prefix_length', 'reserved') if explicit else
-                ('address', 'prefix_length', 'local_protection_available', 'local_protection_in_use', 'reserved'),
-                ('as_number',),
-                ('global_label', 'reserved', 'c_type', 'contents'),
-            )[layout], name=sub)
+            # NOTE: The Type of a mapping picks a layout its route has, never a None one.
+            self._check_entry(data, cast('type[Info]', layouts[layout]), name=sub)
         head = bytes(((self._make_uint(data.get('loose', False), bits=1, name=f'{sub} loose') << 7 if explicit else 0)
                       | type_,))
         if layout == 0:
@@ -2453,7 +2445,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if not isinstance(data, Mapping) or isinstance(data, Info) and not isinstance(data, Data_IntServFragment):
             raise ProtocolError(f'{self.alias}: {name} invalid fragment: {data!r}')
         if not isinstance(data, Info):
-            self._check_keywords(data, ('service', 'break_bit', 'reserved', 'length', 'parameters'), name=name)
+            self._check_entry(data, Data_IntServFragment, name=name)
         service = self._make_index(data.get('service', Enum_IntServService.Generic), Enum_IntServService, bits=8,
                                    name=f'{name} service')
         body = b''.join(self._make_intserv_parameter(f'{name} service {int(service)}', class_num, service, item)
@@ -2485,17 +2477,15 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         number = self._make_uint(data.get('number', 127), bits=8, name=f'{name} parameter number')
         sub = f'{name} parameter {number}'
         layout = self._intserv_formatted(class_num, service, number)
+        models = (Data_RawParameter, Data_TokenBucketTSpec, Data_GuaranteedRSpec, Data_IntegerParameter,
+                  Data_FloatParameter)
         if isinstance(data, Info):
             layout = 0 if isinstance(data, Data_RawParameter) else layout
-            if not isinstance(data, (Data_RawParameter, Data_TokenBucketTSpec, Data_GuaranteedRSpec,
-                                     Data_IntegerParameter, Data_FloatParameter)[layout]):
+            if not isinstance(data, models[layout]):
                 raise ProtocolError(f'{self.alias}: {sub} invalid parameter: {type(data).__name__}')
         else:
             layout = 0 if 'data' in data else layout
-            self._check_keywords(data, ('number', 'invalid', 'flags', 'length') + (
-                ('data',), ('rate', 'bucket_size', 'peak_rate', 'min_policed_unit', 'max_packet_size'),
-                ('rate', 'slack'), ('value',), ('value',),
-            )[layout], name=sub)
+            self._check_entry(data, models[layout], name=sub)
         if not layout:
             octets = data.get('data', b'')
             if not isinstance(octets, (bytes, bytearray)) or len(octets) % 4:

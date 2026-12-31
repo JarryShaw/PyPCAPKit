@@ -115,6 +115,21 @@ as a string-keyed registry map's.
 *  **Each** ``@keyword_aliases`` **stays its builder's own table**, naming what a
    caller may pass, and does not move onto the data model, chosen on :issue:`4323`.
 
+Entry Checks
+~~~~~~~~~~~~
+
+**An entry given as a mapping is checked against its data model with**
+:meth:`ProtocolBase._check_entry <pcapkit.protocols.protocol.ProtocolBase._check_entry>`
+**rather than a hand-written tuple of its keys**, which can drift from the model
+(:issue:`3600`); an entry of several layouts passes the model of the one it is built
+in. A check that builds its own set stays hand-written, with a one-line ``# NOTE:``
+saying why, as the check of a CGA extension in
+:class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6` does. Chosen on
+:issue:`4323`;
+:file:`tests/protocols/test_check_entry_4407_unit.py` fails on a ``_check_keywords``
+call in a protocol module with no ``# NOTE:`` above it, except those its ``PENDING``
+table leaves for a later step.
+
 Example
 ~~~~~~~
 

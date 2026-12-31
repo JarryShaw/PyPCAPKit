@@ -9677,6 +9677,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             fields = ('flag', 'reserved', 'prefixes')  # type: tuple[str, ...]
         else:
             fields = ('data',)
+        # NOTE: Not derived with _check_entry: of the metadata keys, it takes ``__declared__`` alone, which it writes.
         self._check_keywords(extension, ('type', 'length', *fields, '__declared__'),
                              name=f'[OptNo {type}] [CGA Ext {code}]')
 

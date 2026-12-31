@@ -1726,7 +1726,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if isinstance(entry, Data_LabelStackEntry):
                 label, exp, s, ttl = entry.label, entry.exp, entry.s, entry.ttl
             elif isinstance(entry, collections.abc.Mapping):
-                self._check_keywords(entry, ('label', 'exp', 's', 'ttl'), name=f'[ClassNum {code}] [entry]')
+                self._check_entry(entry, Data_LabelStackEntry, name=f'[ClassNum {code}] [entry]')
                 label, exp, s, ttl = (entry.get('label', 0), entry.get('exp', 0),
                                       entry.get('s', False), entry.get('ttl', 0))
             else:
@@ -2567,7 +2567,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if isinstance(item, Data_ContextStatus):
                 fpt, status, extra = item.fpt, item.status, item.reserved
             elif isinstance(item, collections.abc.Mapping):
-                self._check_keywords(item, ('fpt', 'status', 'reserved'), name=f'[CXTP {code}] [status]')
+                self._check_entry(item, Data_ContextStatus, name=f'[CXTP {code}] [status]')
                 fpt, status, extra = item.get('fpt', 0), item.get('status', 0), item.get('reserved', 0)
             else:
                 raise ProtocolError(f'{self.alias}: [CXTP {code}] invalid FPT entry: {item!r}')
@@ -3046,8 +3046,9 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             version, reserved = extension.version, extension.reserved
             checksum, objects = extension.checksum, extension.objects  # type: Optional[bytes], Iterable[Any]
         elif isinstance(extension, collections.abc.Mapping):
-            self._check_keywords(extension, ('version', 'reserved', 'checksum', 'objects', 'excess', 'data',
-                                             'checksum_status'), name=f'[TypeNo {message}] [extension]')
+            # NOTE: These are annotated for the type checkers alone, so an install of bytecode alone cannot derive them.
+            self._check_entry(extension, Data_Extension, name=f'[TypeNo {message}] [extension]',
+                              extra=('excess', 'data', 'checksum_status'))
             version, reserved = extension.get('version', 2), extension.get('reserved', 0)
             checksum, objects = extension.get('checksum'), extension.get('objects', ())
         else:
@@ -3331,7 +3332,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if isinstance(address, Data_AddressSubObject):
                 afi, reserved, value = address.afi, address.reserved, address.address  # type: Optional[int], Any, Any
             elif isinstance(address, collections.abc.Mapping):
-                self._check_keywords(address, ('afi', 'reserved', 'address'), name=f'[ClassNum {code}] [address]')
+                self._check_entry(address, Data_AddressSubObject, name=f'[ClassNum {code}] [address]')
                 afi, reserved, value = address.get('afi'), address.get('reserved', b'\x00\x00'), address.get('address')
             else:
                 afi, reserved, value = None, b'\x00\x00', address
@@ -3349,7 +3350,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if isinstance(name, Data_NameSubObject):
                 length, text = name.length, name.name  # type: Optional[int], Any
             elif isinstance(name, collections.abc.Mapping):
-                self._check_keywords(name, ('length', 'name'), name=f'[ClassNum {code}] [name]')
+                self._check_entry(name, Data_NameSubObject, name=f'[ClassNum {code}] [name]')
                 length, text = name.get('length'), name.get('name', b'')
             else:
                 length, text = None, name
@@ -3800,7 +3801,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if isinstance(item, Data_CARDSubOption):
                 kind, length, data = item.type, item.length, item.data  # type: Any, Optional[int], bytes
             elif isinstance(item, collections.abc.Mapping):
-                self._check_keywords(item, ('type', 'length', 'data'), name=f'[CARD {code}] [sub-option]')
+                self._check_entry(item, Data_CARDSubOption, name=f'[CARD {code}] [sub-option]')
                 kind, length, data = item.get('type', 0), item.get('length'), bytes(item.get('data', b''))
             else:
                 raise ProtocolError(f'{self.alias}: [CARD {code}] invalid sub-option: {item!r}')
@@ -3899,8 +3900,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 fpt, length, reserved = item.fpt, item.length, item.reserved  # type: Any, Optional[int], Any
                 vector, data = item.presence_vector, item.data  # type: Optional[int], bytes
             elif isinstance(item, collections.abc.Mapping):
-                self._check_keywords(item, ('fpt', 'length', 'p', 'reserved', 'presence_vector', 'data'),
-                                     name=f'[CXTP {code}] [block]')
+                self._check_entry(item, Data_ContextDataBlock, name=f'[CXTP {code}] [block]')
                 fpt, length, reserved = item.get('fpt', 0), item.get('length'), item.get('reserved', 0)
                 vector, data = item.get('presence_vector'), bytes(item.get('data', b''))
             else:

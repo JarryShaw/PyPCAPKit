@@ -2824,7 +2824,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             if isinstance(item, Data_RouterAddress):
                 address, preference, data = item.address, item.preference, item.data  # type: Any, Any, bytes
             elif isinstance(item, collections.abc.Mapping):
-                self._check_keywords(item, ('address', 'preference', 'data'), name=f'[TypeNo {message}] [entry]')
+                self._check_entry(item, Data_RouterAddress, name=f'[TypeNo {message}] [entry]')
                 address, preference, data = item.get('address'), item.get('preference', 0), bytes(item.get('data', b''))
             else:
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid router address entry: {item!r}')
@@ -2919,7 +2919,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             if isinstance(item, Data_DiscoveryExtension):
                 kind, length, body = item.type, item.length, item.data  # type: Any, Optional[int], bytes
             elif isinstance(item, collections.abc.Mapping):
-                self._check_keywords(item, ('type', 'length', 'data'), name=f'[TypeNo {message}] [extension]')
+                self._check_entry(item, Data_DiscoveryExtension, name=f'[TypeNo {message}] [extension]')
                 kind, length, body = item.get('type', 0), item.get('length'), bytes(item.get('data', b''))
             else:
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension: {item!r}')
@@ -3005,7 +3005,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 labels, literal, pointer = (item.labels, item.literal,
                                             item.pointer)  # type: Any, Optional[int], Optional[int]
             elif isinstance(item, collections.abc.Mapping):
-                self._check_keywords(item, ('name', 'labels', 'literal', 'pointer'), name=f'[TypeNo {message}] [name]')
+                self._check_entry(item, Data_DomainName, name=f'[TypeNo {message}] [name]')
                 labels, literal, pointer = item.get('labels'), item.get('literal'), item.get('pointer')
                 if labels is None:
                     labels = text_to_labels(item.get('name', ''), alias=alias)
