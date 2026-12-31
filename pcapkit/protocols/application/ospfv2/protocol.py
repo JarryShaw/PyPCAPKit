@@ -337,6 +337,14 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'auth': 'auth_data',
+        'autype': 'auth_type',
+        'chksum': 'checksum',
+        'len': 'packet_length',
+    }
+
     def __length_hint__(self) -> 'Literal[24]':
         """Return an estimated length for the object."""
         return 24
@@ -353,32 +361,37 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, with the reserved octets of
+            ``auth_data`` zero-filled where a capture cut them, and ``version``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``version`` and the
+           reserved octets of ``auth_data``, so a field absent from ``data``, ``auth``
+           too, is left out, for :meth:`make`'s default. A key of ``data`` spelled as
+           :meth:`make`'s keyword is read, so ``packet_length`` in place of ``len``
+           writes that length, and ``checksum`` or ``auth_data`` in place of
+           ``chksum`` or ``auth`` builds. A key of ``data`` beside the field an entry
+           gives it for, such as ``checksum`` beside ``chksum``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
-        auth = data.auth  # type: Any
+        # NOTE: The version and the reserved octets of ``auth`` read the cut record, which no entry of the
+        # table can (#2880, #4407).
+        rebuilt = {**super()._make_data(data), 'version': cls._rebuilt_version(data, 2)}
+        auth = rebuilt.get('auth_data')  # type: Any
         # NOTE: Reserved octets a capture cut inside are zero-filled (#1458), in
         # the data model or the dict form ``to_dict()`` gives of it; AuType 3 has three (#4357).
         if isinstance(auth, collections.abc.Mapping):
-            extended = data.autype == Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers
+            extended = (rebuilt.get('auth_type')
+                        == Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers)
             size = 3 if extended else 2
             reserved = auth.get('reserved', b'\x00' * size)
             filled = cls._fill_short_read(reserved, size=size, model=data, field='auth_data')
             if filled is not reserved:
-                auth = {**auth, 'reserved': filled}
-        return {
-            'version': cls._rebuilt_version(data, 2),
-            'type': data.type,
-            'packet_length': data.get('len'),
-            'router_id': data.router_id,
-            'area_id': data.area_id,
-            'checksum': data.chksum,
-            # NOTE: Absent where Mimic Mode reads a 16-bit AuType (#4430).
-            **({'instance_id': data.instance_id} if 'instance_id' in data else {}),
-            'auth_type': data.autype,
-            'auth_data': auth,
-            'payload': cls._make_payload(data),
-        }
+                rebuilt['auth_data'] = {**auth, 'reserved': filled}
+        return rebuilt
 
     def _read_encrypt_auth(self, schema: 'Schema_CryptographicAuthentication') -> 'Data_CryptographicAuthentication':
         """Read Authentication field when Cryptographic Authentication is employed,

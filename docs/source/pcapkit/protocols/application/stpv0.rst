@@ -67,9 +67,9 @@ Version Identifier, so the version is kept as captured and checked against none.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_config_flags
    .. automethod:: _make_config_flags
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

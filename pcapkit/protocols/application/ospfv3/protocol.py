@@ -290,6 +290,12 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'chksum': 'checksum',
+        'len': 'packet_length',
+    }
+
     def __length_hint__(self) -> 'Literal[16]':
         """Return an estimated length for the object."""
         return 16
@@ -306,19 +312,24 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, ``version`` and ``reserved``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``version`` and
+           ``reserved``, so a field absent from ``data`` is left out, for
+           :meth:`make`'s default. A ``pseudo`` a hand-edited ``data`` adds takes
+           effect where ``chksum`` is absent too, as the pseudo-header only feeds the
+           checksum :meth:`make` computes. A key of ``data`` spelled as
+           :meth:`make`'s keyword is read, so ``packet_length`` in place of ``len``
+           writes that length, and ``checksum`` in place of ``chksum`` builds. A key
+           of ``data`` beside the field an entry gives it for, such as ``checksum``
+           beside ``chksum``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
-        return {
-            'version': cls._rebuilt_version(data, 3),
-            'type': data.type,
-            'packet_length': data.get('len'),
-            'router_id': data.router_id,
-            'area_id': data.area_id,
-            'checksum': data.chksum,
-            'instance_id': data.instance_id,
-            # NOTE: A reserved octet a capture cut is zero-filled (#1458).
-            'reserved': cls._fill_short_read(data.get('reserved', b'\x00'), size=1,
-                                             model=data, field='reserved'),
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: The version, and the reserved octet zero-filled where a capture cut it (#1458), read the cut
+        # record, which no entry of the table can (#2880, #4407).
+        return {**super()._make_data(data), 'version': cls._rebuilt_version(data, 3),
+                'reserved': cls._fill_short_read(data.get('reserved', b'\x00'), size=1, model=data, field='reserved')}

@@ -623,6 +623,16 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         cls.__attribute__[code] = meth
 
     ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
+        'length': 'total_length',
+    }
+
+    ##########################################################################
     # Utilities.
     ##########################################################################
 

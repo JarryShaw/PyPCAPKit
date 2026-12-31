@@ -287,6 +287,12 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
+        'length': 'total_length',
+    }
+
     def __length_hint__(self) -> 'Literal[8]':
         """Return an estimated length for the object, the header's."""
         return 8
@@ -294,27 +300,6 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_BGPv1') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'marker': data.marker,
-            # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
-            'type': data.type,
-            'hold_time': data.hold_time,
-            'message': data.message,
-            'payload': cls._make_payload(data),
-        }
 
     def _read_open(self, data: 'bytes') -> 'Data_Open':
         """Read an OPEN message (:rfc:`1105#section-3.2`).

@@ -212,6 +212,16 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
         )
 
     ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
+        'length': 'total_length',
+    }
+
+    ##########################################################################
     # Utilities.
     ##########################################################################
 
