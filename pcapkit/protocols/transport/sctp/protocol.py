@@ -1214,6 +1214,17 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     # Data models.
     ##########################################################################
 
+    #: The fields of its data models a rebuild computes (:issue:`4409`).
+    __rebuild_computed__ = {
+        Data_SCTP: ('checksum_status',),
+        # NOTE: An item's type is its code, given apart from its fields.
+        Data_Chunk: ('type', 'length', 'padding'),
+        Data_Parameter: ('type', 'length', 'padding'),
+        Data_ErrorCause: ('code', 'length', 'padding'),
+        Data_SACKChunk: ('num_gap_blocks', 'num_dup_tsn'),
+        Data_MissingMandatoryParameterCause: ('num',),
+    }
+
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 

@@ -104,6 +104,7 @@ from pcapkit.protocols.transport.tcp.data import MPTCPRemoveAddress as Data_MPTC
 from pcapkit.protocols.transport.tcp.data import MPTCPSubflowReset as Data_MPTCPSubflowReset
 from pcapkit.protocols.transport.tcp.data import MPTCPUnknown as Data_MPTCPUnknown
 from pcapkit.protocols.transport.tcp.data import NoOperation as Data_NoOperation
+from pcapkit.protocols.transport.tcp.data import Option as Data_Option
 from pcapkit.protocols.transport.tcp.data import \
     PartialOrderConnectionPermitted as Data_PartialOrderConnectionPermitted
 from pcapkit.protocols.transport.tcp.data import \
@@ -192,7 +193,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.transport.tcp.data import ENOSuboption as Data_ENOSuboption
-    from pcapkit.protocols.transport.tcp.data import Option as Data_Option
     from pcapkit.protocols.transport.tcp.schema import MPTCP as Schema_MPTCP
     from pcapkit.protocols.transport.tcp.schema import Flags as Schema_Flags
     from pcapkit.protocols.transport.tcp.schema import MPTCPJoin as Schema_MPTCPJoin
@@ -1010,6 +1010,15 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     ##########################################################################
     # Data models.
     ##########################################################################
+
+    #: The fields of its data models a rebuild computes (:issue:`4409`).
+    __rebuild_computed__ = {
+        Data_TCP: ('hdr_len', 'checksum_status', 'connection'),
+        # NOTE: An option's kind is its code, given apart from its fields.
+        Data_Option: ('kind', 'length'),
+        Data_MPTCPJoin: ('connection',),
+        Data_MPTCPAddAddress: ('version',),
+    }
 
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {

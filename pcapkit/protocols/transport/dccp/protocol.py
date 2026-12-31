@@ -70,6 +70,7 @@ from pcapkit.protocols.transport.dccp.data import ElapsedTime as Data_ElapsedTim
 from pcapkit.protocols.transport.dccp.data import InitCookie as Data_InitCookie
 from pcapkit.protocols.transport.dccp.data import Mandatory as Data_Mandatory
 from pcapkit.protocols.transport.dccp.data import NDPCount as Data_NDPCount
+from pcapkit.protocols.transport.dccp.data import Option as Data_Option
 from pcapkit.protocols.transport.dccp.data import Padding as Data_Padding
 from pcapkit.protocols.transport.dccp.data import SlowReceiver as Data_SlowReceiver
 from pcapkit.protocols.transport.dccp.data import Timestamp as Data_Timestamp
@@ -106,7 +107,6 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.protocols.transport.dccp.data import Option as Data_Option
     from pcapkit.protocols.transport.dccp.schema import Option as Schema_Option
     from pcapkit.protocols.transport.dccp.schema import TypeField as Schema_TypeField
 
@@ -620,6 +620,15 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     ##########################################################################
     # Data models.
     ##########################################################################
+
+    #: The fields of its data models a rebuild computes (:issue:`4409`).
+    __rebuild_computed__ = {
+        Data_DCCP: ('hdr_len', 'checksum_status'),
+        # NOTE: An option's type is its code, given apart from its fields.
+        Data_Option: ('type', 'length'),
+        # NOTE: Read off its type, Ack Vector [Nonce 0] or [Nonce 1].
+        Data_AckVector: ('nonce',),
+    }
 
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
