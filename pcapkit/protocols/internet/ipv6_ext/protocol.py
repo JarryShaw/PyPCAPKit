@@ -240,8 +240,9 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
 
     #: Every subclass overrides :meth:`make` with its own fields and forwards
     #: nothing to this one, so this class's ``len`` and ``data`` are accepted
-    #: only by this class itself. Without the marker, a subclass whose ``make``
-    #: does not declare them would accept and then drop them (:issue:`2286`).
+    #: only by this class itself, or by a subclass whose ``make`` names no keyword
+    #: and takes ``**kwargs`` (:issue:`4444`). Without the marker, a subclass whose
+    #: ``make`` does not declare them would accept and then drop them (:issue:`2286`).
     __own_make_keywords__ = True
 
     #: :meth:`read` takes ``alias`` out of ``**kwargs`` by name, and

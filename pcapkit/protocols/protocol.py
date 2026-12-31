@@ -408,13 +408,20 @@ def _declared_keywords(cls: 'type') -> 'Optional[frozenset[str]]':
     so a subclass forwarding to its parent keeps the parent's keywords. The
     exception is a class that sets :attr:`Protocol.__own_make_keywords__
     <pcapkit.protocols.protocol.Protocol.__own_make_keywords__>`: its ``make``
-    counts only while no subclass overrides it (:issue:`2286`).
+    counts only while no ``make`` before it in the MRO names a keyword of its
+    own or takes no ``**kwargs`` (:issue:`2286`), since one that only takes
+    ``**kwargs`` is taken to forward them to it.
 
     .. versionchanged:: 1.8.0
 
        The hooks' ``file`` and ``length`` are left out, being what a parse is
        given, and ``OUT_OF_BAND_KEYWORDS`` is not added (:issue:`2840`); a
        ``make`` field of either name counts, as any field does (:issue:`3081`).
+
+    .. versionchanged:: 1.13.0
+
+       A ``make`` kept to its class counts for a subclass whose every ``make``
+       before it only takes ``**kwargs`` (:issue:`4444`).
 
     """
     try:
@@ -424,9 +431,7 @@ def _declared_keywords(cls: 'type') -> 'Optional[frozenset[str]]':
 
     unchecked = False
     names = set()  # type: set[str]
-    # NOTE: The class whose ``make`` is the one ``cls`` resolves to; any other
-    # ``make`` in the MRO has been overridden.
-    make_owner = next((klass for klass in cls.__mro__ if 'make' in klass.__dict__), None)
+    passed = _passed_over(cls)
     for klass in cls.__mro__:
         # NOTE: ``inspect.signature`` misses a keyword read out of ``**kwargs``,
         # so each class lists its own in ``__keywords__``, unioned down the MRO.
@@ -446,10 +451,8 @@ def _declared_keywords(cls: 'type') -> 'Optional[frozenset[str]]':
             if func is None:
                 continue
 
-            # NOTE: Read only while it is the ``make`` that ``cls`` uses; from
-            # ``__dict__`` so the marker is not inherited.
-            if (method == 'make' and klass is not make_owner
-                    and klass.__dict__.get('__own_make_keywords__', False)):
+            # NOTE: Read only while the ``make`` that ``cls`` uses reaches it.
+            if method == 'make' and klass in passed:
                 continue
 
             try:
@@ -1013,6 +1016,82 @@ def _keyword_defaults(function: 'Callable[..., Any]', positional: 'int', bound: 
     })
 
 
+@functools.cache
+def _takes_var_keyword(function: 'Callable[..., Any]') -> 'bool':
+    """Tell whether a builder's signature takes ``**kwargs``, once for each builder.
+
+    Args:
+        function: Function of the builder.
+
+    Returns:
+        If one of its parameters is a ``**`` one.
+
+    """
+    return any(param.kind is inspect.Parameter.VAR_KEYWORD
+               for param in inspect.signature(function).parameters.values())
+
+
+def _passed_over(cls: 'type') -> 'frozenset[type]':
+    """Name the classes whose :meth:`~Protocol.make` the ``make`` of a protocol class does not reach.
+
+    Args:
+        cls: The protocol class.
+
+    Returns:
+        Each class in the MRO of ``cls`` that sets
+        :attr:`~Protocol.__own_make_keywords__` and comes after a ``make`` naming
+        a keyword of its own or taking no ``**kwargs``, which overrides its
+        ``make`` rather than forwarding to it (:issue:`2286`). A ``make`` naming
+        none and taking ``**kwargs`` is taken only to forward them (:issue:`4444`).
+
+    """
+    passed = set()  # type: set[type]
+    forwards = True
+    for klass in cls.__mro__:
+        if 'make' not in klass.__dict__:
+            continue
+        # NOTE: From ``__dict__``, so the marker is not inherited.
+        if not forwards and klass.__dict__.get('__own_make_keywords__', False):
+            passed.add(klass)
+        elif forwards:
+            try:
+                # NOTE: Bound, as ``cls.make`` is, so a descriptor's ``make`` reads too.
+                func = getattr(klass, 'make')
+                forwards = not _signature_keywords(func, 0, True) and _takes_var_keyword(func)
+            except (TypeError, ValueError):
+                # NOTE: As ``_declared_keywords`` skips it: taken to override, not to forward.
+                forwards = False
+    return frozenset(passed)
+
+
+def _make_keywords(cls: 'type') -> 'frozenset[str]':
+    """Name the keywords the :meth:`~Protocol.make` of a protocol class takes, and those it hands on.
+
+    Args:
+        cls: The protocol class.
+
+    Returns:
+        The keywords :func:`_signature_keywords` names for the ``make`` ``cls``
+        resolves to and, where that ``make`` takes ``**kwargs``, for the next
+        ``make`` in the MRO, which it is taken to forward them to, and so on up to
+        the first ``make`` taking no ``**kwargs`` (:issue:`4444`). A ``make`` that
+        :func:`_passed_over` names is left out, as :func:`_declared_keywords`
+        leaves it out.
+
+    """
+    passed = _passed_over(cls)
+    names = set()  # type: set[str]
+    for klass in cls.__mro__:
+        if 'make' not in klass.__dict__ or klass in passed:
+            continue
+        # NOTE: Bound, as ``cls.make`` is, so a descriptor's ``make`` reads too.
+        func = getattr(klass, 'make')
+        names.update(_signature_keywords(func, 0, True))
+        if not _takes_var_keyword(func):
+            break
+    return frozenset(names)
+
+
 def _check_rebuild_aliases(cls: 'Type[ProtocolBase]') -> 'None':
     """Check the :attr:`~ProtocolBase.__rebuild_aliases__` a protocol class declares, as it is made.
 
@@ -1022,15 +1101,16 @@ def _check_rebuild_aliases(cls: 'Type[ProtocolBase]') -> 'None':
     Raises:
         UnexpectedKeyword: If an entry is none that
             :func:`~pcapkit.utilities.functools.keyword_aliases` takes, nor :obj:`None`;
-            two entries stand for one keyword; an entry stands for a keyword
-            :meth:`~Protocol.make` does not take; or a field of the data model that no
-            entry names is given under a keyword an entry stands for.
+            two entries stand for one keyword; an entry stands for a keyword that
+            neither :meth:`~Protocol.make` nor a ``make`` it forwards ``**kwargs`` to
+            takes; or a field of the data model that no entry names is given under a
+            keyword an entry stands for.
 
     """
     owner = f'{cls.__name__}.__rebuild_aliases__'
     table = cls.__dict__['__rebuild_aliases__']
     named = check_aliases(table, owner=owner, skip=True)
-    keywords = _signature_keywords(cls.make, 0, True)
+    keywords = _make_keywords(cls)
     unknown = sorted(named - keywords)
     if unknown:
         raise UnexpectedKeyword(f'{owner}: {cls.__name__}.make() takes no keyword {", ".join(map(repr, unknown))}')
@@ -1720,13 +1800,19 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     __keywords__: 'Optional[frozenset[str]]' = frozenset({'__packet__'})
 
     #: Whether the parameters of this class's own :meth:`make` are accepted only
-    #: while that ``make`` is the one in use. By default
+    #: while that ``make`` is the one in use, or one that only takes ``**kwargs``
+    #: is taken to forward to it. By default
     #: :func:`_declared_keywords` takes every ``make`` in the MRO. A base whose
     #: subclasses override ``make`` *without* forwarding sets this, so its
     #: keywords are refused for them rather than accepted and dropped, as
     #: :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext` does for
     #: ``len`` and ``data`` (:issue:`2286`). Not inherited, and
     #: :attr:`__keywords__` and the other construction methods are unaffected.
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    A subclass whose ``make`` names no keyword and takes ``**kwargs``
+    #:    accepts them too, as it is taken to forward them (:issue:`4444`).
     __own_make_keywords__: 'bool' = False
 
     #: The ``__short_read__`` record of the data model :meth:`from_data`
@@ -1778,7 +1864,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: maps to the keyword it stands for; to that keyword and a function
     #: converting the value; to a mapping that spreads the fields of a sub-model
     #: over the keywords its keys stand for; or to :obj:`None`, to give it none.
-    #: Every other field named as a keyword of :meth:`make` is given as it is,
+    #: Every other field named as a keyword of :meth:`make`, or of a ``make`` it
+    #: hands ``**kwargs`` to up the MRO, is given as it is,
     #: ``payload`` is what :meth:`_make_payload` builds, and a field the data model
     #: lacks is left out, so :meth:`make`'s default applies. :obj:`None`, the
     #: default, gives every field as it is. :meth:`__init_subclass__` checks the
@@ -2967,8 +3054,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             UnexpectedKeyword: If an entry of the :attr:`__rebuild_aliases__` the
                 class declares is none that
                 :func:`~pcapkit.utilities.functools.keyword_aliases` takes, nor
-                :obj:`None`, or stands for a keyword :meth:`make` does not take, one
-                another entry stands for, or one a field no entry names is given as.
+                :obj:`None`. Also if an entry stands for a keyword that neither
+                :meth:`make` nor a ``make`` it forwards ``**kwargs`` to takes, for a
+                keyword another entry stands for, or for one that a field no entry
+                names is given as.
 
         Sets :attr:`self.__schema__ <pcapkit.protocols.protocol.Protocol.__schema__>`
         and :attr:`self.__data__ <pcapkit.protocols.protocol.Protocol.__data__>`
@@ -3290,8 +3379,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             :attr:`__rebuild_aliases__`, those of ``data``, but the ``packet``
             :meth:`__init__` puts into every parsed ``_info``, unless this protocol
             declares a ``packet`` keyword. With a table, each field it names as its
-            entry says, every other field named as a keyword of :meth:`make` as it
-            is, but the trailer :meth:`from_data` adds, and ``payload`` from
+            entry says, every other field named as a keyword of :meth:`make`, or of
+            each ``make`` up the MRO it hands ``**kwargs`` to, as it is, but the
+            trailer :meth:`from_data` adds, and ``payload`` from
             :meth:`_make_payload`; a field ``data`` lacks is left out.
 
         .. versionchanged:: 1.8.0
@@ -3302,7 +3392,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         .. versionchanged:: 1.13.0
 
            Derived from :attr:`__rebuild_aliases__` where the protocol declares
-           it (:issue:`4407`).
+           it (:issue:`4407`), giving a ``make`` that takes ``**kwargs`` the
+           fields of the ``make`` it hands them to as well (:issue:`4444`).
 
         """
         table = cls.__rebuild_aliases__
@@ -3313,7 +3404,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 keywords.pop('packet', None)
             return keywords
 
-        names = _signature_keywords(cls.make, 0, True)
+        names = _make_keywords(cls)
         extent = extent_of(getattr(cls, '__schema__', None))
         # NOTE: ``from_data`` adds the trailer past the extent itself (#4323).
         skipped = {'payload', None if extent is None else extent.name}
