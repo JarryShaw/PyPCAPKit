@@ -2637,6 +2637,13 @@ script not listed here is CI-only.
        :file:`tests/project/issue_pr_roles_fixtures/kinds.json`, the issue and pull
        request kinds :file:`tests/project/test_docs_issue_pr_roles_1103_unit.py`
        checks each role against.
+   * - :file:`util/benchmark_tables.py`
+     - ``Push the tables and open or update their pull request`` in
+       ``benchmark.yml``'s ``pr``, as ``--publish`` (`Engine Benchmark Tables
+       (#4412)`_).
+     - ``python util/benchmark_tables.py <results> --run-id <id>`` writes a run's
+       tables into :file:`docs/source/engines.rst`; ``--check`` prints the diff
+       instead and exits non-zero on one.
    * - :file:`util/member_sections.py`
      - No workflow: :file:`tests/project/test_docs_member_sections_2907_unit.py`
        fails on a page out of step (:issue:`2907`).
@@ -2887,9 +2894,9 @@ Every workflow follows these rules, which
 * **No persisted token.** Each ``actions/checkout`` sets ``persist-credentials:
   false``, keeping the job's token out of :file:`.git/config`, where any later step
   could reuse it. A deploy-key push goes over ssh and needs none. The ``pr`` jobs of
-  `Python Versions`_ and Issue and PR Kinds push with the release App's token after
-  ``gh auth setup-git``, which makes :program:`gh` git's credential helper, reading
-  the token from ``GH_TOKEN`` rather than from disk.
+  `Python Versions`_, Issue and PR Kinds and Engine Benchmark push with the release
+  App's token after ``gh auth setup-git``, which makes :program:`gh` git's credential
+  helper, reading the token from ``GH_TOKEN`` rather than from disk.
 * **A cap on every job.** Each job that runs steps sets ``timeout-minutes``, measured
   from its past runs, where GitHub's default is six hours. A job that publishes, or
   that a publish waits on, has a generous cap, since one that fires mid-publish
@@ -3115,6 +3122,35 @@ Where moving the branch would change a workflow file ``main`` changed since, whi
 that token cannot push, it deletes the branch and pushes it afresh, which closes
 its open pull request, if any, and opens a new one.
 
+Engine Benchmark Tables (:issue:`4412`)
+---------------------------------------
+
+**Engine Benchmark** (:file:`benchmark.yml`) keeps the Test Environment, Test Results
+and Test Results (Relative) sections of :doc:`/engines` current. Its ``pr`` job runs
+after a ``benchmark`` that measured every version in full, on ``main``, from the
+schedule or a dispatch whose inputs are all at their defaults, since the page compares
+absolute times within one runner and a partial run would put gaps in place of figures.
+It enters ``release-app``, mints a release App token with contents and pull requests
+write, downloads the run's ``benchmark-out-<attempt>`` artifact, and runs
+:file:`util/benchmark_tables.py` with ``--publish`` after ``gh auth setup-git``. The
+script puts ``report.py``'s snippets on the page in place of the three sections,
+keeping the Test Environment lead and adding a row naming the run; it refuses a
+snippet with a literal row marker, which only a ``report.py`` older than its footnotes
+wrote. It commits the page on top of the commit ``benchmark`` measured, with an
+``Engine-Benchmark-Run`` trailer naming the run, force-pushes
+``bot/engine-benchmark``, and opens that branch's one pull request or rewrites the
+open one's body to name the run. It proposes nothing when the page or the open pull
+request already holds the tables, warns and proposes nothing when ``main``'s page
+names a newer run, and never pushes ``main``. While the pull request is open, a commit
+pushed to the branch by hand, amended into its commit or not, other than a merge of
+``main`` such as GitHub's "Update branch", or a newer run's proposal holds the branch
+as it is, with a warning. A workflow file ``main`` changed since makes it recreate the
+branch.
+
+The body lists each prose claim about the engines' order, from the script's
+``CLAIMS``, that the run's observed ranges no longer bear out, and the claim is left
+for a hand edit.
+
 Sync Develop (:issue:`2942`)
 -------------------------------------------------------------------------------
 
@@ -3226,10 +3262,11 @@ These jobs of ``create-release.yml`` declare a deployment ``environment:``, and
 * ``pypi`` -- ``environment: pypi``
 * ``conda`` -- ``environment: anaconda``
 
-The ``pr`` jobs of ``cron-python-versions.yml``, ``cron-issue-pr-kinds.yml`` and
-``sync-develop.yml``, and ``stable-branch.yml``'s ``mirror``, declare ``environment:
-release-app``, for the release App's key (see `Python Versions`_, `Issue and PR Kinds
-(#2561)`_, `Sync Develop (#2942)`_ and `Stable Branch (#3077)`_).
+The ``pr`` jobs of ``cron-python-versions.yml``, ``cron-issue-pr-kinds.yml``,
+``benchmark.yml`` and ``sync-develop.yml``, and ``stable-branch.yml``'s ``mirror``,
+declare ``environment: release-app``, for the release App's key (see `Python
+Versions`_, `Issue and PR Kinds (#2561)`_, `Engine Benchmark Tables (#4412)`_, `Sync
+Develop (#2942)`_ and `Stable Branch (#3077)`_).
 That environment has no reviewer, as the owner ruled on :issue:`2648` that only
 Create Release waits for an approval, and it deploys from ``main`` alone, where
 those jobs run.

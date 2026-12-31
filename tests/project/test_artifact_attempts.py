@@ -66,6 +66,7 @@ CONDA, CHANNEL = 'pypcapkit-1.0.0-py_0.conda', '$RUNNER_TEMP/conda-channel/noarc
 #: and where the latest attempt's lands, in the workspace or ``$RUNNER_TEMP``, or
 #: ``None`` for the directory the step outputs as ``dir``.
 READERS = {
+    ('benchmark.yml', 'pr'): ('table.rst', '$RUNNER_TEMP/benchmark-out'),
     ('conda-dry-run.yml', 'conda-test'): (CONDA, CHANNEL),
     ('conda-dry-run.yml', 'conda-test-ktlo'): (CONDA, CHANNEL),
     ('create-release.yml', 'conda'): (CONDA, None),

@@ -2,10 +2,10 @@
    where each runs, what each needs installed, and how fast each is.
    ``index.rst`` keeps a summary and a link here.
 
-   The Test Environment, Test Results and Test Results (Relative) sections are
-   pasted from ``examples/benchmark/report.py``'s snippets. Its row markers are
-   literal symbols with a hand-written legend; here they are reStructuredText
-   footnotes, so a fresh paste needs its markers turned into footnotes too.
+   ``util/benchmark_tables.py`` writes the Test Environment, Test Results and
+   Test Results (Relative) sections from ``examples/benchmark/report.py``'s
+   snippets, keeping only the Test Environment lead, so edit the rest of their
+   prose in ``report.py``.
 
 Engine Comparison
 =================
@@ -82,16 +82,20 @@ fallback in order.
 .. note::
 
    The figures under `Test Environment`_, `Test Results`_ and
-   `Test Results (Relative)`_ are copied here by hand from a benchmark report;
-   nothing regenerates them on this page. The ``Engine Benchmark`` workflow,
-   :file:`.github/workflows/benchmark.yml`, measures every engine on every
-   interpreter it is tested on, weekly and on dispatch, and posts its
-   environment and ratio tables to the ``benchmark: weekly engine benchmark
-   report`` thread in the ``CI reports`` Discussions category (see
-   :ref:`ci reports`); the per-version table is in the run's job summary and its
-   ``benchmark-out-<attempt>`` artifact. :file:`examples/benchmark/run.sh` produces the same
-   tables on any machine with Docker, and :file:`examples/benchmark/README.md`
-   explains what each one measures.
+   `Test Results (Relative)`_ come from the run the first of them names. The
+   ``Engine Benchmark`` workflow, :file:`.github/workflows/benchmark.yml`,
+   measures every engine on every interpreter it is tested on, weekly and on
+   dispatch, and posts its environment and ratio tables to the ``benchmark:
+   weekly engine benchmark report`` thread in the ``CI reports`` Discussions
+   category (see :ref:`ci reports`); the per-version table is in the run's job
+   summary and its ``benchmark-out-<attempt>`` artifact. A scheduled run, or a
+   dispatch left at its defaults, that measures every version in full also
+   rewrites the three sections with
+   :file:`util/benchmark_tables.py` and proposes them in a pull request from
+   ``bot/engine-benchmark`` (:issue:`4412`).
+   :file:`examples/benchmark/run.sh` produces the same tables on any machine
+   with Docker, and :file:`examples/benchmark/README.md` explains what each one
+   measures.
 
 Engine Support by Python Version
 --------------------------------
@@ -273,17 +277,17 @@ and nothing else, so they may be compared with each other. They may not be
 compared with figures from another machine: absolute times are a property of
 the host as much as of the engine.
 
-==================== ======= ======= ======= ======= ======= =======
-Engine               3.10    3.11    3.12    3.13    3.14    3.15
-==================== ======= ======= ======= ======= ======= =======
-``pypcapfile`` [*]_   0.0375  0.0262      --      --      --      --
-``pypcap`` [*]_       0.0479  0.0342      --      --      --      --
-``pcap_ct``           0.0667  0.0489  0.0564  0.0565  0.0613  0.0534
-``dpkt``              0.0796  0.0599  0.0607  0.0616  0.0631  0.0858
-``scapy``             0.2399  0.2028  0.2085  0.2021  0.2083  0.2208
-``pcapkit``           0.6962  0.5709  0.5837  0.5660  0.6025  0.6128
-``pyshark`` [*]_     17.0812 17.6570 17.2537 17.1367      --      --
-==================== ======= ======= ======= ======= ======= =======
+=================== ======= ======= ======= ======= ======= =======
+Engine              3.10    3.11    3.12    3.13    3.14    3.15
+=================== ======= ======= ======= ======= ======= =======
+``pypcapfile`` [*]_  0.0375  0.0262      --      --      --      --
+``pypcap`` [*]_      0.0479  0.0342      --      --      --      --
+``pcap_ct``          0.0667  0.0489  0.0564  0.0565  0.0613  0.0534
+``dpkt``             0.0796  0.0599  0.0607  0.0616  0.0631  0.0858
+``scapy``            0.2399  0.2028  0.2085  0.2021  0.2083  0.2208
+``pcapkit``          0.6962  0.5709  0.5837  0.5660  0.6025  0.6128
+``pyshark`` [*]_    17.0812 17.6570 17.2537 17.1367      --      --
+=================== ======= ======= ======= ======= ======= =======
 
 The unavailable cells were attempted. They are not zeroes and must not be
 compared with a measured row.
@@ -317,17 +321,17 @@ every Python version measured as well as both ``pcap`` providers. The
 observed range therefore includes any disagreement between interpreters
 about an engine; the per-version table is where that is broken out.
 
-================== ============= ============== =======
-Engine             Relative time Observed range Samples
-================== ============= ============== =======
-``pypcapfile``     0.0496        0.0456-0.0542  12
-``pypcap``         0.0650        0.0600-0.0702  6
-``pcap_ct``        0.0967        0.0852-0.103   18
-``dpkt``           0.107         0.103-0.141    24
-``scapy``          0.353         0.340-0.369    24
-``pcapkit``        1             *baseline*     24
-``pyshark`` [*]_   29.7          23.4-31.5      18
-================== ============= ============== =======
+================ ============= ============== =======
+Engine           Relative time Observed range Samples
+================ ============= ============== =======
+``pypcapfile``   0.0496        0.0456-0.0542  12
+``pypcap``       0.0650        0.0600-0.0702  6
+``pcap_ct``      0.0967        0.0852-0.103   18
+``dpkt``         0.107         0.103-0.141    24
+``scapy``        0.353         0.340-0.369    24
+``pcapkit``      1             *baseline*     24
+``pyshark`` [*]_ 29.7          23.4-31.5      18
+================ ============= ============== =======
 
 .. [*] Measured, but on less evidence than the rows beside it. What was
    collected is real; what was lost is named here rather than left to be

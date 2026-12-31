@@ -1376,13 +1376,19 @@ def git(root: 'pathlib.Path', *argv: 'str', check: 'bool' = True) -> 'subprocess
     return result
 
 
-def proposal_of(message: 'str') -> 'Optional[str]':
-    match = re.search(rf'(?m)^{TRAILER}: (\w+)\s*$', message)
+def proposal_of(message: 'str', trailer: 'str' = TRAILER) -> 'Optional[str]':
+    match = re.search(rf'(?m)^{trailer}: (\w+)\s*$', message)
     return match.group(1) if match else None
 
 
-def proposals(root: 'pathlib.Path', *revisions: 'str') -> 'list[Optional[str]]':
+def proposals(root: 'pathlib.Path', *revisions: 'str', trailer: 'str' = TRAILER,
+              committer: 'Optional[str]' = None) -> 'list[Optional[str]]':
     """What each commit ``git log <revisions>`` lists proposes, newest first; :data:`None` for one of none.
+
+    ``trailer`` names the proposal: :data:`TRAILER`, or another workflow's own,
+    as :file:`util/benchmark_tables.py` passes (#4412). Given ``committer``, a
+    commit another email committed proposes nothing, as a hand fix amended into
+    the workflow's commit keeps its trailer; ``detect`` has no App identity to pass.
 
     A merge with a parent the range leaves out is left out too. In
     ``main..branch`` that parent is :data:`BASE`'s: the merge is GitHub's
@@ -1390,15 +1396,16 @@ def proposals(root: 'pathlib.Path', *revisions: 'str') -> 'list[Optional[str]]':
     neither a proposal nor a hand edit, and what it brings in is :data:`BASE`'s.
 
     """
-    listed = git(root, 'log', '-z', '--format=%H %P%n%B', *revisions).stdout
+    listed = git(root, 'log', '-z', '--format=%H %P%n%ce%n%B', *revisions).stdout
     commits = []
     for record in listed.split('\0'):
         if record.strip():
-            head, _, message = record.partition('\n')
+            head, _, rest = record.partition('\n')
+            email, _, message = rest.partition('\n')
             sha, *parents = head.split()
-            commits.append((sha, parents, message))
+            commits.append((sha, parents, message if committer in (None, email) else ''))
     shas = {sha for sha, _, _ in commits}
-    return [proposal_of(message) for _, parents, message in commits
+    return [proposal_of(message, trailer) for _, parents, message in commits
             if len(parents) < 2 or all(parent in shas for parent in parents)]
 
 
@@ -1413,8 +1420,10 @@ def foreign(held: 'list[Optional[str]]') -> 'bool':
     return len(held) > 1 or None in held
 
 
-def ahead(root: 'pathlib.Path', branch: 'str') -> 'Optional[tuple[str, list[Optional[str]]]]':
-    """``origin``'s ``branch``: its tip, and :func:`proposals` of what it holds ahead of :data:`BASE`.
+def ahead(root: 'pathlib.Path', branch: 'str', trailer: 'str' = TRAILER,
+          committer: 'Optional[str]' = None) -> 'Optional[tuple[str, list[Optional[str]]]]':
+    """``origin``'s ``branch``: its tip, and :func:`proposals` of what it holds ahead of :data:`BASE`, by ``trailer``
+    and ``committer``.
 
     :data:`None` when there is no such branch. Both branches are fetched whole
     into a scratch repository, commits only (``--filter=tree:0``; 2,917 commits,
@@ -1441,7 +1450,8 @@ def ahead(root: 'pathlib.Path', branch: 'str') -> 'Optional[tuple[str, list[Opti
             '--quiet', '--no-tags', '--filter=tree:0', 'origin', f'+refs/heads/{BASE}:refs/heads/{BASE}',
             f'+refs/heads/{branch}:refs/heads/{branch}')
         tip = git(scratch, 'rev-parse', f'refs/heads/{branch}').stdout.strip()
-        return tip, proposals(scratch, f'refs/heads/{BASE}..refs/heads/{branch}')
+        return tip, proposals(scratch, f'refs/heads/{BASE}..refs/heads/{branch}', trailer=trailer,
+                              committer=committer)
 
 
 def proposed(root: 'pathlib.Path', branch: 'str') -> 'Optional[list[Optional[str]]]':

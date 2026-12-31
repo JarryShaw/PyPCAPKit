@@ -73,6 +73,7 @@ UTIL_LATEST = (3, 14)
 UTIL_FLOOR_SCRIPTS = {
     'util/_actions.py': 'imported by the scripts here that annotate or log (#2047)',
     'util/apt_packages.py': "the image's /usr/bin/python3, in the engine and pypcap jobs and benchmark",
+    'util/benchmark_tables.py': "ubuntu-latest's image python3, in benchmark.yml's pr",
     'util/cap_file_size.py': "the leg's interpreter, under each test command of unit-tests.yml",
     'util/check_suite_report.py': "ubuntu-latest's image python3, in the discussion jobs",
     'util/classify_changes.py': "ubuntu-latest's image python3, in each changes job",
