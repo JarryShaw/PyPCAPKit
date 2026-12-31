@@ -8,7 +8,8 @@ tables -- lives on its own page; the root document carries a summary and a link.
   and does not carry the tables, and the prerequisites label is on the page.
 * :class:`FootnoteTests` -- the benchmark tables mark their rows with
   reStructuredText footnotes rather than literal symbols and a hand legend.
-* :class:`ProvenanceTests` -- the page says where its figures come from.
+* :class:`ProvenanceTests` -- the page says where its figures come from, names the
+  run in its first row, and says what rewrites the three sections (#4412).
 
 """
 
@@ -118,16 +119,26 @@ class FootnoteTests(unittest.TestCase):
 
 
 class ProvenanceTests(unittest.TestCase):
-    """The page names the report its figures are copied from."""
+    """The page names the run its figures come from, and what rewrites them."""
 
     def test_names_the_workflow_and_the_discussion_thread(self) -> 'None':
-        """And that the figures are copied by hand, not regenerated."""
+        """And the script and the pull request that refresh the figures (#4412)."""
         text = ' '.join(PAGE.read_text(encoding='utf-8').split())
         for needle in ('.github/workflows/benchmark.yml',
                        '``benchmark: weekly engine benchmark report``',
-                       '``CI reports`` Discussions category', 'copied here by hand'):
+                       '``CI reports`` Discussions category', ':file:`util/benchmark_tables.py`',
+                       '``bot/engine-benchmark``'):
             with self.subTest(needle=needle):
                 self.assertIn(needle, text)
+        self.assertNotIn('by hand', text)
+
+    def test_the_environment_table_names_the_run_first(self) -> 'None':
+        """The row util/benchmark_tables.py writes, linking the run it read."""
+        body = section(PAGE.read_text(encoding='utf-8'), 'Test Environment')
+        table = body[body.index('.. list-table::\n\n') + len('.. list-table::\n\n'):]
+        self.assertRegex(table, r'^   \* - Run\n     - Engine Benchmark run `(\d+)\n'
+                                r'       <https://github\.com/JarryShaw/PyPCAPKit/actions/runs/\1>`__, on\n'
+                                r"       GitHub's hosted ``[\w.-]+`` runner\n   \* - Image\n")
 
 
 if __name__ == '__main__':

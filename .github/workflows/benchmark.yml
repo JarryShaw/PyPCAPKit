@@ -15,9 +15,13 @@ name: Engine Benchmark
 # gives the runner figures.
 #
 # The `discussion` job posts the ratio table to its thread in the
-# Discussions category REPORT_CATEGORY names (#2030); it alone holds a write
-# scope, and a report it cannot post is a warning. Nothing here pushes, and the
-# docs stay hand-updated from the report.
+# Discussions category REPORT_CATEGORY names (#2030); it alone holds a
+# GITHUB_TOKEN write scope, and a report it cannot post is a warning. The `pr`
+# job rewrites those tables on docs/source/engines.rst with
+# util/benchmark_tables.py and proposes them on `bot/engine-benchmark` for the
+# owner to merge (#4412), pushing with the release App's token, not
+# GITHUB_TOKEN, whose pushes start nothing, so the pull request's own checks
+# run. Nothing here pushes `main`.
 on:
   schedule:
     # Wednesdays 03:17 UTC: off the hour, where GitHub delays scheduled runs
@@ -272,7 +276,8 @@ jobs:
             echo "## Engine benchmark on $RUNNER_LABEL"
             echo
             echo "Measured natively on $RUNNER_OS $RUNNER_ARCH, image ${ImageOS:-unknown} ${ImageVersion:-unknown},"
-            echo "so the absolute times compare only within this run. The docs' tables are updated by hand."
+            echo "so the absolute times compare only within this run."
+            echo "A scheduled run that measured everything proposes the docs' tables on \`bot/engine-benchmark\`."
             echo
             table table
           } > out/report.md
@@ -292,6 +297,116 @@ jobs:
           path: out/
           if-no-files-found: ignore
           retention-days: 90
+
+      # #3804: `pr` is skipped without the App, and a skipped job logs nothing.
+      # The condition is `pr`'s, the App aside.
+      - name: Say why no pull request opens
+        timeout-minutes: 1
+        if: >-
+          ${{ steps.measure.outputs.status == 'success' && vars.RELEASE_APP_CLIENT_ID == '' &&
+          github.ref == 'refs/heads/main' && (github.event_name == 'schedule' ||
+          (github.event_name == 'workflow_dispatch' && (inputs.runner || 'ubuntu-26.04-arm') == 'ubuntu-26.04-arm' &&
+          inputs.pythons == '' && inputs.engines == '' && inputs.rounds == '' && inputs.repeats == '')) }}
+        run: >-
+          echo "::warning title=No pull request without the release App::vars.RELEASE_APP_CLIENT_ID is unset,
+          so the pr job skips. Set up the App as docs/source/contributing/releasing.rst describes."
+
+  # #4412: rewrites docs/source/engines.rst's Test Environment, Test Results and
+  # Test Results (Relative) sections from this run, and opens or updates the
+  # one pull request from `bot/engine-benchmark`. Only a run that measured every
+  # version in full qualifies, on `main`, from the schedule or from a dispatch
+  # whose inputs are all at their defaults: the page compares absolute times
+  # within one runner, and a partial run would replace figures with gaps.
+  # #2648: the release App's key is a secret of `release-app`, which has no
+  # reviewer, as only Create Release waits for an approval.
+  pr:
+    name: Open or update the pull request
+    needs: [ benchmark ]
+    if: >-
+      ${{ needs.benchmark.outputs.status == 'success' && vars.RELEASE_APP_CLIENT_ID != '' &&
+      github.ref == 'refs/heads/main' && (github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.runner || 'ubuntu-26.04-arm') == 'ubuntu-26.04-arm' &&
+      inputs.pythons == '' && inputs.engines == '' && inputs.rounds == '' && inputs.repeats == '')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release-app
+    # GITHUB_TOKEN only downloads `benchmark`'s artifact; the App's token does the rest.
+    permissions:
+      actions: read
+
+    steps:
+      # Without the key in `release-app`, warn and skip the rest rather than fail
+      # at minting. The expression keeps the key itself out of the step's env.
+      - name: Check for the release App's key
+        id: key
+        env:
+          KEY_SET: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+        run: |
+          echo "set=$KEY_SET" >> "$GITHUB_OUTPUT"
+          if [ "$KEY_SET" != true ]; then
+            echo "::warning title=No pull request without the release App's key::the release-app environment has no RELEASE_APP_PRIVATE_KEY secret, so the pr job skips. Store the App's key there as docs/source/contributing/releasing.rst describes."
+          fi
+
+      - name: Mint the release App's token
+        id: app
+        if: ${{ steps.key.outputs.set == 'true' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # The commit `benchmark` measured, so the branch is cut from it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ steps.key.outputs.set == 'true' }}
+        with:
+          ref: ${{ github.sha }}
+          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
+
+      # Every attempt's results the run holds, and the highest attempt's up to
+      # this run's, as GitHub Pages reads its site (#3970).
+      - name: Download the results
+        if: ${{ steps.key.outputs.set == 'true' }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'benchmark-out-*' \
+            --dir "$RUNNER_TEMP/results"
+          found=
+          attempt=0
+          for part in "$RUNNER_TEMP"/results/benchmark-out-*/; do
+            n=${part%/}
+            n=${n##*/benchmark-out-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              found=${part%/}
+            fi
+          done
+          if [ -z "$found" ]; then
+            echo "::error::Run $GITHUB_RUN_ID has no benchmark-out artifact from attempt $GITHUB_RUN_ATTEMPT or earlier."
+            exit 1
+          fi
+          mv "$found" "$RUNNER_TEMP/benchmark-out"
+
+      # #3861: as cron-python-versions.yml's push, through `gh auth setup-git`.
+      # The script prints each ordering claim the run's ratios no longer bear
+      # out, and the pull request body lists them.
+      - name: Push the tables and open or update their pull request
+        if: ${{ steps.key.outputs.set == 'true' }}
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          APP_BOT_ID: ${{ vars.RELEASE_APP_BOT_ID }}
+        run: |
+          gh auth setup-git
+          python3 util/benchmark_tables.py "$RUNNER_TEMP/benchmark-out" --run-id "$GITHUB_RUN_ID" --publish
 
   # #2030: posts the ratio table, with its absolute-time footnote, on
   # `always()` like ci-timing.yml's, so a run with gaps is posted too.

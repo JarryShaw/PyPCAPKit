@@ -229,7 +229,8 @@ jobs:
         run: |
           log="$RUNNER_TEMP/compileall-util.log"
           if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f \
-              util/_actions.py util/apt_packages.py util/bump_version.py util/cap_file_size.py \
+              util/_actions.py util/apt_packages.py util/benchmark_tables.py util/bump_version.py \
+              util/cap_file_size.py \
               util/changelog_md.py util/check_suite_report.py util/ci_timing.py \
               util/classify_changes.py util/codeql_report.py util/conda-build.py \
               util/conda_vendor.py util/coverage_report.py util/discussion_report.py \

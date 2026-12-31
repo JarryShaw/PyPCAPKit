@@ -45,8 +45,9 @@ INTERNAL = {'pcap': '#pcap-module'}
 ENGINE_LIST = re.compile(r'``\w+``(?:,\s+``\w+``)*(?:,?\s+(?:and|or)\s+``\w+``)?'
                          r'\s+(?:engines?|toolkits?|adapters?)\b')
 
-#: The first cell of a simple-table row, which names an engine.
-TABLE_CELL = re.compile(r'(?m)^[ \t]*``\w+``(?:[ \t]+\[[^\]]+\]_)?[ \t]{2,}\S')
+#: The first cell of a simple-table row, which names an engine. One space ends a
+#: cell with a footnote, as report.py pads its widest (#4412).
+TABLE_CELL = re.compile(r'(?m)^[ \t]*``\w+``(?:[ \t]+\[[^\]]+\]_[ \t]+|[ \t]{2,})\S')
 
 #: A Mimic Mode table's Value cell, the engine ``PCAPKIT_MIMIC`` names, on each
 #: page that holds such a table (#3337).
@@ -238,6 +239,7 @@ class LinkedPackageTests(unittest.TestCase):
         self.assertTrue(ENGINE_LIST.search('the ``dpkt`` toolkit'))
         self.assertIsNone(ENGINE_LIST.search('as ``dpkt`` decodes it'))
         self.assertTrue(TABLE_CELL.search('``pyshark`` [*]_    yes      yes'))
+        self.assertTrue(TABLE_CELL.search('``pyshark`` [*]_ 29.7          23.4-31.5      18'))
         self.assertIsNone(TABLE_CELL.search('``pyshark`` 0.6 builds its event loop'))
         self.assertTrue(VALUE_CELL.search('   * -\n     - ``dpkt``\n     - as unset'))
         self.assertIsNone(VALUE_CELL.search('     - ``dpkt`` reads it raw'))

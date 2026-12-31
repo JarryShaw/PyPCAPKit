@@ -344,7 +344,10 @@ The workflow measures the engines' interpreters from `.github/python-versions.to
 in one job, since the per-version table's absolute times compare only within one
 machine, and posts the ratio table to the `benchmark: weekly engine benchmark report`
 thread in the `CI reports` Discussions category. The post and the job summary show each
-table as Markdown, with its reST folded beneath for pasting into the docs.
+table as Markdown, with its reST folded beneath. A scheduled run, or a dispatch left at
+its defaults, that measured every version in full also writes the reST into
+`docs/source/engines.rst` with `util/benchmark_tables.py` and proposes it in one rolling
+pull request from `bot/engine-benchmark` (#4412).
 
 What a native run does not pin, against the containers:
 

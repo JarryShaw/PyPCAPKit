@@ -42,13 +42,14 @@ from unittest import mock
 
 from tests import _sources, _support, _tiers
 from tests._support import scale_timeout
-from tests.project import (test_conda_publish_dispatch_2060, test_conda_publish_from_tag_2841,
-                           test_discussion_report_2030, test_generators_import_their_own_tree,
-                           test_pages_versions_3077, test_python_versions_update_1660, test_release_gates,
-                           test_release_reset_build_1967, test_release_tags_the_run_sha_1634,
-                           test_sync_develop_2942, test_unit_tests_queue, test_vendor_comment_only_no_bump_1674,
-                           test_vendor_commits_new_modules_1685, test_vendor_test_gate_1853,
-                           test_workflow_hardening_1968, test_workflow_run_verdict, test_workflow_scripts_1967)
+from tests.project import (test_benchmark_tables_4412_unit, test_conda_publish_dispatch_2060,
+                           test_conda_publish_from_tag_2841, test_discussion_report_2030,
+                           test_generators_import_their_own_tree, test_pages_versions_3077,
+                           test_python_versions_update_1660, test_release_gates, test_release_reset_build_1967,
+                           test_release_tags_the_run_sha_1634, test_sync_develop_2942, test_unit_tests_queue,
+                           test_vendor_comment_only_no_bump_1674, test_vendor_commits_new_modules_1685,
+                           test_vendor_test_gate_1853, test_workflow_hardening_1968, test_workflow_run_verdict,
+                           test_workflow_scripts_1967)
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -60,8 +61,8 @@ __tier__ = 'LATEST'
 
 #: The test modules whose fixtures build git repositories, their own or through
 #: another's harness.
-MODULES = (test_conda_publish_dispatch_2060, test_conda_publish_from_tag_2841, test_discussion_report_2030,
-           test_pages_versions_3077, test_python_versions_update_1660, test_release_gates,
+MODULES = (test_benchmark_tables_4412_unit, test_conda_publish_dispatch_2060, test_conda_publish_from_tag_2841,
+           test_discussion_report_2030, test_pages_versions_3077, test_python_versions_update_1660, test_release_gates,
            test_release_reset_build_1967, test_release_tags_the_run_sha_1634, test_sync_develop_2942,
            test_unit_tests_queue, test_vendor_comment_only_no_bump_1674, test_vendor_commits_new_modules_1685,
            test_vendor_test_gate_1853, test_workflow_hardening_1968, test_workflow_run_verdict,
@@ -99,6 +100,7 @@ def _released(case: 'Any') -> None:
 #: What a test builds beyond its class's ``setUp``, by the class whose builder it
 #: calls: each runs after ``setUp``, traced alike.
 LATER = (
+    (test_benchmark_tables_4412_unit.TestTheBranch, lambda case: case.run_pr_job('7')),
     (test_python_versions_update_1660.ScratchOrigin, _checkouts),
     (test_release_gates.CondaStepHarness, lambda case: case._clone('clone')),  # pylint: disable=protected-access
     (test_release_reset_build_1967.TestTheStepMatchesTheReferenceShell,
@@ -290,6 +292,11 @@ class TestTheFixtures(unittest.TestCase):
                 self.skipTest('; '.join(skipped))
             self.fail(f'no fixture in {module.__name__} builds a git repository, so this pins nothing')
         return built, pushed
+
+    def test_the_benchmark_tables_4412_fixtures(self) -> None:
+        """The seed, and the ``pr`` job's checkout, whose run fetches ``ahead()``'s repository too."""
+        self.assertEqual(self.check(test_benchmark_tables_4412_unit),
+                         ({'origin.git': True, 'work-0/.git': False, 'work-1/.git': False}, True))
 
     def test_the_conda_publish_dispatch_2060_fixtures(self) -> None:
         self.assertEqual(self.check(test_conda_publish_dispatch_2060),

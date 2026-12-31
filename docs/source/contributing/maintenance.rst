@@ -837,9 +837,10 @@ As ruled on :issue:`3693`:
    ``git push --delete`` naming more than five refs is refused: a repository rule
    caps a push at five branch or tag updates (``GH013``).
 *  **A branch an open pull request heads is never deleted**, since deleting it closes
-   that pull request: ``sync/main`` (:pr:`3075`), and ``bot/issue-pr-kinds`` or
-   ``bot/python-versions`` once its workflow has opened a pull request from the branch
-   of one closed unmerged (:doc:`workflows`). ``sync/main``'s deletion on merge is
+   that pull request: ``sync/main`` (:pr:`3075`), and ``bot/issue-pr-kinds``,
+   ``bot/python-versions`` or ``bot/engine-benchmark`` once its workflow has opened a
+   pull request from the branch of one closed unmerged (:doc:`workflows`).
+   ``sync/main``'s deletion on merge is
    harmless: Sync Develop's ``mirror()`` in :file:`util/sync_develop.py` re-creates it
    at the next conflict.
 *  **Kept**:
