@@ -97,6 +97,11 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
        names is read on, where the header was refused, and under the DPKT
        mimic ``0x2000`` is read as CDP, as DPKT reads it (:ref:`mimic-mode-cdp`).
 
+       Behind an 802.3 frame, the next layer is handed the pad, less the LLC
+       and SNAP headers, as ``padded_to``, so it reads the zero octets of the
+       pad past its own length as pad, with no
+       :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4358`).
+
     """
 
     ##########################################################################
@@ -133,7 +138,7 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SNAP':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SNAP':
         """Read IEEE 802 Subnetwork Access Protocol.
 
         Structure of SNAP header [IEEE Std 802]:
@@ -167,6 +172,11 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
             oui=oui,
             pid=pid,
         )
+        # NOTE: The pad an LLC PDU hands on runs over this header too (#4358).
+        padded_to = kwargs.get('padded_to')
+        if padded_to is not None:
+            padded_to -= self.length
+        self._padded_to = padded_to  # pylint: disable=attribute-defined-outside-init
         return self._decode_next_layer(snap, pid if ethertype else -1, length - self.length)
 
     def make(self, *,
@@ -286,7 +296,9 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
             vendor OUI and its PID, and otherwise the one
             :meth:`Link._import_ethertype
             <pcapkit.protocols.link.link.Link._import_ethertype>` imports for
-            ``proto``, as Ethernet imports one.
+            ``proto``, as Ethernet imports one. Either is handed the pad
+            :meth:`read` was, less this header, as ``padded_to``
+            (:issue:`4358`).
 
         """
         oui = int.from_bytes(self.__header__.oui, 'big')
@@ -294,8 +306,9 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         if _ethertype(oui) or key not in self.__pid__:
             return self._import_ethertype(proto, length,
                                           site=MIMIC_UNREGISTERED_ETHERTYPES.ethertype,
-                                          packet=packet)
+                                          packet=packet, padded_to=self._padded_to)
 
+        state = {} if self._padded_to is None else {'padded_to': self._padded_to}
         file_ = self._get_payload()
         if length is None:
             length = len(file_)
@@ -313,4 +326,4 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
 
         return self._parse_next_layer(protocol, file_, length, alias=key[1], packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,
-                                      context=self._exctx)
+                                      context=self._exctx, **state)

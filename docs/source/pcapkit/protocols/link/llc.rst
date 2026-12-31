@@ -87,6 +87,7 @@ Where the PDU comes from, and where its information field goes:
    .. rubric:: Utilities
 
    .. automethod:: _make_function
+   .. automethod:: _import_next_layer
    .. automethod:: _make_data
 
 Header Schemas

@@ -29,11 +29,10 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
-from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN
+from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN, LENGTH_MAX
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_at
-from pcapkit.protocols.link.ethernet.const import LENGTH_MAX
 from pcapkit.protocols.link.ethernet.data import Ethernet as Data_Ethernet
 from pcapkit.protocols.link.ethernet.schema import Ethernet as Schema_Ethernet
 from pcapkit.protocols.link.link import Link
@@ -61,13 +60,19 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     it, the pad among them, are kept as
     :attr:`~pcapkit.protocols.link.ethernet.schema.Ethernet.trailer`
     (:ieee:`802.3-2022` §3.2.6). A value between the two is neither, and its payload is
-    kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+    kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Each payload is
+    handed, as ``padded_to``, the 46 octets the frame pads it to.
 
     .. versionchanged:: 1.13.0
 
        Under the DPKT mimic, a type of ``0x2000`` is read as
        :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as DPKT reads
        it (:ref:`mimic-mode-cdp`).
+
+       An LLC PDU is handed the pad as an EtherType's payload is, so a layer
+       it carries reads the zero octets of the pad past its own length as pad,
+       with no :class:`~pcapkit.utilities.warnings.TrailerWarning`
+       (:issue:`4358`).
 
     .. versionchanged:: 1.9.0
 
@@ -276,6 +281,6 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
 
         """
         if proto <= LENGTH_MAX:
-            return self._import_llc(proto, length, packet=packet)
+            return self._import_llc(proto, length, packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN)
         return self._import_ethertype(proto, length, site=MIMIC_UNREGISTERED_ETHERTYPES.ethertype,
                                       packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN)

@@ -5,12 +5,11 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
-from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN
+from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN, LENGTH_MAX
 from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField
 from pcapkit.corekit.fields.strings import BytesField
-from pcapkit.protocols.link.ethernet.const import LENGTH_MAX
 from pcapkit.protocols.schema import Schema, schema_final
 
 __all__ = ['Ethernet']

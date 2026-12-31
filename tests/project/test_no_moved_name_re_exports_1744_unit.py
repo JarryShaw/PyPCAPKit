@@ -189,6 +189,8 @@ PURE = (
     ('pcapkit.protocols.internet.mh', 'Data_UnknownExtension'),
     ('pcapkit.protocols.internet.mh', 'Data_MultiPrefixExtension'),
     ('pcapkit.protocols.internet.mh', 'Data_ExperimentalExtension'),
+    # #4424: moved to pcapkit.corekit.const, as VLAN reads it as well as Ethernet.
+    ('pcapkit.protocols.link.ethernet.const', 'LENGTH_MAX'),
 )
 
 #: Removed paths the old module still uses, as ``(old module, name, new home)``.
@@ -463,6 +465,9 @@ SHIPPED = (
      'pcapkit/protocols/internet/mh/protocol.py', 'pcapkit/protocols/internet/mh.rst', '1.13.0'),
     ('pcapkit.protocols.internet.mh', 'Data_ExperimentalExtension',
      'pcapkit/protocols/internet/mh/protocol.py', 'pcapkit/protocols/internet/mh.rst', '1.13.0'),
+    # #4424: shipped in 1.9.0, moved to pcapkit.corekit.const.
+    ('pcapkit.protocols.link.ethernet.const', 'LENGTH_MAX',
+     'pcapkit/protocols/link/ethernet/const.py', 'pcapkit/protocols/link/ethernet.rst', '1.13.0'),
 )
 
 #: Shipped modules that moved whole, as ``(old module, the module recording its
