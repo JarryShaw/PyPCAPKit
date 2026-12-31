@@ -3080,9 +3080,14 @@ every renamed check run. It never pushes ``main``, edits a ruleset or writes a
 workflow file, which that token cannot
 push, so workflow comments name the tiers rather than restate them. While the
 branch's pull request is open, it does not re-push tiers a commit on the branch
-already proposes, hand edits or merges of ``main`` on top or not, nor overwrite
-commits it did not make: where the rewrite changes something and the branch holds
-some and proposes other tiers, ``detect`` fails, so ``pr`` does not run. Where no
+already proposes by its trailer, amended, rebased, or with hand edits or merges of
+``main`` on top or not, nor overwrite
+commits it did not make, a fix amended into its commit among them, since its own
+carry its trailer and the release App's committer (:issue:`4417`): where the rewrite
+changes something and the branch holds
+some and proposes other tiers, ``detect`` fails, so ``pr`` does not run. That
+includes GitHub's "Update with rebase" with no hand edit, which re-commits the
+proposal under another committer, so the branch is held once the tiers move. Where no
 pull request from the branch is
 open, as its last was merged or closed, ``pr`` restarts it from ``main``, a closed
 proposal's tiers included. Where moving the branch would change a workflow file
