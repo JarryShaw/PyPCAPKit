@@ -22,6 +22,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import contextvars
 from ipaddress import IPv6Address
 from typing import TYPE_CHECKING, cast
 
@@ -87,10 +88,12 @@ from pcapkit.utilities.exceptions import ProtocolError, RegistryError, stackleve
 from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, ClassVar, DefaultDict, Literal, Optional, Type
+    from typing import (Any, Callable, ClassVar, DefaultDict, Iterable, Literal, Mapping, Optional,
+                        Type)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
 
+    from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.transport.udp.data import Option as Data_Option
@@ -101,6 +104,11 @@ if TYPE_CHECKING:
                                   KwArg(Any)], Schema_Option]
 
 __all__ = ['UDP']
+
+#: contextvars.ContextVar[bool]: Whether the UDP layer being read is a datagram
+#: :meth:`UDP.analyze_datagram` reassembled, whose options carry no FRAG; the
+#: layer's read clears it, so a datagram its payload carries is read as any other.
+_reassembled = contextvars.ContextVar('_reassembled', default=False)
 
 
 def _make_cover(layer: 'UDP', octets: 'bytes', schema: 'Schema_UDP',  # pylint: disable=unused-argument
@@ -527,7 +535,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         # NOTE: Octets captured past the Length field belong to this layer,
         # which leaves them out of the payload; rebuilt as captured (#1461),
         # but where they read as UDP options, as the zeros after EOL (#4332).
-        surplus = self._read_surplus(schema)
+        surplus = self._read_surplus(schema, reassembled=_reassembled.get())
+        _reassembled.set(False)
         if surplus is None:
             keep_trailer(schema, udp, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
         else:
@@ -728,6 +737,41 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         cls.__option__[code] = meth
 
     @classmethod
+    def analyze_datagram(cls, datagram: 'bytes', /, *,
+                         layer: 'Optional[str]' = None,
+                         protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                         context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
+                         ) -> 'UDP':
+        """Parse a datagram reassembled from FRAG fragments.
+
+        The octets are the original datagram (:rfc:`9868#section-11.4`), its
+        header first, parsed as a datagram on its own but for its options,
+        which carry no FRAG: an UNSAFE option among them is read, as
+        :rfc:`9868#section-12` has one used after reassembly, rather than its
+        area kept whole.
+
+        Args:
+            datagram: The original datagram, its header and payload.
+            layer: Parse the payload until such layer, as for :meth:`__init__`.
+            protocol: Parse the payload until such protocol, as for
+                :meth:`__init__`.
+            context: Caller supplied parsing context, as for :meth:`__init__`.
+
+        Returns:
+            The parsed datagram.
+
+        .. versionadded:: 1.13.0
+
+        """
+        options = (('layer', layer), ('protocol', protocol), ('context', context))
+        kwargs = {name: value for (name, value) in options if value is not None}  # type: dict[str, Any]
+        token = _reassembled.set(True)
+        try:
+            return cls(datagram, **kwargs)
+        finally:
+            _reassembled.reset(token)
+
+    @classmethod
     def index_member(cls) -> 'Enum_TransType':
         """Registry member of the protocol.
 
@@ -757,7 +801,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     # Utilities.
     ##########################################################################
 
-    def _read_surplus(self, schema: 'Schema_UDP') -> 'Optional[tuple[bytes, Option, bytes]]':
+    def _read_surplus(self, schema: 'Schema_UDP', *,
+                      reassembled: 'bool' = False) -> 'Optional[tuple[bytes, Option, bytes]]':
         """Read the surplus area as UDP options, where :rfc:`9868` has a receiver process them.
 
         The area is left unread, for the trailer to keep whole, where it holds
@@ -771,7 +816,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         has a receiver discard them. So is one breaking a rule of
         :rfc:`9868#section-11.4` or :rfc:`9868#section-12`, which warns: a FRAG
         beside user data, or an UNSAFE option with no FRAG to hide it from a
-        legacy receiver.
+        legacy receiver, outside a ``reassembled`` datagram.
 
         A SAFE option of a Length its kind is not given in
         :data:`~pcapkit.protocols.transport.udp.const.OPTION_LENGTHS` is
@@ -783,6 +828,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         Args:
             schema: The header just parsed.
+            reassembled: Whether the datagram is one :meth:`analyze_datagram`
+                reassembled from FRAG fragments (:issue:`4438`).
 
         Returns:
             The OCS, the options and the zeros after their EOL; or
@@ -830,7 +877,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                    f'octet{"" if count == 1 else "s"} of user data, which must be empty, '
                    'so a receiver ignores the options')
             return None
-        if unsafe is not None and start is None:
+        # NOTE: RFC 9868 has an UNSAFE option used after reassembly too, where no FRAG is left to hide it (#4438).
+        if unsafe is not None and start is None and not reassembled:
             report(f'{self.alias}: [Opt {unsafe}] UNSAFE option outside a FRAG, so a receiver drops the options')
             return None
 

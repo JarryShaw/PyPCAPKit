@@ -389,6 +389,7 @@ class LookupTests(RegisteredReassemblerTestCase):
     def test_reassemble_makes_any_registered_reassembly(self) -> None:
         from pcapkit.foundation.reassembly.dtls.reassembly import DTLS
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
+        from pcapkit.foundation.reassembly.udp.reassembly import UDP
         from pcapkit.interface.core import reassemble
         from pcapkit.protocols.internet.ipv4.protocol import IPv4 as IPv4_Protocol
         from pcapkit.utilities.exceptions import FormatError
@@ -404,8 +405,9 @@ class LookupTests(RegisteredReassemblerTestCase):
         dtls = reassemble('DTLS', timeout=7.0)
         self.assertIsInstance(dtls, DTLS)
         self.assertEqual(dtls.timeout, 7.0)
+        self.assertIsInstance(reassemble('UDP'), UDP)
         with self.assertRaises(FormatError):
-            reassemble('UDP')
+            reassemble('ICMP')
 
     def test_manager_holds_the_enabled_reassemblers_only(self) -> None:
         from pcapkit.foundation.reassembly import ReassemblyManager

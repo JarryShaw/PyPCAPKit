@@ -5,9 +5,9 @@ Packets Reassembly
 .. module:: pcapkit.foundation.reassembly
 
 :mod:`pcapkit.foundation.reassembly` implements datagram reassembly
-of IP packets, TCP segments, DTLS handshake messages, SCTP user messages and TLS
-records, based on the algorithms described in :rfc:`791`, :rfc:`815`, :rfc:`6347`,
-:rfc:`9260`, :rfc:`8260` and :rfc:`9846`.
+of IP packets, TCP segments, DTLS handshake messages, SCTP user messages, TLS
+records and UDP FRAG fragments, based on the algorithms described in :rfc:`791`,
+:rfc:`815`, :rfc:`6347`, :rfc:`9260`, :rfc:`8260`, :rfc:`9846` and :rfc:`9868`.
 
 .. seealso::
 
@@ -22,6 +22,7 @@ records, based on the algorithms described in :rfc:`791`, :rfc:`815`, :rfc:`6347
    dtls
    sctp
    tls
+   udp
 
 Every reassembly class subclasses
 :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyBase`, reassembling
@@ -33,7 +34,7 @@ extracted fragments into whole datagrams:
        accTitle: The Reassembly Class Hierarchy
        accDescr {
            Flowchart: ReassemblyMeta is the metaclass of ReassemblyBase, the base of the
-           built-in reassemblies TCP, DTLS, SCTP, TLS and IP, whose subclasses are IPv4
+           built-in reassemblies TCP, DTLS, SCTP, TLS, UDP and IP, whose subclasses are IPv4
            and IPv6, and of Reassembly, which user customisation derives.
        }
 
@@ -46,8 +47,9 @@ extracted fragments into whole datagrams:
            DTLS
            SCTP
            TLS
+           UDP
            IP --> IPv4 & IPv6
-           TCP ~~~ DTLS ~~~ SCTP ~~~ TLS ~~~ IP
+           TCP ~~~ DTLS ~~~ SCTP ~~~ TLS ~~~ UDP ~~~ IP
        end
        B --> built-in
 
@@ -66,6 +68,7 @@ extracted fragments into whole datagrams:
        click DTLS "dtls.html#pcapkit.foundation.reassembly.dtls.reassembly.DTLS"
        click SCTP "sctp.html#pcapkit.foundation.reassembly.sctp.reassembly.SCTP"
        click TLS "tls.html#pcapkit.foundation.reassembly.tls.reassembly.TLS"
+       click UDP "udp.html#pcapkit.foundation.reassembly.udp.reassembly.UDP"
 
 Auxiliary Data
 ==============

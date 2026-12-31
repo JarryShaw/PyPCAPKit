@@ -133,7 +133,8 @@ class TestSites(unittest.TestCase):
     def test_the_table_holds_no_other_site(self) -> 'None':
         from pcapkit.foundation.reassembly.mimic import MIMIC_RULES
 
-        self.assertEqual({rule.site for rule in MIMIC_RULES}, set(OLD) | set(FACTS))
+        # NOTE: ``udp_fragment`` is UDP FRAG reassembly's, which has no base expression (#4438).
+        self.assertEqual({rule.site for rule in MIMIC_RULES}, set(OLD) | set(FACTS) | {'udp_fragment'})
 
     def test_facts(self) -> 'None':
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4

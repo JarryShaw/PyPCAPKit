@@ -82,7 +82,8 @@ data empty, and an UNSAFE option needs a FRAG, which hides both from a legacy re
 (:rfc:`9868#section-12`), so the area is kept whole otherwise, with a warning, and
 refused on construction with :envvar:`PCAPKIT_MIMIC` unset. UCMP and UENC, which
 :rfc:`9868` reserves with no format, keep their contents as octets, as AUTH does, and a
-UENC beside an AUTH warns. Fragments are not reassembled.
+UENC beside an AUTH warns. Fragments are reassembled by
+:class:`~pcapkit.foundation.reassembly.udp.reassembly.UDP`.
 Of a kind but FRAG, NOP, EXP and UEXP, a receiver interprets the first instance
 alone (:rfc:`9868#section-10`), so a later one is read as unassigned and warned of,
 as is a repeated EXP ExID and a run of more than seven NOPs
@@ -140,6 +141,7 @@ each engine leaves the area unread and so reads none of them back.
    .. automethod:: make
    .. automethod:: register_dstport
    .. automethod:: register_option
+   .. automethod:: analyze_datagram
    .. automethod:: index_member
 
    .. rubric:: Utilities
@@ -269,6 +271,24 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is kept whole as the trailer, as ``UDP.extract_padding`` keeps the
        area as padding and reads no options, FRAG and the UNSAFE ones included
        (:file:`scapy/layers/inet.py`)
+   * - UDP FRAG reassembly, a fragment, :meth:`UDP.reassembly
+       <pcapkit.foundation.reassembly.udp.reassembly.UDP.reassembly>`
+     - unset
+     - it is buffered by addresses, ports and Identification, and the original
+       datagram is reported once its fragments fill it, its UNSAFE options read
+       without warning (:rfc:`9868#section-11.4`, :rfc:`9868#section-12`)
+   * -
+     - ``wireshark``
+     - it is ignored, and no datagram is reported, as ``dissect`` returns on a
+       fragment's Length of 8, handing nothing on, and reassembles no fragment
+       (:file:`dissectors/packet-udp.c`)
+   * -
+     - ``dpkt``
+     - it is ignored, as ``UDP`` reads no options (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - it is ignored, as ``UDP.extract_padding`` keeps the area as padding and
+       nothing reassembles it (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------

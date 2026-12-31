@@ -24,7 +24,7 @@ from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 from pcapkit.protocols.transport.udp.protocol import UDP
 from pcapkit.toolkit.pcap import (_carrier, _dtls_fragments, _fragment, _ipv4_datagram, _sctp_flow,
-                                  _sctp_fragments, _tls_segment, tcp_segment)
+                                  _sctp_fragments, _tls_segment, _udp_fragment, tcp_segment)
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
     from pcapkit.foundation.reassembly.dtls.data import Packet as DTLS_Packet
     from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
+    from pcapkit.foundation.reassembly.udp.data import Packet as UDP_Packet
     from pcapkit.foundation.traceflow.sctp.data import Packet as TF_SCTP_Packet
     from pcapkit.protocols.internet.ipv4.data import IPv4 as Data_IPv4
     from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
@@ -41,8 +42,8 @@ if TYPE_CHECKING:
     from pcapkit.protocols.misc.pcapng.protocol import PCAPNG, Packet
 
 __all__ = ['ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'dtls_reassembly',
-           'sctp_reassembly', 'tls_reassembly', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
-           'sctp_traceflow', 'block2frame']
+           'sctp_reassembly', 'tls_reassembly', 'udp_reassembly', 'tcp_traceflow', 'udp_traceflow',
+           'ip_traceflow', 'sctp_traceflow', 'block2frame']
 
 
 def ipv4_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv4Address] | None':
@@ -247,6 +248,30 @@ def sctp_reassembly(frame: 'PCAPNG') -> 'Optional[tuple[SCTP_Packet, ...]]':
     """
     frame_info = cast('Packet', frame.info)
     return _sctp_fragments(frame, num=frame_info.number, timestamp=float(frame_info.timestamp_epoch))
+
+
+def udp_reassembly(frame: 'PCAPNG') -> 'Optional[UDP_Packet]':
+    """Make data for UDP FRAG reassembly.
+
+    A frame can be reassembled if its first UDP layer
+    (:class:`~pcapkit.protocols.transport.udp.protocol.UDP`) holds a FRAG option
+    (:rfc:`9868#section-11.4`; see :func:`pcapkit.toolkit.pcap._udp_fragment`).
+
+    Args:
+        frame: PCAP-NG frame.
+
+    Returns:
+        Data for UDP reassembly (:term:`reasm.udp.packet`) if the ``frame`` can
+        be reassembled; otherwise :data:`None`.
+
+    See Also:
+        :class:`pcapkit.foundation.reassembly.udp.reassembly.UDP`
+
+    .. versionadded:: 1.13.0
+
+    """
+    frame_info = cast('Packet', frame.info)
+    return _udp_fragment(frame, num=frame_info.number, timestamp=float(frame_info.timestamp_epoch))
 
 
 def tls_reassembly(frame: 'PCAPNG') -> 'TCP_Packet | None':

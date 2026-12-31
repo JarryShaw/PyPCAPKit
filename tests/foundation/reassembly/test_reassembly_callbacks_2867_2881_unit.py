@@ -141,6 +141,13 @@ class ReassemblerCases:
         return [Packet(bufid, dsn, 500, num, False, False, False, len(payload), dsn,
                        dsn + len(payload) - 1, b'tcp-header', bytearray(payload), ts)]
 
+    def build_udp(self, num: int, ident: int, tail: bool, ts: float) -> 'list[Any]':
+        from pcapkit.foundation.reassembly.udp.data import Packet
+
+        bufid = (ip_address('192.0.2.1'), 1000, ip_address('198.51.100.2'), 2000, ident)
+        offset, rdos, payload = (4, 16, b'z' * 4) if tail else (0, None, bytes([ident]) * 4)
+        return [Packet(bufid, num, offset, rdos, payload, ts)]
+
     # harness
 
     def cases(self) -> 'list[tuple[str, type, Builder]]':

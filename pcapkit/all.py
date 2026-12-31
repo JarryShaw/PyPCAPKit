@@ -105,6 +105,7 @@ __all__ = [
     'DTLS_Reassembly',                                      # DTLS Reassembly
     'SCTP_Reassembly',                                      # SCTP Reassembly
     'TLS_Reassembly',                                       # TLS Reassembly
+    'UDP_Reassembly',                                       # UDP Reassembly
 
     # pcapkit.foundation.analysis
     'ip_datagram',                                          # IP Analysis
@@ -112,6 +113,7 @@ __all__ = [
     'dtls_handshake',                                       # DTLS Analysis
     'sctp_message',                                         # SCTP Analysis
     'tls_record',                                           # TLS Analysis
+    'udp_datagram',                                         # UDP Analysis
 
     # pcapkit.foundation.registry
     'register_protocol',
@@ -191,10 +193,11 @@ __all__ = [
 
     # pcapkit.toolkit
     'ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'dtls_reassembly', 'sctp_reassembly',
-    'tls_reassembly', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow', 'sctp_traceflow',
+    'tls_reassembly', 'udp_reassembly', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
+    'sctp_traceflow',
     'pcapng_ipv4_reassembly', 'pcapng_ipv6_reassembly', 'pcapng_tcp_reassembly', 'pcapng_dtls_reassembly',
-    'pcapng_sctp_reassembly', 'pcapng_tls_reassembly', 'pcapng_tcp_traceflow', 'pcapng_udp_traceflow',
-    'pcapng_ip_traceflow', 'pcapng_sctp_traceflow',
+    'pcapng_sctp_reassembly', 'pcapng_tls_reassembly', 'pcapng_udp_reassembly', 'pcapng_tcp_traceflow',
+    'pcapng_udp_traceflow', 'pcapng_ip_traceflow', 'pcapng_sctp_traceflow',
     'pcapng_block2frame',                                   # default engine
     'dpkt_ipv6_hdr_len', 'dpkt_packet2chain', 'dpkt_packet2dict',
     'dpkt_ipv4_reassembly', 'dpkt_ipv6_reassembly', 'dpkt_tcp_reassembly', 'dpkt_tls_reassembly',

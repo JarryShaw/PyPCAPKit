@@ -23,6 +23,8 @@ from pcapkit.foundation.analysis.sctp import sctp_message
 from pcapkit.foundation.analysis.tcp import tcp_datagram
 # Analysis of TLS records
 from pcapkit.foundation.analysis.tls import tls_record
+# Analysis of UDP datagrams
+from pcapkit.foundation.analysis.udp import udp_datagram
 
 __all__ = [
     'ip_datagram',                          # IP Analysis
@@ -30,4 +32,5 @@ __all__ = [
     'dtls_handshake',                       # DTLS Analysis
     'sctp_message',                         # SCTP Analysis
     'tls_record',                           # TLS Analysis
+    'udp_datagram',                         # UDP Analysis
 ]

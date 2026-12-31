@@ -295,6 +295,22 @@ class DeclaredProtoTypeTests(unittest.TestCase):
         datagram, = reasm.datagram
         return held(datagram).proto
 
+    def _udp_proto(self):
+        """The ``proto`` UDP FRAG reassembly hands :class:`Deferred` for a complete
+        datagram (#4438): the rebuilt header."""
+        from pcapkit.foundation.reassembly.udp.data import Packet
+        from pcapkit.foundation.reassembly.udp.reassembly import UDP
+
+        reasm = UDP()
+        bufid = (ip_address('192.0.2.1'), 1000, ip_address('198.51.100.2'), 2000, 7)
+        reasm(Packet(bufid, 1, 0, 13, b'hello', 1000.0))
+        datagram, = reasm.datagram
+        return held(datagram).proto
+
+    def test_udp_passes_the_rebuilt_header(self) -> None:
+        """The datagram is parsed behind the header its fragments were cut from."""
+        self.assertEqual(self._udp_proto(), b'\x03\xe8\x07\xd0\x00\x0d\x00\x00')
+
     def test_tls_passes_the_record_header(self) -> None:
         """The fragment decodes by its content type; the version brands the record."""
         from pcapkit.const.tls.content_type import ContentType

@@ -12,7 +12,8 @@ cannot be used for it. The TCP adapters here and in
 :func:`~pcapkit.toolkit.pcap.tcp_segment`, the UDP flow tracing ones the
 datagram with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, and the SCTP ones the packet with
-:func:`~pcapkit.toolkit.pcap._sctp_fragments`, and the SCTP flow tracing ones the
+:func:`~pcapkit.toolkit.pcap._sctp_fragments`, the UDP FRAG ones the fragment with
+:func:`~pcapkit.toolkit.pcap._udp_fragment`, and the SCTP flow tracing ones the
 association's packet with :func:`~pcapkit.toolkit.pcap._sctp_flow`. The TLS adapters of every engine
 keep the TCP ones' records of a TLS stream with
 :func:`~pcapkit.toolkit.pcap._tls_segment`, and the SCTP adapters of every engine
@@ -25,12 +26,14 @@ from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_Extensio
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
+from pcapkit.const.udp.option import Option as Enum_Option
 from pcapkit.corekit.const.tcp_header import TCP_DATA_OFFSET_OCTET, TCP_MIN_HEADER_LEN
 from pcapkit.corekit.schema.declared_length import replay_declared
 from pcapkit.foundation.reassembly.dtls.data import Packet as DTLS_Packet
 from pcapkit.foundation.reassembly.ip.data import Packet as IP_Packet
 from pcapkit.foundation.reassembly.sctp.data import Packet as SCTP_Packet
 from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Packet
+from pcapkit.foundation.reassembly.udp.data import Packet as UDP_Packet
 from pcapkit.foundation.traceflow.ip.data import Packet as TF_IP_Packet
 from pcapkit.foundation.traceflow.sctp.data import Packet as TF_SCTP_Packet
 from pcapkit.foundation.traceflow.tcp.data import Packet as TF_TCP_Packet
@@ -54,6 +57,7 @@ from pcapkit.protocols.transport.sctp.data import \
     ShutdownCompleteChunk as Data_ShutdownCompleteChunk
 from pcapkit.protocols.transport.sctp.protocol import SCTP
 from pcapkit.protocols.transport.tcp.protocol import TCP
+from pcapkit.protocols.transport.udp.data import Fragmentation as Data_Fragmentation
 from pcapkit.protocols.transport.udp.protocol import UDP
 from pcapkit.toolkit.mimic import MIMIC_RULES
 from pcapkit.utilities.conformance import Verdict, engine_verdict
@@ -69,8 +73,8 @@ if TYPE_CHECKING:
     from pcapkit.protocols.misc.pcap import Frame
 
 __all__ = ['ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'dtls_reassembly',
-           'sctp_reassembly', 'tls_reassembly', 'tcp_traceflow', 'udp_traceflow', 'ip_traceflow',
-           'sctp_traceflow', 'tcp_segment', 'TCPSegment']
+           'sctp_reassembly', 'tls_reassembly', 'udp_reassembly', 'tcp_traceflow', 'udp_traceflow',
+           'ip_traceflow', 'sctp_traceflow', 'tcp_segment', 'TCPSegment']
 
 
 class TCPSegment(NamedTuple):
@@ -690,6 +694,69 @@ def sctp_reassembly(frame: 'Frame') -> 'Optional[tuple[SCTP_Packet, ...]]':
 
     """
     return _sctp_fragments(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
+
+
+def _udp_fragment(frame: 'ProtocolBase', *, num: 'int', timestamp: 'float') -> 'Optional[UDP_Packet]':
+    """Make data for UDP FRAG reassembly from a frame's UDP datagram.
+
+    The UDP FRAG adapters of this module and of :mod:`pcapkit.toolkit.pcapng`
+    read the datagram with this.
+
+    Args:
+        frame: PCAP frame or PCAP-NG block.
+        num: Original packet range number.
+        timestamp: Capture timestamp, in seconds since the Unix epoch.
+
+    Returns:
+        The fragment the FRAG option of the frame's first
+        :class:`~pcapkit.protocols.transport.udp.protocol.UDP` layer holds, if
+        its options read and hold one (:rfc:`9868#section-11.4`); otherwise
+        :data:`None`. The buffer ID is the addresses of the IP layer nearest
+        above the UDP one (see :func:`_carrier`), the ports and the
+        Identification.
+
+    .. versionadded:: 1.13.0
+
+    """
+    ip, udp = _carrier(frame, UDP)
+    if ip is None or udp is None:
+        return None
+    udp_info = udp.info
+    frag = cast('Any', udp_info.get('options', {})).get(Enum_Option.Fragmentation)
+    if not isinstance(frag, Data_Fragmentation):
+        return None
+    ip_info = cast('Data_IPv4 | Data_IPv6', ip.info)
+    return UDP_Packet(  # type: ignore[type-var]
+        bufid=(ip_info.src, udp_info.srcport.port, ip_info.dst, udp_info.dstport.port, frag.id),
+        num=num,                        # original packet range number
+        offset=frag.offset,             # Frag. Offset
+        rdos=frag.get('rdos'),          # RDOS, terminal fragment only
+        payload=frag.data,              # raw bytes type fragment data
+        timestamp=timestamp,            # capture timestamp
+    )
+
+
+def udp_reassembly(frame: 'Frame') -> 'Optional[UDP_Packet]':
+    """Make data for UDP FRAG reassembly.
+
+    A frame can be reassembled if its first UDP layer
+    (:class:`~pcapkit.protocols.transport.udp.protocol.UDP`) holds a FRAG option
+    (:rfc:`9868#section-11.4`).
+
+    Args:
+        frame: PCAP frame.
+
+    Returns:
+        Data for UDP reassembly (:term:`reasm.udp.packet`) if the ``frame`` can
+        be reassembled; otherwise :data:`None`.
+
+    See Also:
+        :class:`pcapkit.foundation.reassembly.udp.reassembly.UDP`
+
+    .. versionadded:: 1.13.0
+
+    """
+    return _udp_fragment(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
 
 
 def _tls_segment(packet: 'Optional[TCP_Packet]') -> 'Optional[TCP_Packet]':

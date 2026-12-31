@@ -33,12 +33,13 @@ if TYPE_CHECKING:
     from pcapkit.foundation.reassembly.sctp.data import Datagram as SCTP_Datagram
     from pcapkit.foundation.reassembly.tcp.data import Datagram as TCP_Datagram
     from pcapkit.foundation.reassembly.tls.data import Datagram as TLS_Datagram
+    from pcapkit.foundation.reassembly.udp.data import Datagram as UDP_Datagram
     from pcapkit.protocols.application.dtls.data import DTLSHandshake
     from pcapkit.protocols.protocol import ProtocolBase
 
 # registry key an analyser dispatches a reassembled payload on; see ``Deferred``
 _KT = TypeVar('_KT', 'TransType', 'tuple[AppType_TCP, AppType_TCP]', 'tuple[HandshakeType, int, int]',
-               'Optional[PayloadProtocolIdentifier]', 'tuple[ContentType, int]')
+               'Optional[PayloadProtocolIdentifier]', 'tuple[ContentType, int]', 'bytes')
 
 
 class Completion(EnumLookup, StrEnum):
@@ -118,7 +119,9 @@ class Completion(EnumLookup, StrEnum):
     #: IPv4 datagram at a fragment with **MF** clear when its fragments do not
     #: line up, as Scapy's ``_defrag_ip_pkt`` drops the buffer there
     #: (:issue:`3306`). The abandoning fragment's octets are not in the payload;
-    #: ``conflict`` still lists where they disagreed with the octets kept.
+    #: ``conflict`` still lists where they disagreed with the octets kept. A UDP
+    #: datagram is abandoned likewise, as :rfc:`9868#section-11.4` has it
+    #: (:issue:`4438`).
     #:
     #: .. versionadded:: 1.6.0
     OVERLAP = auto()
@@ -248,11 +251,12 @@ class Deferred(ReduceAsProtocol2, Generic[_KT]):
             ``analyze`` it calls, to the stops and context the extraction's
             engine parses its frames with (:issue:`2933`), and for IP to the
             datagram's addresses (:issue:`2945`); that protocol's
-            ``analyze_handshake`` for DTLS, and ``analyze_record`` for TLS.
+            ``analyze_handshake`` for DTLS, ``analyze_record`` for TLS, and
+            ``analyze_datagram`` for UDP.
         proto: What the analyser dispatches the payload on -- the payload
             protocol type for IP, the port pair for TCP, the handshake header
             for DTLS, the payload protocol identifier for SCTP, the record's type and
-            version for TLS, as above.
+            version for TLS, the rebuilt header for UDP, as above.
         payload: Reassembled payload to parse.
 
     .. versionadded:: 1.5.0
@@ -354,6 +358,10 @@ class ReassemblyData(Info):
     #:
     #: .. versionadded:: 1.9.0
     tls: 'tuple[TLS_Datagram, ...]'
+    #: UDP datagrams reassembled from FRAG fragments.
+    #:
+    #: .. versionadded:: 1.13.0
+    udp: 'tuple[UDP_Datagram, ...]'
 
     def __init__(self, ipv4: 'Optional[tuple[IP_Datagram, ...]]' = None,  # pylint: disable=super-init-not-called
                  ipv6: 'Optional[tuple[IP_Datagram, ...]]' = None,
@@ -361,6 +369,7 @@ class ReassemblyData(Info):
                  dtls: 'Optional[tuple[DTLS_Datagram, ...]]' = None,
                  sctp: 'Optional[tuple[SCTP_Datagram, ...]]' = None,
                  tls: 'Optional[tuple[TLS_Datagram, ...]]' = None,
+                 udp: 'Optional[tuple[UDP_Datagram, ...]]' = None,
                  **kwargs: 'Optional[tuple[Any, ...]]') -> 'None':
-        self.__update__(ipv4=ipv4, ipv6=ipv6, tcp=tcp, dtls=dtls, sctp=sctp, tls=tls, **kwargs)
+        self.__update__(ipv4=ipv4, ipv6=ipv6, tcp=tcp, dtls=dtls, sctp=sctp, tls=tls, udp=udp, **kwargs)
         self.__post_init__()

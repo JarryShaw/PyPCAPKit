@@ -16,7 +16,8 @@ from __future__ import annotations
 
 #: The engines feeding each shipped reassembler, by engine class name: DTLS by the
 #: default engines alone, SCTP by those and the two whose libraries decode SCTP
-#: (#3188), TLS by every engine with a TCP adapter, as
+#: (#3188), TLS by every engine with a TCP adapter, UDP by the default engines alone
+#: (#4438), as
 #: ``docs/source/contributing/conventions/reassembly-integration.rst`` states.
 ENGINES = {
     'ipv4': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy', 'PyPCAPFile'),
@@ -25,6 +26,7 @@ ENGINES = {
     'dtls': ('PCAP', 'PCAPNG'),
     'sctp': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy'),
     'tls': ('PCAP', 'PCAPNG', 'DPKT', 'Scapy', 'PyPCAPFile'),
+    'udp': ('PCAP', 'PCAPNG'),
 }
 
 
@@ -57,6 +59,7 @@ def datagram(name: 'str', packet: 'object') -> 'object':
     from pcapkit.foundation.reassembly.sctp.data import Datagram as SCTP_Datagram
     from pcapkit.foundation.reassembly.tcp.data import Datagram as TCP_Datagram
     from pcapkit.foundation.reassembly.tls.data import Datagram as TLS_Datagram
+    from pcapkit.foundation.reassembly.udp.data import Datagram as UDP_Datagram
 
     def stream(cls: 'type') -> 'object':
         return cls(completed=Completion.COMPLETE, id=None, index=(1,), header=b'', payload=b'payload',
@@ -73,6 +76,8 @@ def datagram(name: 'str', packet: 'object') -> 'object':
                                       packet=packet),
         'tls': lambda: TLS_Datagram(completed=Completion.COMPLETE, id=None, index=(1,), content_type=None,
                                     version=0x0303, length=7, fragment=b'payload', packet=packet),
+        'udp': lambda: UDP_Datagram(completed=Completion.COMPLETE, id=None, index=(1,), header=b'',
+                                    payload=b'payload', packet=packet),
     }
     if name not in models:
         raise LookupError(f'no datagram for the shipped reassembler {name!r} in {__name__}')
