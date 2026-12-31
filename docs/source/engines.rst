@@ -12,7 +12,8 @@ Engine Comparison
 
 Being a **comprehensive** packet processor costs speed: :mod:`pcapkit`'s own
 engine is slower than every third-party engine below except `PyShark`_, as
-`Test Results`_ measures. ``engine=`` selects the engine:
+`Test Results`_ measures, and :doc:`choosing` says when an engine, or a package
+:mod:`pcapkit` does not run, suits better. ``engine=`` selects the engine:
 
 .. list-table::
    :header-rows: 1
@@ -255,6 +256,8 @@ Package        3.10-pcap_ct 3.10-pypcap 3.11-pcap_ct 3.11-pypcap 3.12-pcap_ct 3.
 ``pyshark``    0.6          0.6         0.6          0.6         0.6          0.6          0.6          0.6
 ``scapy``      2.8.0        2.8.0       2.8.0        2.8.0       2.8.0        2.8.0        2.8.0        2.8.0
 ============== ============ =========== ============ =========== ============ ============ ============ ============
+
+.. _engine-test-results:
 
 Test Results
 ------------

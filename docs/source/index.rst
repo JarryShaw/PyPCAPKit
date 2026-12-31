@@ -33,6 +33,7 @@ analysis.
    :caption: Guides & Changelog
    :hidden:
 
+   choosing
    engines
    wontfix
    ext
@@ -58,7 +59,8 @@ About
 :mod:`PyPCAPKit <pcapkit>` is an independent open source library, with
 :mod:`DictDumper <dictdumper>` as its formatted output dumper. Compared with
 :mod:`Scapy <scapy>`, `DPKT`_ and `PyShark`_, it gives more detailed packet
-information through a more *Pythonic* interface.
+information through a more *Pythonic* interface; :doc:`choosing` says when one of
+them, or another package, suits better.
 
 .. deprecated:: 0.8.0
 

@@ -13,8 +13,7 @@ network packets and [PCAP](https://en.wikipedia.org/wiki/Pcap) files, with
 
 Compared with [Scapy](https://scapy.net), [DPKT](https://dpkt.readthedocs.io) and
 [PyShark](https://kiminewt.github.io/pyshark), `pcapkit` reports more detail about each
-packet through a more *Pythonic* interface. Where that depth is not needed, the same
-interface drives those tools as third-party extraction engines.
+packet through a more *Pythonic* interface.
 
 Requires **Python 3.11** or later. CI supports 3.11 to 3.15, and never tests the
 end-of-life 3.8 to 3.10, which pip refuses to install on. Warnings and failures are
@@ -35,6 +34,25 @@ discussions.
 | 💻 **Command line** | [`pcapkit-cli`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/index.html#command-line-tool) extracts a capture into a report from the shell. |
 | 📚 **Constants** | The protocols' registries [as enumerations](https://jarryshaw.github.io/PyPCAPKit/pcapkit/const/index.html), which [`pcapkit-vendor`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/vendor/index.html) regenerates from the upstream registries. |
 | 🧰 **Extensions** | [Your own protocols, engines, dumpers, reassembly and flow tracing](https://jarryshaw.github.io/PyPCAPKit/ext.html) plug in from outside the library. |
+
+## Why PyPCAPKit
+
+`pcapkit` parses each layer of a frame into typed fields, builds packets from the same
+records, follows each RFC as written, and reassembles and traces flows, on third-party
+engines too, within their [gaps](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/index.html#engine-gaps).
+That detail makes it slower per frame than DPKT, as the
+[engine benchmark](https://jarryshaw.github.io/PyPCAPKit/engines.html#engine-test-results)
+measures. Another package suits some tasks better:
+
+| Need | Use | Through `pcapkit` |
+|---|---|---|
+| Raw speed | [DPKT](https://dpkt.readthedocs.io) | `engine='dpkt'` |
+| Sending, sniffing and interactive crafting | [Scapy](https://scapy.net) | `engine='scapy'` reads captures; sending and sniffing stay in Scapy |
+| Wireshark's dissectors | [PyShark](https://kiminewt.github.io/pyshark) | `engine='pyshark'` |
+| Cellular signalling, ASN.1 and CSN.1 | [pycrate](https://github.com/pycrate-org/pycrate) | Not an engine; with the `asn1` extra, `pcapkit` decodes its ASN.1 protocols through it |
+
+[Choosing a packet library](https://jarryshaw.github.io/PyPCAPKit/choosing.html) has the
+full list, and the other packages `pcapkit` runs as engines.
 
 ## Installation
 
@@ -208,6 +226,7 @@ knowing by name:
 |---|---|
 | [API reference](https://jarryshaw.github.io/PyPCAPKit/pcapkit/index.html) | Every module, protocol and constant |
 | [Module structure](https://jarryshaw.github.io/PyPCAPKit/#module-structure) | What each subpackage is for |
+| [Choosing a packet library](https://jarryshaw.github.io/PyPCAPKit/choosing.html) | Why `pcapkit`, and when another package suits better |
 | [Engine comparison](https://jarryshaw.github.io/PyPCAPKit/engines.html) | Which engines exist, which Python versions they run on, what each needs installed, and measured speed per packet |
 | [Engine support](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/index.html#engine-gaps) | What each engine does *not* support, and how the gap is surfaced |
 | [Installation](https://jarryshaw.github.io/PyPCAPKit/#installation) | Extras and the local development setup |
