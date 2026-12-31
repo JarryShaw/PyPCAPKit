@@ -156,6 +156,7 @@ The built-in families, those bases included, derive from
 
    .. automethod:: _lookup_registry
    .. automethod:: _check_keywords
+   .. automethod:: _check_entry
    .. automethod:: _check_builder
    .. automethod:: _check_collection
    .. automethod:: _read_fields
@@ -496,6 +497,7 @@ Internal Definitions
                   _make_float_code
                   _lookup_registry
                   _check_keywords
+                  _check_entry
                   _check_builder
                   _check_collection
                   _read_fields
@@ -545,6 +547,7 @@ Internal Definitions
       :meth:`~Protocol._make_mac_addr`, :meth:`~Protocol._read_float_code`,
       :meth:`~Protocol._make_float_code`,
       :meth:`~Protocol._lookup_registry`, :meth:`~Protocol._check_keywords`,
+      :meth:`~Protocol._check_entry`,
       :meth:`~Protocol._check_builder`, :meth:`~Protocol._check_collection`,
       :meth:`~Protocol._read_fields`,
       :meth:`~Protocol._check_model`, :meth:`~Protocol._lookup_next_layer`,

@@ -4484,6 +4484,43 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise UnexpectedKeyword(f'{self.alias if alias is None else alias}: {name} unexpected keyword(s): '
                                     f'{_list_unexpected(unexpected, sorted(declared))}')
 
+    def _check_entry(self, entry: 'Mapping[str, Any]', model: 'type[Info]', /, *, name: 'str',
+                     extra: 'Iterable[str]' = (), metadata: 'bool' = False) -> 'None':
+        """Refuse a key that the data model of an entry does not define.
+
+        An entry of an item given as a mapping takes the fields of its data
+        model (see :func:`_fields_of`), so the keys it takes are derived from
+        the model rather than listed by hand, and cannot drift from it
+        (:issue:`3600`). An entry of several layouts is checked against the
+        model of the layout it is built in. Where the source of the model's
+        module cannot be read, as in an install of bytecode alone, the fields
+        annotated only for the type checkers cannot be known, so the fields
+        annotated at run time are taken (see :func:`_runtime_fields`), and
+        ``extra``.
+
+        Args:
+            entry: The entry.
+            model: Its data model.
+            name: The entry, for the error message.
+            extra: Keys taken besides the fields, as those ``model`` annotates
+                only for the type checkers.
+            metadata: Whether to take the metadata keys of the model's
+                ``__included__`` too, which a parsed entry's ``to_dict()`` may
+                carry.
+
+        Raises:
+            UnexpectedKeyword: If ``entry`` holds a key ``model`` does not
+                define, as :meth:`_check_keywords` raises.
+
+        .. versionadded:: 1.13.0
+
+        """
+        fields = _fields_of(model)
+        if fields is None:
+            fields = frozenset((*_runtime_fields(model), *model.__included__))
+        self._check_keywords(entry, (fields if metadata else fields.difference(model.__included__)).union(extra),
+                             name=name)
+
     def _check_builder(self, func: 'Callable[..., Any]', keywords: 'Mapping[str, Any]', /, *, name: 'str',
                        positional: 'int' = 1, extra: 'Iterable[str]' = (),
                        alias: 'Optional[str]' = None, typed: 'bool' = False, whole: 'bool' = False) -> 'None':

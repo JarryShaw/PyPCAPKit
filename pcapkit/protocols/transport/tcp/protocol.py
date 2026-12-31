@@ -3512,7 +3512,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             name = f'{where} capability {number}'
             if not isinstance(capability, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: invalid {name}: {capability!r}, not a mapping')
-            self._check_keywords(capability, ('binding', 'nibble', 'data'), name=name)
+            self._check_entry(capability, Data_SCPSExtendedCapability, name=name)
             binding = self._make_uint(capability.get('binding'), bits=10, name=f'{name} binding')
             if not escapes and binding > 255:
                 raise ProtocolError(f'{self.alias}: invalid {name} binding: {binding}, where Wireshark reads no escape')
@@ -4469,13 +4469,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             if not isinstance(suboption, collections.abc.Mapping):
                 raise ProtocolError(f'{self.alias}: invalid {name}: {suboption!r}, not a mapping')
             if 'tep' not in suboption:
-                self._check_keywords(suboption, ('passive', 'aware', 'reserved'), name=name)
+                self._check_entry(suboption, Data_ENOGlobalSuboption, name=name)
                 contents.append(self._make_uint(suboption.get('reserved', 0), bits=3, name=f'{name} reserved') << 2
                                 | self._make_uint(suboption.get('aware', False), bits=1, name=f'{name} aware') << 1
                                 | self._make_uint(suboption.get('passive', False), bits=1, name=f'{name} passive'))
                 continue
 
-            self._check_keywords(suboption, ('tep', 'data', 'explicit'), name=name)
+            self._check_entry(suboption, Data_ENOTEPSuboption, name=name)
             tep = int(self._make_index(suboption['tep'], Enum_EncryptionProtocol, bits=7, name=f'{name} tep'))
             if tep < 0x20:
                 raise ProtocolError(f'{self.alias}: invalid {name} tep: {tep:#04x}, below 0x20')

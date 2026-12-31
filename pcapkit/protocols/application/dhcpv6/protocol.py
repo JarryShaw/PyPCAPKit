@@ -5596,12 +5596,13 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Raises:
             ProtocolError: If ``entry`` is no mapping.
-            UnexpectedKeyword: If ``entry`` names a field ``model`` lacks.
+            UnexpectedKeyword: If ``entry`` names a field ``model`` lacks, as
+                :meth:`~pcapkit.protocols.protocol.ProtocolBase._check_entry`
+                raises, taking the metadata keys too.
 
         """
         if not isinstance(entry, collections.abc.Mapping):
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {entry!r}')
         # NOTE: A parsed entry holds its own fields; one whose model's source cannot be read is not checked.
-        fields = None if isinstance(entry, Info) else _fields_of(model)
-        if fields is not None:
-            self._check_keywords(entry, fields, name=f'[Option {code}] {name}')
+        if not isinstance(entry, Info) and _fields_of(model) is not None:
+            self._check_entry(entry, model, name=f'[Option {code}] {name}', metadata=True)
