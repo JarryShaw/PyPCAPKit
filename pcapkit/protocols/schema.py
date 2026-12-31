@@ -27,6 +27,7 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, Pa
                                          SchemaField)
 from pcapkit.corekit.fields.strings import PaddingField
 from pcapkit.corekit.infoclass import FinalisedState
+from pcapkit.corekit.schema.conditional import _held, _present
 from pcapkit.corekit.schema.short_read import Cut, cut_at, cut_pending, record_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.exceptions import (NoDefaultValue, ProtocolError, ProtocolUnbound,
@@ -466,6 +467,13 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             ``-1``, which :class:`~pcapkit.corekit.fields.field.Field` takes
             as a placeholder; give ``__length__`` to pack the correct length.
 
+        .. versionchanged:: 1.13.0
+
+           A field wrapped in nested
+           :class:`~pcapkit.corekit.fields.misc.ConditionalField` instances is
+           packed as the innermost field, as :meth:`unpack` reads it
+           (:issue:`4400`).
+
         """
         if packet is None:
             packet = {}
@@ -529,10 +537,12 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 continue
 
             if isinstance(field, ConditionalField):
-                if not field.test(packet):
+                # NOTE: Absent where any condition wrapping the field fails, as ``unpack`` reads it (#4400).
+                inner = _present(field, packet)
+                if inner is None:
                     self.__buffer__[field.name] = b''
                     continue
-                field = field.field(packet)
+                field = inner
 
             if isinstance(field, ForwardMatchField):
                 # NOTE: A forward match consumes nothing, here as in ``unpack``.
@@ -686,7 +696,11 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
            (:issue:`4068`). A capture cut is told by the pending record
            :func:`~pcapkit.corekit.schema.short_read.carry_cut` leaves, and the
            fields past it by the record's ``past``, each in place of a packet
-           key of its own (:issue:`3890`).
+           key of its own (:issue:`3890`). A field wrapped in nested
+           :class:`~pcapkit.corekit.fields.misc.ConditionalField` instances is
+           absent where any of their conditions fails, reading no octets, as
+           :meth:`pack` writes none, and is otherwise read as the innermost
+           field (:issue:`4400`).
 
         """
         # force cast arg type since decorator changed their signatures
@@ -766,12 +780,15 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                     continue
 
                 if isinstance(field, ConditionalField):
-                    if not field.test(packet):
+                    # NOTE: Absent where any condition wrapping the field fails, not only the
+                    # outermost, so a nested one reads no octets, as ``pack`` writes none (#4400).
+                    inner = _present(field, packet)
+                    if inner is None:
                         self.__buffer__[field.name] = b''
                         setattr(self, field.name, None)
                         packet[field.name] = NO_VALUE
                         continue
-                    field = field.field(packet)
+                    field = inner
 
                 length = field.length
 
@@ -1158,7 +1175,9 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         packet = dict(self.__dict__)
         for name, field in reversed(self.__fields__.items()):
             try:
-                if isinstance(field, ConditionalField) and not field.test(packet):
+                # NOTE: Absent where any condition wrapping it fails, as ``unpack`` reads it (#4400).
+                inner = _held(field, packet)
+                if inner is None:
                     continue
                 # NOTE: Lengths far past any message, so a ``max(..., 0)`` callback still moves.
                 resolved = field(dict(packet, __length__=0x7FFF_FFFE))
@@ -1167,10 +1186,10 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 return None
             if isinstance(field, PayloadField) and far < 0:
                 continue
-            # NOTE: A list keeps in its buffer only the octets its items took, not the
-            # rest of the layer's, so a cut recorded on it would drop them (#2711).
+            # NOTE: A list keeps in its buffer only the octets its items took, so a cut recorded on it
+            # would drop the rest of the layer's (#2711); one wrapped is told by its innermost field (#4400).
             if any(isinstance(kind, (ListField, ForwardMatchField))
-                   for kind in (resolved, getattr(resolved, 'field', None))):
+                   for kind in (resolved, getattr(resolved, 'field', None), inner)):
                 return None
             return name if near != far else None
         return None
