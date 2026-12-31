@@ -6,6 +6,15 @@
 each in a part of its own. This module holds what more than one of them uses,
 and is no test module, so neither pytest nor that leg collects it.
 
+Importing it reads every suite-wide summary of the scan, at collection rather
+than inside a test, where one test would otherwise pay for the whole scan within
+its own ``--timeout`` (#4443). Each summary is kept on disk under a digest of the
+tree (:func:`tests._dependency_gates.scan_key`), so a process importing it after
+another kept them reads them: on CI, ``project-tests``' ``Prime the
+dependency-gate scan`` step keeps them before its pins run. The trees the scan
+leaves in the unbounded caches are then dropped, as a worker leaving a test
+module drops them (#4253).
+
 """
 from __future__ import annotations
 
@@ -22,6 +31,11 @@ from tests._support import write_module
 
 if TYPE_CHECKING:
     from typing import Iterator, Optional
+
+_dependency_gates.prime()
+for _module in (_dependency_gates, _tiers):
+    _tiers.clear_reader_caches(_module)
+del _module
 
 
 #: A module opening with ``header`` that defines ``HAS_X`` as ``condition`` and gates a test on it inline.

@@ -8,17 +8,27 @@ the three modules check and why on ``latest`` alone (#4415).
 from __future__ import annotations
 
 import ast
+import contextlib
+import functools
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
+import types
 import unittest
+import unittest.mock
+from typing import TYPE_CHECKING
 
 from tests import _dependency_gates, _tiers
 from tests._steps import job_section
 from tests._support import write_module
 from tests.project._dependency_gate_cases import DependencyGateScanCase, doctored_workflow, readings, throwaway_suite
+
+if TYPE_CHECKING:
+    from typing import Any, Iterator
 
 #: Test tier (#1958): reads the repository's text, the same on every interpreter,
 #: on ``latest`` alone (#3547).
@@ -590,6 +600,145 @@ class DependencyGateSelectionTests(unittest.TestCase):
         parity = next(job for job in _dependency_gates.pytest_jobs(doctored) if job.name == 'pypcap-parity')
         self.assertIsNone(parity.tier)
         self.assertTrue(_dependency_gates.job_reaches(parity, sweep))
+
+
+class DependencyGateScanKeptTests(DependencyGateScanCase):
+    """#4443: each suite-wide summary is kept on disk under a digest of the tree it was read from, so a fresh process
+    reading one scans nothing, and one kept for a tree is never read for another."""
+
+    #: A test module gating on a flag ``{0}`` it defines.
+    GATED = "import unittest\nfrom importlib.util import find_spec\n{0} = find_spec('dpkt') is not None\n\n\n" \
+        "@unittest.skipUnless({0}, 'skip')\nclass Tests(unittest.TestCase):\n    pass\n"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.root = self.tmp_path / 'root'
+        (self.root / 'tests').mkdir(parents=True)
+        write_module(self.root / 'tests', '__init__.py', '')
+        write_module(self.root / 'tests', 'test_gated_unit.py', self.GATED.format('HAS_X'))
+        self.kept = self.root / '.cache' / 'dependency-gates'
+
+    @contextlib.contextmanager
+    def fresh(self) -> 'Iterator[None]':
+        """The scan pointed at the throwaway suite, its caches empty as a new process has them, keeping its
+        summaries under it."""
+        with throwaway_suite(self.root), unittest.mock.patch.object(_dependency_gates, 'SCAN_CACHE', self.kept):
+            yield
+
+    @staticmethod
+    def summaries() -> 'tuple[Any, ...]':
+        return tuple(getattr(_dependency_gates, name)() for name in _dependency_gates.SUMMARIES)
+
+    def test_a_fresh_process_reads_the_kept_summaries_and_scans_nothing(self) -> None:
+        with self.fresh():
+            key, first = _dependency_gates.scan_key(), self.summaries()
+            self.assertEqual(_dependency_gates.scan_key(), key, 'keeping a summary changed the tree it is keyed on')
+        self.assertEqual([gate.flag for gate in first[1]], ['HAS_X'])
+        self.assertEqual(sorted(path.name for path in (self.kept / key).glob('*.pickle')),
+                         sorted(f'{name}.pickle' for name in _dependency_gates.SUMMARIES))
+        (self.root / 'tests' / '__pycache__').mkdir()  # as importing the suite writes
+        with self.fresh(), unittest.mock.patch.object(_dependency_gates, '_parse', side_effect=AssertionError):
+            self.assertEqual(self.summaries(), first)
+
+    def test_a_summary_kept_for_one_tree_is_never_read_for_another(self) -> None:
+        with self.fresh():
+            key = _dependency_gates.scan_key()
+            self.summaries()
+        changes = {
+            'a module rewritten': lambda: write_module(
+                self.root / 'tests', 'test_gated_unit.py', self.GATED.format('HAS_Y')),
+            'a module added': lambda: write_module(
+                self.root / 'tests', 'test_other_unit.py', self.GATED.format('HAS_Z')),
+            'a helper changed': lambda: write_module(self.root / 'tests', '__init__.py', 'X = 1\n'),
+            'a directory added': lambda: (self.root / 'tests' / 'sub').mkdir(),
+        }
+        for change, make in changes.items():
+            with self.subTest(change=change):
+                make()
+                with self.fresh():
+                    self.assertNotEqual(_dependency_gates.scan_key(), key)
+                    key = _dependency_gates.scan_key()
+                    expected = self.summaries()
+                with throwaway_suite(self.root), unittest.mock.patch.object(_dependency_gates, 'SCAN_CACHE', None):
+                    self.assertEqual(self.summaries(), expected)
+                self.assertEqual(os.listdir(self.kept), [key], 'the summaries of the tree before are kept still')
+        self.assertEqual(sorted(gate.flag for gate in expected[1]), ['HAS_Y', 'HAS_Z'])
+
+    def test_the_key_holds_the_interpreter_and_the_root(self) -> None:
+        """A summary kept by another interpreter, or for a copy of the tree at another root, is not read."""
+        twin = self.tmp_path / 'twin'
+        shutil.copytree(self.root, twin)
+        with throwaway_suite(self.root):
+            key = _dependency_gates.scan_key()
+            with unittest.mock.patch.object(sys, 'version', f'{sys.version} and another build'):
+                self.assertNotEqual(_dependency_gates.scan_key(), key, 'the version is not in the key')
+            other = types.SimpleNamespace(**{**vars(sys.implementation), 'cache_tag': 'another-0'})
+            with unittest.mock.patch.object(sys, 'implementation', other):
+                self.assertNotEqual(_dependency_gates.scan_key(), key, 'the cache tag is not in the key')
+            self.assertEqual(_dependency_gates.scan_key(), key)
+        with throwaway_suite(twin):
+            self.assertNotEqual(_dependency_gates.scan_key(), key, 'the root is not in the key')
+
+    def test_a_kept_file_that_cannot_be_read_is_read_afresh(self) -> None:
+        with self.fresh():
+            key, first = _dependency_gates.scan_key(), _dependency_gates._suite_readings()
+        kept = self.kept / key / '_suite_readings.pickle'
+        good = kept.read_bytes()
+        unreadable = {
+            'empty': b'',
+            'cut short': good[:len(good) // 2],
+            'not a pickle': b'not a pickle',
+            'a protocol no pickle has': b'\x80\xff',
+            'a module that is gone': b'c__no_such_module__\nX\n.',
+            'a call that fails': b'cbuiltins\nlen\n)R.',
+        }
+        for name, data in unreadable.items():
+            with self.subTest(name):
+                kept.write_bytes(data)
+                with self.fresh():
+                    self.assertEqual(_dependency_gates._suite_readings(), first)
+                with self.fresh(), unittest.mock.patch.object(_dependency_gates, '_parse', side_effect=AssertionError):
+                    self.assertEqual(_dependency_gates._suite_readings(), first, 'the file was not kept again')
+
+    def test_a_write_a_process_died_in_is_dropped(self) -> None:
+        with self.fresh():
+            key = _dependency_gates.scan_key()
+        leftover = self.kept / key / '_suite_readings.pickle.99999'
+        leftover.parent.mkdir(parents=True)
+        leftover.write_bytes(b'half a pickle')
+        with self.fresh():
+            _dependency_gates._suite_readings()
+        self.assertTrue((self.kept / key / '_suite_readings.pickle').is_file())
+        self.assertEqual(sorted(path.name for path in leftover.parent.iterdir()),
+                         ['_suite_readings.lock', '_suite_readings.pickle'])
+
+    def test_a_tree_changed_while_it_was_scanned_keeps_nothing(self) -> None:
+        read = _dependency_gates._module_readings
+
+        def changing(path: 'pathlib.Path') -> 'Any':
+            write_module(self.root / 'tests', '__init__.py', f'X = {len(changed)}\n')
+            changed.append(path)
+            return read(path)
+
+        changed = []  # type: list[pathlib.Path]
+        with self.fresh(), unittest.mock.patch.object(_dependency_gates, '_module_readings', changing):
+            _dependency_gates._suite_readings()
+        self.assertTrue(changed)
+        self.assertEqual(list(self.kept.rglob('*.pickle')), [])
+
+    def test_importing_the_cases_kept_the_real_suite_before_any_test_read_it(self) -> None:
+        """What :mod:`tests.project._dependency_gate_cases` reads on import, at collection, is the real suite's every
+        summary, kept, so that a test asking for one in another process scans nothing inside its own time limit."""
+        with contextlib.ExitStack() as stack:
+            for name in _dependency_gates.SUMMARIES:
+                reader = getattr(_dependency_gates, name)
+                stack.enter_context(unittest.mock.patch.object(
+                    _dependency_gates, name, functools.lru_cache(maxsize=1)(reader.__wrapped__)))
+            stack.enter_context(unittest.mock.patch.object(_dependency_gates, '_parse', side_effect=AssertionError))
+            fresh = self.summaries()
+            gaps = _dependency_gates.dependency_gate_gaps()
+        self.assertEqual(fresh, self.summaries())
+        self.assertEqual(gaps, _dependency_gates.dependency_gate_gaps())
 
 
 if __name__ == '__main__':
