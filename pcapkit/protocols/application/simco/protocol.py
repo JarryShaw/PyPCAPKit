@@ -247,6 +247,9 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the octets of the SIMCO header."""
         return SIMCO_HEADER_LENGTH
@@ -254,24 +257,6 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_SIMCO') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'type': data.type,
-            'subtype': data.subtype,
-            'tid': data.tid,
-            'attributes': data.attributes,
-        }
 
     def _read_attribute(self, code: 'int', value: 'bytes') -> 'Data_Attribute':
         """Read an attribute.

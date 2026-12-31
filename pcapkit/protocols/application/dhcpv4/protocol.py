@@ -281,6 +281,11 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
                 a mapping holding a key besides ``options`` and ``padding``
                 (:issue:`3600`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``hlen`` absent from the data model given to :meth:`from_data` is
+           computed here (:issue:`4084`).
+
         """
         header = self._make_dhcp_header(op=op, htype=htype, hlen=hlen, hops=hops, xid=xid, secs=secs, flags=flags,
                                         ciaddr=ciaddr, yiaddr=yiaddr, siaddr=siaddr, giaddr=giaddr,
@@ -320,42 +325,8 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
         )
 
     ##########################################################################
-    # Utilities.
+    # Data models.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_DHCPv4') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           An ``hlen`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
-
-        """
-        return {
-            'op': data.op,
-            'htype': data.htype,
-            'hlen': data.get('hlen'),
-            'hops': data.hops,
-            'xid': data.xid,
-            'secs': data.secs,
-            'flags': data.flags,
-            'ciaddr': data.ciaddr,
-            'yiaddr': data.yiaddr,
-            'siaddr': data.siaddr,
-            'giaddr': data.giaddr,
-            'chaddr': data.chaddr,
-            'chaddr_padding': data.chaddr_padding,
-            'sname': data.sname,
-            'file': data.file,
-            'options': data.options,
-            'padding': data.padding,
-            'payload': cls._make_payload(data),
-        }
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}

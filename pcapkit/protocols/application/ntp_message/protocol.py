@@ -366,6 +366,9 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, an NTP message header's."""
         return NTP_HEADER_LENGTH
@@ -373,36 +376,6 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_NTPMessage') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'leap': data.leap,
-            'version': data.version,
-            'mode': data.mode,
-            'stratum': data.stratum,
-            'poll': data.poll,
-            'precision': data.precision,
-            'root_delay': data.root_delay,
-            'root_dispersion': data.root_dispersion,
-            'reference_id': data.reference_id,
-            'reference_timestamp': data.reference_timestamp,
-            'origin_timestamp': data.origin_timestamp,
-            'receive_timestamp': data.receive_timestamp,
-            'transmit_timestamp': data.transmit_timestamp,
-            'extension_fields': data.get('extension_fields'),
-            'key_id': data.get('key_id'),
-            'digest': data.get('digest'),
-        }
 
     @staticmethod
     def _read_short(value: 'int', *, signed: 'bool') -> 'float':

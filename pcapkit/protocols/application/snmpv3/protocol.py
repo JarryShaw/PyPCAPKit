@@ -443,6 +443,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
             message holds it.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the scoped PDU (#4323).
         flags = data['flags']
         fields = {
             'version': data['version'],

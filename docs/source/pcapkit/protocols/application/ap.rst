@@ -118,12 +118,12 @@ unregistered PPID's would, because
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _load_pdu
    .. automethod:: _read_pdu
    .. automethod:: _make_pdu
    .. automethod:: _read_ies
    .. automethod:: _read_ie
+   .. automethod:: _make_data
 
 Decoder Dependency
 ------------------

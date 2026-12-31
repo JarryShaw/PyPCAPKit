@@ -45,9 +45,9 @@ enumerations of those fields, and its own data model,
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _make_ddmode
    .. automethod:: _read_pdu
+   .. automethod:: _make_data
 
 Auxiliary Data
 --------------

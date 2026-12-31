@@ -268,6 +268,9 @@ class CDP(Application[Data_CDP, Schema_CDP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
@@ -275,25 +278,6 @@ class CDP(Application[Data_CDP, Schema_CDP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_CDP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'version': data.version,
-            'ttl': data.ttl,
-            'checksum': data.checksum,
-            'tlvs': data.tlvs,
-            'trailer': data.trailer,
-        }
 
     def _read_tlvs(self, schema: 'Schema_CDP') -> 'tuple[tuple[Data_TLV, ...], bytes]':
         """Read the type/length/value fields.

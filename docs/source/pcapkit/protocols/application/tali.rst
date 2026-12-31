@@ -55,9 +55,9 @@ Operation is kept as octets.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _initialise
    .. automethod:: _member_of
+   .. automethod:: _make_data
 
 Version Context
 ---------------

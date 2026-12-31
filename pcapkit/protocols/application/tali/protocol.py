@@ -357,6 +357,9 @@ class TALI(Application[Data_TALI, Schema_TALI],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'TALI':
@@ -431,21 +434,6 @@ class TALI(Application[Data_TALI, Schema_TALI],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_TALI') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction; a field ``data`` lacks, as a
-            hand-written :obj:`dict` may, is left to :meth:`make`, which refuses a
-            missing ``opcode``.
-
-        """
-        return {key: data[key] for key in ('opcode', 'primitive', 'operation', 'data') if key in data}
 
     def _read_version(self, opcode: 'str', size: 'int') -> 'None':
         """Check the OPCODE and its LENGTH against the member's version.

@@ -280,6 +280,11 @@ class DDP(Application[Data_DDP, Schema_DDP],
                 or if ``data`` is not octets, or ``rsvdulp`` not the octets of its
                 field.
 
+        .. versionchanged:: 1.13.0
+
+           A ``data`` absent from the data model given to :meth:`from_data` takes its
+           default here rather than raising :exc:`AttributeError` (:issue:`4407`).
+
         """
         if not isinstance(data, (bytes, bytearray)):
             raise ProtocolError(f'DDP: invalid data: {data!r}')
@@ -358,6 +363,9 @@ class DDP(Application[Data_DDP, Schema_DDP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the octets of a DDP-SSN and the
         DDP header of a segment to a Tagged Buffer."""
@@ -366,23 +374,6 @@ class DDP(Application[Data_DDP, Schema_DDP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_DDP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        names = ('function', 'tagged', 'last', 'reserved', 'version', 'rsvdulp', 'rdmap_version', 'rdmap_reserved',
-                 'opcode', 'stag', 'invalidate', 'queue', 'msn', 'offset', 'read_request', 'terminate')
-        fields = {name: data.get(name) for name in names}  # type: dict[str, Any]
-        fields.update(ssn=data.ssn, data=data.data)
-        return fields
 
     def _read_segment(self, data: 'bytes') -> 'tuple[dict[str, Any], bytes]':
         """Read a DDP Segment Chunk.

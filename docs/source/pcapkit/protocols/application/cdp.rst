@@ -51,11 +51,11 @@ the capture cut reports its checksum truncated rather than wrong.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_tlvs
    .. automethod:: _read_value
    .. automethod:: _make_value
    .. automethod:: _read_addresses
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

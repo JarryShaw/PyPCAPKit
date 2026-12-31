@@ -231,37 +231,8 @@ class BOOTP(DHCP[Data_BOOTP, Schema_DHCP], schema=Schema_DHCP, data=Data_BOOTP):
         )
 
     ##########################################################################
-    # Utilities.
+    # Data models.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_BOOTP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'op': data.op,
-            'htype': data.htype,
-            'hlen': data.hlen,
-            'hops': data.hops,
-            'xid': data.xid,
-            'secs': data.secs,
-            'flags': data.flags,
-            'ciaddr': data.ciaddr,
-            'yiaddr': data.yiaddr,
-            'siaddr': data.siaddr,
-            'giaddr': data.giaddr,
-            'chaddr': data.chaddr,
-            'chaddr_padding': data.chaddr_padding,
-            'sname': data.sname,
-            'file': data.file,
-            'vend': data.vend,
-            'padding': data.padding,
-            'payload': cls._make_payload(data),
-        }
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
