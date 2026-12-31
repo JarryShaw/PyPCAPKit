@@ -148,7 +148,6 @@ as ``fields`` and encodes them with zero padding.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_radiotap_fields
    .. automethod:: _make_radiotap_fields
    .. automethod:: _read_field_unknown
@@ -215,6 +214,7 @@ as ``fields`` and encodes them with zero padding.
    .. automethod:: _make_field_eht
    .. automethod:: _get_payload
    .. automethod:: _import_next_layer
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

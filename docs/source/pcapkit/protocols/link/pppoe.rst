@@ -50,8 +50,8 @@ layer, and a session packet a PPP frame.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _make_tag
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

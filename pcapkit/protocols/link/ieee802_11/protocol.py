@@ -687,6 +687,26 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'frame_control': {
+            'version': 'version',
+            'type': 'type',
+            'subtype': 'subtype',
+            'to_ds': 'to_ds',
+            'from_ds': 'from_ds',
+            'more_fragments': 'more_fragments',
+            'retry': 'retry',
+            'control_frame_extension': 'control_frame_extension',
+            'power_management': 'power_management',
+            'more_data': 'more_data',
+            'protected': 'protected',
+            'order': 'order',
+            's1g_beacon_flags': 's1g_beacon_flags',
+        },
+        'ht_control': ('ht_control', lambda ht_control: None if ht_control is None else ht_control['value']),
+    }
+
     def __length_hint__(self) -> 'Literal[36]':
         """Return an estimated length for the object.
 
@@ -742,46 +762,6 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_IEEE802_11') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        frame_control = data.frame_control
-        return {
-            'type': frame_control.type,
-            'subtype': frame_control.subtype,
-            'version': frame_control.version,
-            'to_ds': frame_control.to_ds,
-            'from_ds': frame_control.from_ds,
-            'more_fragments': frame_control.more_fragments,
-            'retry': frame_control.retry,
-            'control_frame_extension': frame_control.control_frame_extension,
-            'power_management': frame_control.power_management,
-            'more_data': frame_control.more_data,
-            'protected': frame_control.protected,
-            'order': frame_control.order,
-            's1g_beacon_flags': frame_control.s1g_beacon_flags,
-            'duration_id': data.duration_id,
-            'addr1': data.addr1,
-            'addr2': data.addr2,
-            'addr3': data.addr3,
-            'seq_ctrl': data.seq_ctrl,
-            'addr4': data.addr4,
-            'qos_control': data.qos_control,
-            'ht_control': None if data.ht_control is None else data.ht_control['value'],
-            'body': data.get('body'),
-            'fcs': data.get('fcs'),
-            'trailer': data.get('trailer', b''),
-            'payload': cls._make_payload(data),
-        }
 
     def _read_frame_control(self, value: 'int') -> 'Data_FrameControl':
         """Read the Frame Control field (:ieee:`802.11-2020` §9.2.4.1).

@@ -189,6 +189,11 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
                 if ``protocol_type`` or ``arphrd_type`` is a name, a
                 :obj:`bool`, or a member or code its field cannot carry.
 
+        .. versionchanged:: 1.13.0
+
+           A ``link_addr_length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         _addr, link_addr_length = _validate_link_addr(
             self.alias, link_addr, link_addr_length, max_length=0xFF)
@@ -224,37 +229,9 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[20]':
         """Return an estimated length for the object."""
         return 20
-
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_LinuxSLL2') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``link_addr_length`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
-
-        """
-        return {
-            'protocol_type': data.protocol_type,
-            'reserved': data.reserved,
-            'interface_index': data.interface_index,
-            'arphrd_type': data.arphrd_type,
-            'packet_type': data.packet_type,
-            'link_addr': data.link_addr,
-            'link_addr_length': data.get('link_addr_length'),
-            'payload': cls._make_payload(data),
-        }

@@ -288,6 +288,11 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
                 (a :class:`bool` included) or does not fit in 32 bits; or if
                 ``nlmsg_len`` is given and does not fit in 32 bits.
 
+        .. versionchanged:: 1.13.0
+
+           An ``nlmsg_len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         if byteorder not in ('big', 'little'):
             raise ProtocolError(f'{self.alias}: invalid byte order: {byteorder!r}')
@@ -367,6 +372,9 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[16]':
         """Return an estimated length for the object."""
         return 16
@@ -423,33 +431,3 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
         keywords = self._start_parse(file, layer, protocol, context, {'byteorder': byteorder}, fields)
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
-
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_Netlink') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           An ``nlmsg_len`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
-
-        """
-        return {
-            'nlmsg_type': data.nlmsg_type,
-            'nlmsg_flags': data.nlmsg_flags,
-            'nlmsg_seq': data.nlmsg_seq,
-            'nlmsg_pid': data.nlmsg_pid,
-            'nlmsg_len': data.get('nlmsg_len'),
-            'byteorder': data.byteorder,
-            'payload': cls._make_payload(data),
-        }

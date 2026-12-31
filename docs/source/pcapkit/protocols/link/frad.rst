@@ -60,8 +60,8 @@ An NLPID of ``0x80``, with or without the pad, is followed by a SNAP header, a
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _import_next_layer
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

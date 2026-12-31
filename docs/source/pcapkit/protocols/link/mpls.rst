@@ -116,12 +116,12 @@ and 30 bits, as :rfc:`9994#section-13.2.1` counts them.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_label
    .. automethod:: _read_action
    .. automethod:: _make_action
    .. automethod:: _next_slot
    .. automethod:: _read_bottom
+   .. automethod:: _make_data
 
 .. _mimic-mode-mpls:
 

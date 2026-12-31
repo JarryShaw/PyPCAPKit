@@ -25,7 +25,8 @@ House Conventions
      next-layer fallback keeps a refused layer as
      :class:`~pcapkit.protocols.misc.raw.protocol.Raw`;
    * :ref:`protocol-member-order` -- the order of members in a protocol class body,
-     and the section comment each member of any class sits under;
+     the section comment each member of any class sits under, and how a protocol
+     declares the rebuild of its data model;
    * :ref:`protocol-layer-placement` -- which subpackage a dissector belongs in;
    * :ref:`process` -- the repository rather than any of its code;
    * :ref:`documentation` -- the prose itself, on these pages and in the API

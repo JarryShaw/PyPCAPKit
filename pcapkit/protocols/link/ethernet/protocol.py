@@ -246,6 +246,9 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[14]':
         """Return an estimated length for the object."""
         return 14
@@ -253,24 +256,6 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_Ethernet') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'dst': data.dst,
-            'src': data.src,
-            'type': data.type,
-            'payload': cls._make_payload(data),
-        }
 
     @beholder  # type: ignore[arg-type]
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]

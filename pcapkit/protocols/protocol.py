@@ -72,6 +72,7 @@ from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, FormatError
                                           ProtocolNotFound, ProtocolNotImplemented, RegistryError,
                                           StructError, UnexpectedKeyword, UnsupportedCall,
                                           stacklevel)
+from pcapkit.utilities.functools import apply_aliases, check_aliases
 from pcapkit.utilities.inspect import isabstract
 from pcapkit.utilities.logging import DEVMODE, VERBOSE, get_logger
 from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, UnknownFieldWarning,
@@ -1011,6 +1012,33 @@ def _keyword_defaults(function: 'Callable[..., Any]', positional: 'int', bound: 
     })
 
 
+def _check_rebuild_aliases(cls: 'Type[ProtocolBase]') -> 'None':
+    """Check the :attr:`~ProtocolBase.__rebuild_aliases__` a protocol class declares, as it is made.
+
+    Args:
+        cls: The protocol class.
+
+    Raises:
+        UnexpectedKeyword: If an entry is none that
+            :func:`~pcapkit.utilities.functools.keyword_aliases` takes, nor :obj:`None`;
+            two entries stand for one keyword; an entry stands for a keyword
+            :meth:`~Protocol.make` does not take; or a field of the data model that no
+            entry names is given under a keyword an entry stands for.
+
+    """
+    owner = f'{cls.__name__}.__rebuild_aliases__'
+    table = cls.__dict__['__rebuild_aliases__']
+    named = check_aliases(table, owner=owner, skip=True)
+    keywords = _signature_keywords(cls.make, 0, True)
+    unknown = sorted(named - keywords)
+    if unknown:
+        raise UnexpectedKeyword(f'{owner}: {cls.__name__}.make() takes no keyword {", ".join(map(repr, unknown))}')
+    clash = sorted(named.intersection(name for name in _runtime_fields(cls.__data__) if name not in table))
+    if clash:
+        raise UnexpectedKeyword(f'{owner}: field(s) {", ".join(map(repr, clash))} are given as they are, '
+                                'and an entry stands for them as well')
+
+
 def _unread_keys(data: 'Info', fields: 'Iterable[str]', protocol: 'type') -> 'list[str]':
     """Name the keys of a data model that neither ``fields`` nor a parse names.
 
@@ -1742,6 +1770,23 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #:
     #: .. versionadded:: 1.13.0
     __parse_keys__: 'tuple[str, ...]' = ('packet',)
+
+    #: How :meth:`_make_data` gives the fields of this protocol's data model to
+    #: :meth:`make`, in the syntax of
+    #: :func:`~pcapkit.utilities.functools.keyword_aliases`. Each field named here
+    #: maps to the keyword it stands for; to that keyword and a function
+    #: converting the value; to a mapping that spreads the fields of a sub-model
+    #: over the keywords its keys stand for; or to :obj:`None`, to give it none.
+    #: Every other field named as a keyword of :meth:`make` is given as it is,
+    #: ``payload`` is what :meth:`_make_payload` builds, and a field the data model
+    #: lacks is left out, so :meth:`make`'s default applies. :obj:`None`, the
+    #: default, gives every field as it is. :meth:`__init_subclass__` checks the
+    #: table a class declares as the class is made, and keeps it read-only. A
+    #: rebuild that needs a row from the cut record or from several fields
+    #: overrides :meth:`_make_data` over the one it derives.
+    #:
+    #: .. versionadded:: 1.13.0
+    __rebuild_aliases__: 'Mapping[str, Any] | None' = None
 
     #: The next-layer state :meth:`_from_parent` hands this layer, keyed as
     #: :data:`~pcapkit.protocols.protocol._NEXT_LAYER_KEYWORDS`. :meth:`__init__`
@@ -2918,6 +2963,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         Raises:
             UnsupportedCall: If any unrecognised class keyword is given.
+            UnexpectedKeyword: If an entry of the :attr:`__rebuild_aliases__` the
+                class declares is none that
+                :func:`~pcapkit.utilities.functools.keyword_aliases` takes, nor
+                :obj:`None`, or stands for a keyword :meth:`make` does not take, one
+                another entry stands for, or one a field no entry names is given as.
 
         Sets :attr:`self.__schema__ <pcapkit.protocols.protocol.Protocol.__schema__>`
         and :attr:`self.__data__ <pcapkit.protocols.protocol.Protocol.__data__>`
@@ -2983,6 +3033,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            took :class:`~pcapkit.protocols.misc.raw.data.Raw`'s and so could not
            parse its base's octets (:issue:`4079`).
 
+           Checks the :attr:`__rebuild_aliases__` the class declares
+           (:issue:`4407`).
+
         """
         if args or kwargs:
             unexpected = ', '.join([*map(repr, args), *sorted(kwargs)])
@@ -2997,6 +3050,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         cls.__schema__ = schema
         cls.__data__ = data
+
+        # NOTE: Checked once, as the class is made, so a wrong entry fails at import, and
+        # read-only after, as no registry map is (#4407).
+        if cls.__dict__.get('__rebuild_aliases__') is not None:
+            _check_rebuild_aliases(cls)
+            cls.__rebuild_aliases__ = types.MappingProxyType(dict(cls.__dict__['__rebuild_aliases__']))
 
         # NOTE: Copy a class's own ``__proto__`` before anything registers into it, so
         # ``_next_layer_entry`` restores a shipped descriptor unresolved (#1504).
@@ -3226,21 +3285,51 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction: those of ``data``, but
-            the ``packet`` :meth:`__init__` puts into every parsed ``_info``,
-            unless this protocol declares a ``packet`` keyword.
+            Key-value pairs for protocol construction. With no
+            :attr:`__rebuild_aliases__`, those of ``data``, but the ``packet``
+            :meth:`__init__` puts into every parsed ``_info``, unless this protocol
+            declares a ``packet`` keyword. With a table, each field it names as its
+            entry says, every other field named as a keyword of :meth:`make` as it
+            is, but the trailer :meth:`from_data` adds, and ``payload`` from
+            :meth:`_make_payload`; a field ``data`` lacks is left out.
 
         .. versionchanged:: 1.8.0
 
            ``packet`` is left out unless declared, since :meth:`from_fields`
            refuses it then (:issue:`2840`).
 
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` where the protocol declares
+           it (:issue:`4407`).
+
         """
-        keywords = data.to_dict()
-        declared = _declared_keywords(cls)
-        if declared is not None and 'packet' not in declared:
-            keywords.pop('packet', None)
-        return keywords
+        table = cls.__rebuild_aliases__
+        if table is None:
+            keywords = data.to_dict()
+            declared = _declared_keywords(cls)
+            if declared is not None and 'packet' not in declared:
+                keywords.pop('packet', None)
+            return keywords
+
+        names = _signature_keywords(cls.make, 0, True)
+        extent = extent_of(getattr(cls, '__schema__', None))
+        # NOTE: ``from_data`` adds the trailer past the extent itself (#4323).
+        skipped = {'payload', None if extent is None else extent.name}
+        aliases = {name: entry for name, entry in table.items() if entry is not None}
+        made = {}  # type: dict[str, Any]
+        for name in data:
+            value = data[name]
+            if name in aliases:
+                # NOTE: A sub-model that is no mapping gives none of the keywords it spreads over.
+                if not isinstance(aliases[name], collections.abc.Mapping) or isinstance(value, collections.abc.Mapping):
+                    made[name] = value
+            elif name not in table and name in names and name not in skipped:
+                made[name] = value
+        apply_aliases(aliases, made, func=cls.make)
+        if 'payload' in names and 'payload' not in table:
+            made['payload'] = cls._make_payload(data)
+        return made
 
     def _pack_keywords(self, kwargs: 'dict[str, Any]') -> 'dict[str, Any]':
         """The keywords :meth:`pack` hands :meth:`make`.

@@ -63,7 +63,6 @@ padding.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _check_type_data
    .. automethod:: _lookup_type
    .. automethod:: _read_type_unknown
@@ -78,6 +77,7 @@ padding.
    .. automethod:: _make_type_expanded
    .. automethod:: _read_expanded_type
    .. automethod:: _make_expanded_type
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

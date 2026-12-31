@@ -473,6 +473,12 @@ class GRE(Link[Data_GRE, Schema_GRE],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: :meth:`make` sets the C bit from ``checksum``.
+        'checksum_present': None,
+    }
+
     def __length_hint__(self) -> 'Literal[16]':
         """Return an estimated length for the object.
 
@@ -487,28 +493,6 @@ class GRE(Link[Data_GRE, Schema_GRE],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_GRE') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'checksum': data.checksum,
-            'reserved1': data.reserved1,
-            'key': data.key,
-            'sequence_number': data.sequence_number,
-            'reserved': data.reserved,
-            'version': data.version,
-            'protocol_type': data.protocol_type,
-            'payload': cls._make_payload(data),
-        }
 
     @beholder  # type: ignore[arg-type]
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]

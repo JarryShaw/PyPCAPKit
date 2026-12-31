@@ -290,6 +290,9 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
@@ -346,24 +349,3 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
         keywords = self._start_parse(file, layer, protocol, context, {'byteorder': byteorder}, fields)
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
-
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_Loopback') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'family': data.family,
-            'byteorder': data.byteorder,
-            'payload': cls._make_payload(data),
-        }

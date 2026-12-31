@@ -94,8 +94,8 @@ layer.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _import_next_layer
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

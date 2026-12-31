@@ -276,6 +276,11 @@ class ARP(Link[Data_ARP, Schema_ARP],
                 ``htype`` Ethernet, not 6 octets long), or a packed protocol
                 address is not ``plen`` octets long.
 
+        .. versionchanged:: 1.13.0
+
+           An ``hlen`` or ``plen`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         # NOTE: prefixed with the class name, for the reason
         # ``_make_proto_resolve`` gives: ``alias`` is unset before ``read()``.
@@ -332,6 +337,9 @@ class ARP(Link[Data_ARP, Schema_ARP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[28]':
         """Return an estimated length for the object."""
         return 28
@@ -339,35 +347,6 @@ class ARP(Link[Data_ARP, Schema_ARP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_ARP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           An ``hlen`` or ``plen`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
-
-        """
-        return {
-            'htype': data.htype,
-            'ptype': data.ptype,
-            'hlen': data.get('hlen'),
-            'plen': data.get('plen'),
-            'oper': data.oper,
-            'sha': data.sha,
-            'spa': data.spa,
-            'tha': data.tha,
-            'tpa': data.tpa,
-            'payload': cls._make_payload(data),
-        }
 
     def _read_addr_resolve(self, addr: 'bytes', htype: 'int') -> 'str':
         """Resolve hardware address according to protocol.

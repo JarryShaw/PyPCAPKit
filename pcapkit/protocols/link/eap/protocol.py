@@ -276,6 +276,11 @@ class EAP(Link[Data_EAP, Schema_EAP],
            An Expanded Nak given a field of an Expanded Type is refused
            (:issue:`3883`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         code_ = self._make_index(code, Enum_Code, bits=8, name='code')
         identifier = self._make_uint(identifier, bits=8, name='identifier')
@@ -361,6 +366,13 @@ class EAP(Link[Data_EAP, Schema_EAP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length and would never reach
+        # :meth:`make` (#1172).
+        'length': 'total_length',
+    }
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
@@ -368,31 +380,6 @@ class EAP(Link[Data_EAP, Schema_EAP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_EAP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``length`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4083`).
-
-        """
-        return {
-            'code': data.code,
-            'identifier': data.identifier,
-            # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.get('length'),
-            'type': data.type,
-            'data': data.data,
-        }
 
     def _check_type_data(self, code: 'Enum_Code', type: 'Enum_MethodType', data: 'bytes') -> 'None':  # pylint: disable=redefined-builtin
         """Check a Type-Data against the format :rfc:`3748#section-5` gives its Type.

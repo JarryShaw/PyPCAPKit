@@ -487,6 +487,11 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'stack': ('stack', list),
+    }
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
@@ -494,22 +499,6 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_MPLS') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'stack': list(data.stack),
-            'payload': cls._make_payload(data),
-        }
 
     @staticmethod
     def _read_label(value: 'int', *, extended: 'bool') -> 'Enum_Label | Enum_ExtendedLabel | int':

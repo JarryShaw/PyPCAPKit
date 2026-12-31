@@ -105,10 +105,10 @@ The checksum, the FCS-16 of :rfc:`1662` Appendix C over the packet
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_message
    .. automethod:: _make_message
    .. automethod:: _check_message
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

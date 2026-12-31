@@ -116,7 +116,6 @@ Scope
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_frame_control
    .. automethod:: _make_frame_control
    .. automethod:: _read_seq_ctrl
@@ -187,6 +186,7 @@ Scope
    .. automethod:: _check_ieee802_11_length
    .. automethod:: _get_payload
    .. automethod:: _import_next_layer
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

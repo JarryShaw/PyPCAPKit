@@ -191,6 +191,11 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
                 carry; if ``version`` does not fit in an octet; or if
                 ``body_length`` is not the length of the payload.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         version = self._make_uint(version, bits=8, name='version')
         type_ = self._make_index(type, Enum_PacketType, bits=8, name='packet type')
@@ -270,34 +275,13 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: As ``body_length``: ``length`` is ProtocolBase's parse length and would never reach
+        # :meth:`make` (#1172).
+        'length': 'body_length',
+    }
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
-
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_EAPOL') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``length`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4083`).
-
-        """
-        return {
-            'version': data.version,
-            'type': data.type,
-            # NOTE: As ``body_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'body_length': data.get('length'),
-            'payload': cls._make_payload(data),
-        }
