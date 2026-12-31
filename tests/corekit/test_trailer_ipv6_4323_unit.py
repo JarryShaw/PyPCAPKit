@@ -3,7 +3,7 @@
 
 The Payload Length counts from the end of the fixed header (RFC 8200 section 3), and
 a jumbogram's Jumbo Payload Length in its place (RFC 2675 section 2). Octets past
-either warn, unless they are the Ethernet pad (:ieee:`802.3-2022` §3.2.7), which the
+either warn, unless they are the Ethernet pad (:ieee:`802.3-2022` §3.2.8), which the
 carrier places; the trailer is rebuilt as captured either way.
 
 Every case builds its own octets in memory and reads no capture.

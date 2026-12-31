@@ -79,7 +79,7 @@ def ethernet_payload_length(pkt: 'dict[str, Any]') -> 'int':
 
 
 #: The pad that brings a frame's MAC client data to its minimum (:ieee:`802.3-2022`
-#: §3.2.7), whatever it holds.
+#: §3.2.8), whatever it holds.
 PAD = TrailerBlock('pad', lambda pkt: True, lambda pkt, block: ETHERNET_MIN_PAYLOAD_LEN - pkt.type)
 
 

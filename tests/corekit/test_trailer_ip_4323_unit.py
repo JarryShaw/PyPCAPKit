@@ -2,7 +2,7 @@
 """The IPv4 trailer, declared on :class:`~pcapkit.corekit.fields.extent.Extent` (#4323).
 
 Octets past the Total Length warn, unless they are the Ethernet pad
-(:ieee:`802.3-2022` §3.2.7), which the carrier places; the trailer is rebuilt as
+(:ieee:`802.3-2022` §3.2.8), which the carrier places; the trailer is rebuilt as
 captured either way. A Total Length below the header leaves the rest to the
 trailer, except under Scapy, which gives it to the payload (#3361).
 

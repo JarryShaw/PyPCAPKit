@@ -2,7 +2,7 @@
 """The link-layer and RADIUS trailers, declared on :class:`~pcapkit.corekit.fields.extent.Extent` (#4323).
 
 Each site warns of the octets past its Length that no specification places, and
-is quiet on those one does: the Ethernet pad (:ieee:`802.3-2022` §3.2.7), and the
+is quiet on those one does: the Ethernet pad (:ieee:`802.3-2022` §3.2.8), and the
 padding past an EAP (:rfc:`3748#section-4`) or a RADIUS packet
 (:rfc:`2865#section-3`). The trailer is rebuilt as captured either way.
 
