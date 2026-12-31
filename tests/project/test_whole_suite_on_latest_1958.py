@@ -8,7 +8,7 @@ installs the engines pip can install there, html5lib (``vendor``), Sphinx
 (``docs``) and emoji (``cli``), and the ``HAS_*`` gates those extras close run
 there. This module pins the install lines, the leg they run on, the gates they
 close, and the page that describes them. :mod:`tests._dependency_gates` derives
-the gaps; :mod:`tests.project.test_dependency_gates_745` checks its reading of the
+the gaps; :mod:`tests.project.test_dependency_gates_745_c_selection` checks its reading of the
 workflow.
 
 """

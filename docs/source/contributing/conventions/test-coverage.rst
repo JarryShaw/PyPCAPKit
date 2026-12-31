@@ -247,6 +247,9 @@ Running the Tests
       python util/run_unittest_leg.py project --part 3
       python util/run_unittest_leg.py project --part 4
       python util/run_unittest_leg.py project --part 5
+      python util/run_unittest_leg.py project --part 6
+      python util/run_unittest_leg.py project --part 7
+      python util/run_unittest_leg.py project --part 8
 
    The leg list lives in the workflow, not the script. Every :file:`tests/`
    subdirectory is a leg except :file:`tests/integration/`, which holds no unit-tier

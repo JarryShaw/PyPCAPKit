@@ -1372,7 +1372,8 @@ extras cap |cryptography|_ below 46, as 45.0.7 is the newest release with a Linu
 takes its sdist, and the ``test`` extra carries it on CPython only.
 ``PYPY_EXCLUSIONS`` in :file:`tests/_dependency_gates.py` records that gap, with the
 ``ALL``-tier modules gated on it, whose gated tests skip on the PyPy legs;
-:file:`tests/project/test_dependency_gates_745.py` fails on a module it lacks.
+:file:`tests/project/test_dependency_gates_745_a_coverage.py` fails on a module it
+lacks.
 
 On PyPy an xdist worker's RSS grows with every test it runs, rather than in a few
 heavy modules, so a PyPy leg's ``Run unit tests`` hands its pytest command to
@@ -1999,8 +2000,8 @@ markers resolve to nothing on ``latest``. :file:`tests/_dependency_gates.py` rea
 closes.
 
 A gate the scan cannot read still gates, on nothing it can name, so
-:file:`tests/project/test_dependency_gates_745.py` refuses it rather than read it as
-requiring nothing:
+:file:`tests/project/test_dependency_gates_745_a_coverage.py` refuses it rather than
+read it as requiring nothing:
 
 * a probe of a module it cannot name, needed or asked to be absent, alone or beside
   probes it can;
@@ -3080,9 +3081,14 @@ every renamed check run. It never pushes ``main``, edits a ruleset or writes a
 workflow file, which that token cannot
 push, so workflow comments name the tiers rather than restate them. While the
 branch's pull request is open, it does not re-push tiers a commit on the branch
-already proposes, hand edits or merges of ``main`` on top or not, nor overwrite
-commits it did not make: where the rewrite changes something and the branch holds
-some and proposes other tiers, ``detect`` fails, so ``pr`` does not run. Where no
+already proposes by its trailer, amended, rebased, or with hand edits or merges of
+``main`` on top or not, nor overwrite
+commits it did not make, a fix amended into its commit among them, since its own
+carry its trailer and the release App's committer (:issue:`4417`): where the rewrite
+changes something and the branch holds
+some and proposes other tiers, ``detect`` fails, so ``pr`` does not run. That
+includes GitHub's "Update with rebase" with no hand edit, which re-commits the
+proposal under another committer, so the branch is held once the tiers move. Where no
 pull request from the branch is
 open, as its last was merged or closed, ``pr`` restarts it from ``main``, a closed
 proposal's tiers included. Where moving the branch would change a workflow file
