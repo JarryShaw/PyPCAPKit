@@ -10,11 +10,9 @@ test, and reads them back through :func:`pcapkit.interface.extract`.
 
 """
 
-import ast
 import decimal
 import importlib.util
 import os
-import pathlib
 import struct
 import sys
 import tempfile
@@ -32,8 +30,6 @@ __tier__ = 'ALL'
 
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None
                   for name in ('tbtrim', 'aenum', 'chardet', 'dictdumper'))
-
-ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: Byte order prefixes for :mod:`struct`.
 ORDERS = {'little': '<', 'big': '>'}
@@ -357,15 +353,6 @@ class PCAPInputTests(PCAPNGIOTestCase):
 class FormatRegistrationTests(PCAPNGIOTestCase):
     """``'pcapng'`` is a format wherever ``'pcap'`` is."""
 
-    @staticmethod
-    def literal(path: 'str') -> 'set[str]':
-        """The members of the ``Formats`` literal in the module at ``path``."""
-        tree = ast.parse((ROOT / path).read_text(encoding='utf-8'))
-        node = next(node for node in ast.walk(tree) if isinstance(node, ast.Assign)
-                    and [getattr(target, 'id', None) for target in node.targets] == ['Formats'])
-        members = getattr(node.value.slice, 'value', node.value.slice)  # type: ignore[attr-defined]
-        return {element.value for element in members.elts}
-
     def test_both_registries_and_the_literal_name_it(self) -> None:
         from pcapkit.dumpkit import PCAPNGIO
         from pcapkit.foundation.extraction import Extractor
@@ -375,8 +362,9 @@ class FormatRegistrationTests(PCAPNGIOTestCase):
             dumper, ext = registry['pcapng']
             self.assertIs(getattr(dumper, 'klass', dumper), PCAPNGIO)
             self.assertEqual(ext, '.pcapng')
-        # ``pcapkit.interface.misc`` dropped its copy, as ``follow_tcp_stream`` takes ``TraceFlowOptions`` (#2836)
-        self.assertEqual(self.literal('pcapkit/foundation/extraction.py'),
+        # #4456: the ``Formats`` literal gave way to ``DumpFormat``, whose members key both registries
+        from pcapkit.dumpkit.common import DumpFormat
+        self.assertEqual(set(DumpFormat) & set(Extractor._shipped_output),  # pylint: disable=protected-access
                          set(Extractor._shipped_output))  # pylint: disable=protected-access
         self.assertEqual(set(Extractor._shipped_output), set(TraceFlow._shipped_output))  # pylint: disable=protected-access
 

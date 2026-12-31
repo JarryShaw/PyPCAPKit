@@ -23,7 +23,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.short_read import field_cut, keep_short_read, replay_short_read
 from pcapkit.protocols.internet.mimic import MIMIC_EXTENSION_PLACEMENT
-from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
+from pcapkit.protocols.protocol import _PT, _ST, Layer, ProtocolBase
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import engine_verdict, report
@@ -149,7 +149,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
     ##########################################################################
 
     #: Layer of protocol.
-    __layer__ = 'Internet'  # type: Literal['Internet']
+    __layer__ = Layer.INTERNET
 
     #: Protocol index mapping for decoding next layer,
     #: see :meth:`self._decode_next_layer <pcapkit.protocols.internet.internet.Internet._decode_next_layer>`
@@ -220,8 +220,15 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
 
     # protocol layer
     @property
-    def layer(self) -> 'Literal["Internet"]':
-        """Protocol layer."""
+    def layer(self) -> 'Layer':
+        """Protocol layer.
+
+        .. versionchanged:: 1.13.0
+
+           A :class:`~pcapkit.protocols.protocol.Layer` member, which equals the
+           :class:`str` it was (:issue:`4456`).
+
+        """
         return self.__layer__
 
     ##########################################################################

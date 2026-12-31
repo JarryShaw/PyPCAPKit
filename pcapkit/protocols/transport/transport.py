@@ -20,12 +20,12 @@ from typing import TYPE_CHECKING, Generic
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
-from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
+from pcapkit.protocols.protocol import _PT, _ST, Layer, ProtocolBase
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, DefaultDict, Iterable, Literal, Mapping, Optional, Self, Type
+    from typing import IO, Any, DefaultDict, Iterable, Mapping, Optional, Self, Type
 
     from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
@@ -47,7 +47,7 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
     ##########################################################################
 
     #: Layer of protocol.
-    __layer__ = 'Transport'  # type: Literal['Transport']
+    __layer__ = Layer.TRANSPORT
 
     ##########################################################################
     # Properties.
@@ -55,8 +55,15 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
 
     # protocol layer
     @property
-    def layer(self) -> 'Literal["Transport"]':
-        """Protocol layer."""
+    def layer(self) -> 'Layer':
+        """Protocol layer.
+
+        .. versionchanged:: 1.13.0
+
+           A :class:`~pcapkit.protocols.protocol.Layer` member, which equals the
+           :class:`str` it was (:issue:`4456`).
+
+        """
         return self.__layer__
 
     ##########################################################################

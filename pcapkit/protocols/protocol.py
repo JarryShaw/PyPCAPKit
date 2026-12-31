@@ -57,6 +57,7 @@ from pcapkit.corekit.io import _read_stream, can_seek
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import MultiDict
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.registry import RegistryName
 from pcapkit.corekit.schema.extent import extent_of
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.corekit.sentinels import ABSENT, NO_VALUE
@@ -92,7 +93,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.schema.short_read import Cut
     from pcapkit.corekit.sentinels import NoValueType
 
-__all__ = ['Protocol', 'ProtocolBase']
+__all__ = ['Protocol', 'ProtocolBase', 'Layer', 'ProtocolName']
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
@@ -306,9 +307,10 @@ def _replay_cut(protocol: 'ProtocolBase') -> 'None':
         protocol.__replayed_width__ = _replayed_cuts.get()[frame_depth.get()][2]
 
 
-#: The layers a parse may stop at, as ``layer`` names them, case-insensitively
-#: (:issue:`2840`).
-_LAYERS = ('link', 'internet', 'transport', 'application')
+def _layer_names() -> 'tuple[str, ...]':
+    """The layers a parse may stop at, as ``layer`` names them, lower-cased: every
+    :class:`Layer` member, those protocols added included (:issue:`2840`, :issue:`4456`)."""
+    return tuple(member.lower() for member in Layer)
 
 #: The state a layer hands the layer it carries, through
 #: :meth:`ProtocolBase._from_parent <pcapkit.protocols.protocol.ProtocolBase._from_parent>`
@@ -1676,6 +1678,62 @@ def _sibling_model(cls: 'Type[ProtocolBase]', role: 'str') -> 'Any':
     return Data_Raw
 
 
+class Layer(RegistryName):
+    """A layer, as a protocol's :attr:`~ProtocolBase.__layer__` names it and as
+    ``layer`` takes it, a parse stopping at the layer.
+
+    A member is the :class:`str` :attr:`~ProtocolBase.__layer__` spells, and a
+    :class:`str` given where a member is taken is read as the member it names in any
+    case, as ``Layer('internet')`` is :attr:`INTERNET`, since a layer is matched
+    case-insensitively. A protocol class naming a layer no member names adds a member
+    for it when it is created (:issue:`4456`), unless the name is empty, has a space
+    at either end, or is ``'none'`` in any case, which ``layer`` reads as no stop; such
+    a :attr:`~ProtocolBase.__layer__` stays the :class:`str` it is.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: The link layer, of :class:`~pcapkit.protocols.link.link.Link`.
+    LINK = 'Link'
+    #: The internet layer, of :class:`~pcapkit.protocols.internet.internet.Internet`.
+    INTERNET = 'Internet'
+    #: The transport layer, of :class:`~pcapkit.protocols.transport.transport.Transport`.
+    TRANSPORT = 'Transport'
+    #: The application layer, of :class:`~pcapkit.protocols.application.application.Application`.
+    APPLICATION = 'Application'
+
+    @classmethod
+    def _fold(cls, name: 'str') -> 'str':
+        """``name`` lower-cased, as a layer is matched."""
+        return name.lower()
+
+    @classmethod
+    def _holds(cls, name: 'str') -> 'bool':
+        """Tell whether ``name`` may name a layer: not empty, unpadded, and not ``'none'``."""
+        return bool(name) and name == name.strip() and name.lower() != 'none'
+
+
+class ProtocolName(RegistryName):
+    """A protocol's name, as :attr:`ProtocolBase.__registry__` keys it, its class name
+    upper-cased.
+
+    A member is that :class:`str`, as :attr:`IPV4` is ``'IPV4'``, and a :class:`str` given
+    where a member is taken is read as the member it names in any case, as a name is
+    looked up; one no member names stays a :class:`str`. Every protocol the registry
+    ships has a member, and a protocol class registered under a new name adds one when
+    it is created (:issue:`4456`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    @classmethod
+    def _fold(cls, name: 'str') -> 'str':
+        """``name`` upper-cased, as the registry is keyed."""
+        return name.upper()
+
+
 class ProtocolMeta(abc.ABCMeta):
     """Metaclass of :class:`ProtocolBase`, and so of every protocol class.
 
@@ -1763,12 +1821,18 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     # Defaults.
     ##########################################################################
 
-    #: Layer of protocol, can be one of ``Link``, ``Internet``, ``Transport``
-    #: and ``Application``. For example, the layer of
+    #: Layer of protocol, a :class:`Layer` member, such as :attr:`Layer.LINK`.
+    #: For example, the layer of
     #: :class:`~pcapkit.protocols.link.ethernet.protocol.Ethernet` is ``Link``. However,
     #: certain protocols are not in any layer, such as
     #: :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, and thus its layer is :obj:`None`.
-    __layer__: 'Optional[Literal["Link", "Internet", "Transport", "Application"]]' = None
+    #: A subclass setting it to a :class:`str` has it read as the member it names,
+    #: added where it is new, when the class is created.
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    A :class:`Layer` member, where it was the :class:`str` it equals (:issue:`4456`).
+    __layer__: 'Optional[Layer]' = None
 
     #: Protocol index mapping for decoding the next layer; see
     #: :meth:`self._decode_next_layer <pcapkit.protocols.protocol.Protocol._decode_next_layer>`
@@ -1794,8 +1858,14 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: (:issue:`2763`). :meth:`Protocol.__init_subclass__` adds each concrete
     #: :class:`Protocol` subclass as it is defined, :meth:`register_protocol`
     #: replaces an entry, and :attr:`ProtocolMeta.registry` is a read-only view.
+    #: Each key is a :class:`ProtocolName` member.
     #:
     #: .. versionadded:: 1.6.0
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`ProtocolName` member, where it was keyed by the
+    #:    :class:`str` each equals (:issue:`4456`).
     __registry__: 'dict[str, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]' = {
         # Link Layer
         'ARP': ModuleDescriptor('pcapkit.protocols.link.arp.protocol', 'ARP'),
@@ -2752,13 +2822,18 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         .. versionadded:: 1.6.0
 
+        .. versionchanged:: 1.13.0
+
+           A new name adds a :class:`ProtocolName` member, which keys the entry
+           (:issue:`4456`).
+
         """
         if not isinstance(protocol, type):
             raise RegistryError(f'protocol must be a class, not {protocol!r}')
         if not issubclass(protocol, ProtocolBase):
             raise RegistryError(f'protocol must be a Protocol subclass, not {protocol!r}')
 
-        name = protocol.__name__.upper()
+        name = ProtocolName.extend(protocol.__name__.upper())
         incumbent = ProtocolBase.get_protocol(name)
         if incumbent is protocol:
             return
@@ -3331,12 +3406,19 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            (:issue:`4407`), and its :attr:`__rebuild_computed__`
            (:issue:`4409`).
 
+           A :attr:`__layer__` the class sets to a :class:`str` is read as the
+           :class:`Layer` member it names, added where it is new (:issue:`4456`).
+
         """
         if args or kwargs:
             unexpected = ', '.join([*map(repr, args), *sorted(kwargs)])
             raise UnsupportedCall(f'{cls.__name__}: unexpected class keyword(s): {unexpected}')
 
         super().__init_subclass__()
+
+        # NOTE: #4456: a layer the class names is a member, added where it is new.
+        if isinstance(layer := cls.__dict__.get('__layer__'), str):
+            cls.__layer__ = Layer.extend(layer)
 
         if schema is None:
             schema = cast('Type[_ST]', _sibling_model(cls, 'schema'))
@@ -5745,8 +5827,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """Check the stops a parse is given.
 
         Arguments:
-            layer: layer to parse until: :obj:`None`, or ``'link'``,
-                ``'internet'``, ``'transport'`` or ``'application'`` in any case
+            layer: layer to parse until: :obj:`None`, or a :class:`Layer` member,
+                or the :class:`str` naming one in any case
             protocol: protocol to parse until: :obj:`None`, or a protocol name,
                 class or instance; a name is not looked up, since a stop may
                 match an ``id()`` name no registry key spells, such as
@@ -5758,9 +5840,14 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         .. versionadded:: 1.8.0
 
+        .. versionchanged:: 1.13.0
+
+           ``layer`` may name a layer a protocol class added to :class:`Layer`
+           (:issue:`4456`).
+
         """
-        if layer is not None and not (isinstance(layer, str) and layer.lower() in _LAYERS):
-            raise FormatError(f'unknown layer: {layer!r}; expected one of {", ".join(map(repr, _LAYERS))}')
+        if layer is not None and not isinstance(Layer.lookup(layer), Layer):
+            raise FormatError(f'unknown layer: {layer!r}; expected one of {", ".join(map(repr, _layer_names()))}')
         if protocol is not None and not (
                 isinstance(protocol, (str, ProtocolBase))
                 or (isinstance(protocol, type) and issubclass(protocol, ProtocolBase))):
@@ -5882,6 +5969,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return (1 << (bits - 1)) | (exp << width) | (mant & ((1 << width) - 1))
 
 
+# NOTE: #4456: every name the registry ships is a member, which keys its entry.
+ProtocolBase.__registry__ = {ProtocolName.extend(name): entry for name, entry in ProtocolBase.__registry__.items()}
+
+
 class Protocol(ProtocolBase, Generic[_PT, _ST]):
     """User-facing abstract base class for third-party protocols.
 
@@ -5944,13 +6035,18 @@ class Protocol(ProtocolBase, Generic[_PT, _ST]):
            an entry keeps it, where every subclass was registered over it
            (:issue:`2763`).
 
+        .. versionchanged:: 1.13.0
+
+           A new name adds a :class:`~pcapkit.protocols.protocol.ProtocolName`
+           member, which keys the entry (:issue:`4456`).
+
         """
         super().__init_subclass__(schema, data, code, *args, **kwargs)
 
         # NOTE: #2763: registered after ``code`` is accepted, never over a held name or this class's
         # own descriptor. #2784: not inspect.isabstract, whose __flags__ read GraalPy freezes early.
         if not isabstract(cls):
-            name = cls.__name__.upper()
+            name = ProtocolName.extend(cls.__name__.upper())
             incumbent = ProtocolBase.__registry__.setdefault(name, cls)
             if incumbent is not cls and not (isinstance(incumbent, ModuleDescriptor)
                                              and incumbent == (cls.__module__, cls.__name__)):

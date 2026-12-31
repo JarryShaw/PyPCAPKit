@@ -17,10 +17,10 @@ deprecated |jspcapy|_.
 import argparse
 import os
 import sys
-from typing import TYPE_CHECKING, get_args
+from typing import TYPE_CHECKING
 
 from pcapkit import __version__
-from pcapkit.foundation.extraction import Extractor, Layers
+from pcapkit.foundation.extraction import Extractor, _layer_names
 from pcapkit.foundation.options import DumpOptions, StreamOptions
 from pcapkit.interface import JSON, PLIST, TREE
 from pcapkit.utilities.exceptions import stacklevel
@@ -93,7 +93,7 @@ def get_parser() -> 'ArgumentParser':
     # NOTE: ``choices`` refuses an unknown layer with the usage line before ``Extractor`` does
     # (GH-356); the defaults are None, which ``Extractor`` reads as no limit.
     parser.add_argument('-L', '--layer', action='store', dest='layer', default=None, metavar='LAYER',
-                        type=str.lower, choices=get_args(Layers),
+                        type=str.lower, choices=(*_layer_names(), 'none'),
                         help=('Stop dissecting each frame after its protocol in this '
                               'layer: "link", "internet", "transport" or "application" '
                               '(case-insensitive); "none", the default, sets no limit. '

@@ -14,12 +14,11 @@ import sys
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import Info, info_final
+from pcapkit.dumpkit.common import DumpFormat
 from pcapkit.utilities.exceptions import RegistryError
 
 if TYPE_CHECKING:
     from typing import Iterable, Literal, Optional
-
-    from pcapkit.foundation.extraction import Formats
 
 __all__ = ['DumpOptions', 'ReassemblyOptions', 'TraceFlowOptions', 'StreamOptions']
 
@@ -55,8 +54,10 @@ class DumpOptions(Info):
     Args:
         fout: output file name, or under ``files`` the directory the files
             go in
-        format: output file format, a key of :attr:`Extractor.__output__
-            <pcapkit.foundation.extraction.Extractor.__output__>`
+        format: output file format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+            member keying :attr:`Extractor.__output__
+            <pcapkit.foundation.extraction.Extractor.__output__>`, or the
+            :class:`str` it equals
         files: whether each frame is dumped to a file of its own
         extension: whether the format's file extension is appended to
             ``fout`` when it lacks one; not under ``files``
@@ -66,22 +67,28 @@ class DumpOptions(Info):
 
     .. versionadded:: 1.7.0
 
+    .. versionchanged:: 1.13.0
+
+       ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+       :class:`str` is read as the member it equals (:issue:`4456`).
+
     """
 
     #: Output file name, or the directory under ``files``.
     fout: 'str'
     #: Output file format.
-    format: 'Formats'
+    format: 'DumpFormat | str'
     #: Whether each frame is dumped to a file of its own.
     files: 'bool'
     #: Whether the format's file extension is appended to ``fout``.
     extension: 'bool'
 
-    def __init__(self, *, fout: 'str', format: 'Formats' = 'tree',  # pylint: disable=super-init-not-called,redefined-builtin
+    def __init__(self, *, fout: 'str',  # pylint: disable=super-init-not-called
+                 format: 'DumpFormat' = DumpFormat.TREE,  # pylint: disable=redefined-builtin
                  files: 'bool' = False, extension: 'bool' = True) -> 'None':
         if not isinstance(fout, str):
             raise RegistryError(f'DumpOptions: fout must be a file name, not {fout!r}')
-        self.__update__(fout=fout, format=format, files=files, extension=extension)
+        self.__update__(fout=fout, format=DumpFormat.lookup(format), files=files, extension=extension)
         self.__post_init__()
 
 
@@ -141,7 +148,8 @@ class TraceFlowOptions(Info):
             <pcapkit.foundation.extraction.Extractor.__traceflow__>`, matched
             lower-cased
         fout: output root path
-        format: output file format
+        format: output file format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+            member, or the :class:`str` it equals
         byteorder: output file byte order
         nanosecond: output nanosecond-resolution file flag
         bidirectional: whether both halves of a conversation are traced as one
@@ -169,6 +177,11 @@ class TraceFlowOptions(Info):
 
        Takes ``timeout`` (:issue:`2956`).
 
+    .. versionchanged:: 1.13.0
+
+       ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+       :class:`str` is read as the member it equals (:issue:`4456`).
+
     """
 
     #: Names of the flow tracers to enable, lower-cased, each once.
@@ -176,7 +189,7 @@ class TraceFlowOptions(Info):
     #: Output root path.
     fout: 'str'
     #: Output file format.
-    format: 'str'
+    format: 'DumpFormat | str'
     #: Output file byte order.
     byteorder: 'Literal["big", "little"]'
     #: Output nanosecond-resolution file flag.
@@ -191,12 +204,12 @@ class TraceFlowOptions(Info):
     timeout: 'Optional[float]'
 
     def __init__(self, *, protocols: 'Iterable[str]', fout: 'str' = './tmp',  # pylint: disable=super-init-not-called
-                 format: 'str' = 'pcap',  # pylint: disable=redefined-builtin
+                 format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
                  byteorder: 'Literal["big", "little"]' = sys.byteorder, nanosecond: 'bool' = False,
                  bidirectional: 'bool' = True, analyze: 'bool' = False,
                  timeout: 'Optional[float]' = None) -> 'None':
         self.__update__(protocols=_names('TraceFlowOptions', protocols), fout=fout,
-                        format=format, byteorder=byteorder, nanosecond=nanosecond,
+                        format=DumpFormat.lookup(format), byteorder=byteorder, nanosecond=nanosecond,
                         bidirectional=bidirectional, analyze=analyze, timeout=timeout)
         self.__post_init__()
 

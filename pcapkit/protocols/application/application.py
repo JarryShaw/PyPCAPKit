@@ -23,11 +23,11 @@ from typing import TYPE_CHECKING, Generic, overload
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
-from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
+from pcapkit.protocols.protocol import _PT, _ST, Layer, ProtocolBase
 from pcapkit.utilities.exceptions import IntError, UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Literal, NoReturn, Optional, Self
+    from typing import IO, Any, NoReturn, Optional, Self
 
 __all__ = ['Application']
 
@@ -54,7 +54,7 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
     ##########################################################################
 
     #: Layer of protocol.
-    __layer__ = 'Application'  # type: Literal['Application']
+    __layer__ = Layer.APPLICATION
 
     ##########################################################################
     # Properties.
@@ -62,8 +62,15 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
 
     # protocol layer
     @property
-    def layer(self) -> 'Literal["Application"]':
-        """Protocol layer."""
+    def layer(self) -> 'Layer':
+        """Protocol layer.
+
+        .. versionchanged:: 1.13.0
+
+           A :class:`~pcapkit.protocols.protocol.Layer` member, which equals the
+           :class:`str` it was (:issue:`4456`).
+
+        """
         return self.__layer__
 
     ##########################################################################

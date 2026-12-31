@@ -161,7 +161,16 @@ class InterfaceCoreTests(unittest.TestCase):
                 return (cls.__name__,)
 
         protocol_module.ProtocolBase = ProtocolBase
+        # NOTE: the ``layer=`` names the macros are bound to (#4456).
+        protocol_module.Layer = enum.StrEnum('Layer', [(name.upper(), name) for name in (
+            'Link', 'Internet', 'Transport', 'Application')])
         sys.modules['pcapkit.protocols.protocol'] = protocol_module
+
+        # NOTE: the output formats the macros are bound to (#4456).
+        dumpkit_common = types.ModuleType('pcapkit.dumpkit.common')
+        dumpkit_common.DumpFormat = enum.StrEnum('DumpFormat', [(name.upper(), name) for name in (
+            'pcap', 'cap', 'pcapng', 'plist', 'xml', 'json', 'tree', 'text', 'txt')])
+        sys.modules['pcapkit.dumpkit.common'] = dumpkit_common
 
         exceptions = load_module('pcapkit.utilities.exceptions', 'pcapkit/utilities/exceptions.py')
         sys.modules['pcapkit.utilities.exceptions'] = exceptions

@@ -63,3 +63,6 @@ What a registrar does with the entry it is handed:
 .. autofunction:: pcapkit.corekit.registry.restore_shipped
 
 .. autofunction:: pcapkit.corekit.registry.restore_shipped_dumper
+
+.. autoclass:: pcapkit.corekit.registry.RegistryName
+   :members: lookup, extend

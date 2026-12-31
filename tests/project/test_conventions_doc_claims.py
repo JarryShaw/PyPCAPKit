@@ -386,7 +386,11 @@ class ConventionAnchorTests(unittest.TestCase):
 
 #: The enumerations the page carves out of the hierarchy, by name (#4368).
 CARVE_OUT = (
+    'pcapkit.corekit.registry.RegistryName',
+    'pcapkit.dumpkit.common.DumpFormat',
     'pcapkit.foundation.engines.engine.ExtractorEngine',
+    'pcapkit.protocols.protocol.Layer',
+    'pcapkit.protocols.protocol.ProtocolName',
     'pcapkit.utilities.config.MimicEngine',
     'pcapkit.utilities.conformance.MimicVerdict',
     'pcapkit.utilities.conformance.ReportVerdict',

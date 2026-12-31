@@ -302,17 +302,15 @@ class LayerTests(_Case):
                              "'link', 'internet', 'transport', 'application', 'none'")
 
     def test_the_layer_names_have_one_source(self) -> None:
-        import typing
-
         from pcapkit.__main__ import get_parser
-        from pcapkit.foundation import extraction
+        from pcapkit.protocols.protocol import Layer, _layer_names
 
-        names = typing.get_args(extraction.Layers)
-        self.assertEqual(names, ('link', 'internet', 'transport', 'application', 'none'))
-        self.assertIs(extraction._LAYERS, names)  # pylint: disable=protected-access
+        # #4456: the names are the ``Layer`` members', lower-cased.
+        self.assertEqual(_layer_names(), ('link', 'internet', 'transport', 'application'))
+        self.assertEqual(_layer_names(), tuple(member.lower() for member in Layer))
         (layer,) = [action for action in get_parser()._actions  # pylint: disable=protected-access
                     if '--layer' in action.option_strings]
-        self.assertIs(layer.choices, names)
+        self.assertEqual(layer.choices, (*_layer_names(), 'none'))
 
     def test_a_protocol_class_names_its_layer(self) -> None:
         from pcapkit.foundation.extraction import Extractor

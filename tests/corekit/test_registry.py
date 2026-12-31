@@ -55,14 +55,15 @@ class TestPublicSurface(_Base):
     def test_all(self) -> None:
         from pcapkit.corekit import registry
 
-        self.assertEqual(registry.__all__, ['same_entry', 'restore_shipped', 'restore_shipped_dumper'])
+        self.assertEqual(registry.__all__, ['same_entry', 'restore_shipped', 'restore_shipped_dumper', 'RegistryName'])
 
     def test_callers_share_the_public_helpers(self) -> None:
         from pcapkit.corekit import registry
         from pcapkit.foundation import extraction
         from pcapkit.foundation.traceflow import traceflow
 
-        for name in registry.__all__:
+        # NOTE: ``RegistryName`` (#4456) is a base class, which no caller imports.
+        for name in ('same_entry', 'restore_shipped', 'restore_shipped_dumper'):
             with self.subTest(name=name):
                 self.assertIs(getattr(extraction, name), getattr(registry, name))
                 self.assertFalse(hasattr(extraction, f'_{name}'))

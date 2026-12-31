@@ -27,6 +27,7 @@ from dictdumper.utilities.io import Record
 
 from pcapkit.corekit.infoclass import Info, _dump_excluded
 from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
+from pcapkit.corekit.registry import RegistryName
 from pcapkit.corekit.sentinels import NO_VALUE, NULL
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
@@ -34,7 +35,7 @@ from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import UnsupportedCall
 from pcapkit.utilities.logging import get_logger
 
-__all__ = ['make_dumper']
+__all__ = ['make_dumper', 'DumpFormat']
 
 
 if TYPE_CHECKING:
@@ -46,6 +47,40 @@ if TYPE_CHECKING:
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
 logger = get_logger(__name__)
+
+
+class DumpFormat(RegistryName):
+    """An output format, as :attr:`Extractor.__output__
+    <pcapkit.foundation.extraction.Extractor.__output__>` and :attr:`TraceFlow.__output__
+    <pcapkit.foundation.traceflow.traceflow.TraceFlow.__output__>` key it.
+
+    A member is the :class:`str` it stands for, and a :class:`str` given where a member
+    is taken is read as the member it equals, in its case only, as the registries match
+    it; one no member equals stays a :class:`str`, as a format no one registered.
+    Registering a dumper under a new format adds a member for it (:issue:`4456`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: PCAP, by :class:`~pcapkit.dumpkit.pcap.PCAPIO`.
+    PCAP = 'pcap'
+    #: PCAP, as :attr:`PCAP`.
+    CAP = 'cap'
+    #: PCAP-NG, by :class:`~pcapkit.dumpkit.pcapng.PCAPNGIO`.
+    PCAPNG = 'pcapng'
+    #: Property list, by :class:`dictdumper.plist.PLIST`.
+    PLIST = 'plist'
+    #: Property list, as :attr:`PLIST`.
+    XML = 'xml'
+    #: JSON, by :class:`dictdumper.json.JSON`.
+    JSON = 'json'
+    #: Tree view text, by :class:`dictdumper.tree.Tree`.
+    TREE = 'tree'
+    #: Tree view text, as :attr:`TREE`.
+    TEXT = 'text'
+    #: Tree view text, as :attr:`TREE`.
+    TXT = 'txt'
 
 
 class DumperBase(dictdumper.dumper.Dumper):  # pylint: disable=abstract-method
