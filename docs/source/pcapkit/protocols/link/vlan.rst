@@ -74,6 +74,7 @@ exempt (:issue:`2529`). This base is abstract and nothing dispatches to it, so i
    .. automethod:: id
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: from_schema
    .. automethod:: index_member
 
    .. rubric:: Utilities
@@ -168,10 +169,22 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``trailer``
    * -
      - ``wireshark``
-     - as unset, as ``dissect_vlan`` hands such a field to ``dissect_802_3``,
-       which bounds the LLC PDU by it and adds the rest as a trailer
-       (:file:`dissectors/packet-vlan.c`, :file:`dissectors/packet-ieee8023.c`),
-       but for a payload opening ``0xFFFF`` (below)
+     - in a customer tag, as unset, as ``dissect_vlan`` hands such a field to
+       ``dissect_802_3``, which bounds the LLC PDU by it and adds the rest as a
+       trailer (:file:`dissectors/packet-vlan.c`,
+       :file:`dissectors/packet-ieee8023.c`), but for a payload opening
+       ``0xFFFF`` (below); in a service tag, it is read as an EtherType, so the
+       payload runs to the frame's end and is kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
+       ``dissect_ieee8021ad`` hands the field to the EtherType table, which reads
+       a code it holds no dissector for as data
+       (:file:`dissectors/packet-ieee8021ah.c`,
+       :file:`dissectors/packet-ethertype.c`); in any other tag, as unset. Up to
+       ``0x05DC`` the table holds a dissector for five codes, all registered by
+       :file:`dissectors/packet-ppp.c`: ``0x0059`` (PPP Muxing), ``0x0061``,
+       ``0x0065`` and ``0x0067`` (RTP IPHC headers), and ``0x00FD`` (a
+       compressed datagram). :mod:`pcapkit` departs from Wireshark there and
+       keeps their payload as ``Raw`` too, as it has no class for any of them
    * -
      - ``dpkt``
      - it is read as an EtherType, so the payload runs to the frame's end and is
@@ -197,12 +210,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        finds no 802.2 header where the two octets past the field are ``0xFFFF``
        and hands the payload to ``dissect_802_3``, which reads it as IPX
        (:file:`dissectors/packet-vlan.c`, :file:`dissectors/packet-ieee8023.c`);
-       in any other tag, as unset. In a service tag that departs from
-       Wireshark, as ``dissect_ieee8021ad`` reads the field as an EtherType
-       (:file:`dissectors/packet-ieee8021ah.c`); it is kept as :mod:`pcapkit`
-       reads a service tag's field as a length under this value whatever it
-       bounds (above), and reading it as an EtherType for a payload opening
-       ``0xFFFF`` alone would read one field two ways by the octets after it
+       in a service tag, as the field's own row reads it: the payload runs to
+       the frame's end and is kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; in any other tag, as
+       unset
    * -
      - ``dpkt``
      - as the field's own row reads it: the payload runs to the frame's end and
