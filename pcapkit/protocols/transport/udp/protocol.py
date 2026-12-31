@@ -50,9 +50,12 @@ from pcapkit.protocols.transport.udp.data import UDP as Data_UDP
 from pcapkit.protocols.transport.udp.data import \
     AdditionalPayloadChecksum as Data_AdditionalPayloadChecksum
 from pcapkit.protocols.transport.udp.data import Authentication as Data_Authentication
+from pcapkit.protocols.transport.udp.data import Compression as Data_Compression
 from pcapkit.protocols.transport.udp.data import Echo as Data_Echo
+from pcapkit.protocols.transport.udp.data import Encryption as Data_Encryption
 from pcapkit.protocols.transport.udp.data import EndOfOptionList as Data_EndOfOptionList
 from pcapkit.protocols.transport.udp.data import Experimental as Data_Experimental
+from pcapkit.protocols.transport.udp.data import Fragmentation as Data_Fragmentation
 from pcapkit.protocols.transport.udp.data import MaximumDatagramSize as Data_MaximumDatagramSize
 from pcapkit.protocols.transport.udp.data import \
     MaximumReassembledDatagramSize as Data_MaximumReassembledDatagramSize
@@ -64,9 +67,12 @@ from pcapkit.protocols.transport.udp.schema import UDP as Schema_UDP
 from pcapkit.protocols.transport.udp.schema import \
     AdditionalPayloadChecksum as Schema_AdditionalPayloadChecksum
 from pcapkit.protocols.transport.udp.schema import Authentication as Schema_Authentication
+from pcapkit.protocols.transport.udp.schema import Compression as Schema_Compression
 from pcapkit.protocols.transport.udp.schema import Echo as Schema_Echo
+from pcapkit.protocols.transport.udp.schema import Encryption as Schema_Encryption
 from pcapkit.protocols.transport.udp.schema import EndOfOptionList as Schema_EndOfOptionList
 from pcapkit.protocols.transport.udp.schema import Experimental as Schema_Experimental
+from pcapkit.protocols.transport.udp.schema import Fragmentation as Schema_Fragmentation
 from pcapkit.protocols.transport.udp.schema import MaximumDatagramSize as Schema_MaximumDatagramSize
 from pcapkit.protocols.transport.udp.schema import \
     MaximumReassembledDatagramSize as Schema_MaximumReassembledDatagramSize
@@ -253,7 +259,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          :attr:`__option__`, which :meth:`register_option` writes, and :meth:`make`
          builds them (:issue:`4332`); APC, MRDS, REQ, RES, TIME, AUTH and EXP read
          at their layouts, APC's CRC32c verified, and EXP's ExID by
-         :class:`~pcapkit.const.udp.exid.ExID` (:issue:`4437`).
+         :class:`~pcapkit.const.udp.exid.ExID` (:issue:`4437`), and FRAG, its
+         fragment data from its Frag. Start, UCMP, UENC and UEXP too, an UNSAFE
+         one only beside a FRAG (:issue:`4438`).
 
     """
 
@@ -385,6 +393,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             Enum_Option.End_of_Options_List: 'eol',                 # [RFC 9868] EOL
             Enum_Option.No_Operation: 'nop',                        # [RFC 9868] NOP
             Enum_Option.Additional_Payload_Checksum: 'apc',         # [RFC 9868] APC
+            Enum_Option.Fragmentation: 'frag',                      # [RFC 9868] FRAG
             Enum_Option.Maximum_Datagram_Size: 'mds',               # [RFC 9868] MDS
             Enum_Option.Maximum_Reassembled_Datagram_Size: 'mrds',  # [RFC 9868] MRDS
             Enum_Option.Request: 'echo',                            # [RFC 9868] REQ
@@ -392,6 +401,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             Enum_Option.Timestamp: 'time',                          # [RFC 9868] TIME
             Enum_Option.RESERVED_for_Authentication: 'auth',        # [RFC 9868] AUTH
             Enum_Option.RFC_3692_style_experiments: 'exp',          # [RFC 9868] EXP
+            Enum_Option.Reserved_for_UNSAFE_Compression: 'ucmp',    # [RFC 9868] UCMP
+            Enum_Option.Reserved_for_UNSAFE_Encryption: 'uenc',     # [RFC 9868] UENC
+            Enum_Option.RFC_3692_style_UNSAFE_experiments: 'exp',   # [RFC 9868] UEXP
         },
     )  # type: DefaultDict[int, str | tuple[OptionParser, OptionConstructor]]
 
@@ -402,6 +414,11 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     #: The user data :meth:`make` writes, which an APC it computes covers
     #: (:rfc:`9868#section-11.3`).
     _user_data = b''
+
+    #: Each FRAG :meth:`make` writes, its fragment data, and whether its Frag.
+    #: Start is to be computed, as :meth:`_make_surplus` places them
+    #: (:rfc:`9868#section-11.4`).
+    _fragments: 'tuple[tuple[Schema_Fragmentation, bytes, bool], ...]' = ()
 
     ##########################################################################
     # Properties.
@@ -463,7 +480,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         The surplus area past the Length reads as UDP options where
         :rfc:`9868` has a receiver process them, through :meth:`_read_surplus`,
-        and is otherwise kept whole as the trailer, silently. Under
+        a FRAG holding its fragment data, and is otherwise kept whole as the
+        trailer. Under
         :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, an APC records
         whether its CRC32c holds over the user data, a longer APC than its
         layout failing (:rfc:`9868#section-11.3`).
@@ -491,7 +509,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
              (:issue:`3947`).
            * The surplus area reads as UDP options, and the trailer holds the
              zeros after their EOL alone (:issue:`4332`), at the layouts of
-             :rfc:`9868#section-11` (:issue:`4437`).
+             :rfc:`9868#section-11` (:issue:`4437`) and :rfc:`9868#section-12`,
+             a FRAG's fragment data its own (:issue:`4438`).
 
         """
         if length is None:
@@ -561,7 +580,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             options: UDP options, written in the surplus area after the Length
                 and the Option Checksum aligned to two octets (:rfc:`9868#section-8`),
                 each an option schema, its octets, a ``(kind, keywords)`` pair or
-                a parsed collection's item; :data:`None` writes no options.
+                a parsed collection's item; :data:`None` writes no options. A
+                FRAG's ``data`` is written after them and ``trailer``, where its
+                Frag. Start points, computed where not given and refused where
+                given elsewhere (:rfc:`9868#section-11.4`).
             ocs: Option Checksum with ``options``; if :data:`None` and
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, computed
                 over the surplus area and its length (:rfc:`9868#section-9`), and
@@ -623,7 +645,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             if total_length != 8 + len(payload):
                 raise ProtocolError(f'{self.alias}: Length {total_length} does not end at the payload, '
                                     'which the options must follow')
-            self._user_data = bytes(payload)
+            self._user_data, self._fragments = bytes(payload), ()
             trailer = self._make_surplus(options, ocs, trailer, total_length)
 
         schema = Schema_UDP(
@@ -691,9 +713,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                 stored, or one equal to it, is a silent no-op.
 
         Note:
-            An entry for FRAG reads and builds nothing: an area holding FRAG
-            is kept unread, and :meth:`make` refuses a FRAG option, as
-            :mod:`pcapkit` does not support FRAG yet (:rfc:`9868#section-11.4`).
+            A FRAG ends the options area at its Frag. Start whatever its entry
+            (:rfc:`9868#section-11.4`), so an entry for FRAG reads and builds
+            its fields alone.
 
         .. versionadded:: 1.13.0
 
@@ -745,12 +767,11 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         all options ignored: alignment octets not zero
         (:rfc:`9868#section-8`), an OCS that fails, or a zero one on a
         datagram with a UDP checksum (:rfc:`9868#section-14`), octets after
-        EOL not zero (:rfc:`9868#section-11.1`), a Length that under- or
-        overruns the area, or is below its kind's (:rfc:`9868#section-10`), an
-        UNSAFE kind :attr:`__option__` holds no entry for
-        (:rfc:`9868#section-12`), or a FRAG, which :mod:`pcapkit` does not
-        support yet, as its fragment data runs from its Frag. Start to the end
-        of the datagram (:rfc:`9868#section-11.4`).
+        EOL not zero (:rfc:`9868#section-11.1`), or as :meth:`_split_options`
+        has a receiver discard them. So is one breaking a rule of
+        :rfc:`9868#section-11.4` or :rfc:`9868#section-12`, which warns: a FRAG
+        beside user data, or an UNSAFE option with no FRAG to hide it from a
+        legacy receiver.
 
         A SAFE option of a Length its kind is not given in
         :data:`~pcapkit.protocols.transport.udp.const.OPTION_LENGTHS` is
@@ -769,12 +790,15 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         Raises:
             ProtocolError: On a construction, if the octets after EOL are not
-                zero, or as :meth:`_check_options` does.
+                zero, a FRAG stands beside user data or an UNSAFE option without
+                a FRAG, or as :meth:`_check_options` does.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, if the octets after EOL
                 are not zero, which a sender must write (:rfc:`9868#section-11.1`),
-                or as :meth:`_check_options` does.
+                a FRAG stands beside user data, which must be empty
+                (:rfc:`9868#section-11.4`), or an UNSAFE option without a FRAG
+                (:rfc:`9868#section-12`), or as :meth:`_check_options` does.
 
         .. versionadded:: 1.13.0
 
@@ -790,13 +814,24 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         ocs = surplus[pad:pad + 2]
         if not self._ocs_passes(ocs, surplus[pad:], len(surplus), schema.checksum):
             return None
-        split = self._split_options(surplus[pad + 2:])
+        split = self._split_options(surplus[pad + 2:], schema.len + pad + 2)
         if isinstance(split, str):
             return None
-        items, rest = split
+        items, rest, start = split
         # NOTE: RFC 9868 has a receiver that checks the octets after EOL discard the options where any is not zero.
         if any(rest):
             check_padding(rest, name=self.alias, message='{name}: octets after EOL are not zero: {padding!r}')
+            return None
+        # NOTE: A FRAG hides its data and the UNSAFE options from a legacy receiver behind empty user data (#4438).
+        unsafe = next((octets[0] for octets in items if octets[0] >= UNSAFE_KIND_MIN), None)
+        if start is not None and schema.len > 8:
+            count = schema.len - 8
+            report(f'{self.alias}: [Opt {Enum_Option.Fragmentation}] FRAG beside {count} '
+                   f'octet{"" if count == 1 else "s"} of user data, which must be empty, '
+                   'so a receiver ignores the options')
+            return None
+        if unsafe is not None and start is None:
+            report(f'{self.alias}: [Opt {unsafe}] UNSAFE option outside a FRAG, so a receiver drops the options')
             return None
 
         options = OrderedMultiDict()  # type: Option
@@ -834,13 +869,16 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                 octets before the OCS follow (:rfc:`9868#section-8`).
 
         Returns:
-            The alignment octets, the OCS, the options and ``trailer``.
+            The alignment octets, the OCS, the options, ``trailer``, and a
+            FRAG's fragment data, at its Frag. Start, computed where not given
+            (:rfc:`9868#section-11.4`).
 
         Raises:
             ProtocolError: If ``trailer`` holds octets but the options do not
                 end on an EOL (:rfc:`9868#section-11.1`), an EOL is not the
-                last option, the options hold a Length, an UNSAFE kind or a FRAG
-                :meth:`_read_surplus` discards them for, ``ocs`` is not two
+                last option, a FRAG's Frag. Start given is not where its
+                fragment data is written, the options hold anything
+                :meth:`_split_options` has a receiver discard them for, ``ocs`` is not two
                 octets, or is nonzero and fails (:rfc:`9868#section-14`), or as
                 :meth:`_make_udp_options` raises; under any
                 :data:`~pcapkit.utilities.config.MIMIC`.
@@ -848,18 +886,29 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         .. versionadded:: 1.13.0
 
         """
-        items = [item if isinstance(item, bytes) else item.pack() for item in self._make_udp_options(options)]
+        schemas = self._make_udp_options(options)
+        items = [item if isinstance(item, bytes) else item.pack() for item in schemas]
         eol = [index for index, item in enumerate(items) if item == b'\x00']
         if eol and eol[0] != len(items) - 1:
             raise ProtocolError(f'{self.alias}: an EOL ends the options, so it must be the last')
         if trailer and not eol:
             raise ProtocolError(f'{self.alias}: a trailer follows the EOL the options end on, and they end on none')
-        area = b''.join(items) + trailer
+        pad = bytes(total_length % 2)
+        # NOTE: The fragment data follows the options area, so a Frag. Start not given points past it, and one
+        # given elsewhere would read the options after it as fragment data, or the data as options (#4438).
+        start = total_length + len(pad) + 2 + sum(map(len, items)) + len(trailer)
+        for frag, _, unset in self._fragments:
+            if unset:
+                frag.start = start
+                items[next(index for index, item in enumerate(schemas) if item is frag)] = frag.pack()
+            elif frag.start != start:
+                raise ProtocolError(f'{self.alias}: [Opt {Enum_Option.Fragmentation}] Frag. Start {frag.start} is '
+                                    f'not {start}, where the fragment data follows the options')
+        area = b''.join(items) + trailer + (self._fragments[0][1] if self._fragments else b'')
         # NOTE: An area the reader discards rebuilds without the options it was given (#4332).
-        split = self._split_options(area)
+        split = self._split_options(area, total_length + len(pad) + 2)
         if isinstance(split, str):
             raise ProtocolError(f'{self.alias}: {split}')
-        pad = bytes(total_length % 2)
         size = ((len(pad) + 2 + len(area)) & 0xFFFF).to_bytes(2, 'big')
         if ocs is not None:
             ocs = self._make_octets(ocs, size=2, name='ocs')
@@ -1002,6 +1051,53 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             checksum=schema.checksum,
         )
         self._verify_apc(option, schema.checksum)
+        return option
+
+    def _read_opt_frag(self, schema: 'Schema_Fragmentation', *,
+                       options: 'Option') -> 'Data_Fragmentation':  # pylint: disable=unused-argument
+        """Read UDP Fragmentation (FRAG) option.
+
+        Structure of UDP FRAG option [:rfc:`9868#section-11.4`], of Length 10,
+        or 12 in a terminal fragment, with the RDOS:
+
+        .. code-block:: text
+
+           +--------+--------+--------+--------+
+           | Kind=3 | Len=10 |   Frag. Start   |
+           +--------+--------+--------+--------+
+           |           Identification          |
+           +--------+--------+--------+--------+
+           |  Frag. Offset   |Reass DgOpt Start|
+           +--------+--------+--------+--------+
+
+        The options area ends at the Frag. Start, which :meth:`_split_options`
+        checks, and the fragment data runs from there to the end of the
+        datagram.
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data, holding the fragment data, and ``rdos`` at
+            Length 12.
+
+        .. versionadded:: 1.13.0
+
+        """
+        header = self.__header__
+        option = Data_Fragmentation(
+            kind=schema.kind,
+            length=schema.length,
+            start=schema.start,
+            id=schema.id,
+            offset=schema.offset,
+            data=header.trailer[schema.start - header.len:],
+        )
+        if schema.length == max(OPTION_LENGTHS[Enum_Option.Fragmentation]):
+            option.__update__([
+                ('rdos', schema.rdos),
+            ])
         return option
 
     def _read_opt_mds(self, schema: 'Schema_MaximumDatagramSize', *,
@@ -1149,10 +1245,11 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
     def _read_opt_exp(self, schema: 'Schema_Experimental', *,
                       options: 'Option') -> 'Data_Experimental':  # pylint: disable=unused-argument
-        """Read UDP Experimental (EXP) option.
+        """Read UDP Experimental (EXP) and UNSAFE Experimental (UEXP) options.
 
         Structure of UDP EXP option [:rfc:`9868#section-11.10`], in the default
-        and the extended format:
+        and the extended format, which UEXP shares with its Kind 254
+        (:rfc:`9868#section-12.3`):
 
         .. code-block:: text
 
@@ -1184,6 +1281,64 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             kind=schema.kind,
             length=schema.length,
             exid=Enum_ExID._value2member_map_.get(schema.exid, schema.exid),  # pylint: disable=protected-access
+            data=schema.data,
+        )
+        if schema.length == EXTENDED_LENGTH:
+            option.__update__([
+                ('ext_length', schema.ext_length),
+            ])
+        return option
+
+    def _read_opt_ucmp(self, schema: 'Schema_Compression', *,
+                       options: 'Option') -> 'Data_Compression':  # pylint: disable=unused-argument
+        """Read UDP UNSAFE Compression (UCMP) option.
+
+        :rfc:`9868#section-12.1` reserves the kind for every compression
+        mechanism but defines no format, so its contents are kept as octets,
+        in the default or the extended format.
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data, holding ``ext_length`` in the extended format.
+
+        .. versionadded:: 1.13.0
+
+        """
+        option = Data_Compression(
+            kind=schema.kind,
+            length=schema.length,
+            data=schema.data,
+        )
+        if schema.length == EXTENDED_LENGTH:
+            option.__update__([
+                ('ext_length', schema.ext_length),
+            ])
+        return option
+
+    def _read_opt_uenc(self, schema: 'Schema_Encryption', *,
+                       options: 'Option') -> 'Data_Encryption':  # pylint: disable=unused-argument
+        """Read UDP UNSAFE Encryption (UENC) option.
+
+        :rfc:`9868#section-12.2` reserves the kind for every encryption
+        mechanism but defines no format, so its contents are kept as octets,
+        in the default or the extended format.
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data, holding ``ext_length`` in the extended format.
+
+        .. versionadded:: 1.13.0
+
+        """
+        option = Data_Encryption(
+            kind=schema.kind,
+            length=schema.length,
             data=schema.data,
         )
         if schema.length == EXTENDED_LENGTH:
@@ -1290,6 +1445,54 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=6,
             checksum=self._make_octets(checksum, size=4, name=f'[Opt {code}] checksum'),
         )
+
+    def _make_opt_frag(self, code: 'Enum_Option', opt: 'Optional[Data_Fragmentation]' = None, *,
+                       start: 'Optional[int]' = None,
+                       id: 'int' = 0,  # pylint: disable=redefined-builtin
+                       offset: 'int' = 0,
+                       rdos: 'Optional[int]' = None,
+                       data: 'bytes' = b'',
+                       **kwargs: 'Any') -> 'Schema_Fragmentation':
+        """Make UDP Fragmentation (FRAG) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            start: Frag. Start, from the start of the UDP header, which must be
+                where :meth:`_make_surplus` writes ``data``, after the options
+                and the trailer; computed there if :data:`None`
+            id: Identification
+            offset: Frag. Offset
+            rdos: RDOS, given only in a terminal fragment, whose Length it
+                makes 12
+            data: fragment data, written at the end of the surplus area
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a field does not fit its width, or ``data`` is
+                not :obj:`bytes`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            start, id, offset, rdos, data = opt.start, opt.id, opt.offset, opt.get('rdos'), opt.data
+        name = f'[Opt {code}]'
+        schema = Schema_Fragmentation(
+            kind=code,
+            length=(min if rdos is None else max)(OPTION_LENGTHS[Enum_Option.Fragmentation]),
+            start=0 if start is None else self._make_uint(start, bits=16, name=f'{name} start'),
+            id=self._make_uint(id, bits=32, name=f'{name} id'),
+            offset=self._make_uint(offset, bits=16, name=f'{name} offset'),
+            rdos=None if rdos is None else self._make_uint(rdos, bits=16, name=f'{name} rdos'),
+        )
+        if not isinstance(data, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: invalid {name} data: must be octets, not {data!r}')
+        self._fragments += ((schema, bytes(data), start is None),)
+        return schema
 
     def _make_opt_mds(self, code: 'Enum_Option', opt: 'Optional[Data_MaximumDatagramSize]' = None, *,
                       size: 'int' = 0,
@@ -1444,7 +1647,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                       exid: 'Enum_ExID | int' = 0,
                       data: 'bytes' = b'',
                       **kwargs: 'Any') -> 'Schema_Experimental':
-        """Make UDP Experimental (EXP) option.
+        """Make UDP Experimental (EXP) and UNSAFE Experimental (UEXP) options.
 
         Args:
             code: option kind
@@ -1474,6 +1677,70 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=length,
             ext_length=ext_length,
             exid=self._make_index(exid, Enum_ExID, bits=16, name=f'[Opt {code}] ExID'),
+            data=data,
+        )
+
+    def _make_opt_ucmp(self, code: 'Enum_Option', opt: 'Optional[Data_Compression]' = None, *,
+                       data: 'bytes' = b'',
+                       **kwargs: 'Any') -> 'Schema_Compression':
+        """Make UDP UNSAFE Compression (UCMP) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            data: option contents, of no defined format
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema, in the extended format where its length
+            passes 254, or ``opt`` was read in it.
+
+        Raises:
+            ProtocolError: As :meth:`_option_length` does.
+
+        .. versionadded:: 1.13.0
+
+        """
+        extended = False
+        if opt is not None:
+            data, extended = opt.data, opt.length == EXTENDED_LENGTH
+        length, ext_length = self._option_length(code, len(data) + 2, extended)
+        return Schema_Compression(
+            kind=code,
+            length=length,
+            ext_length=ext_length,
+            data=data,
+        )
+
+    def _make_opt_uenc(self, code: 'Enum_Option', opt: 'Optional[Data_Encryption]' = None, *,
+                       data: 'bytes' = b'',
+                       **kwargs: 'Any') -> 'Schema_Encryption':
+        """Make UDP UNSAFE Encryption (UENC) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            data: option contents, of no defined format
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema, in the extended format where its length
+            passes 254, or ``opt`` was read in it.
+
+        Raises:
+            ProtocolError: As :meth:`_option_length` does.
+
+        .. versionadded:: 1.13.0
+
+        """
+        extended = False
+        if opt is not None:
+            data, extended = opt.data, opt.length == EXTENDED_LENGTH
+        length, ext_length = self._option_length(code, len(data) + 2, extended)
+        return Schema_Encryption(
+            kind=code,
+            length=length,
+            ext_length=ext_length,
             data=data,
         )
 
@@ -1607,54 +1874,70 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ('checksum_status', status),
         ])
 
-    def _split_options(self, body: 'bytes') -> 'tuple[list[bytes], bytes] | str':
+    def _split_options(self, body: 'bytes', base: 'int') -> 'tuple[list[bytes], bytes, Optional[int]] | str':
         """Split the surplus area after the OCS into the octets of each option.
+
+        A FRAG ends the options area at its Frag. Start, its fragment data
+        running from there to the end of the datagram (:rfc:`9868#section-11.4`).
 
         Args:
             body: The octets after the OCS.
+            base: Where ``body`` begins, from the start of the UDP header.
 
         Returns:
-            The octets of each option, up to and including an EOL, and the
-            octets after that EOL; or why a receiver discards the options: a
-            Length that under- or overruns the area, or is below its kind's
-            (:rfc:`9868#section-10`), an UNSAFE kind :attr:`__option__` holds
-            no entry for (:rfc:`9868#section-12`), or a FRAG, which
-            :mod:`pcapkit` does not support yet, as its fragment data runs from
-            its Frag. Start to the end of the datagram (:rfc:`9868#section-11.4`).
+            The octets of each option, up to and including an EOL, the octets
+            after that EOL in the options area, and where in ``body`` a FRAG's
+            fragment data begins, :data:`None` without one; or why a receiver
+            discards the options: a Length that under- or overruns the area, or
+            is below its kind's (:rfc:`9868#section-10`), an UNSAFE kind
+            :attr:`__option__` holds no entry for (:rfc:`9868#section-12`), or a
+            FRAG of a Length but 10 or 12, taken as an unsupported UNSAFE option
+            (:rfc:`9868#section-10`), a second FRAG (:rfc:`9868#section-10`), or
+            one whose Frag. Start is before its end or past the area, which
+            pcapkit discards as well, no fragment data beginning there
+            (:rfc:`9868#section-11.4`).
 
         .. versionadded:: 1.13.0
 
         """
         items = []  # type: list[bytes]
-        offset = 0
-        while offset < len(body):
+        offset, end, start = 0, len(body), None  # type: int, int, Optional[int]
+        while offset < end:
             kind = body[offset]
             if kind <= Enum_Option.No_Operation:
                 items.append(body[offset:offset + 1])
                 offset += 1
                 if kind == Enum_Option.End_of_Options_List:
-                    return items, body[offset:]
+                    break
                 continue
-            if kind == Enum_Option.Fragmentation:
-                return f'[Opt {kind}] FRAG is not yet supported'
             if kind >= UNSAFE_KIND_MIN and kind not in self.__option__:
                 return f'[Opt {kind}] UNSAFE option is not supported, so a receiver discards the options'
 
             head = 2
-            length = body[offset + 1] if offset + 1 < len(body) else 0
+            length = body[offset + 1] if offset + 1 < end else 0
             if length == EXTENDED_LENGTH:
                 head = 4
-                length = int.from_bytes(body[offset + 2:offset + 4], 'big') if offset + 4 <= len(body) else 0
+                length = int.from_bytes(body[offset + 2:offset + 4], 'big') if offset + 4 <= end else 0
             if kind in OPTION_LENGTHS:
                 head += min(OPTION_LENGTHS[kind]) - 2
             elif kind in EXID_KINDS:
                 head += 2
-            if length < head or offset + length > len(body):
+            if length < head or offset + length > end:
                 return (f'[Opt {kind}] Length {length} is below its kind\'s or overruns the area, '
                         'so a receiver discards the options')
+            if kind == Enum_Option.Fragmentation:
+                if body[offset + 1] not in OPTION_LENGTHS[kind]:
+                    return f'[Opt {kind}] FRAG of Length {length} is malformed, so a receiver discards the options'
+                if start is not None:
+                    return f'[Opt {kind}] FRAG repeats, so a receiver discards the options'
+                start = int.from_bytes(body[offset + 2:offset + 4], 'big') - base
+                if not offset + length <= start <= len(body):
+                    return (f'[Opt {kind}] Frag. Start {start + base} is not between the FRAG\'s end and the '
+                            "area's, so a receiver discards the options")
+                end = start
             items.append(body[offset:offset + length])
             offset += length
-        return items, b''
+        return items, body[offset:end], start
 
     def _check_options(self, options: 'Option') -> 'None':
         """Report options their sender breaks :rfc:`9868` in writing.
@@ -1669,8 +1952,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         Warns:
             ProtocolWarning: On a parse or a rebuild, if an option in the
                 extended format is 254 octets or fewer (:rfc:`9868#section-10`),
-                or a must-support option follows another SAFE option
-                (:rfc:`9868#section-10`); and, with
+                a must-support option follows another SAFE option, or a UENC
+                stands beside an AUTH (:rfc:`9868#section-10`); and, with
                 :data:`~pcapkit.utilities.config.MIMIC` unset, on a construction
                 too, if a kind
                 not in :data:`~pcapkit.protocols.transport.udp.const.REPEATABLE`
@@ -1702,6 +1985,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                 report(f'{self.alias}: [Opt {kind}] must-support option follows {after}, which it must precede')
             elif kind not in MUST_SUPPORT and Enum_Option.No_Operation < kind < UNSAFE_KIND_MIN and after is None:
                 after = kind
+        # NOTE: UENC serves AUTH's purposes too, so RFC 9868 has the two never used together (#4438).
+        if Enum_Option.RESERVED_for_Authentication in options and Enum_Option.Reserved_for_UNSAFE_Encryption in options:
+            report(f'{self.alias}: [Opt {Enum_Option.Reserved_for_UNSAFE_Encryption}] UENC beside an AUTH, '
+                   'which it must not be used with')
 
     def _make_udp_options(
             self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option',

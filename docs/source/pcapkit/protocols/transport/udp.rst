@@ -57,22 +57,32 @@ otherwise:
        accDescr {
            Flowchart: a surplus area whose alignment octets are not zero, or whose OCS
            fails, is kept whole as the trailer, as is one holding a Length that under- or
-           overruns it, an UNSAFE kind UDP.__option__ holds no entry for, or a FRAG, which
-           pcapkit does not support yet.
-           So is one whose octets after EOL are not zero, which warns.
+           overruns it, an UNSAFE kind UDP.__option__ holds no entry for, a FRAG of a
+           Length but 10 or 12, a second FRAG, or a Frag. Start before the FRAG's end or
+           past the area.
+           So is one whose octets after EOL are not zero, one with a FRAG beside user data,
+           or one with an UNSAFE option and no FRAG, each of which warns.
            Otherwise its options are read, a malformed SAFE one, or a repeat of a kind that
-           does not repeat, as unassigned, and the zeros after EOL are the trailer.
+           does not repeat, as unassigned, the zeros after EOL are the trailer, and a FRAG
+           holds the fragment data from its Frag. Start on.
        }
 
        PAD{"alignment octets zero,<br/>OCS passes?"}
        PAD -->|no| KEEP["the whole area as the trailer"]
-       PAD -->|yes| SPLIT{"every Length fits,<br/>no UNSAFE kind unregistered,<br/>no FRAG?"}
+       PAD -->|yes| SPLIT{"every Length fits,<br/>no UNSAFE kind unregistered,<br/>at most one FRAG, well formed?"}
        SPLIT -->|no| KEEP
-       SPLIT -->|yes| ZERO{"octets after EOL zero?"}
+       SPLIT -->|yes| ZERO{"octets after EOL zero,<br/>a FRAG beside no user data,<br/>an UNSAFE option beside a FRAG?"}
        ZERO -->|"no, warns"| KEEP
-       ZERO -->|yes| READ["options, a malformed SAFE one or a repeat<br/>as unassigned;<br/>the zeros after EOL as the trailer"]
+       ZERO -->|yes| READ["options, a malformed SAFE one or a repeat<br/>as unassigned;<br/>the zeros after EOL as the trailer;<br/>a FRAG holding its fragment data"]
 
-Each SAFE option :rfc:`9868#section-11` lays out is read at its fields but FRAG's.
+Each option :rfc:`9868#section-11` and :rfc:`9868#section-12` lay out is read at its
+fields. A FRAG ends the options area at its Frag. Start, and holds the fragment data
+from there to the end of the datagram (:rfc:`9868#section-11.4`); it needs the user
+data empty, and an UNSAFE option needs a FRAG, which hides both from a legacy receiver
+(:rfc:`9868#section-12`), so the area is kept whole otherwise, with a warning, and
+refused on construction with :envvar:`PCAPKIT_MIMIC` unset. UCMP and UENC, which
+:rfc:`9868` reserves with no format, keep their contents as octets, as AUTH does, and a
+UENC beside an AUTH warns. Fragments are not reassembled.
 Of a kind but FRAG, NOP, EXP and UEXP, a receiver interprets the first instance
 alone (:rfc:`9868#section-10`), so a later one is read as unassigned and warned of,
 as is a repeated EXP ExID and a run of more than seven NOPs
@@ -85,11 +95,14 @@ user data, taken in network byte order, and one longer than its layout fails
 
 Under every engine, :meth:`UDP.make <pcapkit.protocols.transport.udp.protocol.UDP.make>`
 refuses options its reader would leave unread with :envvar:`PCAPKIT_MIMIC` unset: a
-FRAG, an UNSAFE kind with no entry, a Length that does not fit, a failing OCS, a zero
-OCS beside a UDP checksum, or a Length that does not end at the payload. The sender
-rules it warns of -- option order, octets after EOL not zero, an extended format at 254
-or less -- are refused only with :envvar:`PCAPKIT_MIMIC` unset, as each engine leaves
-the area unread and so reads none of them back.
+malformed or second FRAG or a Frag. Start out of place, an UNSAFE kind with no entry, a
+Length that does not fit, a failing OCS, a zero OCS beside a UDP checksum, or a Length
+that does not end at the payload. It writes a FRAG's fragment data last, at a Frag.
+Start computed where not given, and refuses one given elsewhere, which would read the
+options after it as fragment data. The sender rules it warns of -- option order, octets
+after EOL not zero, an extended format at 254 or less, a FRAG beside user data, an
+UNSAFE option with no FRAG -- are refused only with :envvar:`PCAPKIT_MIMIC` unset, as
+each engine leaves the area unread and so reads none of them back.
 
 .. autoclass:: pcapkit.protocols.transport.udp.protocol.UDP
    :no-members:
@@ -137,22 +150,28 @@ the area unread and so reads none of them back.
    .. automethod:: _read_opt_eol
    .. automethod:: _read_opt_nop
    .. automethod:: _read_opt_apc
+   .. automethod:: _read_opt_frag
    .. automethod:: _read_opt_mds
    .. automethod:: _read_opt_mrds
    .. automethod:: _read_opt_echo
    .. automethod:: _read_opt_time
    .. automethod:: _read_opt_auth
    .. automethod:: _read_opt_exp
+   .. automethod:: _read_opt_ucmp
+   .. automethod:: _read_opt_uenc
    .. automethod:: _make_opt_unassigned
    .. automethod:: _make_opt_eol
    .. automethod:: _make_opt_nop
    .. automethod:: _make_opt_apc
+   .. automethod:: _make_opt_frag
    .. automethod:: _make_opt_mds
    .. automethod:: _make_opt_mrds
    .. automethod:: _make_opt_echo
    .. automethod:: _make_opt_time
    .. automethod:: _make_opt_auth
    .. automethod:: _make_opt_exp
+   .. automethod:: _make_opt_ucmp
+   .. automethod:: _make_opt_uenc
    .. automethod:: _check_options
    .. automethod:: _make_udp_options
    .. automethod:: _make_data
@@ -233,21 +252,23 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        <pcapkit.protocols.transport.udp.protocol.UDP._read_surplus>`
      - unset
      - it is read as UDP options where :rfc:`9868#section-14` has a receiver
-       process them, the zeros after their EOL kept as the trailer, and kept
-       whole as the trailer otherwise
+       process them, the zeros after their EOL kept as the trailer and a FRAG's
+       fragment data as its own, and kept whole as the trailer otherwise
    * -
      - ``wireshark``
      - it is kept whole as the trailer, as ``decode_udp_ports`` hands on the
-       octets the Length counts alone and reads no options
-       (:file:`dissectors/packet-udp.c`)
+       octets the Length counts alone and reads no options, FRAG and the UNSAFE
+       ones included, nor reassembles fragments (:file:`dissectors/packet-udp.c`)
    * -
      - ``dpkt``
      - it is kept whole as the trailer, as ``UDP`` reads no Length or options,
-       keeping the area in its data (:file:`dpkt/udp.py`)
+       FRAG and the UNSAFE ones included, keeping the area in its data
+       (:file:`dpkt/udp.py`)
    * -
      - ``scapy``
      - it is kept whole as the trailer, as ``UDP.extract_padding`` keeps the
-       area as padding and reads no options (:file:`scapy/layers/inet.py`)
+       area as padding and reads no options, FRAG and the UNSAFE ones included
+       (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
@@ -283,6 +304,10 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Fragmentation
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.udp.schema.MaximumDatagramSize
    :members:
    :show-inheritance:
@@ -304,6 +329,14 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.udp.schema.Experimental
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Compression
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.schema.Encryption
    :members:
    :show-inheritance:
 
@@ -341,6 +374,10 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.transport.udp.data.Fragmentation
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.transport.udp.data.MaximumDatagramSize
    :members:
    :show-inheritance:
@@ -362,6 +399,14 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.udp.data.Experimental
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.Compression
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.udp.data.Encryption
    :members:
    :show-inheritance:
 

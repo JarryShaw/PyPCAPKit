@@ -42,8 +42,15 @@ def _udp_overrides() -> 'dict[Any, dict[str, Any]]':
 
 
 def _udp_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    from pcapkit.const.udp.option import Option as Enum_Option
+    from pcapkit.protocols.transport.udp.const import UNSAFE_KIND_MIN
     from pcapkit.protocols.transport.udp.protocol import UDP
-    return UDP.from_fields(options=[(code, kwargs)], **UDP_BASE)
+
+    # An UNSAFE option needs a FRAG beside it (RFC 9868 section 12), so one goes first (#4438).
+    options = [(code, kwargs)]
+    if code >= UNSAFE_KIND_MIN:
+        options.insert(0, (Enum_Option.Fragmentation, {}))
+    return UDP.from_fields(options=options, **UDP_BASE)
 
 
 def _udp_parse(octets: 'bytes') -> 'Any':
