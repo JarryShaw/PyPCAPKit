@@ -33,7 +33,9 @@ use this service, and does it import nothing from* :mod:`pcapkit` *outside*
 under :file:`pcapkit/utilities/`.
 
 :mod:`pcapkit.utilities.compat` **holds compatibility implementations and re-exports
-only**; at the 3.11 floor it re-exports nothing and holds only the PyPy |aenum|_ fix
+only**; at the 3.11 floor it holds version-gated ones, such as
+:func:`~pcapkit.utilities.compat.scoped_set` and
+:data:`~pcapkit.utilities.compat.THREAD_INHERIT_CONTEXT`, and the PyPy |aenum|_ fix
 (:issue:`1958`). Where a name or behaviour differs by interpreter version, ``compat``
 re-exports the right one behind a :data:`sys.version_info` gate rather than a
 ``getattr`` or ``hasattr`` probe. Ruled in review of the threading excepthook and

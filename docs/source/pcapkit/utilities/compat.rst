@@ -3,10 +3,11 @@ Version Compatibility
 
 .. module:: pcapkit.utilities.compat
 
-:mod:`pcapkit.utilities.compat` exports one name, :func:`scoped_set`, which
+:mod:`pcapkit.utilities.compat` exports :func:`scoped_set`, which
 backports to Python 3.11 to 3.13 the context-manager token
 :meth:`ContextVar.set <contextvars.ContextVar.set>` returns from 3.14
-(:issue:`4277`); every other name it once re-exported comes from the standard library,
+(:issue:`4277`), and :data:`THREAD_INHERIT_CONTEXT` (:issue:`4402`). Every other
+name it once re-exported comes from the standard library,
 since :mod:`pcapkit` requires Python 3.11 or later (:issue:`3699`). On PyPy, importing it
 works around |aenum|_ failing to import because its ``aenum._common`` binds no
 ``NoneType``, by binding the name there and importing |aenum|_ again
@@ -48,5 +49,16 @@ workaround runs before any module imports |aenum|_.
    :mod:`pcapkit` module scopes a set through it rather than a ``try`` /
    ``finally`` that resets the token, unless the set is conditional
    (:issue:`4277`).
+
+   .. versionadded:: 1.13.0
+
+.. data:: THREAD_INHERIT_CONTEXT
+   :type: bool
+
+   Whether a new :class:`threading.Thread` starts in a copy of its starter's
+   :class:`~contextvars.Context`: ``sys.flags.thread_inherit_context`` from Python
+   3.14, set by ``-X thread_inherit_context`` and on by default on a free-threaded
+   build, and :data:`False` below it, where a thread starts in an empty one
+   (:issue:`4402`).
 
    .. versionadded:: 1.13.0

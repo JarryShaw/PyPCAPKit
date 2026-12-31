@@ -27,6 +27,7 @@ import inspect
 import io
 import re
 import struct
+import threading
 from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
 from pcapkit.corekit.io import _read_stream
@@ -34,7 +35,7 @@ from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.schema.value_rules import MustBeZero
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities import config
-from pcapkit.utilities.compat import scoped_set
+from pcapkit.utilities.compat import THREAD_INHERIT_CONTEXT, scoped_set
 from pcapkit.utilities.exceptions import FieldValueError, NoDefaultValue, ProtocolError
 
 __all__ = ['Field']
@@ -47,23 +48,58 @@ if TYPE_CHECKING:
 
 _T = TypeVar('_T')
 
-#: ContextVar[Optional[list[int]]]: Running ``[octets supplied, octets
+
+#: threading.local: Whose ``__dict__`` is each thread's own, and so names a :class:`_Ledger`'s thread.
+_thread_state = threading.local()
+
+
+class _Ledger(list[int]):
+    """A ``[octets supplied, octets synthesised]`` ledger, and the thread it belongs to.
+
+    Made only where :data:`~pcapkit.utilities.compat.THREAD_INHERIT_CONTEXT` is
+    true; elsewhere a ledger is a plain :class:`list`, which indexes faster.
+
+    """
+
+    __slots__ = ('owner',)
+
+    def __init__(self) -> 'None':
+        super().__init__((0, 0))
+        #: dict[str, Any]: The making thread's ``_thread_state.__dict__``. A thread
+        #: ident is reused once its thread exits, but this object is not while the
+        #: ledger holds it, so no later thread can pass for the one that made it.
+        self.owner = _thread_state.__dict__
+
+
+#: ContextVar[list[int] | None]: Running ``[octets supplied, octets
 #: synthesised]`` ledger for :meth:`FieldBase.unpack`, against which
 #: :data:`~pcapkit.utilities.config.ZERO_PAD_BUDGET_RATIO` is enforced.
 #:
 #: A :class:`~contextvars.ContextVar` rather than a plain module global so that
 #: a thread parsing one capture cannot spend the budget of a thread parsing
-#: another: a new thread runs in an empty :class:`~contextvars.Context`, so it
-#: reads the default and installs a ledger of its own. The default is
-#: :data:`None` rather than a list precisely because ``ContextVar.get()`` hands
-#: back the *same* default object to every context, so a mutable default would
-#: be the shared global this is meant to avoid.
+#: another. The default is :data:`None` rather than a list precisely because
+#: ``ContextVar.get()`` hands back the *same* default object to every context, so
+#: a mutable default would be the shared global this is meant to avoid. Where a
+#: thread gets its ledger depends on
+#: :data:`~pcapkit.utilities.compat.THREAD_INHERIT_CONTEXT` (:issue:`4402`):
 #:
-#: A thread gets its own ledger, but an :mod:`asyncio` task does *not*
-#: -- :func:`asyncio.create_task` copies the current context, and a copied
-#: context carries the same list object, so a task started after a ledger exists
-#: shares and mutates it. :func:`_zero_pad_budget` is how such a task gets a
-#: budget of its own.
+#: * **Off**, the default on a GIL build: a new thread starts in an empty
+#:   :class:`~contextvars.Context`, reads the default and installs a ledger of its own.
+#: * **On**, the default on a free-threaded build: a new thread starts in a copy of
+#:   its starter's context, holding the starter's ledger, so each ledger is a
+#:   :class:`_Ledger` holding its thread's ``_thread_state.__dict__``, which unlike a
+#:   thread ident no later thread is given, and a thread reading one it did not make
+#:   installs its own.
+#: * **Off, in a context copied by hand**, as :func:`asyncio.to_thread` runs one, or
+#:   ``Thread(context=...)`` or :meth:`Context.run <contextvars.Context.run>` given a
+#:   copy: the thread shares that context's ledger, as a task does, since checking the
+#:   owner would cost every read.
+#:
+#: An :mod:`asyncio` task shares its thread's ledger -- :func:`asyncio.create_task`
+#: copies the current context, and a copied context carries the same list object to
+#: the same thread, so a task started after a ledger exists shares and mutates it.
+#: :func:`_zero_pad_budget` is how such a task, or a thread given a copied context,
+#: gets a budget of its own.
 #:
 #: The ledger is cumulative and is not reset on its own. That is deliberate:
 #: real parsing supplies real octets, so the allowance grows with the work
@@ -90,8 +126,8 @@ _T = TypeVar('_T')
 #: fill of a list of schema items has no free band (:issue:`2686`).
 _zero_pad_ledger = contextvars.ContextVar(
     'pcapkit.corekit.fields.field._zero_pad_ledger',
-    default=cast('Optional[list[int]]', None),
-)  # type: contextvars.ContextVar[Optional[list[int]]]
+    default=cast('list[int] | None', None),
+)  # type: contextvars.ContextVar[list[int] | None]
 
 
 @contextlib.contextmanager
@@ -114,7 +150,7 @@ def _zero_pad_budget() -> 'Iterator[list[int]]':
         parse has done so far.
 
     """
-    ledger = [0, 0]
+    ledger = _Ledger() if THREAD_INHERIT_CONTEXT else [0, 0]
     with scoped_set(_zero_pad_ledger, ledger):
         yield ledger
 
@@ -161,8 +197,9 @@ def _zero_filled_items(name: 'str', length: 'int', data: 'bytes',
         )
 
     ledger = _zero_pad_ledger.get()
-    if ledger is None:
-        ledger = [0, 0]
+    if ledger is None or (THREAD_INHERIT_CONTEXT
+                          and ledger.owner is not _thread_state.__dict__):  # type: ignore[attr-defined]
+        ledger = _Ledger() if THREAD_INHERIT_CONTEXT else [0, 0]
         _zero_pad_ledger.set(ledger)
 
     # NOTE: The fill makes up the rest of the item the data ends inside, a schema object, not
@@ -209,7 +246,8 @@ def _give_back_fill(count: 'int') -> 'None':
 
     """
     ledger = _zero_pad_ledger.get()
-    if ledger is not None and count > 0:
+    if ledger is not None and count > 0 and (
+            not THREAD_INHERIT_CONTEXT or ledger.owner is _thread_state.__dict__):  # type: ignore[attr-defined]
         ledger[0] += count
 
 
@@ -631,6 +669,10 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
            as its octets are, rather than raising :exc:`OverflowError` or
            :exc:`MemoryError` (:issue:`4092`).
 
+           With ``-X thread_inherit_context`` on, the default on a free-threaded build,
+           a new thread has a padding budget of its own rather than its starter's
+           (:issue:`4402`).
+
         """
         # NOTE: ``length`` recomputes struct.calcsize() on every read, so it is
         # read once here.
@@ -672,8 +714,9 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         # ratio alone suggests; it cannot grow without limit, which is what would
         # actually matter.
         ledger = _zero_pad_ledger.get()
-        if ledger is None:
-            ledger = [0, 0]
+        if ledger is None or (THREAD_INHERIT_CONTEXT
+                              and ledger.owner is not _thread_state.__dict__):  # type: ignore[attr-defined]
+            ledger = _Ledger() if THREAD_INHERIT_CONTEXT else [0, 0]
             _zero_pad_ledger.set(ledger)
         ledger[0] += supplied
 
