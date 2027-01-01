@@ -125,7 +125,11 @@ does well:
    source as :file:`docs/source/_static/diagrams/<name>.drawio` beside its SVG export
    :file:`<name>.svg`, and its dark twin, the same file recoloured, as
    :file:`<name>-dark.drawio` beside :file:`<name>-dark.svg`. Re-export both after
-   every edit to the source. A page shows the pair as two ``.. image::`` directives
+   every edit to the source. Every link fixes both its ends to connection points on its
+   shapes, with ``exitX`` and ``exitY`` and with ``entryX`` and ``entryY``, so that a
+   re-layout cannot reroute it (JarryShaw/DictDumper@de82cf5, :issue:`3898`);
+   :file:`tests/project/test_docs_diagram_link_ends_3898_unit.py` fails on a link that
+   leaves either end auto-routed. A page shows the pair as two ``.. image::`` directives
    with the same ``:alt:`` saying what it shows, ``:class: only-light`` and then
    ``:class: only-dark``; a ``.. figure::`` pair takes ``:figclass:`` instead, so one
    caption shows. :file:`tests/project/test_docs_diagram_sources_unit.py` fails on a

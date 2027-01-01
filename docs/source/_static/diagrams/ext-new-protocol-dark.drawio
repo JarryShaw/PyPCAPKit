@@ -48,7 +48,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e2" edge="1" parent="1" source="FR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;" target="IN" value="IPv4 or IPv6, for a&lt;br&gt;raw IP link type">
+        <mxCell id="e2" edge="1" parent="1" source="FR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="IN" value="IPv4 or IPv6, for a&lt;br&gt;raw IP link type">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e3" edge="1" parent="1" source="LK" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="IN" value="an internet layer&lt;br&gt;protocol, e.g. IPv4">
@@ -92,7 +92,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e9" edge="1" parent="1" source="IN" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;" target="APP" value="OSPF">
+        <mxCell id="e9" edge="1" parent="1" source="IN" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="APP" value="OSPF">
           <mxGeometry relative="1" x="0.83" as="geometry" />
         </mxCell>
         <mxCell id="e10" edge="1" parent="1" source="TR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;" target="APP" value="a registered protocol">
