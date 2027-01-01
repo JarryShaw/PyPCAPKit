@@ -1710,6 +1710,47 @@ jobs:
           read -ra flags <<< "$EXCLUDE $SHARD"
           python util/cap_file_size.py python util/run_unittest_leg.py "$LEG" "${flags[@]}" --verbose
 
+  # #3921: skipped on a docs-only or test-only diff, as neither reaches the
+  # installed package: `packages.find` in pyproject.toml takes `pcapkit*` alone.
+  # #3878: with no run to measure yet, the cap is about 30 times the 21 seconds
+  # its steps took offline.
+  installed-package:
+    name: Installed package
+    if: ${{ inputs.gate-only != true && needs.changes.outputs.code != 'false' && needs.changes.outputs.test-only != 'true' }}
+    needs: [changes, python-versions]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # See `unittest-ordering` above.
+      - name: Read the Python versions
+        id: python-versions
+        run: python3 util/python_versions.py --github-output
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ steps.python-versions.outputs.latest }}
+          cache: pip
+
+      - name: Build the sdist and the wheel
+        run: |
+          python -m pip install build
+          python -m build --outdir "$RUNNER_TEMP/dist"
+
+      - name: Install each into a venv of its own
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel"
+          "$RUNNER_TEMP/wheel/bin/python" -m pip install "$RUNNER_TEMP"/dist/*.whl
+          python -m venv "$RUNNER_TEMP/sdist"
+          "$RUNNER_TEMP/sdist/bin/python" -m pip install "$RUNNER_TEMP"/dist/*.tar.gz
+
+      - name: Import each install from outside the checkout
+        run: python util/installed_package.py "$RUNNER_TEMP/wheel/bin/python" "$RUNNER_TEMP/sdist/bin/python"
+
   # ``CHANGELOG.md`` is generated from the newest entry under
   # ``docs/source/changelog/`` by ``util/changelog_md.py``, and ``Create
   # Release`` publishes it as the GitHub Release body, so drift is published.
@@ -2010,23 +2051,23 @@ jobs:
   #
   # The docs-only path. On a pull request whose diff touches nothing but
   # `docs/**` and `*.md` files outside the code directories, `test`,
-  # `test-latest-tier`, `coverage`, `integration`, `engine-tests` and
-  # `pypcap-parity` are skipped by their own `if:`, and `project-tests` runs
-  # the docs readers as well. A job-level `if:` rather than workflow-level
-  # `paths-ignore`, which would leave this required context pending forever.
-  # So `skipped` is accepted for those legs **only** when `changes` succeeded
-  # and said `code == 'false'`.
+  # `test-latest-tier`, `coverage`, `integration`, `engine-tests`,
+  # `pypcap-parity` and `installed-package` are skipped by their own `if:`, and
+  # `project-tests` runs the docs readers as well. A job-level `if:` rather than
+  # workflow-level `paths-ignore`, which would leave this required context
+  # pending forever. So `skipped` is accepted for those legs **only** when
+  # `changes` succeeded and said `code == 'false'`.
   #
   # The test-only path (#2243). On one whose diff touches tests and docs alone,
   # `test` and `integration` run their `latest` leg alone and must succeed, as
-  # must `test-latest-tier` and `coverage`, and `engine-tests` and
-  # `pypcap-parity` are skipped by their own `if:`. So `skipped` is accepted
-  # for those two **only** when `changes` succeeded and said `code == 'true'`
-  # and `test-only == 'true'`. `project-tests` must have succeeded on every
-  # path, and every other combination fails this gate.
+  # must `test-latest-tier` and `coverage`, and `engine-tests`, `pypcap-parity`
+  # and `installed-package` are skipped by their own `if:`. So `skipped` is
+  # accepted for those three **only** when `changes` succeeded and said
+  # `code == 'true'` and `test-only == 'true'`. `project-tests` must have
+  # succeeded on every path, and every other combination fails this gate.
   required-checks:
     name: Required checks passed
-    needs: [changes, test, test-latest-tier, coverage, integration, engine-tests, pypcap-parity, project-tests]
+    needs: [changes, test, test-latest-tier, coverage, integration, engine-tests, pypcap-parity, installed-package, project-tests]
     if: ${{ always() && inputs.gate-only != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -2043,6 +2084,7 @@ jobs:
           INTEGRATION: ${{ needs.integration.result }}
           ENGINE_TESTS: ${{ needs.engine-tests.result }}
           PYPCAP_PARITY: ${{ needs.pypcap-parity.result }}
+          INSTALLED_PACKAGE: ${{ needs.installed-package.result }}
           PROJECT_TESTS: ${{ needs.project-tests.result }}
         run: |
           set -eu
@@ -2053,6 +2095,7 @@ jobs:
           echo "integration: $INTEGRATION"
           echo "engine-tests: $ENGINE_TESTS"
           echo "pypcap-parity: $PYPCAP_PARITY"
+          echo "installed-package: $INSTALLED_PACKAGE"
           echo "project-tests: $PROJECT_TESTS"
 
           failed=0
@@ -2069,17 +2112,18 @@ jobs:
           # project-tests runs the project pins on every diff (#1954), and the
           # docs readers on a docs-only one, so it must pass on every path.
           # Docs-only (code == false): any leg may be skipped. Test-only
-          # (test-only == true): engine-tests and pypcap-parity may be. Otherwise
-          # every leg must have succeeded.
+          # (test-only == true): engine-tests, pypcap-parity and installed-package
+          # may be. Otherwise every leg must have succeeded.
           [ "$PROJECT_TESTS" = "success" ] || { echo "::error title=project-tests did not succeed::result was '$PROJECT_TESTS'; it runs the project pins, and on a docs-only diff the docs readers too, so it has to pass."; failed=1; }
           if [ "$CODE" = "false" ]; then
-            may_skip="test test-latest-tier coverage integration engine-tests pypcap-parity"
+            may_skip="test test-latest-tier coverage integration engine-tests pypcap-parity installed-package"
           elif [ "$TEST_ONLY" = "true" ]; then
-            may_skip="engine-tests pypcap-parity"
+            may_skip="engine-tests pypcap-parity installed-package"
           else
             may_skip=""
           fi
-          for pair in "test=$TEST" "test-latest-tier=$TEST_LATEST_TIER" "coverage=$COVERAGE" "integration=$INTEGRATION" "engine-tests=$ENGINE_TESTS" "pypcap-parity=$PYPCAP_PARITY"; do
+          for pair in "test=$TEST" "test-latest-tier=$TEST_LATEST_TIER" "coverage=$COVERAGE" "integration=$INTEGRATION" "engine-tests=$ENGINE_TESTS" "pypcap-parity=$PYPCAP_PARITY" \
+              "installed-package=$INSTALLED_PACKAGE"; do
             job="${pair%%=*}"
             result="${pair#*=}"
             case " $may_skip " in
