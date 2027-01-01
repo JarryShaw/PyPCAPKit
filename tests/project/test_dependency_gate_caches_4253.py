@@ -2,10 +2,10 @@
 """#4253: the helper modules' unbounded reader caches are emptied as a worker leaves a test module.
 
 Kept, they hold every tree :mod:`tests._dependency_gates` and :mod:`tests._tiers`
-parsed, and each later :func:`gc.collect` walks it, so a test timing its own
-collections on the same worker, as
-:file:`tests/protocols/test_frame_layer_limit_1610_unit.py` does, runs out of its
-time limit.
+parsed, and each later :func:`gc.collect` walks it, so a test on the same worker
+collecting before it times a parse, as
+:file:`tests/protocols/test_frame_layer_limit_1610_unit.py` does, waits on that
+walk.
 
 """
 from __future__ import annotations

@@ -21,6 +21,7 @@ imported inside each test, after :func:`~tests._support.reimport_once_per_class`
 
 """
 
+import contextlib
 import gc
 import io
 import itertools
@@ -30,13 +31,14 @@ import time
 import unittest
 import warnings
 from typing import TYPE_CHECKING
+from unittest import mock
 
 from tests._support import close_extractor, reimport_once_per_class, scale_timeout, time_limit
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import Logged, depth
 
 if TYPE_CHECKING:
-    from typing import Callable, Optional
+    from typing import Callable, Iterator, Optional
 
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
@@ -102,6 +104,25 @@ def record(data: bytes, snapped: int = 0) -> bytes:
     return struct.pack('<IIII', 1_500_000_000, 0, len(captured), len(data)) + captured
 
 
+@contextlib.contextmanager
+def collector_held_off() -> 'Iterator[None]':
+    """One collection, then the collector held off until the body has left.
+
+    Entered before :func:`~tests._support.time_limit`, so that the deadline is
+    armed after the collection: a collection walks the worker's whole heap, and
+    its cost follows the tests run before on the same worker, not the parse the
+    deadline guards (#4494).
+    """
+    enabled = gc.isenabled()
+    gc.collect()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if enabled:
+            gc.enable()
+
+
 def best(parse: 'Callable[[bytes], object]', data: bytes,
          clock: 'Callable[[], float]' = time.perf_counter) -> float:
     """The quickest of three timed calls of ``parse(data)``, with the collector held off.
@@ -110,11 +131,11 @@ def best(parse: 'Callable[[bytes], object]', data: bytes,
     each parse of it sets off steps of the major collection where a short one
     sets off none. Their cost grows with the worker's whole heap rather than
     with the frame, and lands on every deep parse alike, so the quickest of
-    three does not escape it. A collection first, then none while timing,
-    leaves the parse alone measured, as :mod:`timeit` does.
+    three does not escape it. A collection first, from
+    :func:`collector_held_off`, then none while timing, leaves the parse alone
+    measured, as :mod:`timeit` does.
     """
     enabled = gc.isenabled()
-    gc.collect()
     gc.disable()
     try:
         times = []
@@ -321,7 +342,9 @@ class FrameLayerLimitTests(unittest.TestCase):
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
 
         cases = {'IPv4 in IPv4': 3000, '802.1Q tags': 10000, 'IPv6 in IPv6': 1500, 'mixed': 3000}
-        with time_limit(scale_timeout(60)), warnings.catch_warnings(), Logged(recursion) as logged:
+        # the collection first, before the deadline is armed (#4494)
+        with collector_held_off(), time_limit(scale_timeout(60)), warnings.catch_warnings(), \
+                Logged(recursion) as logged:
             warnings.simplefilter('ignore')
             for shape, count in cases.items():
                 with self.subTest(shape=shape):
@@ -385,7 +408,7 @@ class FrameLayerLimitTests(unittest.TestCase):
 
 
 class TimingBoundTests(unittest.TestCase):
-    """C.f. #2160: :func:`best` and :func:`bounded`, timed by a made-up clock."""
+    """C.f. #2160 and #4494: :func:`collector_held_off`, :func:`best` and :func:`bounded`, timed by a made-up clock."""
 
     #: On run 40161694146, pypy3.10 timed the short IPv6 frame at 0.0125 s, and
     #: the deep one 0.125 s slower, which #2160 puts down to the collector.
@@ -416,20 +439,43 @@ class TimingBoundTests(unittest.TestCase):
         # and the bound itself still refuses what run 40161694146 measured
         self.assertFalse(bounded(self.SHORT, self.SHORT + self.TAX))
 
+    def test_one_collection_then_none_until_the_body_has_left(self) -> None:
+        # #4494: best() itself collects nothing, so no collection runs inside a
+        # deadline armed after collector_held_off().
+        self.restore_collector()
+        gc.enable()
+        parse, clock = self.timed(lambda data: self.SHORT)
+        with mock.patch.object(gc, 'collect', wraps=gc.collect) as collect:
+            with collector_held_off():
+                self.assertEqual(collect.call_count, 1)
+                self.assertFalse(gc.isenabled())
+                for data in (b'short', b'deep'):
+                    best(parse, data, clock)
+                    self.assertFalse(gc.isenabled())
+            self.assertEqual(collect.call_count, 1)
+
     def test_the_collector_is_left_as_it_was(self) -> None:
         self.restore_collector()
 
         def fail(data: bytes) -> None:
             raise ValueError(data)
 
+        def held_off(data: bytes) -> None:
+            with collector_held_off():
+                fail(data)
+
         for enabled in (True, False):
             with self.subTest(enabled=enabled):
                 (gc.enable if enabled else gc.disable)()
                 best(lambda data: None, b'')
                 self.assertEqual(gc.isenabled(), enabled)
-                with self.assertRaises(ValueError):
-                    best(fail, b'')
+                with collector_held_off():
+                    pass
                 self.assertEqual(gc.isenabled(), enabled)
+                for call in (lambda: best(fail, b''), lambda: held_off(b'')):
+                    with self.assertRaises(ValueError):
+                        call()
+                    self.assertEqual(gc.isenabled(), enabled)
 
     def test_a_parse_that_grows_with_the_layers_breaches_the_bound(self) -> None:
         # The deep IPv6 frame of the test above: 1500 layers, against 66.

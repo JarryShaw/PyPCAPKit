@@ -388,9 +388,9 @@ def _drop_reader_caches(item: 'pytest.Item', nextitem: 'Optional[pytest.Item]') 
 
     Kept across modules, the unbounded caches of :mod:`tests._dependency_gates`
     and :mod:`tests._tiers` hold every parsed tree, and each later
-    :func:`gc.collect` walks it: a test timing its own collections, as
-    :file:`tests/protocols/test_frame_layer_limit_1610_unit.py` does, runs out
-    of its time limit. Done here rather than in a ``tearDownModule`` per
+    :func:`gc.collect` walks it: a test collecting before it times a parse, as
+    :file:`tests/protocols/test_frame_layer_limit_1610_unit.py` does, waits on
+    that walk. Done here rather than in a ``tearDownModule`` per
     consumer, so a new consumer is covered without one.
 
     Args:
