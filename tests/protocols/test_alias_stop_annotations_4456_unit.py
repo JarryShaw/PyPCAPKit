@@ -66,7 +66,8 @@ def stops() -> 'list[tuple[str, int, str, str]]':
                 continue
             path = os.path.join(dirpath, filename)
             with open(path, encoding='utf-8') as file:
-                tree = ast.parse(file.read(), filename=path)
+                source = file.read()
+            tree = ast.parse(source, filename=path)
             for node in ast.walk(tree):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     args = node.args
@@ -83,8 +84,10 @@ def stops() -> 'list[tuple[str, int, str, str]]':
                 for name, annotation, line in pairs:
                     if name not in ('layer', 'protocol'):
                         continue
-                    text = annotation.value if isinstance(annotation, ast.Constant) \
-                        and isinstance(annotation.value, str) else ast.unparse(annotation) if annotation else ''
+                    if isinstance(annotation, ast.Constant) and isinstance(annotation.value, str):
+                        text = annotation.value
+                    else:
+                        text = ast.get_source_segment(source, annotation) or '' if annotation else ''
                     types = members(text)
                     if paired and text == 'Any':
                         continue
