@@ -24,6 +24,9 @@ if TYPE_CHECKING:
 
     from pcap import pcap as Handle
 
+    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+    from pcapkit.foundation.traceflow.traceflow import TraceFlowName
+
     from pcapkit.corekit.module import ModuleDescriptor
     from pcapkit.foundation.extraction import Extractor
 
@@ -151,12 +154,12 @@ class PCAP_CT(EngineBase['RawFrame']):
     #: octets and timestamp, the savefile's link type and its frame number. None
     #: ships, as |pcap|_ dissects nothing; one registered with
     #: :meth:`register_reassembly` is fed.
-    __reassembly__ = {}  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+    __reassembly__ = {}  # type: dict[ReassemblyName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: Flow tracing adapters, each called as :attr:`__reassembly__`'s are. None
     #: ships, for the same reason; one registered with
     #: :meth:`register_traceflow` is fed.
-    __traceflow__ = {}  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+    __traceflow__ = {}  # type: dict[TraceFlowName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
     # Availability.

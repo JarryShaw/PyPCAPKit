@@ -38,8 +38,9 @@ if TYPE_CHECKING:
     from pcapkit.foundation.engines import Engine
     from pcapkit.foundation.engines.engine import Adapter
     from pcapkit.foundation.reassembly.reassembly import CallbackFn as Reasm_CallbackFn
-    from pcapkit.foundation.reassembly.reassembly import Reassembly
+    from pcapkit.foundation.reassembly.reassembly import Reassembly, ReassemblyName
     from pcapkit.foundation.traceflow.traceflow import CallbackFn as Trace_CallbackFn
+    from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 
 __all__ = [
     'register_extractor_engine',
@@ -233,7 +234,7 @@ def _check_callback(callback: 'Any') -> 'None':
 
 
 # NOTE: pcapkit.foundation.reassembly.reassembly.ReassemblyBase.__callback_fn__
-def register_reassembly_callback(protocol: 'str', callback: 'Reasm_CallbackFn', *,
+def register_reassembly_callback(protocol: 'ReassemblyName | str', callback: 'Reasm_CallbackFn', *,
                                  index: 'Optional[int]' = None) -> 'None':
     """Register a callback function of a reassembler.
 
@@ -245,8 +246,10 @@ def register_reassembly_callback(protocol: 'str', callback: 'Reasm_CallbackFn', 
     :func:`register_extractor_reassembly` included.
 
     Arguments:
-        protocol: name the reassembler is registered by, case-insensitively,
-            such as ``'ipv4'`` or ``'dtls'``
+        protocol: name the reassembler is registered by, a
+            :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member
+            such as :attr:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName.IPV4`,
+            or the :class:`str` naming one in any case
         callback: callback function, which will be called when reassembled
             datagram is obtained, with the list of reassembled datagrams as its
             only argument
@@ -259,6 +262,12 @@ def register_reassembly_callback(protocol: 'str', callback: 'Reasm_CallbackFn', 
 
     .. versionadded:: 1.7.0
 
+    .. versionchanged:: 1.13.0
+
+       ``protocol`` takes a
+       :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member, and
+       a :class:`str` is read as the member it names (:issue:`4464`).
+
     """
     reassembly = _registered_class(Extractor.__reassembly__, protocol, 'reassembly')
     _check_callback(callback)
@@ -267,7 +276,7 @@ def register_reassembly_callback(protocol: 'str', callback: 'Reasm_CallbackFn', 
 
 
 # NOTE: pcapkit.foundation.traceflow.traceflow.TraceFlowBase.__callback_fn__
-def register_traceflow_callback(protocol: 'str', callback: 'Trace_CallbackFn', *,
+def register_traceflow_callback(protocol: 'TraceFlowName | str', callback: 'Trace_CallbackFn', *,
                                 index: 'Optional[int]' = None) -> 'None':
     """Register a callback function of a flow tracer.
 
@@ -278,8 +287,10 @@ def register_traceflow_callback(protocol: 'str', callback: 'Trace_CallbackFn', *
     :meth:`~pcapkit.foundation.traceflow.traceflow.TraceFlowBase.register_callback`.
 
     Arguments:
-        protocol: name the flow tracer is registered by, case-insensitively,
-            such as ``'tcp'``
+        protocol: name the flow tracer is registered by, a
+            :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member
+            such as :attr:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName.TCP`,
+            or the :class:`str` naming one in any case
         callback: callback function, which will be called when a traced flow
             is finalised, with the flow's index entry as its only argument
         index: index to be inserted in the callback list; by default, the
@@ -290,6 +301,12 @@ def register_traceflow_callback(protocol: 'str', callback: 'Trace_CallbackFn', *
             registered flow tracer, or if ``callback`` is not callable.
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.13.0
+
+       ``protocol`` takes a
+       :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member, and
+       a :class:`str` is read as the member it names (:issue:`4464`).
 
     """
     traceflow = _registered_class(Extractor.__traceflow__, protocol, 'traceflow')

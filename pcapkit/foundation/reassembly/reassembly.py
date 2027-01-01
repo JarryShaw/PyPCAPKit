@@ -5,17 +5,19 @@
 .. module:: pcapkit.foundation.reassembly.reassembly
 
 :mod:`pcapkit.foundation.reassembly.reassembly` contains
-:class:`~pcapkit.foundation.reassembly.reassembly.Reassembly` only,
+:class:`~pcapkit.foundation.reassembly.reassembly.Reassembly`,
 which is an abstract base class for all reassembly classes,
 based on algorithms described in :rfc:`791` and :rfc:`815`,
 that implement datagram reassembly of IP packets, TCP segments, DTLS
-handshake messages, SCTP user messages and TLS records.
+handshake messages, SCTP user messages and TLS records, and
+:class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`, naming them.
 
 """
 import abc
 import math
 from typing import TYPE_CHECKING, Generic, Type, TypeVar, cast
 
+from pcapkit.corekit.registry import RegistryName
 from pcapkit.foundation.reassembly.mimic import MIMIC_RULES
 from pcapkit.protocols.misc.raw.protocol import Raw
 from pcapkit.protocols.protocol import ProtocolBase
@@ -47,11 +49,45 @@ if TYPE_CHECKING:
 
     CallbackFn = Callable[[List[_DT]], None]
 
-__all__ = ['Reassembly']
+__all__ = ['Reassembly', 'ReassemblyName']
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
 logger = get_logger(__name__)
+
+
+class ReassemblyName(RegistryName):
+    """A reassembler's name, as :attr:`Extractor.__reassembly__
+    <pcapkit.foundation.extraction.Extractor.__reassembly__>` keys it, lower-cased.
+
+    A member is that :class:`str`, as :attr:`IPV4` is ``'ipv4'``, and a :class:`str` given
+    where a member is taken is read as the member it names in any case, as a reassembler
+    is looked up; one no member names stays a :class:`str`. Registering a reassembler
+    under a new name adds a member for it (:issue:`4464`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: IPv4, by :class:`~pcapkit.foundation.reassembly.ipv4.reassembly.IPv4`.
+    IPV4 = 'ipv4'
+    #: IPv6, by :class:`~pcapkit.foundation.reassembly.ipv6.reassembly.IPv6`.
+    IPV6 = 'ipv6'
+    #: TCP, by :class:`~pcapkit.foundation.reassembly.tcp.reassembly.TCP`.
+    TCP = 'tcp'
+    #: DTLS, by :class:`~pcapkit.foundation.reassembly.dtls.reassembly.DTLS`.
+    DTLS = 'dtls'
+    #: SCTP, by :class:`~pcapkit.foundation.reassembly.sctp.reassembly.SCTP`.
+    SCTP = 'sctp'
+    #: TLS, by :class:`~pcapkit.foundation.reassembly.tls.reassembly.TLS`.
+    TLS = 'tls'
+    #: UDP FRAG, by :class:`~pcapkit.foundation.reassembly.udp.reassembly.UDP`.
+    UDP = 'udp'
+
+    @classmethod
+    def _fold(cls, name: 'str') -> 'str':
+        """``name`` lower-cased, as the registry is keyed."""
+        return name.lower()
 
 
 class ReassemblyMeta(abc.ABCMeta):
@@ -83,7 +119,7 @@ class ReassemblyMeta(abc.ABCMeta):
         return ProtocolBase.get_protocol(cls.name, Raw)
 
     @property
-    def registry(cls) -> 'dict[str, ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]]':
+    def registry(cls) -> 'dict[ReassemblyName | str, ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]]':
         """Mapping of protocol names to reassembly classes.
 
         Note:

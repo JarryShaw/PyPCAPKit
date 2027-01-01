@@ -6,8 +6,9 @@
 .. module:: pcapkit.foundation.traceflow.traceflow
 
 :mod:`pcapkit.foundation.traceflow.traceflow` contains
-:class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow` only,
-which is an abstract base class for all flow tracing classes.
+:class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow`,
+which is an abstract base class for all flow tracing classes, and
+:class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`, naming them.
 
 """
 import abc
@@ -24,7 +25,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar, cast, overload
 from dictdumper.dumper import Dumper
 
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.registry import restore_shipped_dumper, same_entry
+from pcapkit.corekit.registry import RegistryName, restore_shipped_dumper, same_entry
 from pcapkit.dumpkit.common import DumperBase, DumpFormat, make_dumper, writer_kwargs
 from pcapkit.protocols.misc.raw.protocol import Raw
 from pcapkit.protocols.protocol import ProtocolBase
@@ -35,11 +36,39 @@ from pcapkit.utilities.exceptions import (FieldValueError, FileExists, RegistryE
 from pcapkit.utilities.logging import get_logger
 from pcapkit.utilities.warnings import FileWarning, FormatWarning, RegistryWarning, warn
 
-__all__ = ['TraceFlow']
+__all__ = ['TraceFlow', 'TraceFlowName']
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
 logger = get_logger(__name__)
+
+
+class TraceFlowName(RegistryName):
+    """A flow tracer's name, as :attr:`Extractor.__traceflow__
+    <pcapkit.foundation.extraction.Extractor.__traceflow__>` keys it, lower-cased.
+
+    A member is that :class:`str`, as :attr:`TCP` is ``'tcp'``, and a :class:`str` given
+    where a member is taken is read as the member it names in any case, as a flow tracer
+    is looked up; one no member names stays a :class:`str`. Registering a flow tracer
+    under a new name adds a member for it (:issue:`4464`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: TCP, by :class:`~pcapkit.foundation.traceflow.tcp.traceflow.TCP`.
+    TCP = 'tcp'
+    #: UDP, by :class:`~pcapkit.foundation.traceflow.udp.traceflow.UDP`.
+    UDP = 'udp'
+    #: IP, by :class:`~pcapkit.foundation.traceflow.ip.traceflow.IP`.
+    IP = 'ip'
+    #: SCTP, by :class:`~pcapkit.foundation.traceflow.sctp.traceflow.SCTP`.
+    SCTP = 'sctp'
+
+    @classmethod
+    def _fold(cls, name: 'str') -> 'str':
+        """``name`` lower-cased, as the registry is keyed."""
+        return name.lower()
 
 # NB: declared above the ``TYPE_CHECKING`` block, not below it, so that
 # ``CallbackFn`` can name ``_IT`` outright. As a quoted forward reference it would
@@ -123,7 +152,7 @@ class TraceFlowMeta(abc.ABCMeta):
         return ProtocolBase.get_protocol(cls.name, Raw)
 
     @property
-    def registry(cls) -> 'dict[str, ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]]':
+    def registry(cls) -> 'dict[TraceFlowName | str, ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]]':
         """Mapping of protocol names to flow tracing classes.
 
         Note:

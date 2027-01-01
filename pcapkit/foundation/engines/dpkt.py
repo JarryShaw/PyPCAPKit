@@ -21,6 +21,8 @@ from pcapkit.corekit.const.capture import (BYTE_ORDER_MAGIC, DEFAULT_RESOLUTION,
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.byteorder import family_byteorder
 from pcapkit.foundation.engines.engine import EngineBase
+from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 from pcapkit.utilities.exceptions import FormatError, stacklevel
 from pcapkit.utilities.logging import get_logger
 from pcapkit.utilities.warnings import AttributeWarning, DPKTWarning, warn
@@ -447,22 +449,22 @@ class DPKT(EngineBase['DPKTPacket']):
     #: on the DPKT packet, its capture timestamp and its frame number. There is
     #: no DTLS adapter, as DTLS reassembly reads :mod:`pcapkit`'s own DTLS layer.
     __reassembly__ = {
-        'ipv4': ModuleDescriptor('pcapkit.toolkit.dpkt', 'ipv4_reassembly'),
-        'ipv6': ModuleDescriptor('pcapkit.toolkit.dpkt', 'ipv6_reassembly'),
-        'tcp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'tcp_reassembly'),
-        'sctp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'sctp_reassembly'),
-        'tls': ModuleDescriptor('pcapkit.toolkit.dpkt', 'tls_reassembly'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        ReassemblyName.IPV4: ModuleDescriptor('pcapkit.toolkit.dpkt', 'ipv4_reassembly'),
+        ReassemblyName.IPV6: ModuleDescriptor('pcapkit.toolkit.dpkt', 'ipv6_reassembly'),
+        ReassemblyName.TCP: ModuleDescriptor('pcapkit.toolkit.dpkt', 'tcp_reassembly'),
+        ReassemblyName.SCTP: ModuleDescriptor('pcapkit.toolkit.dpkt', 'sctp_reassembly'),
+        ReassemblyName.TLS: ModuleDescriptor('pcapkit.toolkit.dpkt', 'tls_reassembly'),
+    }  # type: dict[ReassemblyName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: Flow tracing adapters, each called as
     #: ``adapter(packet, timestamp, data_link=link, count=n)`` on the DPKT packet,
     #: its capture timestamp, its link type and its frame number.
     __traceflow__ = {
-        'tcp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'tcp_traceflow'),
-        'udp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'udp_traceflow'),
-        'ip': ModuleDescriptor('pcapkit.toolkit.dpkt', 'ip_traceflow'),
-        'sctp': ModuleDescriptor('pcapkit.toolkit.dpkt', 'sctp_traceflow'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        TraceFlowName.TCP: ModuleDescriptor('pcapkit.toolkit.dpkt', 'tcp_traceflow'),
+        TraceFlowName.UDP: ModuleDescriptor('pcapkit.toolkit.dpkt', 'udp_traceflow'),
+        TraceFlowName.IP: ModuleDescriptor('pcapkit.toolkit.dpkt', 'ip_traceflow'),
+        TraceFlowName.SCTP: ModuleDescriptor('pcapkit.toolkit.dpkt', 'sctp_traceflow'),
+    }  # type: dict[TraceFlowName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
     # Data models.

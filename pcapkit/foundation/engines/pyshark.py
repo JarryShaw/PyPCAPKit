@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.engines.engine import EngineBase
+from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.logging import get_logger
 from pcapkit.utilities.warnings import AttributeWarning, warn
@@ -25,6 +26,8 @@ if TYPE_CHECKING:
     from pyshark.capture.file_capture import FileCapture as PySharkFileCapture
     from pyshark.packet.layers.base import BaseLayer
     from pyshark.packet.packet import Packet as PySharkPacket
+
+    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
 
     from pcapkit.foundation.extraction import Extractor
 
@@ -124,16 +127,16 @@ class PyShark(EngineBase['PySharkPacket']):
     #: PyShark packet and its frame number. None ships, as PyShark reports
     #: dissected fields rather than the octets a reassembler buffers; one
     #: registered with :meth:`register_reassembly` is fed.
-    __reassembly__ = {}  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+    __reassembly__ = {}  # type: dict[ReassemblyName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: Flow tracing adapters, each called as ``adapter(packet, count=n)`` on the
     #: PyShark packet and its frame number.
     __traceflow__ = {
-        'tcp': ModuleDescriptor('pcapkit.toolkit.pyshark', 'tcp_traceflow'),
-        'udp': ModuleDescriptor('pcapkit.toolkit.pyshark', 'udp_traceflow'),
-        'ip': ModuleDescriptor('pcapkit.toolkit.pyshark', 'ip_traceflow'),
-        'sctp': ModuleDescriptor('pcapkit.toolkit.pyshark', 'sctp_traceflow'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        TraceFlowName.TCP: ModuleDescriptor('pcapkit.toolkit.pyshark', 'tcp_traceflow'),
+        TraceFlowName.UDP: ModuleDescriptor('pcapkit.toolkit.pyshark', 'udp_traceflow'),
+        TraceFlowName.IP: ModuleDescriptor('pcapkit.toolkit.pyshark', 'ip_traceflow'),
+        TraceFlowName.SCTP: ModuleDescriptor('pcapkit.toolkit.pyshark', 'sctp_traceflow'),
+    }  # type: dict[TraceFlowName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: First Python version `PyShark`_ does not work on, as a ``(major, minor)``
     #: pair. Released 0.6 builds its event loop with
