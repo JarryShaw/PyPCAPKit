@@ -82,6 +82,7 @@ from pcapkit.protocols.transport.udp.schema import Option as Schema_Option
 from pcapkit.protocols.transport.udp.schema import Timestamp as Schema_Timestamp
 from pcapkit.protocols.transport.udp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import rebuilding
 from pcapkit.utilities.exceptions import ProtocolError, RegistryError, stacklevel
@@ -765,11 +766,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         """
         options = (('layer', layer), ('protocol', protocol), ('context', context))
         kwargs = {name: value for (name, value) in options if value is not None}  # type: dict[str, Any]
-        token = _reassembled.set(True)
-        try:
+        with scoped_set(_reassembled, True):
             return cls(datagram, **kwargs)
-        finally:
-            _reassembled.reset(token)
 
     @classmethod
     def index_member(cls) -> 'Enum_TransType':
