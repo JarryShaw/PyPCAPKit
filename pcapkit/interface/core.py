@@ -11,9 +11,10 @@ macros, which wrap the classes of :mod:`pcapkit.foundation`.
 import sys
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.dumpkit.common import DumpFormat
 from pcapkit.foundation.engines.engine import ExtractorEngine
 from pcapkit.foundation.extraction import Extractor
-from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.protocols.protocol import Layer, ProtocolBase
 from pcapkit.utilities.exceptions import RegistryError
 
 if TYPE_CHECKING:
@@ -23,7 +24,6 @@ if TYPE_CHECKING:
     # NOTE: runtime names are imported apart from guard-only ones, since a failed
     # import strands every name after it in the documentation build (#4328).
     from pcapkit.foundation.extraction import Protocols, VerboseHandler
-    from pcapkit.foundation.extraction import Layers  # isort: skip
     from pcapkit.foundation.options import (DumpOptions, ReassemblyOptions, StreamOptions,
                                             TraceFlowOptions)
     from pcapkit.foundation.reassembly.reassembly import ReassemblyBase
@@ -37,20 +37,20 @@ __all__ = [
     'PyPCAP', 'PCAP_CT', 'PyPCAPFile',                      # engine macros
 ]
 
-# output file formats
-TREE = 'tree'
-JSON = 'json'
-PLIST = 'plist'
-PCAP = 'pcap'
+# output file formats, each a ``DumpFormat`` member (#4456)
+TREE = DumpFormat.TREE
+JSON = DumpFormat.JSON
+PLIST = DumpFormat.PLIST
+PCAP = DumpFormat.PCAP
 # NOTE: not ``PCAPNG``, which ``pcapkit`` and ``pcapkit.all`` bind to the protocol (#3047).
-PCAP_NG = 'pcapng'
+PCAP_NG = DumpFormat.PCAPNG
 
-# layer thresholds
+# layer thresholds, each a ``Layer`` member but ``RAW``, which sets no limit (#4456)
 RAW = 'none'
-LINK = 'link'
-INET = 'internet'
-TRANS = 'transport'
-APP = 'application'
+LINK = Layer.LINK
+INET = Layer.INTERNET
+TRANS = Layer.TRANSPORT
+APP = Layer.APPLICATION
 
 # extraction engines
 #
@@ -69,7 +69,7 @@ PyPCAPFile = ExtractorEngine.PYPCAPFILE
 def extract(fin: 'str | IO[bytes]', *,
             dump: 'Optional[DumpOptions]' = None,
             engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
-            layer: 'Optional[Layers | Type[ProtocolBase]]' = None,
+            layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
             protocol: 'Optional[Protocols]' = None,
             context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
             reassembly: 'Optional[ReassemblyOptions | Iterable[str]]' = None,
@@ -86,8 +86,11 @@ def extract(fin: 'str | IO[bytes]', *,
             :class:`~pcapkit.foundation.options.DumpOptions`; :data:`None`
             writes no output
         engine: extraction engine to be used
-        layer: extract til which layer, by name or as a protocol class
-        protocol: extract til which protocol
+        layer: extract til which layer, a :class:`~pcapkit.protocols.protocol.Layer`
+            member, or as a protocol class
+        protocol: extract til which protocol, a
+            :class:`~pcapkit.protocols.protocol.ProtocolName` member, or a protocol
+            class or instance
         context: caller supplied parsing context for protocols that need
             information not carried on the wire, keyed by protocol index ID --
             cf. :mod:`pcapkit.corekit.context`. The motivating case is
@@ -157,6 +160,10 @@ def extract(fin: 'str | IO[bytes]', *,
        defaults to :attr:`ExtractorEngine.DEFAULT
        <pcapkit.foundation.engines.engine.ExtractorEngine.DEFAULT>`; a
        :class:`str` is still taken and converted (:issue:`4368`).
+
+       ``layer`` is typed as a :class:`~pcapkit.protocols.protocol.Layer` member
+       and ``protocol`` as a :class:`~pcapkit.protocols.protocol.ProtocolName` one;
+       a :class:`str` is still taken and converted (:issue:`4456`).
 
     """
     return Extractor(fin, dump=dump, engine=engine, layer=layer, protocol=protocol, context=context,
@@ -243,7 +250,7 @@ def _traceflow_name(protocol: 'Type[ProtocolBase]') -> 'str':
 
 
 def trace(protocol: 'str | Type[ProtocolBase]', *, fout: 'str' = './tmp',
-          format: 'str' = 'pcap',  # pylint: disable=redefined-builtin
+          format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
           byteorder: 'Literal["little", "big"]' = sys.byteorder,
           nanosecond: 'bool' = False, bidirectional: 'bool' = True,
           analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'TraceFlowBase':
@@ -258,7 +265,8 @@ def trace(protocol: 'str | Type[ProtocolBase]', *, fout: 'str' = './tmp',
             protocol of a registered tracer it derives from (see
             :func:`_traceflow_name`)
         fout: output root path
-        format: output format
+        format: output format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+            member, or the :class:`str` it equals
         byteorder: output file byte order
         nanosecond: output nanosecond-resolution file flag
         bidirectional: whether both halves of a conversation are traced as one
@@ -299,6 +307,11 @@ def trace(protocol: 'str | Type[ProtocolBase]', *, fout: 'str' = './tmp',
        whose first id names no tracer makes the tracer of a protocol it derives
        from, so :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4` makes the
        ``ip`` one (:issue:`2956`).
+
+    .. versionchanged:: 1.13.0
+
+       ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+       :class:`str` is read as the member it equals (:issue:`4456`).
 
     """
     if isinstance(protocol, type) and issubclass(protocol, ProtocolBase):

@@ -96,8 +96,9 @@ RESTORED = {
     'pcapkit.protocols.internet.ipv4.protocol.IPv4': ('(file, length=None, /, *, version=None, layer=None, '
                                                       'protocol=None, context=None)'),
     'pcapkit.foundation.reassembly.ipv4.reassembly.IPv4': '(*, strict=True, store=True, timeout=None)',
-    'pcapkit.foundation.traceflow.tcp.traceflow.TCP': ("(*, fout='./tmp', format='pcap', byteorder=sys.byteorder, "
-                                             'nanosecond=False, bidirectional=True, analyze=False, timeout=None)'),
+    'pcapkit.foundation.traceflow.tcp.traceflow.TCP': ("(*, fout='./tmp', format=DumpFormat.PCAP, "
+                                             'byteorder=sys.byteorder, nanosecond=False, bidirectional=True, '
+                                             'analyze=False, timeout=None)'),
     'pcapkit.corekit.infoclass.Info': '(dict_=None, **kwargs)',
     'pcapkit.corekit.infoclass.MultiInfo': '(mapping=None)',
     'pcapkit.interface.misc.Stream': '(filename, packets, conversations)',

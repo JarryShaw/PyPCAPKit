@@ -22,7 +22,7 @@ import os
 import sys
 import types
 import weakref
-from typing import TYPE_CHECKING, Generic, Literal, TypeVar, cast, get_args
+from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
 from dictdumper.dumper import Dumper
 
@@ -31,7 +31,7 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.io import PeekableStream, SeekableReader, can_seek
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.registry import restore_shipped, restore_shipped_dumper, same_entry
-from pcapkit.dumpkit.common import make_dumper, writer_kwargs
+from pcapkit.dumpkit.common import DumpFormat, make_dumper, writer_kwargs
 from pcapkit.foundation.engines import _pcap_backend
 from pcapkit.foundation.engines.engine import Engine, EngineBase, ExtractorEngine
 from pcapkit.foundation.engines.pcap import PCAP as PCAP_Engine
@@ -44,7 +44,7 @@ from pcapkit.foundation.reassembly.reassembly import Reassembly, ReassemblyBase
 from pcapkit.foundation.traceflow import TraceFlowManager
 from pcapkit.foundation.traceflow.data import TraceFlowData
 from pcapkit.foundation.traceflow.traceflow import TraceFlow, TraceFlowBase
-from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName, _layer_names
 from pcapkit.utilities.exceptions import (CallableError, EndianError, FileNotFound, FormatError,
                                           IterableError, RegistryError, UnsupportedCall, stacklevel)
 from pcapkit.utilities.logging import get_logger
@@ -54,8 +54,8 @@ from pcapkit.utilities.warnings import (AttributeWarning, EngineWarning, Extract
 if TYPE_CHECKING:
     from io import BufferedReader
     from types import ModuleType, TracebackType
-    from typing import (IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Type,
-                        Union)
+    from typing import (IO, Any, Callable, DefaultDict, Iterable, Literal, Mapping, Optional, Tuple,
+                        Type, Union)
 
     from dpkt.dpkt import Packet as DPKTPacket
     from pcapfile.structs import pcap_packet as PCAPFilePacket
@@ -66,26 +66,17 @@ if TYPE_CHECKING:
     from pcapkit.protocols.misc.pcap.frame.protocol import Frame
     from pcapkit.protocols.misc.pcapng.protocol import PCAPNG
 
-    #: Every key registered in :attr:`Extractor.__output__` and in
-    #: :attr:`TraceFlow.__output__
-    #: <pcapkit.foundation.traceflow.traceflow.TraceFlow.__output__>` -- both
-    #: registries expose the same keys, so ``'cap'`` and the ``'txt'``/``'xml'``
-    #: aliases are spellable for a type checker as they are accepted at runtime.
-    Formats = Literal['pcap', 'cap', 'pcapng', 'json', 'tree', 'text', 'txt', 'plist', 'xml']
     # NOTE: the PyPCAP and PCAP_CT engines dissect nothing, so their packet is the
     # ``(timestamp, bytes)`` pair ``pcap.pcap`` yields; one member covers both.
     Packet = Union[Frame, PCAPNG, ScapyPacket, DPKTPacket, PySharkPacket,
                    PCAPFilePacket, Tuple[float, bytes]]
 
-    Protocols = Union[str, ProtocolBase, Type[ProtocolBase]]
+    Protocols = Union[ProtocolName, ProtocolBase, Type[ProtocolBase]]
     # NOTE: every caller discards the result, so any two-argument callback is
     # accepted, e.g. ``lambda e, f: sys.stdout.write(str(f))``.
     VerboseHandler = Callable[['Extractor', Packet], Any]
 
 __all__ = ['Extractor']
-
-#: Layers an extraction may stop at, as ``layer`` names them; ``'none'`` sets no limit.
-Layers = Literal['link', 'internet', 'transport', 'application', 'none']
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
@@ -158,10 +149,6 @@ def _registry_key(kind: 'str', name: 'str') -> 'str':
     if not isinstance(name, str):
         raise RegistryError(f'{kind} name must be a str, not {name!r}')
     return name.lower()
-
-
-#: The names :data:`Layers` admits, in order.
-_LAYERS = get_args(Layers)
 
 
 class Extractor(Generic[_P]):
@@ -299,10 +286,10 @@ class Extractor(Generic[_P]):
         #: has no adapter for at startup.
         _trace: 'TraceFlowManager'
 
-        #: Extract til protocol; :obj:`None` sets no stop.
-        _exptl: 'Optional[Protocols]'
-        #: Extract til layer; :obj:`None` sets no stop.
-        _exlyr: 'Optional[Layers]'
+        #: Extract til protocol, as given; :obj:`None` sets no stop.
+        _exptl: 'Optional[Protocols | str]'
+        #: Extract til layer, the name given lower-cased; :obj:`None` sets no stop.
+        _exlyr: 'Optional[str]'
         #: Caller supplied parsing context, cf. :mod:`pcapkit.corekit.context`.
         _exctx: 'ContextRegistry'
         #: Extraction engine name, a member where one names it (:issue:`4368`).
@@ -336,7 +323,7 @@ class Extractor(Generic[_P]):
         #: Magic number.
         _magic: 'bytes'
         #: Output format.
-        _offmt: 'Formats'
+        _offmt: 'DumpFormat | str'
 
     #: List of potential PCAP file extensions.
     PCAP_EXT = ['.pcap', '.cap', '.pcapng']
@@ -345,23 +332,24 @@ class Extractor(Generic[_P]):
     # Defaults.
     ##########################################################################
 
-    #: Format dumper mapping for writing output files. Each value pairs the dumper,
+    #: Format dumper mapping for writing output files, keyed by
+    #: :class:`~pcapkit.dumpkit.common.DumpFormat` member. Each value pairs the dumper,
     #: as a module descriptor or a :class:`dictdumper.dumper.Dumper` subclass, with
     #: the file extension of its format.
     __output__ = collections.defaultdict(
         lambda: (ModuleDescriptor('pcapkit.dumpkit', 'NotImplementedIO'), None),
         {
-            'pcap': (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
-            'cap': (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
-            'pcapng': (ModuleDescriptor('pcapkit.dumpkit', 'PCAPNGIO'), '.pcapng'),
-            'plist': (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
-            'xml': (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
-            'json': (ModuleDescriptor('dictdumper', 'JSON'), '.json'),
-            'tree': (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
-            'text': (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
-            'txt': (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
+            DumpFormat.PCAP: (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
+            DumpFormat.CAP: (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
+            DumpFormat.PCAPNG: (ModuleDescriptor('pcapkit.dumpkit', 'PCAPNGIO'), '.pcapng'),
+            DumpFormat.PLIST: (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
+            DumpFormat.XML: (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
+            DumpFormat.JSON: (ModuleDescriptor('dictdumper', 'JSON'), '.json'),
+            DumpFormat.TREE: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
+            DumpFormat.TEXT: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
+            DumpFormat.TXT: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
         },
-    )  # type: DefaultDict[str, tuple[ModuleDescriptor[Dumper] | Type[Dumper], str | None]]
+    )  # type: DefaultDict[DumpFormat | str, tuple[ModuleDescriptor[Dumper] | Type[Dumper], str | None]]
 
     #: Engine mapping for extracting frames, keyed by lower-cased engine name, as
     #: ``engine`` is looked up, an
@@ -428,17 +416,23 @@ class Extractor(Generic[_P]):
         return self._frnum
 
     @property
-    def format(self) -> 'Formats':
-        """Format of output file.
+    def format(self) -> 'DumpFormat | str':
+        """Format of output file, the :class:`~pcapkit.dumpkit.common.DumpFormat` member
+        that names it, or the :class:`str` it is where none does.
 
         Raises:
             UnsupportedCall: If :attr:`self._flag_q <pcapkit.foundation.extraction.Extractor._flag_q>`
                 is set as :data:`True`, as no ``dump`` was given.
 
+        .. versionchanged:: 1.13.0
+
+           A :class:`~pcapkit.dumpkit.common.DumpFormat` member, where it was the
+           :class:`str` it equals (:issue:`4456`).
+
         """
         if self._flag_q:
             raise UnsupportedCall("'Extractor(dump=None)' object has no attribute 'format'")
-        return self._offmt
+        return DumpFormat.lookup(self._offmt)
 
     @property
     def input(self) -> 'str':
@@ -605,6 +599,11 @@ class Extractor(Generic[_P]):
            ``dumper``, a module descriptor or a class, replaces the ``module``
            and ``class_`` name pair, with no alias.
 
+        .. versionchanged:: 1.13.0
+
+           A new ``format`` adds a :class:`~pcapkit.dumpkit.common.DumpFormat`
+           member, which keys its entry (:issue:`4456`).
+
         """
         shipped = cls._shipped_output.get(format)
         if isinstance(dumper, ModuleDescriptor) and (shipped is None or dumper != shipped[0]):
@@ -620,7 +619,7 @@ class Extractor(Generic[_P]):
         incumbent = incumbent_entry[0] if incumbent_entry is not None else None
         if incumbent is not None and incumbent is not dumper:
             warn(f'dumper {format} already registered, overwriting', RegistryWarning)
-        cls.__output__[format] = (dumper, ext)
+        cls.__output__[DumpFormat.extend(format)] = (dumper, ext)
 
     @classmethod
     def register_engine(cls, name: 'str', engine: 'ModuleDescriptor[Engine] | Type[Engine]') -> 'None':
@@ -860,7 +859,7 @@ class Extractor(Generic[_P]):
 
     @classmethod
     def make_traceflow(cls, protocol: 'str', *, fout: 'str' = './tmp',
-                       format: 'str' = 'pcap',  # pylint: disable=redefined-builtin
+                       format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
                        byteorder: 'Literal["little", "big"]' = sys.byteorder,
                        nanosecond: 'bool' = False, bidirectional: 'bool' = True,
                        analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'TraceFlowBase':
@@ -875,7 +874,8 @@ class Extractor(Generic[_P]):
             protocol: protocol name, matched lower-cased, as
                 :meth:`register_traceflow` registers it
             fout: output root path, made if missing
-            format: output format
+            format: output format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+                member, or the :class:`str` it equals
             byteorder: output file byte order
             nanosecond: output nanosecond-resolution file flag
             bidirectional: whether both halves of a conversation are traced as
@@ -898,6 +898,11 @@ class Extractor(Generic[_P]):
         .. versionchanged:: 1.10.0
 
            Takes ``timeout`` (:issue:`2956`).
+
+        .. versionchanged:: 1.13.0
+
+           ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+           :class:`str` is read as the member it equals (:issue:`4456`).
 
         """
         trace_cls = cls._traceflow_class(protocol)
@@ -989,7 +994,7 @@ class Extractor(Generic[_P]):
 
     @classmethod
     def make_name(cls, fin: 'str | IO[bytes]', dump: 'Optional[DumpOptions]' = None
-                  ) -> 'tuple[str, Optional[str], Optional[Formats], Optional[str], bool]':
+                  ) -> 'tuple[str, Optional[str], Optional[DumpFormat | str], Optional[str], bool]':
         """Generate input and output filenames.
 
         The method will perform following processing:
@@ -1158,7 +1163,7 @@ class Extractor(Generic[_P]):
     def __init__(self, fin: 'str | IO[bytes]', *,
                  dump: 'Optional[DumpOptions]' = None,
                  engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
-                 layer: 'Optional[Layers | Type[ProtocolBase]]' = None,
+                 layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
                  protocol: 'Optional[Protocols]' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  reassembly: 'Optional[ReassemblyOptions | Iterable[str]]' = None,
@@ -1175,10 +1180,15 @@ class Extractor(Generic[_P]):
             engine: extraction engine to be used, a
                 :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member,
                 or the :class:`str` it equals in any case
-            layer: extract til which layer, by name or as a protocol class,
+            layer: extract til which layer, a
+                :class:`~pcapkit.protocols.protocol.Layer` member or the :class:`str`
+                naming one in any case, ``'none'`` for no limit, or a protocol class,
                 whose :attr:`~pcapkit.protocols.protocol.ProtocolBase.__layer__`
                 names it
-            protocol: extract til which protocol
+            protocol: extract til which protocol, a
+                :class:`~pcapkit.protocols.protocol.ProtocolName` member, the
+                :class:`str` naming one in any case, or a protocol class or
+                instance
             context: caller supplied parsing context for protocols that need
                 information not carried on the wire, keyed by protocol index
                 ID -- cf. :mod:`pcapkit.corekit.context`. Accepts a
@@ -1247,6 +1257,12 @@ class Extractor(Generic[_P]):
            ``engine`` is an :class:`~pcapkit.foundation.engines.engine.ExtractorEngine`
            member, and a :class:`str` is read as the member it equals (:issue:`4368`).
 
+           ``layer`` is a :class:`~pcapkit.protocols.protocol.Layer` member and
+           ``protocol`` a :class:`~pcapkit.protocols.protocol.ProtocolName` one, and a
+           :class:`str` is read as the member it names, as is ``dump``'s format
+           (:issue:`4456`). A layer a protocol class added is taken. Both stops reach
+           the protocols as given, a layer lower-cased.
+
         """
         dump_opts = self._options('dump', dump, DumpOptions)
         reasm_opts = self._options('reassembly', reassembly, ReassemblyOptions)
@@ -1277,12 +1293,13 @@ class Extractor(Generic[_P]):
             self._check_trace(trace_opts)
 
         if isinstance(layer, type) and issubclass(layer, ProtocolBase):
-            layer = cast('Layers', (layer.__layer__ or 'none'))
-        if not isinstance(layer, str) and layer is not None:
-            raise FormatError(f'unknown layer: {layer!r}; expected one of {", ".join(map(repr, _LAYERS))}')
-        layer_name = (layer or 'none').lower()
-        if layer_name not in _LAYERS:
-            raise FormatError(f'unknown layer: {layer!r}; expected one of {", ".join(map(repr, _LAYERS))}')
+            layer = layer.__layer__
+        # NOTE: ``'none'``, in any case, and an empty name set no limit, as :data:`None` does.
+        stop = None if layer is None or (isinstance(layer, str) and layer.lower() in ('', 'none')) \
+            else Layer.lookup(layer)
+        if stop is not None and not isinstance(stop, Layer):
+            raise FormatError(f'unknown layer: {layer!r}; expected one of '
+                              f'{", ".join(map(repr, (*_layer_names(), "none")))}')
 
         # NOTE: settled first, since the format and trace checks depend on which
         # engine *runs*: an unavailable one falls back to the default engine.
@@ -1294,10 +1311,10 @@ class Extractor(Generic[_P]):
         if (dump_opts is not None
                 and self._exnam in (ExtractorEngine.DPKT, ExtractorEngine.SCAPY, ExtractorEngine.PYSHARK,
                                     ExtractorEngine.PYPCAP, ExtractorEngine.PCAP_CT, ExtractorEngine.PYPCAPFILE)
-                and dump_opts.format in ('pcap', 'cap', 'pcapng')):
+                and dump_opts.format in (DumpFormat.PCAP, DumpFormat.CAP, DumpFormat.PCAPNG)):
             warn(f"'Extractor(engine={self._exnam})' does not support output format "
-                 f"{dump_opts.format!r}; using 'json' instead", FormatWarning, stacklevel=stacklevel())
-            dump_opts = DumpOptions(fout=dump_opts.fout, format='json', files=dump_opts.files,
+                 f"{str(dump_opts.format)!r}; using 'json' instead", FormatWarning, stacklevel=stacklevel())
+            dump_opts = DumpOptions(fout=dump_opts.fout, format=DumpFormat.JSON, files=dump_opts.files,
                                     extension=dump_opts.extension)
 
         # NOTE: these engines open ``_ifnm`` as a path, so a stream without a ``str`` name would
@@ -1348,8 +1365,10 @@ class Extractor(Generic[_P]):
         self._frnum = 0   # frame number
         self._frame = []  # frame record
 
-        self._exptl = protocol or None                        # extract til protocol
-        self._exlyr = None if layer_name == 'none' else cast('Layers', layer_name)  # extract til layer
+        # NOTE: #4456: both stops are kept as given, since a protocol matches them in any
+        # case and the engines' warnings show them.
+        self._exptl = protocol or None                                     # extract til protocol
+        self._exlyr = None if stop is None else cast('str', layer).lower()  # extract til layer
         self._exctx = ContextRegistry.make(context)           # caller supplied context
 
         reasm_objs = {}  # type: dict[str, ReassemblyBase]
@@ -1368,10 +1387,10 @@ class Extractor(Generic[_P]):
             # NOTE: these adapters report plain :obj:`dict` frames no PCAP or PCAP-NG dumper can serialise
             # (#406); DPKT and Scapy build frame records (#1507).
             if self._exnam in (ExtractorEngine.PYSHARK, ExtractorEngine.PYPCAPFILE) \
-                    and trace_format in ('pcap', 'cap', 'pcapng'):
+                    and trace_format in (DumpFormat.PCAP, DumpFormat.CAP, DumpFormat.PCAPNG):
                 warn(f"'Extractor(engine={self._exnam})' does not support flow tracing format "
-                     f"{trace_format!r}; using 'json' instead", FormatWarning, stacklevel=stacklevel())
-                trace_format = 'json'
+                     f"{str(trace_format)!r}; using 'json' instead", FormatWarning, stacklevel=stacklevel())
+                trace_format = DumpFormat.JSON
 
             # NOTE: PyShark hands the tracer fields, not octets, so there is no payload to
             # reassemble; refuse rather than return an empty answer that looks real.

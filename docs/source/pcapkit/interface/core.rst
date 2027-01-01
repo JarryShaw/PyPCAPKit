@@ -20,40 +20,58 @@ Constants Definition
 Output File Formats
 ~~~~~~~~~~~~~~~~~~~
 
+Each is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, equal to the
+:class:`str` it was before (:issue:`4456`).
+
 .. data:: TREE
-   :value: 'tree'
+   :value: DumpFormat.TREE
 
 .. data:: JSON
-   :value: 'json'
+   :value: DumpFormat.JSON
 
 .. data:: PLIST
-   :value: 'plist'
+   :value: DumpFormat.PLIST
 
 .. data:: PCAP
-   :value: 'pcap'
+   :value: DumpFormat.PCAP
 
 .. data:: PCAP_NG
-   :value: 'pcapng'
+   :value: DumpFormat.PCAPNG
 
    .. versionadded:: 1.7.0
 
+.. versionchanged:: 1.13.0
+
+   A :class:`~pcapkit.dumpkit.common.DumpFormat` member, where each was the
+   :class:`str` it equals (:issue:`4456`).
+
 Layer Thresholds
 ~~~~~~~~~~~~~~~~
+
+Each but :data:`RAW`, which sets no limit, is a
+:class:`~pcapkit.protocols.protocol.Layer` member.
 
 .. data:: RAW
    :value: 'none'
 
 .. data:: LINK
-   :value: 'link'
+   :value: Layer.LINK
 
 .. data:: INET
-   :value: 'internet'
+   :value: Layer.INTERNET
 
 .. data:: TRANS
-   :value: 'transport'
+   :value: Layer.TRANSPORT
 
 .. data:: APP
-   :value: 'application'
+   :value: Layer.APPLICATION
+
+.. versionchanged:: 1.13.0
+
+   A :class:`~pcapkit.protocols.protocol.Layer` member, spelt as
+   :attr:`~pcapkit.protocols.protocol.ProtocolBase.__layer__` spells it, so
+   :data:`LINK` is ``'Link'``, where each was the lower-cased :class:`str`
+   (:issue:`4456`). ``layer`` takes either, in any case.
 
 Extraction Engines
 ~~~~~~~~~~~~~~~~~~

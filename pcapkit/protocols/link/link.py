@@ -31,12 +31,12 @@ from typing import TYPE_CHECKING, Generic
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
-from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
+from pcapkit.protocols.protocol import _PT, _ST, Layer, ProtocolBase
 from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, ClassVar, DefaultDict, Literal, Optional, Self, Type
+    from typing import IO, Any, ClassVar, DefaultDict, Optional, Self, Type
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.utilities.conformance import Site
@@ -90,7 +90,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
     ##########################################################################
 
     #: Layer of protocol.
-    __layer__ = 'Link'  # type: Literal['Link']
+    __layer__ = Layer.LINK
 
     #: Protocol index mapping for decoding next layer, see
     #: :meth:`self._decode_next_layer
@@ -143,8 +143,15 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
 
     # protocol layer
     @property
-    def layer(self) -> 'Literal["Link"]':
-        """Protocol layer."""
+    def layer(self) -> 'Layer':
+        """Protocol layer.
+
+        .. versionchanged:: 1.13.0
+
+           A :class:`~pcapkit.protocols.protocol.Layer` member, which equals the
+           :class:`str` it was (:issue:`4456`).
+
+        """
         return self.__layer__
 
     ##########################################################################

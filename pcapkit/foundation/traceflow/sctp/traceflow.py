@@ -15,6 +15,7 @@ import sys
 from typing import TYPE_CHECKING, Generic, overload
 
 from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
+from pcapkit.dumpkit.common import DumpFormat
 from pcapkit.foundation.traceflow.data import Deferred
 from pcapkit.foundation.traceflow.sctp.data import (_AT, Buffer, BufferID, Direction, End, Index,
                                                     Packet)
@@ -229,7 +230,8 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *, fout: 'str' = './tmp', format: 'str' = 'pcap',  # pylint: disable=redefined-builtin
+    def __init__(self, *, fout: 'str' = './tmp',
+                 format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
                  byteorder: 'Literal["little", "big"]' = sys.byteorder,
                  nanosecond: 'bool' = False, bidirectional: 'bool' = True,
                  analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'None':
@@ -237,7 +239,8 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
 
         Arguments:
             fout: output root path, made if missing
-            format: output format
+            format: output format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+                member, or the :class:`str` it equals
             byteorder: output file byte order
             nanosecond: output nanosecond-resolution file flag
             bidirectional: whether the two directions of an association are one
@@ -245,6 +248,11 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
             analyze: whether to reassemble each flow's user messages
             timeout: idle timeout in seconds, on the capture's clock;
                 :data:`None` keeps every flow until :meth:`finish`
+
+        .. versionchanged:: 1.13.0
+
+           ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+           :class:`str` is read as the member it equals (:issue:`4456`).
 
         """
         self._dirs = {}

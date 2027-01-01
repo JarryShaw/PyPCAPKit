@@ -9,6 +9,9 @@ classes.
 
 .. autofunction:: pcapkit.dumpkit.common.make_dumper
 
+.. autoclass:: pcapkit.dumpkit.common.DumpFormat
+   :members: PCAP, CAP, PCAPNG, PLIST, XML, JSON, TREE, TEXT, TXT
+
 .. autoclass:: pcapkit.dumpkit.common.Dumper
    :members:
    :show-inheritance:

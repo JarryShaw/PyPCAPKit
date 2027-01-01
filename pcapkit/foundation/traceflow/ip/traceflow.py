@@ -11,6 +11,7 @@ IP conversations from a series of packets.
 import sys
 from typing import TYPE_CHECKING, Generic, overload
 
+from pcapkit.dumpkit.common import DumpFormat
 from pcapkit.foundation.traceflow.ip.data import _AT, Buffer, BufferID, Index, Packet
 from pcapkit.foundation.traceflow.traceflow import TraceFlowBase
 from pcapkit.protocols.internet.ip.protocol import IP as IP_Protocol
@@ -162,7 +163,8 @@ class IP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT])
     # Data models.
     ##########################################################################
 
-    def __init__(self, *, fout: 'str' = './tmp', format: 'str' = 'pcap',  # pylint: disable=redefined-builtin
+    def __init__(self, *, fout: 'str' = './tmp',
+                 format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
                  byteorder: 'Literal["little", "big"]' = sys.byteorder,
                  nanosecond: 'bool' = False, bidirectional: 'bool' = True,
                  analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'None':
@@ -170,7 +172,8 @@ class IP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT])
 
         Arguments:
             fout: output root path, made if missing
-            format: output format
+            format: output format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+                member, or the :class:`str` it equals
             byteorder: output file byte order
             nanosecond: output nanosecond-resolution file flag
             bidirectional: whether the two halves of a conversation are one flow
@@ -181,6 +184,11 @@ class IP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT])
 
         Warns:
             AttributeWarning: If ``analyze`` is :data:`True`.
+
+        .. versionchanged:: 1.13.0
+
+           ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+           :class:`str` is read as the member it equals (:issue:`4456`).
 
         """
         if analyze:

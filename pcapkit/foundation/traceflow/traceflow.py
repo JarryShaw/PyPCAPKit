@@ -25,7 +25,7 @@ from dictdumper.dumper import Dumper
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.registry import restore_shipped_dumper, same_entry
-from pcapkit.dumpkit.common import DumperBase, make_dumper, writer_kwargs
+from pcapkit.dumpkit.common import DumperBase, DumpFormat, make_dumper, writer_kwargs
 from pcapkit.protocols.misc.raw.protocol import Raw
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.utilities import config
@@ -190,23 +190,24 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
     # Defaults.
     ##########################################################################
 
-    #: Format dumper mapping for writing output files. Each value pairs the dumper,
+    #: Format dumper mapping for writing output files, keyed by
+    #: :class:`~pcapkit.dumpkit.common.DumpFormat` member. Each value pairs the dumper,
     #: as a module descriptor or a :class:`dictdumper.dumper.Dumper` subclass, with
     #: the file extension of its format.
     __output__ = collections.defaultdict(
         lambda: (ModuleDescriptor('pcapkit.dumpkit', 'NotImplementedIO'), None),
         {
-            'pcap': (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
-            'cap': (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
-            'pcapng': (ModuleDescriptor('pcapkit.dumpkit', 'PCAPNGIO'), '.pcapng'),
-            'plist': (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
-            'xml': (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
-            'json': (ModuleDescriptor('dictdumper', 'JSON'), '.json'),
-            'tree': (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
-            'text': (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
-            'txt': (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
+            DumpFormat.PCAP: (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
+            DumpFormat.CAP: (ModuleDescriptor('pcapkit.dumpkit', 'PCAPIO'), '.pcap'),
+            DumpFormat.PCAPNG: (ModuleDescriptor('pcapkit.dumpkit', 'PCAPNGIO'), '.pcapng'),
+            DumpFormat.PLIST: (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
+            DumpFormat.XML: (ModuleDescriptor('dictdumper', 'PLIST'), '.plist'),
+            DumpFormat.JSON: (ModuleDescriptor('dictdumper', 'JSON'), '.json'),
+            DumpFormat.TREE: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
+            DumpFormat.TEXT: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
+            DumpFormat.TXT: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
         },
-    )  # type: DefaultDict[str, tuple[ModuleDescriptor[Dumper] | Type[Dumper], str | None]]
+    )  # type: DefaultDict[DumpFormat | str, tuple[ModuleDescriptor[Dumper] | Type[Dumper], str | None]]
 
     # Read-only copy of ``__output__`` as shipped. :meth:`register_dumper`
     # handed the dumper a format shipped with restores this entry, so an
@@ -324,6 +325,11 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
            ``ext`` is keyword-only (:issue:`2839`).
 
+        .. versionchanged:: 1.13.0
+
+           A new ``format`` adds a :class:`~pcapkit.dumpkit.common.DumpFormat`
+           member, which keys its entry (:issue:`4456`).
+
         """
         shipped = cls._shipped_output.get(format)
         if isinstance(dumper, ModuleDescriptor) and (shipped is None or dumper != shipped[0]):
@@ -339,7 +345,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         incumbent = incumbent_entry[0] if incumbent_entry is not None else None
         if incumbent is not None and incumbent is not dumper:
             warn(f'dumper {format} already registered, overwriting', RegistryWarning)
-        cls.__output__[format] = (dumper, ext)
+        cls.__output__[DumpFormat.extend(format)] = (dumper, ext)
 
     @classmethod
     def register_callback(cls, callback: 'CallbackFn', *, index: 'Optional[int]' = None) -> 'None':
@@ -369,12 +375,14 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
     @classmethod
     def make_fout(cls, fout: 'str' = './tmp', *,
-                  format: 'str' = 'pcap') -> 'tuple[Type[Dumper], str | None]':  # pylint: disable=redefined-builtin
+                  format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+                  ) -> 'tuple[Type[Dumper], str | None]':
         """Make root path for output.
 
         Args:
             fout: root path for output
-            format: output format
+            format: output format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+                member, or the :class:`str` it equals
 
         Returns:
             Dumper of specified format and file extension of output file.
@@ -392,6 +400,11 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
            ``fmt`` is renamed ``format``, with no alias, and is keyword-only
            (:issue:`2839`).
+
+        .. versionchanged:: 1.13.0
+
+           ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+           :class:`str` is read as the member it equals (:issue:`4456`).
 
         """
         output, ext = cls.__output__[format]
@@ -581,7 +594,8 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
         return self
 
-    def __init__(self, *, fout: 'str' = './tmp', format: 'str' = 'pcap',  # pylint: disable=redefined-builtin
+    def __init__(self, *, fout: 'str' = './tmp',
+                 format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
                  byteorder: 'Literal["little", "big"]' = sys.byteorder,
                  nanosecond: 'bool' = False, bidirectional: 'bool' = True,
                  analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'None':
@@ -589,7 +603,8 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
         Arguments:
             fout: output root path, made if missing
-            format: output format, a key of :attr:`__output__`
+            format: output format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
+                member keying :attr:`__output__`, or the :class:`str` it equals
             byteorder: output file byte order
             nanosecond: output nanosecond-resolution file flag
             bidirectional: whether the two halves of a conversation are one flow.
@@ -611,6 +626,11 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         .. versionchanged:: 1.10.0
 
            Takes ``timeout`` (:issue:`2956`).
+
+        .. versionchanged:: 1.13.0
+
+           ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
+           :class:`str` is read as the member it equals (:issue:`4456`).
 
         """
         # NOTE: checked before make_fout() below creates the output root; a bool is no number of seconds.

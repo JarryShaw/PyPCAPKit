@@ -410,6 +410,11 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.protocol.Layer
+   :members: LINK, INTERNET, TRANSPORT, APPLICATION
+
+.. autoclass:: pcapkit.protocols.protocol.ProtocolName
+
 Internal Definitions
 --------------------
 
@@ -602,8 +607,7 @@ Internal Definitions
 
    .. autoproperty:: registry
 
-.. autodata:: pcapkit.protocols.protocol._LAYERS
-   :no-value:
+.. autofunction:: pcapkit.protocols.protocol._layer_names
 
 .. autodata:: pcapkit.protocols.protocol._NEXT_LAYER_KEYWORDS
    :no-value:

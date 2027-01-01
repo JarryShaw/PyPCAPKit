@@ -44,7 +44,6 @@ import pathlib
 import re
 import sys
 import types
-import typing
 import unittest
 from unittest import mock
 
@@ -178,7 +177,7 @@ class CLIMainTests(unittest.TestCase):
                 return iter([1, 2])
 
         extraction_module.Extractor = Extractor
-        extraction_module.Layers = typing.Literal['link', 'internet', 'transport', 'application', 'none']
+        extraction_module._layer_names = lambda: ('link', 'internet', 'transport', 'application')
         sys.modules['pcapkit.foundation.extraction'] = extraction_module
 
         options_module = types.ModuleType('pcapkit.foundation.options')

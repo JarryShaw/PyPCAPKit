@@ -15,17 +15,114 @@ built-in can be undone (:issue:`1363`, :issue:`1364`).
    (:issue:`2838`).
 
 """
+import enum
 import sys
 from typing import TYPE_CHECKING
+
+import aenum
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Self
 
-__all__ = ['same_entry', 'restore_shipped', 'restore_shipped_dumper']
+__all__ = ['same_entry', 'restore_shipped', 'restore_shipped_dumper', 'RegistryName']
 
+
+class RegistryName(enum.StrEnum):
+    """Base of the enumerations naming the keys of an open registry (:issue:`4456`).
+
+    A member is the :class:`str` its registry is keyed by, so it equals and hashes as
+    that string, and the registry is keyed by members. Registering under a new name
+    adds a member for it, through :meth:`extend`. A :class:`str` given where a member
+    is taken is read as the member it names, through :meth:`lookup`; one no member
+    names stays a :class:`str`, as a name no one registered.
+
+    A subclass whose registry ignores case says how it folds a name in
+    :meth:`_fold`, and a name is then read in any case. The base folds nothing.
+    A subclass that takes only some names says which in :meth:`_holds`.
+
+    A member shows as the :class:`str` it equals, under :func:`repr` as under
+    :class:`str`, so that a message or a :func:`repr` naming the key reads as it did
+    while the key was a :class:`str`. A member pickles as its name, and one added
+    where it was registered is added again where it is loaded.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    def __repr__(self) -> 'str':
+        return repr(self._value_)
+
+    def __reduce_ex__(self, protocol: 'Any') -> 'tuple[Any, tuple[str]]':
+        # NOTE: by name rather than by value, which a process that never registered it
+        # cannot read.
+        return type(self).extend, (self._value_,)
+
+    @classmethod
+    def _fold(cls, name: 'str') -> 'str':
+        """``name`` as the registry compares it: as given, unless a subclass folds case."""
+        return name
+
+    @classmethod
+    def _holds(cls, name: 'str') -> 'bool':
+        """Tell whether a member may hold ``name``: any name, unless a subclass says."""
+        return True
+
+    @classmethod
+    def _missing_(cls, value: 'object') -> 'Self | None':
+        """The member ``value`` names, as the registry compares names."""
+        if not isinstance(value, str):
+            return None
+        folded = cls._fold(value)
+        member = cls._value2member_map_.get(folded)
+        if member is not None:
+            return member  # type: ignore[return-value]
+        return next((member for member in cls if cls._fold(member.value) == folded), None)
+
+    @classmethod
+    def lookup(cls, name: 'Any') -> 'Self | Any':
+        """The member ``name`` names, or ``name`` as given where none does.
+
+        Args:
+            name: The registry key.
+
+        Returns:
+            The member, or ``name`` itself, a name no one registered.
+
+        """
+        # NOTE: not ``cls(name)``, which builds a new enumeration while ``cls`` has no member.
+        member = cls._missing_(name)
+        return name if member is None else member
+
+    @classmethod
+    def extend(cls, name: 'Any') -> 'Self | Any':
+        """The member ``name`` names, added where it is new, as a key registered under it.
+
+        The member added is named ``name`` upper-cased, with a ``_2``, ``_3`` and on
+        suffix where a member of another value has that name already, as when a
+        name differs from another only in case.
+
+        Args:
+            name: The registry key.
+
+        Returns:
+            The member; ``name`` itself where no member can hold it, as a key that is
+            no :class:`str`, or a name :meth:`_holds` refuses.
+
+        """
+        member = cls.lookup(name)
+        if isinstance(member, cls) or not isinstance(name, str) or not cls._holds(name):
+            return member
+        stem = name.upper()
+        for index in range(1, len(cls._member_map_) + 3):
+            try:
+                aenum.extend_enum(cls, stem if index == 1 else f'{stem}_{index}', name)
+            except (TypeError, ValueError):
+                continue
+            return cls.lookup(name)
+        return name
 
 def same_entry(entry: 'Any', other: 'Any') -> 'bool':
     """Tell whether two registry entries name the same class.

@@ -260,9 +260,8 @@ Why Not OSI's Seven Layers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Asked and declined on :issue:`719`. The public API already declares the four-layer
-Internet model --
-``Layers = Literal['link', 'internet', 'transport', 'application', 'none']`` in
-:mod:`pcapkit.foundation.extraction` -- and the session and presentation layers have
+Internet model -- the four members of :class:`~pcapkit.protocols.protocol.Layer`
+-- and the session and presentation layers have
 no header on the wire and no IANA registry to dispatch on, so as subpackages they
 would be empty. OSI also resolves neither case that prompted this
 page: routing's control/data-plane split and L2TP's carrier/payload split exist
