@@ -16,9 +16,8 @@ read's (#2727).
 
 A Length read from the data that contradicts itself is still refused, and behind IPv4 or
 Ethernet the frame's lengths still decide, the layer kept as ``Raw``. Each site is parsed
-in a fresh interpreter per ``PCAPKIT_MIMIC`` value, since the value is read at import;
-the rest import :mod:`pcapkit` inside each test, setting the value through
-:func:`~tests._support.mimic` where they need one.
+on its own under every ``PCAPKIT_MIMIC`` value; the rest import :mod:`pcapkit` inside each
+test. Both set the value through :func:`~tests._support.mimic`.
 
 """
 
@@ -131,7 +130,7 @@ def parse(label: 'str') -> 'Any':
     return getattr(importlib.import_module('pcapkit.protocols.' + path), name)(data, len(data))
 
 
-class MimicProcessTests(unittest.TestCase):
+class MimicTests(unittest.TestCase):
     """Each site, parsed on its own under every ``PCAPKIT_MIMIC`` value."""
 
     @classmethod
