@@ -17,7 +17,7 @@ __all__ = ['MIMIC_EXTENSION_PLACEMENT']
 #: Each engine's verdict on an IPv6 extension header met where :rfc:`8200` does
 #: not place it, keyed by where it is met: behind another extension header
 #: (``'extension'``), or named by a carrier other than IPv6, as IPv4
-#: (``'carrier'``). Its one case today is a Hop-by-Hop Options header, which
+#: (``'carrier'``). It holds a Hop-by-Hop Options header, which
 #: :rfc:`8200#section-4.1` allows only immediately after an IPv6 header: met by
 #: :meth:`IPv6._decode_next_layer
 #: <pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer>` behind

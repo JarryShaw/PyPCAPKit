@@ -378,7 +378,7 @@ def _scapy_orfs(data: 'bytes') -> 'bool':
 
 def _wireshark_error_code(code: 'int') -> 'bool':
     """Whether Wireshark flags an Error Code the RFCs allow: :data:`True` where
-    :data:`BGP_WIRESHARK_ERROR_CODES` does not list it, as
+    :data:`~pcapkit.protocols.application.bgpv4.const.BGP_WIRESHARK_ERROR_CODES` does not list it, as
     ``dissect_bgp_notification`` knows no subcodes of it."""
     return code not in BGP_WIRESHARK_ERROR_CODES
 
@@ -741,7 +741,7 @@ MIMIC_RULES = RuleSet(
     Rule('capability_rule', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_extended),
     Rule('capability_rule', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     Rule('capability_rule', MimicEngine.SCAPY, _scapy_first_capability),
-    # A value the RFCs allow and Wireshark flags, warned of and built (#3359).
+    # A value the RFCs allow and Wireshark flags, warned of and built (#3354).
     Rule('error_code', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_error_code),
     Rule('helper_mode', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_helper_mode),
     # An attribute value (RFC 7606, section 5).

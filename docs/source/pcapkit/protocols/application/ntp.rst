@@ -268,6 +268,8 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.ntp.const.NTP_CONTROL_ALIGN
 
+.. autodata:: pcapkit.protocols.application.ntp.const.NTP_CONTROL_RESERVED_OPCODES
+
 Mimic Mode Tables
 -----------------
 

@@ -116,6 +116,9 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     #: Type: Type of HTTP receipt.
     _receipt: 'Type'
 
+    #: :data:`~pcapkit.protocols.application.httpv1.mimic.MIMIC_RULES`, as
+    #: :attr:`HTTP._mimic <pcapkit.protocols.application.http.protocol.HTTP._mimic>`
+    #: describes.
     _mimic = MIMIC_RULES
 
     ##########################################################################

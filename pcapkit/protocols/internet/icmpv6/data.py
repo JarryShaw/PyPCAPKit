@@ -72,10 +72,9 @@ class ICMPv6(Protocol):
 
     #: ICMPv6 type.
     type: 'Enum_Type'
-    #: ICMPv6 code. Left untyped as a bare :obj:`int` here because its
-    #: meaning is entirely :attr:`type`-dependent; each subclass below
-    #: documents which registry (if any) its own ``code`` values are drawn
-    #: from.
+    #: ICMPv6 code, a member of the type's Code registry where
+    #: :data:`~pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES` names
+    #: one, otherwise an :class:`int`.
     code: 'int'
     #: Checksum.
     checksum: 'bytes'
@@ -88,8 +87,11 @@ class ICMPv6(Protocol):
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`checksum`, present only when
-        #: the enclosing IPv6 layer verified it
-        #: under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`.
+        #: the enclosing IP layer verified it
+        #: under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, and
+        #: :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+        #: behind IPv4 where :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo`
+        #: has it (:issue:`4160`).
         checksum_status: 'ChecksumStatus'
 
 
@@ -1681,7 +1683,10 @@ class TrustAnchorOption(NDOption):
 
     """
 
-    #: Name Type, 1 for a DER encoded X.501 Name and 2 for an FQDN.
+    #: Name Type, 1 for a DER encoded X.501 Name, 2 for an FQDN, and 3 to 7
+    #: for a Subject Key Identifier by the hash
+    #: :data:`~pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_SKI_HASHES`
+    #: names (:rfc:`6495`).
     name_type: 'int'
     #: Pad Length, as captured.
     pad_length: 'int'

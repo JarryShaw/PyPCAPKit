@@ -314,7 +314,7 @@ class NullType(Sentinel):
     A distinct class rather than a plain :class:`str` such as ``'(null)'``,
     so that ``is`` comparisons against it mean what they say: no
     :class:`str` a caller passes, including one that happens to spell
-    ``'(null)'`` itself, can be this sentinel. See GitHub issue :issue:`833`.
+    ``'(null)'`` itself, can be this sentinel. See :issue:`833`.
 
     :class:`Sentinel` keeps it to one instance. :meth:`ModuleDescriptor.klass
     <pcapkit.corekit.module.ModuleDescriptor.klass>` checks ``is NULL``; a
@@ -378,7 +378,7 @@ def _get_null() -> 'NullType':
 class NoValueType(Sentinel):
     """Type of :data:`NO_VALUE`, the default value for :mod:`pcapkit.corekit.fields`.
 
-    Housed here per GitHub issue :issue:`911`;
+    Housed here per :issue:`911`;
     :attr:`FieldBase.default <pcapkit.corekit.fields.field.FieldBase.default>`
     documents it as the field-default sentinel.
 
@@ -421,7 +421,7 @@ class NoDefaultType(Sentinel):
     in :func:`help`, and in a traceback, where ``NoDefaultType()`` -- via the
     ``__repr__`` :class:`Sentinel` gives it -- prints as ``NO_DEFAULT``.
     The names follow the convention every sentinel here shares, settled by
-    GitHub issue :issue:`937`: ``<Name>Type`` for the class and
+    :issue:`937`: ``<Name>Type`` for the class and
     SCREAMING_SNAKE for the instance.
 
     :class:`Sentinel` keeps it to one instance. That guards against a caller
@@ -441,7 +441,7 @@ class NoDefaultType(Sentinel):
     then reads :data:`False` where it once read :data:`True`.
     :meth:`EnumLookup.get <pcapkit.corekit.enum.EnumLookup.get>` is such a
     consumer but is not affected: its fallback is guarded by
-    ``default not in cls._value2member_map_`` (the GitHub issue
+    ``default not in cls._value2member_map_`` (the
     :issue:`864` guard that stops ``default`` minting a new member), and a
     :class:`NoDefaultType` instance, stale or fresh, is never a registered
     enum value, so the guard reads :data:`True` for it either way and ``get``
@@ -527,10 +527,10 @@ class AbsentType(Sentinel):
     and means "no value was given", not "this key is not here".
 
     Defined here, alongside the package's other sentinels, per the owner's
-    ruling on GitHub issue :issue:`911`. **Private**, although the names
-    carry no leading underscore: GitHub issue :issue:`937` put every sentinel
+    ruling on :issue:`911`. **Private**, although the names
+    carry no leading underscore: :issue:`937` put every sentinel
     on the CamelCase/SCREAMING_SNAKE convention, and the owner's ruling on
-    GitHub issue :issue:`719` held that documenting ``ABSENT`` as a private
+    :issue:`719` held that documenting ``ABSENT`` as a private
     type and class, not for public use, is enough to replace the underscore.
     Nothing outside :mod:`pcapkit.protocols.protocol` reads :data:`ABSENT`,
     from here or from there, and neither this module's nor that module's

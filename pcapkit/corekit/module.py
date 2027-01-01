@@ -6,7 +6,7 @@
 
 :mod:`pcapkit.corekit.module` contains :obj:`tuple`
 like class :class:`~pcapkit.corekit.module.ModuleDescriptor`,
-which is originally designed as :obj:`tuple[str, str] <tuple>`.
+a ``(module, name)`` pair.
 
 """
 import collections

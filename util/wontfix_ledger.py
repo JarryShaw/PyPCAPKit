@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Read the code ledgers' ``WONTFIX`` tables for :file:`docs/source/wontfix.rst` (#3984).
 
-Each ``test_*_unit.py`` under :file:`tests/protocols/undissected/codes/` files the
-codes an issue closed as not planned in its ``WONTFIX`` table, per family, each with
+A ``test_*_unit.py`` under :file:`tests/protocols/undissected/codes/` files the
+codes an issue closed as not planned in a ``WONTFIX`` table, per family, each with
 that issue and its reason. :func:`rst` renders them by reason, then as one table per
 registry, which the ``wontfix-ledger`` directive of :file:`docs/source/conf.py` parses
 as the page builds, so the page holds no copy of a ledger to drift from it. The tables

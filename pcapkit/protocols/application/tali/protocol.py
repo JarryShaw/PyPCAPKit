@@ -325,7 +325,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
                 or is not given or not four octets for one of these; if
                 ``operation`` is given for another OPCODE, does not fit in 32 bits,
                 or is not given for an ``mgmt`` message whose ``data`` would read
-                as one; or if the message is longer than its LENGTH takes.
+                as one; if ``data`` is not octets; or if the message is longer
+                than its LENGTH takes.
 
         """
         if not isinstance(opcode, str) or opcode not in TALI_OPCODES:

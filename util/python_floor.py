@@ -33,7 +33,7 @@ It fails open: where the floor cannot be read -- no TOML reader or no ``packagin
 imports, :file:`pyproject.toml` is missing, unreadable or not TOML, its
 ``requires-python`` is no specifier, or ``--python-version`` is no version -- it
 writes one ``::warning`` naming what could not be read, sets ``below=false`` and
-exits 0, so the install runs as it did before this step, and a blocking leg is
+exits 0, so the install runs as if the tree had no floor, and a blocking leg is
 never failed by the helper itself.
 
 It runs before anything is installed, on every interpreter the matrices hold, so
@@ -146,7 +146,7 @@ def main(argv: 'Optional[list[str]]' = None) -> 'int':
         spec = requires_python(text, args.pyproject)
         below = below_floor(spec, version)
     except Unreadable as error:
-        # Fail open: the install runs as it did before this step (#3699).
+        # Fail open: the install runs as if the tree had no floor (#3699).
         _actions.set_output('below', 'false')
         _actions.annotate('warning', f'{error}; the install runs as if the tree had no floor (#3699).',
                           title=leg + UNREAD_TITLE)

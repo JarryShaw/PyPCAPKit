@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
-"""header schema for the MPLS label stack"""
+"""header schema for the MPLS label stack
+
+.. versionadded:: 1.13.0
+
+"""
 
 from typing import TYPE_CHECKING
 

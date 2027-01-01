@@ -83,7 +83,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     * reads the savefile's records itself, into `PyPCAPFile`_'s own packet
       objects, as `PyPCAPFile`_ 0.12.0 drops some of them -- see
       :meth:`_read_records`,
-    * disables IPv6 and SCTP reassembly and SCTP flow tracing, warning as it
+    * disables IPv6, DTLS, SCTP and UDP reassembly and SCTP flow tracing, warning as it
       does so, while leaving IPv4, TCP and TLS reassembly and TCP, UDP and IP
       flow tracing in place, and
     * leaves TCP over IPv6 out of TCP reassembly and flow tracing, with one
@@ -134,8 +134,8 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
 
     #: Reassembly adapters, each called as ``adapter(packet, count=n)`` on the
     #: decoded packet and its frame number. There is no IPv6 or SCTP adapter, as
-    #: |pcapfile|_ decodes neither, nor a DTLS one, as DTLS reassembly reads
-    #: :mod:`pcapkit`'s own DTLS layer.
+    #: |pcapfile|_ decodes neither, nor a DTLS or UDP one, as DTLS and UDP FRAG
+    #: reassembly read :mod:`pcapkit`'s own DTLS layer and UDP options.
     __reassembly__ = {
         ReassemblyName.IPV4: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'ipv4_reassembly'),
         ReassemblyName.TCP: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tcp_reassembly'),
@@ -247,7 +247,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
                   is provided, as the PyPCAPFile engine does not parse with :mod:`pcapkit`'s
                   own protocol implementations.
                 * if a reassembler with no adapter in :attr:`__reassembly__` is
-                  enabled, as IPv6's, DTLS's and SCTP's are not, or a flow tracer with
+                  enabled, as IPv6's, DTLS's, SCTP's and UDP's are not, or a flow tracer with
                   none in :attr:`__traceflow__`.
                 * if |pcapfile|_ has no decoder for the savefile's link layer
                   type, in which case frames are left undecoded.

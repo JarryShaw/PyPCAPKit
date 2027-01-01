@@ -5763,7 +5763,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         ``rsa``, ``dh_dss`` or ``dh_rsa``. ``ecdh_anon`` signs nothing
         (:rfc:`8422#section-2.3`), and ``signed_params`` is a ``digitally-signed``
         element, read as :meth:`_read_tls_signed` reads it. A ``curve_type`` other
-        than ``named_curve`` leaves the message its octets, as RFC 8422 defines
+        than ``named_curve`` leaves the message its octets, as :rfc:`8422` defines
         none, and so, with :data:`~pcapkit.utilities.config.MIMIC` at
         ``'scapy'``, do parameters Scapy's ``register_pubkey`` loads no key from.
         An empty ``dh_p``, ``dh_g``, ``dh_Ys`` or ``point`` is reported by
@@ -10649,7 +10649,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         fragment its octets. With :data:`~pcapkit.utilities.config.MIMIC` at
         ``'wireshark'``, an empty ``record_numbers`` is reported by
         :meth:`_conform`, as ``dissect_dtls_ack`` bounds it ``<2..2^16-2>``, and is
-        built on a construction, as :rfc:`9147` allows it (:pr:`3359`).
+        built on a construction, as :rfc:`9147` allows it (:issue:`3354`).
 
         Args:
             fragment: Record fragment, cleartext.

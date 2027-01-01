@@ -237,7 +237,7 @@ class Timestamp(Option):
 
 @info_final
 class Authentication(Option):
-    """Data model for UDP Authentication (AUTH) option, reserved with no format yet.
+    """Data model for UDP Authentication (AUTH) option, reserved, defining no format.
 
     .. versionadded:: 1.13.0
 
@@ -280,7 +280,7 @@ class Experimental(Option):
 
 @info_final
 class Compression(Option):
-    """Data model for UDP UNSAFE Compression (UCMP) option, reserved with no format yet.
+    """Data model for UDP UNSAFE Compression (UCMP) option, reserved, defining no format.
 
     .. versionadded:: 1.13.0
 
@@ -300,7 +300,7 @@ class Compression(Option):
 
 @info_final
 class Encryption(Option):
-    """Data model for UDP UNSAFE Encryption (UENC) option, reserved with no format yet.
+    """Data model for UDP UNSAFE Encryption (UENC) option, reserved, defining no format.
 
     .. versionadded:: 1.13.0
 

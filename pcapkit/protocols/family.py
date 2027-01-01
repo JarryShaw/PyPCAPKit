@@ -91,9 +91,10 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
             :attr:`__from_data__` says.
 
         Raises:
-            ProtocolError: On the family base, if the ``version`` of ``data`` names
-                no member, or ``data`` is no member's data model: a :obj:`dict` is
-                refused there, since no key picks a member (:issue:`2574`).
+            ProtocolError: On the family base, where :attr:`__from_data__` is
+                ``'version'``, if the ``version`` of ``data`` names no member; where
+                it is ``'model'``, if ``data`` is no member's data model, so a
+                :obj:`dict` is refused, since no key picks a member (:issue:`2574`).
 
         """
         if cls is not cls._family_base():

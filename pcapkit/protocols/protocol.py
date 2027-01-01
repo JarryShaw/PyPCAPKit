@@ -232,7 +232,7 @@ def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str
     cuts = {}  # type: dict[int, tuple[type, tuple[str, int], Optional[int]]]
     depth, node = frame_depth.get(), data
     # NOTE: Only what the rebuild of the payloads takes is followed, and a malformed record is
-    # left to that rebuild, so a hand-written info fails as it did before (#4101).
+    # left to that rebuild, so a malformed hand-written info fails there (#4101).
     while isinstance(node, collections.abc.Mapping):
         klass, name = node.get('__next_type__'), node.get('__next_name__')
         if not (isinstance(klass, type) and issubclass(klass, ProtocolBase)) or name is None or name not in node:
@@ -1507,7 +1507,7 @@ def _read_ahead(new: '_FT') -> '_FT':
                 /, **kwargs: 'Any') -> 'Any':
         if isinstance(file, bytes):
             return new(cls, io.BytesIO(file), _clamp_length(file, length), **kwargs)
-        # NOTE: A file-like without ``seekable()`` is peeked as before.
+        # NOTE: A file-like without ``seekable()`` is peeked directly.
         if not hasattr(file, 'seekable') or can_seek(file):
             return new(cls, file, length, **kwargs)
         octets = _read_stream(file, length)
@@ -3081,6 +3081,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            Refuses a field the rebuild would drop, of a data model
            :attr:`__rebuild_computed__` names, with
            :exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`4409`).
+
+           Each payload the rebuild parses again is read as cut where its
+           ``__short_read__`` records it (:issue:`4101`), and a trailer read behind a
+           link layer's pad, as ``__padded_to__`` records, against that pad again
+           (:issue:`4323`).
 
         """
         if not isinstance(data, Data):

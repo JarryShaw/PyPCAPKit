@@ -290,8 +290,7 @@ Constants
 
 .. module:: pcapkit.protocols.internet.igmpv3.const
 
-:mod:`pcapkit.protocols.internet.igmpv3.const` holds the engines' verdicts on a Report
-whose group records run past its message (:ref:`mimic-mode-igmpv3`).
+.. versionadded:: 1.13.0
 
 Mimic Mode Tables
 -----------------

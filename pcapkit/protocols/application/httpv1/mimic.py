@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Mimic Mode Tables for httpv1
-==================================
+"""Mimic Mode Tables for HTTP/1.*
+====================================
 
 :envvar:`PCAPKIT_MIMIC`'s :class:`~pcapkit.utilities.conformance.RuleSet`
-tables for httpv1, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads.
+tables for HTTP/1.*, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads.
 
 .. versionadded:: 1.13.0
 
@@ -87,7 +87,8 @@ def _dpkt_refuses(line: 'bytes') -> 'bool':
 
 
 #: What each engine does where a message breaks a rule of :rfc:`9112` or
-#: :rfc:`9110` this class reads past, as :attr:`HTTP._mimic
+#: :rfc:`9110` that :class:`~pcapkit.protocols.application.httpv1.protocol.HTTPv1`
+#: reads past, as :attr:`HTTP._mimic
 #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
 #: :ref:`mimic-mode-httpv1` lists (:issue:`3273`). Each predicate is given the line.
 MIMIC_RULES = RuleSet(

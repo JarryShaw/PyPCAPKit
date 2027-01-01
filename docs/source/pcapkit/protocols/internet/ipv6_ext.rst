@@ -222,11 +222,10 @@ A recorded header then meets the Fragment and stop checks:
 Entry Paths
 -----------
 
-No code is registered to this class: it is reached by a direct call alone, as
-:class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`, which read
-:attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6` here until it was
-given its own parser, binds that code (:issue:`3982`). In the fallback role,
-:meth:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext.__post_init__` still gates on
+No code is registered to this class, so it is reached by a direct call alone;
+:class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` binds
+:attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6` (:issue:`3982`). In the
+fallback role, :meth:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext.__post_init__` gates on
 ``version == 6``, except under :envvar:`PCAPKIT_MIMIC` ``wireshark``, as
 :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` does
 (:ref:`mimic-mode-shim6`). That ``version``
@@ -303,12 +302,7 @@ Constants
 
 .. module:: pcapkit.protocols.internet.ipv6_ext.const
 
-:mod:`pcapkit.protocols.internet.ipv6_ext.const` holds what HOPOPT, IPv6-Opts and MH,
-which subclass :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`, share:
-the engines' verdicts on a ``PadN`` whose padding is not zeros
-(:ref:`mimic-mode-ipv6-option`, :ref:`mimic-mode-mh`), and on a TaggerID or an MPL
-seed that HOPOPT and IPv6-Opts read on; and the verdicts on an IPv6-Ext header read
-behind a version other than 6 (:issue:`3968`).
+.. versionadded:: 1.13.0
 
 Mimic Mode Tables
 -----------------

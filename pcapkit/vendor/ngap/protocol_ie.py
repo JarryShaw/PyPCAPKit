@@ -14,7 +14,7 @@ specification rather than a network registry, and why an in-range value it has
 not seen answers through
 :meth:`~pcapkit.corekit.enum.EnumRegistry._unregistered_member`
 rather than raising or minting a permanent, shared-value
-member -- the same GitHub issue :issue:`880` ruling, applied to the sibling registry.
+member -- the same :issue:`880` ruling, applied to the sibling registry.
 It reads the assignment as that module's crawler does, claiming the other type.
 
 """

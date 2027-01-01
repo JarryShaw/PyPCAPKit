@@ -65,10 +65,12 @@ The rules those tables carry:
    ``test_every_dispatch_table_has_a_family`` on a registry map no family exercises,
    found from the tree's own maps rather than from the family modules. The option
    suite's ``SKIP`` table, the merge of each family module's own ``SKIP``, is the only
-   exit, and each of its entries states why a case would assert nothing:
-   ``Multipath_TCP`` is the envelope of the ``tcp-mptcp`` family and would duplicate
-   one of its subtypes, and ``PadN`` under HOPOPT and IPv6-Opts emits the same
-   option-less header as ``Pad1``.
+   exit, and each of its entries states its reason: a case that would assert
+   nothing, as ``Multipath_TCP``, the envelope of the ``tcp-mptcp`` family, which
+   would duplicate one of its subtypes, and ``PadN`` under HOPOPT and IPv6-Opts and
+   ``PadN_TLV`` in a Segment Routing Header, which emit the same option-less header
+   as their Pad1; or a case the environment cannot build, as DHCPv6's Kerberos-name
+   options without the optional pycrate.
    A code that fails is never skipped.
 *  **A failing case is an entry, never a changed argument.** An ``EXPECTED_FAILURES``
    entry records the status, a failure-detail fragment narrow enough to match one

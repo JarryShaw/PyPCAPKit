@@ -377,7 +377,8 @@ class Extractor(Generic[_P]):
     #: :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member, the
     #: lower-cased protocol name every lookup reads. The values should be a module
     #: descriptor or a :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyBase`
-    #: subclass: every built-in derives from the base directly, and the public
+    #: subclass: no built-in derives from
+    #: :class:`~pcapkit.foundation.reassembly.reassembly.Reassembly`, and the public
     #: ``register_reassembly`` additionally admits only
     #: :class:`~pcapkit.foundation.reassembly.reassembly.Reassembly` subclasses.
     #:
@@ -664,7 +665,7 @@ class Extractor(Generic[_P]):
                 subclass; a class deriving only from
                 :class:`~pcapkit.foundation.engines.engine.EngineBase` is refused, as
                 that is the base for pcapkit's own engines, which the library
-                registers itself (GitHub issue :issue:`1016`), unless it is the
+                registers itself (:issue:`1016`), unless it is the
                 engine ``name`` shipped with
 
         Raises:
@@ -686,6 +687,12 @@ class Extractor(Generic[_P]):
 
            ``name`` is lower-cased, so a mixed-case name reaches the entry
            ``engine`` looks up (:issue:`2879`).
+
+        .. versionchanged:: 1.13.0
+
+           A new ``name`` adds an
+           :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member,
+           which keys its entry (:issue:`4368`).
 
         """
         name = _registry_key('engine', name)
@@ -731,7 +738,7 @@ class Extractor(Generic[_P]):
                 :class:`~pcapkit.foundation.reassembly.reassembly.Reassembly` subclass; a class deriving
                 only from :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyBase` is refused, as
                 that is the base for pcapkit's own classes, which the library registers
-                itself (GitHub issue :issue:`1016`), unless it is the class
+                itself (:issue:`1016`), unless it is the class
                 ``protocol`` shipped with
 
         Raises:
@@ -850,7 +857,7 @@ class Extractor(Generic[_P]):
                 :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow` subclass; a class deriving
                 only from :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowBase` is refused, as
                 that is the base for pcapkit's own classes, which the library registers
-                itself (GitHub issue :issue:`1016`), unless it is the class
+                itself (:issue:`1016`), unless it is the class
                 ``protocol`` shipped with
 
         Raises:

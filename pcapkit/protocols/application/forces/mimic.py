@@ -21,7 +21,7 @@ __all__ = ['MIMIC_RULES']
 #: name. DPKT and Scapy do not dissect ForCES.
 MIMIC_RULES = RuleSet(
     Rule('forces', MimicEngine.WIRESHARK, Verdict.ACCEPT),
-    # A type RFC 5810 allows and Wireshark flags, warned of and built (#3359).
+    # A type RFC 5810 allows and Wireshark flags, warned of and built (#3354).
     Rule('tlv_type', MimicEngine.WIRESHARK, Verdict.FLAG, when=lambda code: code not in _WIRESHARK_TLVS),
     Rule('oper_tlv_type', MimicEngine.WIRESHARK, Verdict.FLAG, when=lambda oper: oper not in _WIRESHARK_OPER_TLVS),
 )

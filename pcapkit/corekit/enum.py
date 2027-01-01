@@ -125,7 +125,7 @@ class EnumLookup:
     def _validate_value(cls, value: 'Any') -> 'None':
         """Hook: reject ``value`` if this enumeration's contract does not allow it.
 
-        GitHub issue :issue:`877` requires some range-validation logic for the
+        :issue:`877` requires some range-validation logic for the
         inheriting classes to hook into. This is that hook, and it is what the
         bare tier carries **instead** of ``register``: what values are *legal*
         is something every enumeration has an opinion on, whereas who may *add*
@@ -146,7 +146,7 @@ class EnumLookup:
         type is :obj:`None` deliberately rather than the validated value, so that
         this hook cannot become a converter: a subclass that returned a changed
         value here would silently alter what a lookup resolves to, which is
-        exactly the case-folding the ruling on GitHub issue :issue:`877` rules
+        exactly the case-folding the ruling on :issue:`877` rules
         out: an enumeration keeps the original spellings its registrars use. Case
         handling belongs in a deliberate ``get`` override with an RFC behind it,
         not in a validation hook.
@@ -227,7 +227,7 @@ class EnumLookup:
         enum.
 
         It never mints while resolving ``default``; ``key`` may still mint
-        through a ``_missing_`` that GitHub issue :issue:`775`'s ruling
+        through a ``_missing_`` that :issue:`775`'s ruling
         deliberately kept minting, on :class:`~pcapkit.const.mh.cga_type.CGAType`. Registering a
         member any other way is :meth:`~EnumRegistry.register`'s job and nobody else's, which is the ruling
         :issue:`775` exists to carry
@@ -315,7 +315,7 @@ class EnumLookup:
         this method as it was raised, so it stays loud.
 
         Both failure paths raise from :mod:`pcapkit.utilities.exceptions`
-        rather than a builtin, per the ruling recorded on GitHub issue
+        rather than a builtin, per the ruling recorded on
         :issue:`923`: in-library code raises from :mod:`pcapkit.utilities.exceptions`
         rather than a builtin, and whether ``ValueError`` or ``KeyError`` applies
         follows what stdlib's ``Enum`` raises in the same circumstance: a name
@@ -342,7 +342,7 @@ class EnumLookup:
           method is mostly called from protocol parsing: a value it cannot
           resolve is input for the caller to handle, not a fault to report. A
           loud miss would put a :data:`logging.CRITICAL` record on every such
-          call -- the GitHub issue :issue:`362` defect
+          call -- the :issue:`362` defect
           :class:`~pcapkit.utilities.exceptions.BaseError` documents ``quiet``
           for -- and, outside development mode, install :mod:`pcapkit`'s
           exception hooks. :meth:`EnumRegistry.register` refusing the same
@@ -424,8 +424,8 @@ class EnumLookup:
         entry, since an alias registered by :meth:`~EnumRegistry.register_alias` is a second
         *name* for the canonical member rather than a second member. The method
         still exists here, because ``get``, ``get_all``, ``register`` and
-        ``register_alias`` are all to exist on every const registry (GitHub
-        issue :issue:`842`), and it is where a registry with genuinely
+        ``register_alias`` are all to exist on every const registry
+        (:issue:`842`), and it is where a registry with genuinely
         several matches puts them: :class:`~pcapkit.const.reg.apptype.apptype.AppType` overrides it
         to return every service IANA assigns to a port.
 
@@ -460,8 +460,8 @@ class EnumRegistry(EnumLookup):
     :meth:`_make_reducible`.
 
     An enumeration inherits from *here* when it may grow at runtime, and from
-    :class:`EnumLookup` directly when it may not. The owner's ruling on GitHub
-    issue :issue:`877` is what draws that line: an enumeration is immutable
+    :class:`EnumLookup` directly when it may not. The owner's ruling on
+    :issue:`877` is what draws that line: an enumeration is immutable
     unless RFC or IANA says otherwise.
 
     Mixed in ahead of the enum base -- ``class
@@ -477,7 +477,7 @@ class EnumRegistry(EnumLookup):
 
         The caller-named path, and the only one that grows the registry:
         it mints a new member on the class at runtime under the ``name`` the
-        caller specifies, so nothing has to be guessed (GitHub issue :issue:`842`).
+        caller specifies, so nothing has to be guessed (:issue:`842`).
         Contrast :meth:`~EnumLookup.get` and ``_missing_``, which resolve without naming anything.
 
         Refuses a ``value`` that already has a member. Without this guard,
@@ -578,7 +578,7 @@ class EnumRegistry(EnumLookup):
     def register_alias(cls, value: 'Any', name: 'str') -> 'Self':
         """Add ``name`` as a further name for the member already at ``value``.
 
-        Per GitHub issue :issue:`842`, an alias adds a further name to a given
+        Per :issue:`842`, an alias adds a further name to a given
         member's mapping -- so it needs an existing member to attach to, and this
         refuses a value no member carries rather than falling through to
         :meth:`register`. :issue:`842` settled on an alias always attaching to an

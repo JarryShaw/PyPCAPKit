@@ -33,13 +33,14 @@ changes where the log records go, and :envvar:`PCAPKIT_VERBOSE` how much detail
 they carry. Constructing a warning class reports nothing and has no side
 effects.
 
-A next layer is parsed on trial, and replaced with
-:class:`~pcapkit.protocols.misc.raw.protocol.Raw` when its header was not captured or its
-parse raises. The trial's warnings are held back by
-:class:`~pcapkit.utilities.warnings.hold_warnings`: a replaced layer's are dropped
-on each channel, since they describe a layer the result does not have, and a kept
-layer's are reported as above when the trial ends (:issue:`1580`, :issue:`2308`,
-:issue:`2516`).
+A parse's warnings are held back by
+:class:`~pcapkit.utilities.warnings.hold_warnings` until its layer is kept, unless the
+protocol sets :attr:`~pcapkit.protocols.protocol.ProtocolBase.__hold_warnings__` to
+:data:`False` (:issue:`3945`). A parse that raises drops them on each channel, as does
+a next layer parsed on trial and replaced with
+:class:`~pcapkit.protocols.misc.raw.protocol.Raw` when its header was not captured or
+its parse raises, since they describe a layer the result does not have; a kept layer's
+are reported as above (:issue:`1580`, :issue:`2308`, :issue:`2516`).
 
 .. autofunction:: pcapkit.utilities.warnings.warn
 

@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""data model for the Cisco Discovery Protocol"""
+"""data model for the Cisco Discovery Protocol
+
+.. versionadded:: 1.13.0
+
+"""
 
 from typing import TYPE_CHECKING
 

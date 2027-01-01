@@ -72,7 +72,7 @@ third-party engines are best effort: they support less than the :term:`default e
      - Speed: fast, simple parsing and building of the basic TCP/IP protocols
        (`README <https://github.com/kbandla/dpkt>`__).
      - ``extract(fin, engine='dpkt')`` yields DPKT's own packets, which reassembly,
-       flow tracing and the tree, JSON and plist reports read.
+       flow tracing and every report but PCAP and PCAP-NG read.
    * - `Scapy`_
      - Forging packets, sending them on the wire, sniffing an interface, matching
        requests to replies, and interactive use

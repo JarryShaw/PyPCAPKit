@@ -20,8 +20,8 @@ Constants Definition
 Output File Formats
 ~~~~~~~~~~~~~~~~~~~
 
-Each is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, equal to the
-:class:`str` it was before (:issue:`4456`).
+Each is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, equal to its
+:class:`str` value.
 
 .. data:: TREE
    :value: DumpFormat.TREE
@@ -92,30 +92,35 @@ Extraction Engines
 ~~~~~~~~~~~~~~~~~~
 
 .. data:: DPKT
-   :value: 'dpkt'
+   :value: ExtractorEngine.DPKT
 
 .. data:: Scapy
-   :value: 'scapy'
+   :value: ExtractorEngine.SCAPY
 
 .. data:: PCAPKit
-   :value: 'default'
+   :value: ExtractorEngine.DEFAULT
 
 .. data:: PyShark
-   :value: 'pyshark'
+   :value: ExtractorEngine.PYSHARK
 
 .. data:: PyPCAP
-   :value: 'pypcap'
+   :value: ExtractorEngine.PYPCAP
 
 .. data:: PCAP_CT
-   :value: 'pcap_ct'
+   :value: ExtractorEngine.PCAP_CT
 
 .. data:: PyPCAPFile
-   :value: 'pypcapfile'
+   :value: ExtractorEngine.PYPCAPFILE
+
+.. versionchanged:: 1.13.0
+
+   An :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member, where each
+   was the :class:`str` it equals (:issue:`4368`).
 
 .. note::
 
    Every ``engine=`` string :mod:`pcapkit` ships has a constant here, and the
-   constant *is* the string, so :data:`PyPCAP` and ``'pypcap'`` are
+   constant equals the string, so :data:`PyPCAP` and ``'pypcap'`` are
    interchangeable; :data:`PCAPKit` selects the built-in PCAP or PCAP-NG engine
    by the file's magic number. An engine registered at runtime with
    :func:`~pcapkit.foundation.registry.foundation.register_extractor_engine` has

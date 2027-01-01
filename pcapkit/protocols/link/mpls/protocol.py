@@ -338,7 +338,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                            verdict=flagged)
                 if whole and not entry.ttl:
                     report(f'{self.alias}: a Generic Associated Channel Label has a TTL of 0', verdict=mimic)
-                # NOTE: RFC 6423 s3 lifts the bottom-only rule; Wireshark still flags it, so it warns (#3359).
+                # NOTE: RFC 6423 s3 lifts the bottom-only rule; Wireshark still flags it, so it warns (#3354).
                 if not entry.s:
                     report(f'{self.alias}: a Generic Associated Channel Label is off the bottom of the stack, '
                            'which Wireshark flags', refused=None,

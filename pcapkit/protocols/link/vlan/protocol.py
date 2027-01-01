@@ -324,7 +324,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
 
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {
-        # NOTE: A dict, as the rebuild gave before, so the keywords can be edited ahead of ``make`` (#4407).
+        # NOTE: A plain dict, so the keywords can be edited ahead of ``make`` (#4407).
         'tci': ('tci', lambda tci: None if tci is None else dict(tci)),
     }
 

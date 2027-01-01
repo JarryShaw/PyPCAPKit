@@ -52,8 +52,11 @@ class AH(Protocol):
         #: or :data:`None` when it is; present with :attr:`status`.
         error: 'Optional[str]'
         #: Full Extended Sequence Number the ICV was verified under, or
-        #: :data:`None` when the Security Association uses none; present with
-        #: :attr:`status`.
+        #: :data:`None` when the Security Association uses none or no sequence
+        #: number was extended, as under
+        #: :attr:`~pcapkit.protocols.internet.ah.protocol.AHStatus.NO_SA` or
+        #: :attr:`~pcapkit.protocols.internet.ah.protocol.AHStatus.NO_IP_HEADER`;
+        #: present with :attr:`status`.
         esn: 'Optional[int]'
 
         def __init__(self, next: 'TransType', length: 'int', reserved: 'int', spi: 'int', seq: 'int', icv: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long

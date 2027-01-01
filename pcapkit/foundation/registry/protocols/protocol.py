@@ -514,7 +514,7 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
         1701. :class:`L2TPv2 <pcapkit.protocols.link.l2tpv2.protocol.L2TPv2>` answers on
         port 1701 only, and registering *it* at
         :attr:`TransType.L2TP <pcapkit.const.reg.transtype.TransType.L2TP>` would point the
-        :rfc:`2661` parser at a v3-over-IP header -- see GitHub issue :issue:`548`
+        :rfc:`2661` parser at a v3-over-IP header -- see :issue:`548`
         for what that produced when measured.
 
     A call that raises registers nothing (:issue:`2268`). Where registering a

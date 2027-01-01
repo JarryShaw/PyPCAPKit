@@ -16,8 +16,8 @@ __all__ = ['MIMIC_UNREGISTERED_ETHERTYPES']
 
 #: The EtherTypes no EtherType registry holds that an engine reads as a protocol
 #: all the same, keyed by the site that imports an EtherType's payload: an
-#: EtherType field (``'ethertype'``) or GRE's Protocol Type (``'gre'``). Its one
-#: case today is CDP's ``0x2000``, read as
+#: EtherType field (``'ethertype'``) or GRE's Protocol Type (``'gre'``). It holds
+#: CDP's ``0x2000``, read as
 #: :class:`~pcapkit.protocols.application.cdp.protocol.CDP`: by DPKT at each
 #: site, as its ``Ethernet._typesw`` maps ``ETH_TYPE_CDP``
 #: (:file:`dpkt/ethernet.py`), and by Wireshark at GRE's alone, as

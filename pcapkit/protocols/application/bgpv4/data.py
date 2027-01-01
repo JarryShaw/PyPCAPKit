@@ -107,7 +107,7 @@ class OptionalParameter(Data):
     #: Parameter Length.
     length: 'int'
     #: Parameter Value, the capabilities of a Capabilities parameter
-    #: (:rfc:`5492#section-4`), else raw octets.
+    #: (:rfc:`5492#section-4`) that none runs past, else raw octets.
     value: 'Union[tuple[Capability, ...], bytes]'
 
     if TYPE_CHECKING:

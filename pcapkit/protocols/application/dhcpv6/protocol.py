@@ -315,7 +315,7 @@ def _sztp_uri_conforms(uri: 'str') -> 'bool':
     if parts.netloc.startswith('['):
         literal, closed, rest = parts.netloc[1:].partition(']')
         # NOTE: An IPv6address in brackets, no zone ID or IPvFuture (RFC 3986, section 3.2.2), nor a
-        # dec-octet with a leading zero, which ipaddress takes before Python 3.8.12 and 3.9.5.
+        # dec-octet with a leading zero, which ipaddress also refuses.
         octets = literal.rpartition(':')[2].split('.') if '.' in literal else ()
         if (not closed or '%' in literal or (rest and not rest.startswith(':'))
                 or any(len(octet) > 1 and octet.startswith('0') for octet in octets)):
@@ -1142,11 +1142,9 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         Args:
             message: What is wrong, led by the protocol's alias.
-            site: The rule broken, as
-                :data:`~pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_ACCEPT`
-                keys it, or the value flagged, as
-                :data:`~pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_FLAG`
-                does.
+            site: Site of
+                :data:`~pcapkit.protocols.application.dhcpv6.mimic.MIMIC_RULES`
+                for the rule broken or the value flagged.
 
         """
         self._rules.append((message, site))
@@ -1454,8 +1452,9 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
     def _read_opt_address(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Address':  # type: ignore[override]
         """Read an option carrying one IPv6 address, the Server Unicast option
-        (:rfc:`8415#section-21.12`), which :rfc:`9915#section-21.12` obsoletes, and
-        the Link Address option (:rfc:`6977#section-5`).
+        (:rfc:`8415#section-21.12`), which :rfc:`9915#section-21.12` obsoletes, the
+        MIPv6 Home Agent Address option (:rfc:`6610`), the Link Address option
+        (:rfc:`6977#section-5`) and the S46 BR option (:rfc:`7598`).
 
         Args:
             code: Option code.
@@ -1852,7 +1851,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                        data: 'bytes') -> 'Data_Text':
         """Read an option carrying text of no encoding its specification names,
         the New POSIX Timezone and New TZDB Timezone options
-        (:rfc:`4833#section-3`).
+        (:rfc:`4833#section-3`) and the Operator-Realm option (:rfc:`7839`).
 
         Args:
             code: Option code.

@@ -286,6 +286,12 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
        A stream that cannot seek is read once to pick the member, which parses
        those octets, rather than raising :exc:`OSError` (:issue:`4072`).
 
+       An empty packet, or a ``length`` of 0, raises
+       :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where an empty packet
+       raised :exc:`~pcapkit.utilities.exceptions.StreamEOFError` and a stream
+       read with a ``length`` of 0 gave an empty BOOTP message (:issue:`3948`,
+       :issue:`3945`).
+
     """
     #: Octets of the message, as :meth:`read` measures them; :attr:`length`
     #: reads it.
@@ -2485,9 +2491,10 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         ``'scapy'``, another length is read and built silently, and under
         ``'wireshark'`` it is where Wireshark reads the option with no expert
         info, the message refused where Wireshark reads past the option's data:
-        as ``MIMIC_SIZES`` of :mod:`pcapkit.protocols.application.dhcp.const`
-        has them, or, for the two options no Length rule holds, as
-        ``MIMIC_RULES`` has them (:issue:`3945`).
+        as :data:`~pcapkit.protocols.application.dhcp.mimic.MIMIC_SIZES` has
+        them, or, for the options no Length rule holds, as
+        :data:`~pcapkit.protocols.application.dhcp.mimic.MIMIC_RULES` has them
+        (:issue:`3945`).
 
         Args:
             code: Option code.

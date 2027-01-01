@@ -520,7 +520,7 @@ the value breaks is judged as that engine reads it.
      - ``wireshark``
      - it warns on a parse, a rebuild and a construction, and is built, as
        ``dissect_bgp_capability_item`` flags it with
-       ``ei_bgp_cap_gr_helper_mode_only`` (:pr:`3359`); as unset in the
+       ``ei_bgp_cap_gr_helper_mode_only`` (:issue:`3354`); as unset in the
        extended format (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
@@ -646,7 +646,7 @@ the value breaks is judged as that engine reads it.
      - ``wireshark``
      - it is refused where ``dissect_bgp_path_attr`` reads it past the
        message, as above (:issue:`3296`); where it flags it, it warns on a
-       parse, a rebuild and a construction, and is built (:pr:`3359`); read
+       parse, a rebuild and a construction, and is built (:issue:`3354`); read
        and built silently otherwise (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
@@ -721,7 +721,7 @@ the value breaks is judged as that engine reads it.
        prefix length over 32, or a last prefix runs past them, those holding
        a malformed prefix are as unset (:issue:`3316`), and well-formed ones
        warn on a parse, a rebuild and a construction, and are built
-       (:pr:`3359`); read and built silently otherwise, an NLRI after no
+       (:issue:`3354`); read and built silently otherwise, an NLRI after no
        path attributes included, which Wireshark does not read. It reads
        nothing of an UPDATE past a Withdrawn Routes prefix it flags, which
        :mod:`pcapkit` does not follow, as the Withdrawn Routes Length delimits
@@ -810,7 +810,7 @@ the value breaks is judged as that engine reads it.
        assigns that
        :data:`~pcapkit.protocols.application.bgpv4.const.BGP_WIRESHARK_ERROR_CODES`
        lacks too, which warns on a parse, a rebuild and a construction, and is
-       built (:pr:`3359`, :file:`dissectors/packet-bgp.c`)
+       built (:issue:`3354`, :file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -846,7 +846,7 @@ the value breaks is judged as that engine reads it.
        (:issue:`3296`); it warns on a parse, a rebuild and a construction, and
        is built, where ``dissect_bgp_capability_item`` flags one of those
        capabilities, or a Bad Peer AS error's, read as one integer, is over
-       four octets (:pr:`3359`); read and built silently otherwise
+       four octets (:issue:`3354`); read and built silently otherwise
        (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
@@ -886,7 +886,7 @@ the value breaks is judged as that engine reads it.
        (:issue:`3296`); where it flags an ORF type, an action or a prefix
        length, those of a BoRR or an EoRR are as unset (:issue:`3316`), and
        those of another warn on a parse, a rebuild and a construction, and
-       are built (:pr:`3359`); read and built silently otherwise
+       are built (:issue:`3354`); read and built silently otherwise
        (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
@@ -1048,7 +1048,7 @@ Constants
 
 .. module:: pcapkit.protocols.application.bgpv4.const
 
-The header and Attribute Flags constants every member shares, and the fixed
+The header and Attribute Flags constants BGP-4 shares with BGP-2 and BGP-3, and the fixed
 fields of each BGP-4 message, are the family's, on :ref:`its page <bgp-constants>`.
 
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_VERSION

@@ -74,10 +74,10 @@ PROJECT_URL = 'https://github.com/JarryShaw/PyPCAPKit'
 
 #: Import line the generated module needs for a non-empty ``__proto_dest__``.
 #: :data:`LINE` renders it only when the crawler declares
-#: :attr:`Vendor.PROTO_DEST`, so an enumeration naming no destination keeps the
-#: import block it had. The trailing newline lives here rather than in the
-#: f-string because an f-string replacement field may not contain a backslash
-#: before Python 3.12, and this package still builds on 3.8.
+#: :attr:`Vendor.PROTO_DEST`, so an enumeration naming no destination does not
+#: import it. The trailing newline lives here rather than in the f-string
+#: because an f-string replacement field may not contain a backslash before
+#: Python 3.12, which ``requires-python`` in :file:`pyproject.toml` admits.
 PROTO_DEST_IMPORT = 'from pcapkit.corekit.module import ModuleDescriptor\n'
 
 # NOTE: docutils' ``enum``, ``optarg`` and ``option`` pattern fragments.
@@ -126,9 +126,7 @@ def render_proto_dest(descriptors: 'tuple[ModuleDescriptor[Any], ...]') -> 'str'
 
     Returns:
         The declaration, indented as a class body and followed by a blank line,
-        or the empty string when ``descriptors`` is empty -- which is what keeps
-        the template's output byte-identical for every enumeration that names no
-        destination.
+        or the empty string when ``descriptors`` is empty.
 
     """
     if not descriptors:
@@ -383,9 +381,8 @@ class Vendor(metaclass=VendorMeta):
     #: destination(s). Asked for in review of :pr:`2392`; no issue holds the
     #: ruling.
     #:
-    #: Only the registries that key a ``__proto__`` declare one, and the
-    #: template renders nothing for a crawler that leaves this empty, so every
-    #: other generated module is unaffected. A class is named as a lazy
+    #: Only the registries that key a ``__proto__`` declare one; the template
+    #: renders nothing for a crawler that leaves this empty. A class is named as a lazy
     #: :class:`~pcapkit.corekit.module.ModuleDescriptor` rather than imported,
     #: because :mod:`pcapkit.const` sits below :mod:`pcapkit.protocols`.
     #:
@@ -447,10 +444,9 @@ class Vendor(metaclass=VendorMeta):
         """Split an IANA reference cell into its citations.
 
         IANA's CSV exports have spelt a cell citing two documents in two ways
-        (:issue:`1664`). The older form is ``[RFC1072][RFC6247]``, or one
-        citation per line of a quoted cell. The port number registry began
-        writing ``RFC 3501`` by 2026-09-29, and every registry re-exported on
-        2026-10-13 (17:26Z to 17:54Z) reads ``[RFC 1072]; [RFC 6247]``. Both give
+        (:issue:`1664`). One is ``[RFC1072][RFC6247]``, or one citation per
+        line of a quoted cell; the other is ``[RFC 1072]; [RFC 6247]``, which
+        the port number registry also writes unbracketed, as ``RFC 3501``. Both give
         ``['RFC1072', 'RFC6247']`` here, so every crawler renders them
         identically:
 
@@ -532,8 +528,9 @@ class Vendor(metaclass=VendorMeta):
             Revised field name.
 
         Example:
-            If ``name`` has multiple occurrences in the source registry,
-            the field name will be sanitised as ``${name}_${code}``.
+            If ``name`` has multiple occurrences in the source registry, or
+            is ``Reserved`` or ``Unassigned``, the field name will be
+            sanitised as ``${name}_${code}``.
 
             Otherwise, the plain ``name`` will be returned.
 

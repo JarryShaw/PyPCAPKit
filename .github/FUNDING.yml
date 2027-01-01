@@ -3,7 +3,7 @@
 # Only the platforms actually configured are listed. GitHub's commented-out
 # roster of every other platform is left out: those lines are instructions to
 # whoever adopts the file rather than configuration, and one of them
-# (`otechie`) is no longer a platform GitHub documents.
+# (`otechie`) is not a platform GitHub documents.
 
 github: jarryshaw
 patreon: jarryshaw

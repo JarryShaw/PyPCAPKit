@@ -121,6 +121,7 @@ form, :meth:`~pcapkit.protocols.protocol.Protocol.from_file` and
           :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP`,
           :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT`,
           :class:`~pcapkit.protocols.application.ospf.protocol.OSPF`,
+          :class:`~pcapkit.protocols.application.rip.protocol.RIP`,
           :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`,
           :class:`~pcapkit.protocols.application.stp.protocol.STP`
         - ``version``, which names the member and must be the class's own
@@ -144,9 +145,10 @@ form, :meth:`~pcapkit.protocols.protocol.Protocol.from_file` and
    :meth:`~pcapkit.protocols.protocol.Protocol._from_parent`, to the hooks, never
    through a public signature.
 *  :meth:`~pcapkit.protocols.protocol.Protocol.analyze`,
-   :meth:`~pcapkit.protocols.transport.transport.Transport.analyze` and
-   :meth:`~pcapkit.protocols.transport.sctp.protocol.SCTP.analyze` take the parse's
-   keywords, by rule 3.
+   :meth:`~pcapkit.protocols.transport.transport.Transport.analyze`,
+   :meth:`~pcapkit.protocols.transport.sctp.protocol.SCTP.analyze` and
+   :meth:`~pcapkit.protocols.transport.udp.protocol.UDP.analyze_datagram` take the
+   parse's keywords, by rule 3.
 
 Each misuse raises a :exc:`TypeError`, or one of the library's errors where a value
 rather than a keyword is wrong:

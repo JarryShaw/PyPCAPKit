@@ -603,7 +603,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
                    f'{SNMPV3_USER_NAME_MAX}', verdict=engine_verdict(self._mimic.user_name))
         elif not usm.user_name:
             # NOTE: RFC 3414 allows it, as discovery sends it; Wireshark's SIZE(1..32) flags
-            # it, which the mimic owes as a warning, never a refusal (#3359).
+            # it, which the mimic owes as a warning, never a refusal (#3354).
             report('SNMPv3: msgUserName: empty, which Wireshark flags', refused=None,
                    verdict=engine_verdict(self._mimic.user_name_empty))
 

@@ -164,7 +164,7 @@ imports it, does not load, so a datagram there stays ``Raw``; and DPKT has none,
        command, while octets are left, and marks the message malformed where a
        read runs past it; one past the octets captured alone is a capture cut,
        unflagged, and the data of a message parsed on its own is the message
-       (:file:`dissectors/packet-ripng.c`, :pr:`3359`)
+       (:file:`dissectors/packet-ripng.c`, :issue:`3354`)
    * -
      - ``dpkt``
      - as unset, since DPKT has no RIPng dissector

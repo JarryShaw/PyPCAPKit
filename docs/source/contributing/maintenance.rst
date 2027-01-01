@@ -115,7 +115,7 @@ The Recurring Loops
 -------------------
 
 Each loop is a scheduled prompt that only points at a policy file, so the file is what
-gets edited. The scheduler silently expires a recurring job after seven days, leaving
+gets edited. The scheduler expires a recurring job after a fixed lifetime, leaving
 the owner's answers unread, so the sweep checks every loop is scheduled and
 re-creates a missing one from its file.
 
@@ -1041,7 +1041,7 @@ Bootstrapping a New Coordinator
    the list of parallel streams in the worker's.
 #. **Notes**: find the thread's note in the private store before opening a new one.
 #. **Schedule** the loops at their cadences, note when each was created, and renew
-   them before the seven days run out.
+   them before they expire.
 #. **Run the first sweep by hand**: enumerate, close the label gaps, give every open
    pull request a ``review:`` state, then dispatch in waves the queue and the host can
    take.

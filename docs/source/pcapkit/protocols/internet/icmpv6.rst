@@ -63,21 +63,24 @@ its Code Suffix, see
    messages of :rfc:`4286`, the ILNPv6 Locator Update of :rfc:`6743` and the
    MPL Control Message of :rfc:`7731` (:issue:`3752`).
 
-   The Mobile IPv6 messages of :rfc:`6275` and :rfc:`3963` are read and made
-   (:issue:`3751`).
-
-   The SEND Certification Path messages of :rfc:`3971` are read and made
-   (:issue:`3751`).
-
-   The FMIPv6 messages of :rfc:`5568`, and the HI and HAck of :rfc:`5268`,
-   are read and made (:issue:`3751`), and so are those of :rfc:`4068`, of
-   type 150 (:issue:`3768`).
+   The Mobile IPv6 messages of :rfc:`6275` and :rfc:`3963`, the SEND
+   Certification Path messages of :rfc:`3971`, and the FMIPv6 messages of
+   :rfc:`5568` with the HI and HAck of :rfc:`5268` are read and made
+   (:issue:`3751`), and so are those of :rfc:`4068`, of type 150
+   (:issue:`3768`).
 
    The Node Information Query and Reply of :rfc:`4620` are read and made
    (:issue:`3753`).
 
    The Duplicate Address Request and Confirmation of :rfc:`6775`, :rfc:`8505`,
    :rfc:`9685` and :rfc:`9926` are read and made (:issue:`3753`).
+
+   The CGA, RSA Signature, Timestamp, Trust Anchor and Certificate options of
+   :rfc:`3971`, the Proxy Signature option of :rfc:`6496`, the Address
+   Registration option of :rfc:`8505`, the 6LoWPAN Context and Authoritative
+   Border Router options of :rfc:`6775`, the 6LoWPAN Capability Indication
+   option of :rfc:`7400`, and the Crypto-ID Parameters and NDP Signature
+   options of :rfc:`8928` are read and made (:issue:`3545`).
 
    A reserved bit set is warned of, and refused on a construction
    (:issue:`3808`).
@@ -176,6 +179,8 @@ its Code Suffix, see
    .. automethod:: _read_opt_sixlowpan_capability
    .. automethod:: _read_opt_captive_portal
    .. automethod:: _read_opt_pref64
+   .. automethod:: _read_opt_crypto_id_parameters
+   .. automethod:: _read_opt_ndp_signature
    .. automethod:: _make_data_type_none
    .. automethod:: _make_data_type_destination_unreachable
    .. automethod:: _make_data_type_packet_too_big
@@ -233,6 +238,8 @@ its Code Suffix, see
    .. automethod:: _make_opt_sixlowpan_capability
    .. automethod:: _make_opt_captive_portal
    .. automethod:: _make_opt_pref64
+   .. automethod:: _make_opt_crypto_id_parameters
+   .. automethod:: _make_opt_ndp_signature
    .. automethod:: _make_address_record
    .. automethod:: _make_ilnp_locator
    .. automethod:: _make_mpl_seed
@@ -263,6 +270,7 @@ its Code Suffix, see
    .. automethod:: _make_fmipv6_body
    .. automethod:: _read_card_nd_option
    .. automethod:: _make_card_nd_option
+   .. automethod:: _make_cga_extension
 
 .. _mimic-mode-icmpv6:
 
@@ -1790,7 +1798,7 @@ Data there.
    * -
      - ``wireshark``
      - it is warned of on a parse, a rebuild and a construction, and built, as
-       for a value its engine flags that the RFC allows (:pr:`3359`), and no
+       for a value its engine flags that the RFC allows (:issue:`3354`), and no
        entry is decoded, the octets after the header kept as ``data``:
        ``dissect_mpl_control`` flags "Code must be 0" and reads no entry
        (:file:`dissectors/packet-icmpv6.c`)

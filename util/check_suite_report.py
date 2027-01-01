@@ -92,9 +92,10 @@ class Workflow(NamedTuple):
     expected: 'dict[str, tuple[tuple[str, str], ...]]'
 
 
-#: The workflows reported, by name. No ``expected`` list holds an annotation: no
-#: leg stops at install by design, since the KTLO floor is 3.8 (#2051) and
-#: pypy3.10 installs under #2040's cryptography cap.
+#: The workflows reported, by name. No ``expected`` list holds an annotation: a
+#: leg below the checked-out tree's floor skips its install with a ``::notice``
+#: (#3699), which :func:`assess` does not count, as it counts only ``WARNING``
+#: and ``FAILURE`` annotations.
 WORKFLOWS = {
     'Unit Tests': Workflow(
         'unit-tests', re.compile(r'(?:Python |Integration Python |Engines \(|PyPCAP/PyPCAPFile parity Python '

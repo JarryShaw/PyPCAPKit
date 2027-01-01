@@ -5,9 +5,8 @@
 .. module:: pcapkit.corekit.infoclass
 
 :mod:`pcapkit.corekit.infoclass` contains :obj:`dict` like class
-:class:`~pcapkit.corekit.infoclass.Info`, which is originally
-designed to work like :func:`dataclasses.dataclass` as introduced
-in :pep:`557`, and the immutable multi-mapping classes
+:class:`~pcapkit.corekit.infoclass.Info`, which works like
+:func:`dataclasses.dataclass` (:pep:`557`), and the immutable multi-mapping classes
 :class:`~pcapkit.corekit.infoclass.MultiInfo` and
 :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo` that a finalised
 :class:`~pcapkit.corekit.infoclass.Info` holds its option lists in.
@@ -51,7 +50,7 @@ _BOOKKEEPING = ('__map__', '__map_reverse__', '__multi__', '__keys__')
 class FinalisedState(EnumLookup, enum.IntEnum):
     """Finalised state.
 
-    Built on :class:`~pcapkit.corekit.enum.EnumLookup` per GitHub issue
+    Built on :class:`~pcapkit.corekit.enum.EnumLookup` per
     :issue:`877`'s ruling that every non-registry enumeration shares that
     lookup contract; this class defines neither ``get`` nor ``_missing_`` of
     its own.
@@ -390,7 +389,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
 
         Note:
             Whether ``cls`` still needs finalising is read from its *own*
-            ``__dict__``, never inherited (GitHub issue :issue:`1490`). Each
+            ``__dict__``, never inherited (:issue:`1490`). Each
             class is finalised on its first construction, whatever its
             ancestors' state, so a subclass of a :attr:`FinalisedState.BASE` or
             :attr:`FinalisedState.FINAL` ancestor still gets its own

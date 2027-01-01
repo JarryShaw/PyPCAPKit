@@ -159,11 +159,6 @@ def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
         :func:`~pcapkit.corekit.checksum.internet.verify_checksum` reports
         truncated where fewer were read.
 
-    .. versionchanged:: 1.13.0
-
-       Leaves AuType 3's checksum unused, as AuType 2's (:issue:`4357`), and reads
-       the 8-bit AuType after the Instance ID (:rfc:`6549#section-2`, :issue:`4430`).
-
     """
     if schema.version == 2 and schema.auth_type in (
             Enum_Authentication.Cryptographic_authentication,
@@ -190,11 +185,6 @@ def _make_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
         which leaves the checksum zero (:rfc:`2328#appendix-D.4.3`,
         :rfc:`7474#section-2`), but where :ref:`mimic-mode-ospfv2` computes it;
         otherwise the packet, as :func:`_read_cover` gives it.
-
-    .. versionchanged:: 1.13.0
-
-       Leaves AuType 3's checksum zero, as AuType 2's (:issue:`4357`), and reads
-       the 8-bit AuType after the Instance ID (:rfc:`6549#section-2`, :issue:`4430`).
 
     """
     if schema.version == 2 and schema.auth_type in (

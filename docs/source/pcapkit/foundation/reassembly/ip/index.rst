@@ -104,12 +104,12 @@ Departures from the procedure above:
   :envvar:`PCAPKIT_MIMIC` at ``wireshark`` or ``scapy``
   (:ref:`mimic-mode-reassembly-ip`).
 * A whole IPv4 datagram, fragment offset zero and **MF** clear, is not
-  submitted, so the output holds fragmented datagrams only; ruled by the owner
-  on :issue:`2961`. It still flushes the buffer its ``BUFID`` names, unless
-  :envvar:`PCAPKIT_MIMIC` is ``wireshark`` or ``scapy`` (:issue:`3231`,
-  :ref:`mimic-mode-reassembly-ip`). The adapters hand one over only with **DF**
-  clear, since :rfc:`6864#section-4.1` has an atomic datagram's ID ignored, and
-  a fragment whatever its **DF** flag.
+  submitted, so the output holds fragmented datagrams only (:issue:`2961`).
+  It still flushes the buffer its ``BUFID`` names, unless :envvar:`PCAPKIT_MIMIC`
+  is ``wireshark`` or ``scapy`` (:issue:`3231`, :ref:`mimic-mode-reassembly-ip`).
+  The adapters hand one over only with **DF** clear, since
+  :rfc:`6864#section-4.1` has an atomic datagram's ID ignored, and a fragment
+  whatever its **DF** flag.
 * An IPv6 atomic fragment, one with fragment offset zero and **M** clear,
   flushes nothing: it is reassembled in isolation and the fragments buffered
   under its ``BUFID`` are kept, per :rfc:`6946#section-4` (:issue:`2270`).

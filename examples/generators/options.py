@@ -14,7 +14,8 @@ Capture                         Codes
 =============================== =============================================
 :file:`options-tcp.pcap`        TCP options and Multipath TCP subtypes
 :file:`options-ipv4.pcap`       IPv4 options
-:file:`options-ipv6.pcap`       HOPOPT, IPv6-Opts and IPv6-Route
+:file:`options-ipv6.pcap`       HOPOPT, IPv6-Opts, IPv6-Route types
+                                and SRH TLVs
 :file:`options-transport.pcap`  SCTP chunks, parameters and error causes,
                                 HTTP/2 frames, and DCCP options
 :file:`options-internet.pcap`   Mobility Header messages, options,

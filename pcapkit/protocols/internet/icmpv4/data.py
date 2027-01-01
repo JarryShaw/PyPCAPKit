@@ -40,9 +40,9 @@ class ICMPv4(Protocol):
 
     #: ICMP type.
     type: 'Enum_Type'
-    #: ICMP code. Left untyped as a bare :obj:`int` here because its meaning
-    #: is entirely :attr:`type`-dependent; each subclass below documents
-    #: which registry (if any) its own ``code`` values are drawn from.
+    #: ICMP code, a member of the type's Code registry where
+    #: :data:`~pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES` names
+    #: one, otherwise an :class:`int`.
     code: 'int'
     #: Checksum.
     checksum: 'bytes'

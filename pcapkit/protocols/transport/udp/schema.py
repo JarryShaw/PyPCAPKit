@@ -243,7 +243,7 @@ class Authentication(Option, code=Enum_Option.RESERVED_for_Authentication):
 
     """
 
-    #: Option contents, which no specification defines yet.
+    #: Option contents, which no specification defines.
     data: 'bytes' = BytesField(length=_value_length)
 
     if TYPE_CHECKING:
@@ -279,7 +279,7 @@ class Compression(Option, code=Enum_Option.Reserved_for_UNSAFE_Compression):
 
     """
 
-    #: Option contents, which no specification defines yet.
+    #: Option contents, which no specification defines.
     data: 'bytes' = BytesField(length=_value_length)
 
     if TYPE_CHECKING:
@@ -295,7 +295,7 @@ class Encryption(Option, code=Enum_Option.Reserved_for_UNSAFE_Encryption):
 
     """
 
-    #: Option contents, which no specification defines yet.
+    #: Option contents, which no specification defines.
     data: 'bytes' = BytesField(length=_value_length)
 
     if TYPE_CHECKING:

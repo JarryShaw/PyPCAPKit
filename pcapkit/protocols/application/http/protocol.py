@@ -181,8 +181,8 @@ def test_start_line(data: 'bytes') -> 'bool':
 class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     """This class implements all protocols in HTTP family.
 
-    - Hypertext Transfer Protocol (HTTP/1.1) [:rfc:`7230`]
-    - Hypertext Transfer Protocol version 2 (HTTP/2) [:rfc:`7540`]
+    - Hypertext Transfer Protocol (HTTP/1.1) [:rfc:`9112`]
+    - Hypertext Transfer Protocol version 2 (HTTP/2) [:rfc:`9113`]
 
     It dispatches on both paths: constructing it, from octets or from fields,
     and :meth:`from_data` give
@@ -224,14 +224,14 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     __members__ = (_HTTPV1, _HTTPV2)
     __versions__ = ((1, _HTTPV1), (2, _HTTPV2))
 
-    #: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does at a rule a
-    #: member reads past, as :class:`~pcapkit.utilities.conformance.Rule` records for
-    #: :meth:`_conform`: ``'accept'`` reads and builds the value silently, ``'refuse'``
-    #: refuses it, and a decider answers either, or :data:`None`, for the octets it is given. An
-    #: engine left out follows the RFC (the :ref:`HTTP/1 <mimic-mode-httpv1>` and
-    #: :ref:`HTTP/2 <mimic-mode-httpv2>` Mimic Mode tables, :issue:`3273`). Each member
-    #: defines it.
     if TYPE_CHECKING:
+        #: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does at a rule a
+        #: member reads past, as :class:`~pcapkit.utilities.conformance.Rule` records for
+        #: :meth:`_conform`: ``'accept'`` reads and builds the value silently, ``'refuse'``
+        #: refuses it, and a decider answers either, or :data:`None`, for the octets it is given. An
+        #: engine left out follows the RFC (the :ref:`HTTP/1 <mimic-mode-httpv1>` and
+        #: :ref:`HTTP/2 <mimic-mode-httpv2>` Mimic Mode tables, :issue:`3273`). Each member
+        #: defines it.
         _mimic: 'RuleSet'
 
     ##########################################################################
@@ -764,7 +764,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         """Report a value that breaks ``rule``, as the engine mimicked does there.
 
         Args:
-            rule: Key of :attr:`_mimic`.
+            rule: Site of :attr:`_mimic` giving the verdict.
             message: What is wrong, led by the protocol's alias.
             *args: The octets a predicate or a decider in :attr:`_mimic` decides on.
 

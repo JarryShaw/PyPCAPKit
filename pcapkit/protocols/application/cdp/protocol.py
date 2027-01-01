@@ -221,7 +221,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
                 where omitted, under ``PCAPKIT_CHECKSUM_COMPUTE``, as :rfc:`1071`
                 has it or the engine mimicked pads it, whatever will carry the
                 packet (:ref:`mimic-mode-cdp`).
-            tlvs: Type/length/value fields, each a :class:`Data_TLV` or a pair
+            tlvs: Type/length/value fields, each a :class:`~pcapkit.protocols.application.cdp.data.TLV` or a pair
                 of its type and value: the octets of a value, the
                 Capabilities bits, or the Address or IP Prefix entries.
             trailer: Octets after the last type/length/value field.

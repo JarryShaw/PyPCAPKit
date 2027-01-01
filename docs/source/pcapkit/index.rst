@@ -135,6 +135,10 @@ Command Line Tool
 
    ``-f`` takes ``pcapng``, writing the report as PCAP-NG (:issue:`2835`).
 
+.. versionchanged:: 1.13.0
+
+   ``-f`` takes ``jsonl``, ``toml`` and ``yaml`` (:issue:`4472`).
+
 Environment Variables
 =====================
 

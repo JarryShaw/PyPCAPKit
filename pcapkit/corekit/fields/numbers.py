@@ -43,7 +43,7 @@ _T = TypeVar('_T', bound='int')
 
 #: Instance attribute a parsed value records its bits outside
 #: :attr:`NumberField.bit_length` under, as ``(outside, length, bit_length,
-#: signed, byteorder)``. See GitHub issue :issue:`1488`.
+#: signed, byteorder)``. See :issue:`1488`.
 _OUTSIDE_BITS = '_outside_bits_'
 
 
@@ -55,7 +55,7 @@ class _CapturedInt(int):
     arithmetic on it yields a plain :obj:`int`, which is what lets a value a
     caller derives from a parsed one keep a plain :obj:`int`'s truncating
     semantics. See
-    GitHub issue :issue:`1488`.
+    :issue:`1488`.
 
     """
 
@@ -155,7 +155,7 @@ class NumberField(Field[int], Generic[_T]):
             :attr:`~pcapkit.corekit.fields.field.FieldBase.length`'s
             (:issue:`805`) ever see anything -- this one fires at construction
             time, on the argument itself rather than on a resolved wire length.
-            See GitHub issue :issue:`831`.
+            See :issue:`831`.
 
     Notes:
         A subclass such as :class:`UInt32Field` fixes the sign through
@@ -163,7 +163,7 @@ class NumberField(Field[int], Generic[_T]):
         contradicting value is rejected rather than discarded, since
         discarding it would make ``UInt32Field(signed=True)`` hand back an
         unsigned field whose values only look wrong once the high bit is set
-        -- see GitHub issue :issue:`545`. Omitting it, or passing the sign the
+        -- see :issue:`545`. Omitting it, or passing the sign the
         class already fixes, stays legal.
 
         Packing does not range-check a value: :meth:`pre_process` masks it to
@@ -260,7 +260,7 @@ class NumberField(Field[int], Generic[_T]):
                 ``self._bit_length`` from the resolved length eagerly, as a
                 cache, and shifts by it immediately, so the crash happens on
                 *this* line rather than on the later, already-guarded ones. See
-                GitHub issue :issue:`828`. This guard runs regardless of
+                :issue:`828`. This guard runs regardless of
                 whether ``bit_length`` was supplied, so a field constructed
                 with a fixed ``bit_length`` *and* a callable ``length`` that
                 resolves negative raises the identical message as one with no
@@ -268,7 +268,7 @@ class NumberField(Field[int], Generic[_T]):
                 ``template='...-1s'``
                 :exc:`~pcapkit.utilities.exceptions.ProtocolError` from
                 :attr:`~pcapkit.corekit.fields.field.FieldBase.length` later --
-                see GitHub issue :issue:`831`. A resolved length of exactly
+                see :issue:`831`. A resolved length of exactly
                 ``0`` is a legitimate empty field (e.g. ``len=4`` above
                 resolving to ``0``) and is left alone.
 
@@ -276,7 +276,7 @@ class NumberField(Field[int], Generic[_T]):
             Rebuilding the template here is what applies a callable ``length``,
             and :meth:`build_template` recomputes ``self._need_process`` as it
             goes, so the flag and the template always describe the same width.
-            See GitHub issue :issue:`591`.
+            See :issue:`591`.
 
         """
         new_self = super().__call__(packet)
@@ -317,7 +317,7 @@ class NumberField(Field[int], Generic[_T]):
             :meth:`__call__` that resolves the real width. :meth:`pre_process`
             would consequently hand :obj:`bytes` to a template that had become
             ``>Q`` -- or ``>I``, ``>H``, ``>B`` -- and :func:`struct.pack` would
-            refuse it. See GitHub issue :issue:`591`.
+            refuse it. See :issue:`591`.
 
             Assigning it is what tells a placeholder apart from a width that
             genuinely needs byte packing, without having to remember that a
@@ -376,8 +376,8 @@ class NumberField(Field[int], Generic[_T]):
             outer call does nothing. Every value whose bit length is not an
             exact multiple of eight would be sized one octet short -- ``256`` at
             one octet, ``65536`` at two, and ``1`` itself at *zero* -- which
-            :meth:`int.to_bytes` and :func:`struct.pack` both refuse. See GitHub
-            issue :issue:`599`.
+            :meth:`int.to_bytes` and :func:`struct.pack` both refuse. See
+            :issue:`599`.
 
             A value :meth:`post_process` returned for octets whose bits outside
             :attr:`bit_length` were not what packing writes there carries those
@@ -387,7 +387,7 @@ class NumberField(Field[int], Generic[_T]):
             one that captured them honours them; any other field, and any other
             value -- one a caller built, or the result of arithmetic on a
             parsed one, which is a plain :obj:`int` -- is truncated to
-            :attr:`bit_length` bits. See GitHub issue
+            :attr:`bit_length` bits. See
             :issue:`1488`.
 
         """
@@ -431,7 +431,7 @@ class NumberField(Field[int], Generic[_T]):
             yields the unsigned pattern, so a signed field maps it back into
             its signed range afterwards, mirroring :meth:`pre_process`. A
             resolved signed field therefore decodes ``ffffffff`` as ``-1``
-            rather than ``4294967295``. See GitHub issue :issue:`1274`.
+            rather than ``4294967295``. See :issue:`1274`.
 
             The value is the low :attr:`bit_length` bits, but the octets hold
             more. When the bits outside it are not what :meth:`pre_process`
@@ -439,7 +439,7 @@ class NumberField(Field[int], Generic[_T]):
             value the sign extension -- they are captured but uninterpreted,
             and the value records them (see :func:`_with_outside_bits`) so that
             packing it writes them back. Otherwise the value is a plain
-            :obj:`int`. See GitHub issue :issue:`1488`.
+            :obj:`int`. See :issue:`1488`.
 
         """
         if not self._need_process:
@@ -720,7 +720,7 @@ class EnumField(NumberField[Union[enum.IntEnum, aenum.IntEnum]]):
             because the lookup would fail before the dispatch that selects it.
             PCAP-NG repeats a block's total length at both ends precisely so
             that a reader can skip a block type it does not recognise; that skip
-            is what this fallback keeps working. See GitHub issue :issue:`701`.
+            is what this fallback keeps working. See :issue:`701`.
 
             The fallback is the same nameless pseudo-member this method already
             builds for a field carrying no registry at all, so it is a value
@@ -752,7 +752,7 @@ class EnumField(NumberField[Union[enum.IntEnum, aenum.IntEnum]]):
             from its guard, and deliberately so: a generated guard raises a
             bare, unlogged :exc:`ValueError` precisely because the ``except
             ValueError`` fallback of :meth:`~pcapkit.corekit.enum.EnumLookup.get`
-            has to keep catching it (GitHub issues :issue:`584` and
+            has to keep catching it (:issue:`584` and
             :issue:`647`). That bare :exc:`ValueError` is also how a generated
             guard bounds its registry to a width, rejecting a value outside
             ``0 <= value <= N``. Bit-flag registries such as
@@ -771,7 +771,7 @@ class EnumField(NumberField[Union[enum.IntEnum, aenum.IntEnum]]):
             member is shared, so that one is an unregistered copy of it, built
             by :meth:`_unregistered_member`: ``isinstance`` against the
             registry and equality with the member still hold, identity does
-            not. See GitHub issue :issue:`1488`.
+            not. See :issue:`1488`.
 
         .. versionchanged:: 1.5.0
 
@@ -829,7 +829,7 @@ class EnumField(NumberField[Union[enum.IntEnum, aenum.IntEnum]]):
         the registry's own ``get()`` -- resolved without anyone asking for a
         name.
 
-        GitHub issue :issue:`575`: the owner's ruling is that an unassigned
+        :issue:`575`: the owner's ruling is that an unassigned
         wire value should resolve to a real member of the registry the field
         names -- ``isinstance`` against it and every ancestor holds, and it
         renders and dispatches exactly like a declared one -- provided
@@ -1051,7 +1051,7 @@ class PortEnumField(EnumField):
             ``0xffff``. A port is a whole field with no bits to carry outside
             its width, so the check costs no wire value its round trip: every
             port :meth:`post_process` can return is in range. The bound is the
-            one :meth:`post_process` tests. See GitHub issue :issue:`2314`.
+            one :meth:`post_process` tests. See :issue:`2314`.
 
         """
         # NOTE: imported here since :mod:`pcapkit.const` imports
@@ -1086,8 +1086,8 @@ class PortEnumField(EnumField):
             :meth:`~pcapkit.const.reg.apptype.apptype.AppType._missing_` -- and
             only calls ``get`` once one of those is known to hold. It is not a
             guard against growth: ``get`` answers a port neither accounts for
-            with an unregistered member rather than minting one (GitHub issue
-            :issue:`860`), and the registry does not grow either way
+            with an unregistered member rather than minting one
+            (:issue:`860`), and the registry does not grow either way
             (:issue:`1774`). It exists because that member is not the one a
             parse needs. ``get`` builds it through
             :meth:`AppType._unregistered_member <pcapkit.const.reg.apptype.apptype.AppType._unregistered_member>`,

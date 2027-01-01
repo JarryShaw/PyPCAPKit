@@ -76,5 +76,5 @@ packet data to a formatted output file:
    the layout, and rewraps a longer one, turning its newlines into spaces. Use
    ``json``, ``jsonl``, ``plist`` (also ``xml``) or ``yaml`` where the report has to
    round-trip. ``toml`` round-trips too, as a mapping since TOML tables keep no key
-   order, but for a :data:`None` value: TOML has no null, and as of DictDumper 1.1
-   the report leaves it out (:issue:`4472`, JarryShaw/DictDumper#623).
+   order, but for a :data:`None` value: TOML has no null, and DictDumper leaves it
+   out of the report (:issue:`4472`, JarryShaw/DictDumper#623).

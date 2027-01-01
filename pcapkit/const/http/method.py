@@ -222,7 +222,7 @@ class Method(EnumRegistry, StrEnum):
 
         Delegates to :meth:`~pcapkit.corekit.enum.EnumLookup.get` for the
         lookup itself, so ``key`` is checked against member values as well
-        as names (GitHub issue :issue:`908`). That is what resolves the two
+        as names (:issue:`908`). That is what resolves the two
         IANA methods whose member *name* differs from their *value* --
         ``BASELINE_CONTROL`` / ``'BASELINE-CONTROL'`` and
         ``VERSION_CONTROL`` / ``'VERSION-CONTROL'``, a hyphen being unusable
@@ -311,10 +311,10 @@ class Method(EnumRegistry, StrEnum):
                 values, so ``'baseline-control'`` resolves to
                 ``BASELINE_CONTROL`` by the value match the fix for
                 :issue:`2284` added -- deliberately unlike :meth:`get`, which
-                checks names and values too (GitHub issue :issue:`908`) but
+                checks names and values too (:issue:`908`) but
                 case-**sensitively**, per :rfc:`9110#section-9.1`
                 (:issue:`896`). The owner kept this
-                fold on GitHub issue :issue:`2552`, departing from that RFC on
+                fold on :issue:`2552`, departing from that RFC on
                 purpose: HTTP methods are case-insensitive here, and member
                 names follow Python's naming conventions.
 

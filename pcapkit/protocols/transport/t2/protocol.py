@@ -263,7 +263,7 @@ class T2(Transport[Data_T2, Schema_T2],
             aid: Application Identifier.
 
         Returns:
-            None where ``aid`` opens the upper layer PDU, five under ``0x41``, and
+            Zero where ``aid`` opens the upper layer PDU, five under ``0x41``, and
             the AID's one octet otherwise.
 
         """

@@ -117,10 +117,11 @@ What submits a buffer, and how its holes at that point pick the
            frame's timestamp, once the timeout has passed since its first fragment, and
            when .datagram or fetch() is read outside a callback while buffers are
            outstanding. submit(buffer) reports OVERLAP on an overlap, COMPLETE with no
-           holes left, as a whole DTLS or SCTP message and a TLS record whole at the
-           boundary are, TIMEOUT when submitted by expire, and PARTIAL otherwise, and
-           the datagrams are stored, unless submitted for a read, then passed to each
-           __callback_fn__.
+           holes left, TIMEOUT when submitted by expire, and PARTIAL otherwise. Without
+           a submit, a whole DTLS or SCTP message, a whole UDP FRAG datagram and a TLS
+           record whole at the boundary are reported COMPLETE, and a UDP FRAG fragment
+           conflicting with the data held OVERLAP. Each outcome's datagrams are stored,
+           unless submitted for a read, then passed to each __callback_fn__.
        }
 
        subgraph trig ["What submits a buffer"]
@@ -136,7 +137,8 @@ What submits a buffer, and how its holes at that point pick the
            T7[".datagram or fetch() read outside a callback<br/>while buffers are outstanding"]
            T1 ~~~ T2 ~~~ T3 ~~~ T4 ~~~ T5 ~~~ T9 ~~~ T8 ~~~ T6 ~~~ T7
        end
-       T1D["DTLS, SCTP: a message whole<br/>TLS: a record whole at the boundary"]
+       T1D["DTLS, SCTP: a message whole<br/>UDP FRAG: a datagram whole<br/>TLS: a record whole at the boundary"]
+       T1O["UDP FRAG: a fragment conflicting<br/>with the data held"]
        SUB["submit(buffer)"]
        Q1{"overlap?"}
        Q2{"no holes left?"}
@@ -149,6 +151,7 @@ What submits a buffer, and how its holes at that point pick the
 
        trig --> SUB
        T1D --> CO
+       T1O --> OV
        SUB --> Q1
        Q1 -->|yes| OV
        Q1 -->|no| Q2

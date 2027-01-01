@@ -1100,7 +1100,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - a ``cookie`` over 32 octets warns on a parse and a construction but is
        built, as ``dissect_dtls_hnd_hello_verify_request`` bounds it by 32
        through ``ssl_add_vector``, which flags it
-       (:file:`dissectors/packet-dtls.c`, :pr:`3359`)
+       (:file:`dissectors/packet-dtls.c`, :issue:`3354`)
    * -
      - ``dpkt``
      - as unset, as DPKT dissects no DTLS
@@ -1517,7 +1517,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - an empty ``record_numbers`` warns on a parse and a construction but is
        built, as ``dissect_dtls_ack`` reads it through ``ssl_add_vector``
        bounded by 2, which flags it (:file:`dissectors/packet-dtls.c`,
-       :pr:`3359`). Wireshark reads ``RecordNumber`` items on through a
+       :issue:`3354`). Wireshark reads ``RecordNumber`` items on through a
        vector they do not tile, which :mod:`pcapkit` does not follow, as the
        octets left over are no ``RecordNumber``
    * -

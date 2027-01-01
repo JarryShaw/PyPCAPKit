@@ -7,7 +7,7 @@ that ends it once spent (#1753), so a worker that lives through the whole tier
 dies in it, and xdist fails the test it ran. Restarting the workers between runs
 is what bounds them. ``Run unit tests`` therefore runs, on the GraalPy leg::
 
-    /usr/bin/python3 util/pytest_shards.py "$SHARDS" -- python -m pytest ...
+    /usr/bin/python3 util/pytest_shards.py --part "$PART" "$SHARDS" -- python -m pytest ...
 
 unit-tests.yml's ``Run unit tests`` runs it on PyPy's legs too, on the leg's own
 interpreter and under :file:`util/cap_file_size.py`, since their xdist workers'
@@ -36,8 +36,8 @@ and the last run keeps the command's.
 
 A ``|`` among ``SHARDS`` ends a part, and ``--part K`` runs part ``K`` alone, the
 runs of its shards, the last part's with the rest (#2899). A PyPy leg of
-unit-tests.yml's ``test`` runs a part per job, so each job takes a share of its
-leg's time::
+unit-tests.yml's ``test``, and experimental.yml's GraalPy leg (#3320), run a part
+per job, so each job takes a share of its leg's time::
 
     python util/pytest_shards.py --part "$PART" "$SHARDS" -- python -m pytest ...
 

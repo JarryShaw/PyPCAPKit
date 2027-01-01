@@ -50,7 +50,7 @@ scope and the warning settled on :issue:`3234`:
    policy, scoped to the bits its specification reserves and, where it reserves
    them only under a condition, to that condition. The reader reports each one
    set through :func:`~pcapkit.corekit.schema.value_rules.check_rules`, passing in
-   its engine's verdict. A field a selection yields takes no rule yet.
+   its engine's verdict. A field a selection yields takes no rule.
 
 A reader applies them through :mod:`pcapkit.utilities.conformance`:
 :func:`~pcapkit.utilities.conformance.nonconforming` at a format or value rule, and

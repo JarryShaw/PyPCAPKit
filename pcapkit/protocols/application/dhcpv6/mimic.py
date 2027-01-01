@@ -15,7 +15,7 @@ __all__ = ['MIMIC_RULES', 'DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG']
 
 #: The engines :data:`~pcapkit.utilities.config.MIMIC` names that read and build a
 #: value silently, by the site of DHCPv6 breaking a rule; any other engine is as
-#: unset there, as the DHCPv6 page's Mimic Mode table says.
+#: unset there, as :ref:`mimic-mode-dhcpv6` says.
 #:
 #: .. versionadded:: 1.11.0
 #:
@@ -87,7 +87,7 @@ DHCPV6_MIMIC_ACCEPT = {
 
 #: The engines :data:`~pcapkit.utilities.config.MIMIC` names that flag a value
 #: its specification allows, by the site of DHCPv6 reading one; under one, the
-#: value is warned of and still built, as the Mimic Mode table says.
+#: value is warned of and still built, as :ref:`mimic-mode-dhcpv6` says.
 #:
 #: .. versionadded:: 1.11.0
 #:

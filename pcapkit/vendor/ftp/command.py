@@ -75,12 +75,12 @@ class FEATCode(EnumRegistry, StrEnum):
        keywords generated after them (data-driven, not hand-picked; see
        :meth:`~pcapkit.vendor.ftp.command.Command.process`) -- rather than
        minting the per-command ones at import time as an incidental side
-       effect of building :class:`Command`'s own rows. GitHub issue :issue:`860`:
+       effect of building :class:`Command`'s own rows. :issue:`860`:
        that import-time mutation is the same defect shape :issue:`775` rules
        out on :class:`~pcapkit.const.pcapng.filter_type.FilterType`. ``_missing_``
        still unmints for a keyword that
        turns up on the wire but names none of these -- the extendability the
-       owner conditionally asked to keep on GitHub issue :issue:`860`: unsure what a
+       owner conditionally asked to keep on :issue:`860`: unsure what a
        FEAT value absent from the RFC's list means in the CSV table, the owner
        said that if the expected handling is this registry's approach, as industry
        convention has it, the registry stays extendable as is, and then approved
@@ -111,7 +111,7 @@ class FEATCode(EnumRegistry, StrEnum):
     def get(cls, key: 'Any', default: 'Any' = NO_DEFAULT) -> 'FEATCode':
         """Resolve ``key`` case-insensitively, per :rfc:`5797#section-2`.
 
-        One of the few case-insensitive overrides the ruling on GitHub issue
+        One of the few case-insensitive overrides the ruling on
         :issue:`877` allows, and the registry's own defining document states the
         comparison rule outright rather than leaving it to be inferred --
         :rfc:`5797#section-2`, on the ``FEAT Code`` column this class is
@@ -132,7 +132,7 @@ class FEATCode(EnumRegistry, StrEnum):
         lower case -- measured on the IANA CSV: ``base``, ``feat``, ``hist``,
         ``nat6`` and ``secu``, against all-upper-case keywords for the rest,
         with none mixed. Without this override ``get('BASE')`` raises
-        :exc:`KeyError`, which is the defect GitHub issue :issue:`903`'s audit found.
+        :exc:`KeyError`, which is the defect :issue:`903`'s audit found.
 
         The obvious objection, answered: :rfc:`5797` uses case *presentationally*
         to tell a real keyword from a placeholder -- *"defined FEAT keywords
@@ -140,7 +140,7 @@ class FEATCode(EnumRegistry, StrEnum):
         listed in lowercase"* -- so folding might look like it discards that
         distinction. It does not. Only the inbound ``key`` is folded; every
         member keeps the registrar's own casing, and the fold itself is backed by
-        the RFC: the final ruling on GitHub issue :issue:`877` is that an enum treats its
+        the RFC: the final ruling on :issue:`877` is that an enum treats its
         values as case-insensitive where the RFC states they are, and as
         case-sensitive otherwise. So ``get('BASE').name`` is still ``'base'`` and
         still says placeholder. And the uniqueness rule quoted above is what makes
@@ -225,7 +225,7 @@ class FEATCode(EnumRegistry, StrEnum):
 class CommandType(EnumLookup, IntFlag):
     """Type of "kind" of command, based on :rfc:`959#section-4`.
 
-    Built on :class:`~pcapkit.corekit.enum.EnumLookup` per GitHub issue
+    Built on :class:`~pcapkit.corekit.enum.EnumLookup` per
     :issue:`930`, which finished :issue:`877`'s phase 2. This class defines no
     ``get`` of its own, so ``get``/``get_all`` are the base's, and its own
     :meth:`_missing_` range guard below stands as written, since
@@ -258,7 +258,7 @@ class CommandType(EnumLookup, IntFlag):
 class ConformanceRequirement(EnumLookup, IntEnum):
     """Expectation for support in modern FTP implementations.
 
-    Built on :class:`~pcapkit.corekit.enum.EnumLookup` per GitHub issue
+    Built on :class:`~pcapkit.corekit.enum.EnumLookup` per
     :issue:`930`, which finished :issue:`877`'s phase 2. This class defines
     neither ``get`` nor ``_missing_`` of its own.
 
@@ -407,7 +407,7 @@ class {NAME}(EnumRegistry, StrEnum):
         :meth:`~pcapkit.corekit.enum.EnumLookup.get`, as
         :meth:`Method.get <pcapkit.const.http.method.Method.get>` delegates
         every key, so :meth:`_validate_value` refuses it there rather than
-        ``key.upper()`` being called on it (GitHub issue :issue:`1824`). It is
+        ``key.upper()`` being called on it (:issue:`1824`). It is
         a :class:`classmethod`, as the base is, because a zero-argument
         ``super()`` needs a first argument to bind. ``{NAME}.get('X')`` binds
         the same as it would on a :class:`staticmethod`.
@@ -508,8 +508,8 @@ class Command(Vendor):
         Returns:
             :class:`Command`'s enumeration fields, and every distinct
             per-command keyword the ``FEAT code`` column names --
-            :class:`~pcapkit.const.ftp.command.FEATCode` must declare these as real members (GitHub
-            issue :issue:`860`), rather than minting one as an incidental side
+            :class:`~pcapkit.const.ftp.command.FEATCode` must declare these as real members
+            (:issue:`860`), rather than minting one as an incidental side
             effect the first time a :class:`Command` row referencing it is
             evaluated at import time.
 

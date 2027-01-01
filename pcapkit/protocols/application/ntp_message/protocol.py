@@ -120,7 +120,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     is refused on a construction, as :ref:`rfc-conformance` has it
     (:issue:`3234`); :data:`~pcapkit.utilities.config.MIMIC` swaps each for the
     engine it names, and the octets after the header for that engine's reading of
-    them, as the Mimic Mode table of the NTP page says:
+    them, as :ref:`mimic-mode-ntp` says:
 
     * a Mode of 0, which is reserved (:rfc:`5905#section-7.3`);
     * a reference identifier or kiss code that is not left-justified,

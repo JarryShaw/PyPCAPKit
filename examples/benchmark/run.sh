@@ -87,10 +87,11 @@ options:
   --no-build       reuse existing images instead of rebuilding
   -h, --help       this message
 
-A full matrix takes a long while: five versions, up to two virtualenvs each, and
-almost all of the measuring time is pyshark, which spawns a tshark process per
-extraction. Cut it down with --pythons for fewer columns, --engines to drop
-pyshark, or --quick to check the harness rather than measure anything.
+A full matrix takes a long while: every default version in python-images.txt,
+up to two virtualenvs each, and almost all of the measuring time is pyshark,
+which spawns a tshark process per extraction. Cut it down with --pythons for
+fewer columns, --engines to drop pyshark, or --quick to check the harness
+rather than measure anything.
 
 exit status:
   0   every requested version was measured, and both tables were written

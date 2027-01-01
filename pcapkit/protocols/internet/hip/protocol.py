@@ -1285,7 +1285,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
       :class:`~pcapkit.protocols.internet.esp.protocol.ESP`.
 
     The IPv4 ground separates HIP from
-    :class:`~pcapkit.protocols.internet.mh.protocol.MH` and Shim6, which are protocols
+    :class:`~pcapkit.protocols.internet.mh.protocol.MH` and
+    :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`, which are protocols
     in their own right but cannot appear under IPv4:
     :rfc:`6275#section-6.1.1` defines the Mobility Header checksum over a
     pseudo-header of IPv6 header fields with no IPv4 variant, and Mobile IPv4
@@ -4989,7 +4990,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         """
         # ``HIP_TRANSFORM`` is :rfc:`5201#section-5.2.7` only -- :rfc:`7401`
         # replaced it with ``HIP_CIPHER`` -- and the gate mirrors
-        # :meth:`_read_param_hip_transform`'s. Without it the maker built
+        # :meth:`_read_param_hip_transform`'s. Without it the maker would build
         # octets its own reader rejects (#2275), where
         # :meth:`_make_param_hip_cipher` refuses the opposite mismatch.
         if version != 1:

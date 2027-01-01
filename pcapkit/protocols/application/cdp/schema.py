@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""header schema for the Cisco Discovery Protocol"""
+"""header schema for the Cisco Discovery Protocol
+
+.. versionadded:: 1.13.0
+
+"""
 
 from typing import TYPE_CHECKING
 

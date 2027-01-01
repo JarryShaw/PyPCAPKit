@@ -33,8 +33,8 @@ def ripng_entries_length(pkt: 'dict[str, Any]') -> 'int':
         pkt: Packet data.
 
     Returns:
-        The octets left, up to a whole number of 20-octet route table entries, for
-        a Request or a Response; ``0`` for another command, which has no format
+        The octets left, rounded up to a whole number of 20-octet route table
+        entries, for a Request or a Response; ``0`` for another command, which has no format
         (:rfc:`2080#section-2.1`). An entry the data ends inside is the short
         read's.
 

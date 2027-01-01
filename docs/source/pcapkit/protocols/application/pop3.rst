@@ -8,7 +8,7 @@ POP3 - Post Office Protocol - Version 3
 :class:`~pcapkit.protocols.application.pop3.protocol.POP3`, which implements an
 extractor for the Post Office Protocol - Version 3 (POP3) [:rfc:`1939`] at TCP
 port 110, with its extension mechanism [:rfc:`2449`]. Its lines are read
-through :mod:`pcapkit.utilities.lines`, which FTP and SMTP share.
+through :mod:`pcapkit.utilities.lines`.
 
 .. versionadded:: 1.10.0
 

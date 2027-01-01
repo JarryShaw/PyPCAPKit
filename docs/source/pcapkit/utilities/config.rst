@@ -195,6 +195,8 @@ and a bad value warns and falls back to the default.
 
    Sets :data:`~pcapkit.utilities.config.OSPFV3_EXPECT_AT`.
 
+   .. versionadded:: 1.13.0
+
 .. autodata:: pcapkit.utilities.config.CHECKSUM_VERIFY
 .. autodata:: pcapkit.utilities.config.CHECKSUM_COMPUTE
 .. autodata:: pcapkit.utilities.config.OSPFV3_EXPECT_AT

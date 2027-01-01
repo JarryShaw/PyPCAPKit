@@ -150,9 +150,12 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         .. versionchanged:: 1.13.0
 
            Reads the Authentication of AuType 3 (:rfc:`7474#section-3`) and places its
-           digest (:issue:`4357`), and warns of reserved octets of AuType 2 or 3 that
-           are not zero (:issue:`4421`). Reads the Instance ID and an 8-bit AuType
-           (:rfc:`6549#section-2`, :issue:`4430`).
+           digest, leaving its checksum unverified, as AuType 2's (:issue:`4357`), and
+           warns of reserved octets of AuType 2 or 3 that are not zero (:issue:`4421`).
+           Reads the Instance ID and an 8-bit AuType (:rfc:`6549#section-2`,
+           :issue:`4430`). Warns of octets past the Packet Length, its digest and LLS
+           data block, as :class:`~pcapkit.utilities.warnings.TrailerWarning`
+           (:issue:`4323`).
 
         """
         schema = self.__header__

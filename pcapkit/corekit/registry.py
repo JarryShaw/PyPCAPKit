@@ -44,8 +44,8 @@ class RegistryName(enum.StrEnum):
     A subclass that takes only some names says which in :meth:`_holds`.
 
     A member shows as the :class:`str` it equals, under :func:`repr` as under
-    :class:`str`, so that a message or a :func:`repr` naming the key reads as it did
-    while the key was a :class:`str`. A member pickles as its name, and one added
+    :class:`str`, so that a message or a :func:`repr` naming the key reads as the
+    plain key would. A member pickles as its name, and one added
     where it was registered is added again where it is loaded.
 
     .. versionadded:: 1.13.0

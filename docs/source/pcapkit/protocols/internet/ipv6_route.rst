@@ -982,9 +982,7 @@ Constants
 
 .. module:: pcapkit.protocols.internet.ipv6_route.const
 
-:mod:`pcapkit.protocols.internet.ipv6_route.const` holds the engines' verdicts on a
-Routing header breaking a rule, some worked out from the header
-(:ref:`mimic-mode-ipv6-route`).
+.. versionadded:: 1.13.0
 
 Mimic Mode Tables
 -----------------

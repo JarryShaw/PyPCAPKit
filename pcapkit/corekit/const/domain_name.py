@@ -6,8 +6,9 @@
 
 :mod:`pcapkit.corekit.const.domain_name` holds the domain name values the RFCs
 fix and that code beyond DNS itself reads: the domain name codec of
-:mod:`pcapkit.corekit.schema.domain_name`, DHCP's Domain Search option, and
-ICMPv6's DNS Search List option (:issue:`3520`). It is the one home of each
+:mod:`pcapkit.corekit.schema.domain_name`, DHCP's Domain Search option,
+ICMPv4's Domain Name Reply, and ICMPv6's Trust Anchor and DNS Search List
+options and Node Information names (:issue:`3520`). It is the one home of each
 value (:issue:`1739`), and none is configurable. It is one topic of
 :mod:`pcapkit.corekit.const`; see :ref:`utilities-or-corekit`.
 

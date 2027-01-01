@@ -171,14 +171,14 @@ class TransportProtocol(EnumLookup, IntEnum):
     def get(cls, key: 'int | str', default: 'Any' = NO_DEFAULT) -> 'TransportProtocol':
         """Resolve ``key`` to a member, matching a name case-insensitively.
 
-        Delegates to :meth:`~pcapkit.corekit.enum.EnumLookup.get` for GitHub
-        issue :issue:`877`'s re-parenting, but keeps this override rather than dropping
+        Delegates to :meth:`~pcapkit.corekit.enum.EnumLookup.get` for
+        :issue:`877`'s re-parenting, but keeps this override rather than dropping
         it, for one behaviour the base does not reproduce on its own: **case
         folding**. This class matches a name case-insensitively
         (``key.lower()``); the base's own ``str`` branch is case-sensitive.
         The basis is :rfc:`6335#section-8.1.1`, which writes the transport
         protocol upper case where IANA's registry writes it lower case: a
-        spelling disagreement, which GitHub issue :issue:`903` ruled is
+        spelling disagreement, which :issue:`903` ruled is
         enough for case-insensitivity.
         Lowering ``key`` before delegating reproduces that: every member name
         here is already lower-case, so a lowered ``key`` still hits the base's
@@ -186,7 +186,7 @@ class TransportProtocol(EnumLookup, IntEnum):
 
         Case folding is the *only* thing this override adds. It does not
         convert the base's name-miss exception: the ruling given in review of
-        the work for :issue:`877`, implemented in GitHub issue :issue:`923`, is
+        the work for :issue:`877`, implemented in :issue:`923`, is
         that the exception follows what stdlib's ``Enum`` would raise in the
         circumstances, :exc:`ValueError` or :exc:`KeyError` as the case may
         be, and comes from :mod:`pcapkit.utilities.exceptions` rather than
@@ -206,8 +206,8 @@ class TransportProtocol(EnumLookup, IntEnum):
         The base is a :class:`classmethod`
         (:meth:`~pcapkit.corekit.enum.EnumLookup.get`), so this override is
         one too, to delegate at all -- as
-        :meth:`~pcapkit.const.http.method.Method.get` is (GitHub issue
-        :issue:`908`). A caller invoking it by name cannot tell it from a
+        :meth:`~pcapkit.const.http.method.Method.get` is
+        (:issue:`908`). A caller invoking it by name cannot tell it from a
         :class:`staticmethod`; only code taking it as a bare callable or
         introspecting ``__func__`` could.
 
@@ -232,8 +232,8 @@ class TransportProtocol(EnumLookup, IntEnum):
 
         Raises:
             EnumKeyError: If ``key`` names no member and there is no usable
-                ``default``. A :exc:`KeyError`, from the base (GitHub issue
-                :issue:`923`).
+                ``default``. A :exc:`KeyError`, from the base
+                (:issue:`923`).
             EnumValueError: If ``key`` is a value no member carries and there
                 is no usable ``default``. A :exc:`ValueError`, from the base.
 
@@ -378,7 +378,7 @@ class {NAME}(EnumRegistry, StrEnum):
     def aliases(self) -> 'tuple[{NAME}, ...]':
         """Other services sharing :attr:`port` in this member's own registry.
 
-        GitHub issue :issue:`807`. No storage of its own: the registry already keeps every
+        :issue:`807`. No storage of its own: the registry already keeps every
         colliding service as its own member of :data:`__registry__`, keyed on
         the shared port -- :meth:`get_all` already walks that same bucket to
         answer with the aliases after the canonical member, so this is exactly
@@ -468,8 +468,8 @@ class {NAME}(EnumRegistry, StrEnum):
             proto: Transport protocol, as a member, its name, or a bare
                 :class:`int`. That last shape is not merely defensive:
                 :class:`~pcapkit.const.reg.apptype.apptype.TransportProtocol`
-                is an ``IntEnum``, not an ``IntFlag`` (GitHub issue
-                :issue:`808`), so
+                is an ``IntEnum``, not an ``IntFlag``
+                (:issue:`808`), so
                 ``TransportProtocol.a | TransportProtocol.b`` -- built by hand,
                 the same as any caller passing a literal port-transport bitmask
                 -- falls through to ``int.__or__`` and returns a bare
@@ -479,7 +479,7 @@ class {NAME}(EnumRegistry, StrEnum):
                 value it already is, exactly like any other bare int: refused
                 when that whole value names no registry, resolved when it
                 happens to equal one instead. With the sequential values of
-                GitHub issue :issue:`860`, a hand-built composite
+                :issue:`860`, a hand-built composite
                 is not guaranteed to be the former -- see
                 :meth:`_dispatch`'s own body for a value that resolves.
 
@@ -698,7 +698,7 @@ class {NAME}(EnumRegistry, StrEnum):
         ``port`` to already carry a member and adds a further name for it;
         this requires the opposite -- ``port`` unclaimed in this registry --
         and mints the first. :meth:`get` does not do this itself, per
-        GitHub issue :issue:`860` (the owner's ruling there: only IANA-registered values
+        :issue:`860` (the owner's ruling there: only IANA-registered values
         are legitimate, a new entry is properly created through :meth:`register`,
         and ``get`` lacks the information to create one), so this is the only
         way to add a service this registry does not already carry.
@@ -767,7 +767,7 @@ class {NAME}(EnumRegistry, StrEnum):
     def register_alias(cls, port: 'int', name: 'str') -> '{NAME}':  # pylint: disable=arguments-renamed
         """Register ``name`` as a new alias on ``port``, in this registry alone.
 
-        GitHub issue :issue:`807`'s third ask, deliberately scoped to **this**
+        :issue:`807`'s third ask, deliberately scoped to **this**
         per-transport registry: ``TCP.register_alias(...)`` never touches
         :class:`~pcapkit.const.reg.apptype.udp.UDP`'s members, which is what
         keeps an alias registered on one transport from leaking onto a

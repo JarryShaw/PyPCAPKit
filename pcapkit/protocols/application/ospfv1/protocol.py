@@ -126,6 +126,15 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
         Raises:
             ProtocolError: If the Version is not 1.
 
+        Warns:
+            TrailerWarning: For octets past the Packet Length, but zero pad within
+                ``padded_to``.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the Packet Length, as
+           :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4323`).
+
         """
         schema = self.__header__
         if not cut_on_its_own(schema, 'version') and schema.version != 1:

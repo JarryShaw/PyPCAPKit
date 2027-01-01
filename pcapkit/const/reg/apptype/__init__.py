@@ -38,8 +38,8 @@ Each per-transport registry -- :class:`~pcapkit.const.reg.apptype.tcp.TCP`,
 :class:`~pcapkit.const.reg.apptype.dccp.DCCP` -- is imported the first time it
 is reached, as an attribute of this package or through :meth:`AppType.get
 <pcapkit.const.reg.apptype.apptype.AppType.get>`, rather than with the package
-itself: TCP and UDP for being most of its import time (GitHub issue
-:issue:`1538`), and SCTP and DCCP as every :mod:`pcapkit.const` enumeration is
+itself: TCP and UDP for being most of its import time
+(:issue:`1538`), and SCTP and DCCP as every :mod:`pcapkit.const` enumeration is
 (:issue:`2729`).
 
 """
@@ -64,8 +64,8 @@ if TYPE_CHECKING:
 __all__ = ['AppType', 'TransportProtocol', 'TCP', 'UDP', 'SCTP', 'DCCP']
 
 #: Registries imported on first use rather than with this package, as public
-#: name to submodule and class name: every per-transport registry (GitHub issues
-#: :issue:`1538` and :issue:`2729`).
+#: name to submodule and class name: every per-transport registry
+#: (:issue:`1538` and :issue:`2729`).
 _LAZY = {'TCP': ('tcp', 'TCP'), 'UDP': ('udp', 'UDP'), 'SCTP': ('sctp', 'SCTP'), 'DCCP': ('dccp', 'DCCP')}
 
 
@@ -91,7 +91,7 @@ class _Registries(Info['Type[AppType]']):
     descriptor.
 
     It is immutable, as every :class:`~pcapkit.corekit.infoclass.Info` is, and no
-    :obj:`dict` subclass (GitHub issue :issue:`2726`): it has none of the
+    :obj:`dict` subclass (:issue:`2726`): it has none of the
     :obj:`dict` methods that change a mapping, nor ``copy()`` or the ``|``
     operator.
 
