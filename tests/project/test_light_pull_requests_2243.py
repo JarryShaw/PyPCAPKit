@@ -13,10 +13,11 @@ step's ``if:`` and each matrix expression, rather than reading their text:
   on a docs-only one alone (#2916).
 * :file:`.github/workflows/experimental.yml`: its legs skip both.
 * :file:`.github/workflows/python-compatibility.yml`: its required legs still
-  run, under their required names, on either light diff, and skip every step
+  run, under their required names, on a docs-only diff, and skip every step
   but a notice and the job summary's; its KTLO legs are left out. A job-level
   ``if:`` would leave each required context pending, since a matrix job it skips
-  reports one check under its unexpanded name.
+  reports one check under its unexpanded name. A test-only diff runs every leg
+  in full, by the owner's ruling on #4495, as a leg compiles :file:`tests/`.
 * :file:`.github/workflows/codeql-analysis.yml` and
   :file:`.github/workflows/deploy-pages.yml`, which no ruleset requires, skip
   by a ``pull_request`` path filter. No workflow emitting a required context
@@ -231,14 +232,15 @@ def run_steps(leg: 'dict[str, Any]', light_output: 'str') -> 'list[str]':
 
 
 #: The steps a light diff's ``Compat`` leg runs: a notice, and the job summary's pair.
-LIGHT_STEPS = ['Skip on a docs-only or test-only diff', 'Name the job summary', 'Upload the job summary']
+LIGHT_STEPS = ['Skip on a docs-only diff', 'Name the job summary', 'Upload the job summary']
 
 
 class TestCompatibility(unittest.TestCase):
     """python-compatibility.yml's legs on each kind of diff."""
 
-    def test_light_is_true_on_either_light_diff_alone(self) -> None:
-        expected = {'code': 'false', 'docs': 'true', 'tests': 'true', 'unclassified': 'false'}
+    def test_light_is_true_on_a_docs_only_diff_alone(self) -> None:
+        """#4495: a test-only diff is not light here, as each leg compiles :file:`tests/`."""
+        expected = {'code': 'false', 'docs': 'true', 'tests': 'false', 'unclassified': 'false'}
         for kind, outputs in CLASSES.items():
             with self.subTest(diff=kind):
                 self.assertEqual(light(outputs), expected[kind])
@@ -247,7 +249,7 @@ class TestCompatibility(unittest.TestCase):
         """Each required ``Compat`` context is a leg that runs; a skipped matrix job would report none."""
         template = workflow(COMPAT)['jobs']['compatibility']['name']
         required = REQUIRED_AT_MAIN - {'Required checks passed'}
-        for kind in ('docs', 'tests'):
+        for kind in ('docs',):
             with self.subTest(diff=kind):
                 found = matrix_legs(COMPAT, 'compatibility', {'light': light(CLASSES[kind])})
                 self.assertEqual({render(template, leg) for leg in found}, required)
@@ -255,7 +257,7 @@ class TestCompatibility(unittest.TestCase):
                 self.assertTrue(job_runs(COMPAT, 'compatibility', {'light': light(CLASSES[kind])}))
 
     def test_every_other_diff_runs_both_tiers(self) -> None:
-        for kind in ('code', 'unclassified'):
+        for kind in ('code', 'tests', 'unclassified'):
             with self.subTest(diff=kind):
                 found = matrix_legs(COMPAT, 'compatibility', {'light': light(CLASSES[kind])})
                 self.assertEqual(found, legs(matrix(COMPAT, 'compatibility')))
@@ -266,6 +268,14 @@ class TestCompatibility(unittest.TestCase):
             with self.subTest(leg=leg['python-version']):
                 self.assertEqual(run_steps(leg, 'true'), LIGHT_STEPS)
 
+    def test_the_notice_keeps_its_whole_command(self) -> None:
+        """#4495: in a plain scalar `` #`` opens a comment, which once cut the notice at ``#4495)`` and left
+        its ``echo`` unterminated."""
+        [notice] = [step for step in workflow(COMPAT)['jobs']['compatibility']['steps']
+                    if step.get('name') == LIGHT_STEPS[0]]
+        self.assertIn('#4495', notice['run'])
+        self.assertEqual(notice['run'].count('"') % 2, 0, notice['run'])
+
     def test_every_other_leg_checks_and_never_takes_the_notice(self) -> None:
         for value in ('false', ''):
             for leg in matrix_legs(COMPAT, 'compatibility', {'light': value}):
@@ -273,6 +283,20 @@ class TestCompatibility(unittest.TestCase):
                     ran = run_steps(leg, value)
                     self.assertNotIn(LIGHT_STEPS[0], ran)
                     self.assertIn('Verify package', ran)
+
+    def test_a_test_only_diff_compiles_the_tests_on_every_leg(self) -> None:
+        """#4495: every leg, the KTLO ones included, runs ``Compile the util scripts``, which a docs-only
+        diff's legs skip."""
+        found = matrix_legs(COMPAT, 'compatibility', {'light': light(CLASSES['tests'])})
+        self.assertEqual(found, legs(matrix(COMPAT, 'compatibility')))
+        for leg in found:
+            with self.subTest(leg=leg['python-version']):
+                ran = run_steps(leg, light(CLASSES['tests']))
+                self.assertNotIn(LIGHT_STEPS[0], ran)
+                self.assertIn('Compile the util scripts', ran)
+        for leg in matrix_legs(COMPAT, 'compatibility', {'light': light(CLASSES['docs'])}):
+            with self.subTest(diff='docs', leg=leg['python-version']):
+                self.assertNotIn('Compile the util scripts', run_steps(leg, light(CLASSES['docs'])))
 
     def test_a_failed_classification_runs_every_leg_in_full(self) -> None:
         """``!cancelled()`` replaces the implicit ``success()``: a failed ``changes`` skips nothing."""

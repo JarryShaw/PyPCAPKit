@@ -42,9 +42,10 @@ SUPPORTED_TWINS = (('unit-tests.yml', 'test'), ('unit-tests.yml', 'test-latest-t
 WINDOWS = ('experimental.yml', 'windows')
 #: ``compatibility``'s cap, and its capped steps' on a KTLO leg, by ``id``: near 10 times
 #: or more the slowest of each over the Python Compatibility runs created 2026-12-02 to
-#: 12-07, 1.05 minutes for a leg (job 146785337665), and 0.20, 0.18, 0.05 and 0.02 for
+#: 12-07, 1.05 minutes for a leg (job 146785337665), and 0.20, 0.18, 0.05 and 0.05 for
 #: setup-python, the install and the two checks (jobs 143962616236, 143964192637,
-#: 146785337665 and 145522297343); #3699's floor check, which reads one file, the checks' 1.
+#: 146785337665 and, with ``tests/`` compiled too, 164787024251 of run 53212700232, #4495);
+#: #3699's floor check, which reads one file, the checks' 1.
 COMPAT_JOB_CAP = 10
 COMPAT_CAPS = {'python': 2, 'floor': 1, 'install': 2, 'verify': 1, 'compile-util': 1}
 #: The most minutes a KTLO leg spent outside those steps, rounded up: 0.73 (job 146785337665).
