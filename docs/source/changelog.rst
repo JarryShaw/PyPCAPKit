@@ -36,6 +36,12 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
+* **1.13.0** (unreleased) -- Dissectors for MPLS, T2, CDP, Shim6, RIP, BGP and RSVP,
+  the ICMPv4 and ICMPv6 messages and Neighbor Discovery options a specification lays
+  out decoded, UDP options read and reassembled, the JSONL, TOML and YAML formats
+  written, and Python 3.11 and DictDumper 1.1 required.
+  :doc:`Full changelog <changelog/1.13.0>`.
+
 * **1.12.1** (2026-12-20) -- A bug-fix release: registrars refusing a key their
   field cannot hold and restoring what a raising call wrote, refused headers and
   lists warning nothing first, headers cut inside their options read short, and
@@ -248,6 +254,7 @@ carries only the version being released.
    :hidden:
    :maxdepth: 1
 
+   changelog/1.13.0
    changelog/1.12.1
    changelog/1.12.0
    changelog/1.11.2
