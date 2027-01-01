@@ -86,10 +86,11 @@ DECLARED = (
 )
 
 #: Every flag :mod:`pcapkit.utilities.config` declares, as ``(name, default)``
-#: (#2471: verification off by default, computation on).
+#: (#2471: verification off by default, computation on; #4323: no OSPFv3 trailer expected).
 FLAGS = (
     ('CHECKSUM_VERIFY', False),
     ('CHECKSUM_COMPUTE', True),
+    ('OSPFV3_EXPECT_AT', False),
 )
 
 #: Every choice :mod:`pcapkit.utilities.config` declares, unset by default, as
