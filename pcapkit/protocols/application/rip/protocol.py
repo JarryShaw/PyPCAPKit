@@ -137,11 +137,6 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
         at port 520, and RIPng at port 521.
 
-    .. versionchanged:: 1.13.0
-
-       Dispatches through :class:`~pcapkit.protocols.family.VersionedBase`, whose
-       refusals it words (:issue:`3945`).
-
     """
 
     __members__ = (*(member for _, member in _MEMBERS),

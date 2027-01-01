@@ -825,8 +825,8 @@ The output dumpers and their formats:
 | Text (``txt``/``text``/``tree``) | :class:`dictdumper.formats.tree.Tree`          | ``.txt``         |
 +----------------------------------+------------------------------------------------+------------------+
 
-.. [#toml-null] TOML has no null, and as of DictDumper 1.1 a :data:`None` value is left
-   out of the report, the one value it does not read back (:issue:`4472`,
+.. [#toml-null] TOML has no null, and DictDumper leaves a :data:`None` value out of
+   the report, the one value it does not read back (:issue:`4472`,
    JarryShaw/DictDumper#623). TOML tables keep no key order either: a table's
    sub-tables come after its plain keys, so the report reads back equal as a
    mapping but in a different order (:issue:`4472`).
@@ -917,7 +917,7 @@ The reassembly and flow tracing classes, per protocol:
 +------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
 | :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`     | :class:`pcapkit.foundation.reassembly.tcp.reassembly.TCP`   | :class:`pcapkit.foundation.traceflow.tcp.traceflow.TCP`   |
 +------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
-| :class:`~pcapkit.protocols.transport.udp.protocol.UDP`     |                                                             | :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP`   |
+| :class:`~pcapkit.protocols.transport.udp.protocol.UDP`     | :class:`pcapkit.foundation.reassembly.udp.reassembly.UDP`   | :class:`pcapkit.foundation.traceflow.udp.traceflow.UDP`   |
 +------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+
 | :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` | :class:`pcapkit.foundation.reassembly.dtls.reassembly.DTLS` |                                                           |
 +------------------------------------------------------------+-------------------------------------------------------------+-----------------------------------------------------------+

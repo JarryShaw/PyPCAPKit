@@ -510,8 +510,7 @@ outright, whenever the upstream Vendor Update run's own conclusion was
 anything other than ``success`` -- including
 ``skipped``, which is exactly what Vendor Update's *own* jobs report when
 *their* ``workflow_run``-path guards decline (see ``cron-vendor.yml``'s
-``vendor-update`` job). Since
-:issue:`1748` it is also false
+``vendor-update`` job). It is also false (:issue:`1748`)
 for a Vendor Update that concluded ``success`` with ``vendor-update`` skipped --
 its ``verdict`` job found the Unit Tests verdict was for another commit -- which
 the ``vendor_update`` job reads from that run's jobs first (observed on run
@@ -950,7 +949,7 @@ its name.
 The finding keeps its ``H`` id and says it is non-blocking. A
 KTLO leg's tests end before its job's ``timeout-minutes``, failing as a warning
 (:issue:`3479`), and a leg past that cap is still cancelled, and its check run
-reads red, though since :issue:`1738` nothing gating waits on it, so that finding is worth
+reads red, though nothing gating waits on it (:issue:`1738`), so that finding is worth
 acting on before the cap.
 
 A job's trend, and so its ``H4``, is fitted only on the runs that reached its test
@@ -1006,7 +1005,7 @@ stays required on both paths.
 The ``changes`` job ("Classify changed files") of ``unit-tests.yml``,
 ``experimental.yml`` and ``python-compatibility.yml`` runs
 :file:`util/classify_changes.py` in its ``Classify the diff`` step, on the workflow's
-own ``pull_request`` run alone. It writes two outputs:
+own ``pull_request`` run alone. It writes these outputs:
 
 * ``code: false`` -- **docs-only**: every changed file is under ``docs/`` or ends in
   ``.md``, outside ``.github/``, ``pcapkit/``, ``tests/``, ``util/`` and
@@ -1233,8 +1232,10 @@ Python versions are tiered -- supported and KTLO
 (:issue:`1660`, below) -- in
 :file:`.github/python-versions.toml` (see `Python Versions`_).
 The **supported** tier, 3.11-3.15, blocks: a failed leg fails ``Required checks passed`` or its own
-required ``Compat`` context. The **KTLO** (*keep the lights on*) tier -- end-of-life 3.8-3.10, still built and
-tested -- never blocks, is never a required context, and never shows a commit or a
+required ``Compat`` context. The **KTLO** (*keep the lights on*) tier -- end-of-life
+3.8-3.10, still built and tested, but only where the checked-out tree's
+``requires-python`` admits them, and skipped by name below it (:issue:`3699`), as on ``develop`` --
+never blocks, is never a required context, and never shows a commit or a
 pull request red (:issue:`1672`). In ``unit-tests.yml`` the KTLO legs are jobs of their own
 (:issue:`1738`): ``test-ktlo``,
 ``integration-ktlo`` and ``pypcap-parity-ktlo``, which neither ``required-checks``
@@ -1243,7 +1244,8 @@ as a lost runner or the job cap, reaches a gate. Each runs its gating twin's ste
 by YAML alias (`Reusing workflow configurations
 <https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases>`__),
 and keeps its legs' check names, ``Python 3.10 (KTLO)`` and so on.
-So are the conda KTLO legs of ``create-release.yml`` and ``cron-conda.yml``
+So are the conda KTLO legs of ``create-release.yml``, ``cron-conda.yml`` and
+``conda-dry-run.yml``
 (see ``conda-test`` below), and ``create-release.yml``'s ``pypi`` ones,
 ``pypi-ktlo``'s, which only ``release_status`` reads (:issue:`3691`). It shares
 ``pypi``'s steps, gates and ``pypi`` environment, which PyPI's trusted publishing
@@ -1338,7 +1340,7 @@ out`` for one past its cap, and an action's own.
 And :issue:`1634`'s tag check still blocks the ``pypi-ktlo`` legs: it fails
 every leg alike, and masked, the leg would go on to publish.
 
-``conda-test``, in ``create-release.yml`` and ``cron-conda.yml``
+``conda-test``, in ``create-release.yml``, ``cron-conda.yml`` and ``conda-dry-run.yml``
 (:issue:`3133`), installs the noarch package ``conda-build`` built on linux-64,
 linux-aarch64, osx-64, osx-arm64 and win-64, under each supported CPython, and
 ``conda-test-ktlo`` under each :ref:`KTLO <ktlo-tier>` one, running
@@ -1368,9 +1370,7 @@ so it adds no context to either ruleset. No ``Compat``, ``engine-tests`` or
 ``pypcap-parity`` leg runs PyPy. PyPI has no Linux wheel of |cryptography|_ for
 PyPy 8.0.1's ``pypy311_pp80`` ABI or PyPy 8.1.1's ``pypy312_pp81``, so the install
 step builds it with the image's Rust and ``libssl-dev``, and it imports on both
-(:issue:`1958`, :issue:`3461`). On ``pypy3.10`` the ``crypto`` and ``all``
-extras cap |cryptography|_ below 46, as 45.0.7 is the newest release with a Linux
-``pp310`` wheel and the newest release's sdist does not build there (:issue:`2040`).
+(:issue:`1958`, :issue:`3461`).
 ``lxml``'s PyPy wheels are for PyPy 7.3's ``pp73`` ABI only, so on PyPy 8.1.1 pip
 takes its sdist, and the ``test`` extra carries it on CPython only.
 ``PYPY_EXCLUSIONS`` in :file:`tests/_dependency_gates.py` records that gap, with the
@@ -1413,7 +1413,7 @@ parts are cut on the runs' CI times to about equal shares: part 1
 ``tests/protocols/internet``, ``tests/protocols/application`` and ``tests/utilities``;
 part 2 ``tests/protocols/misc``, the rest of ``tests/protocols`` and
 ``tests/foundation``, a shard for the balance alone; and part 3 ``tests/corekit`` and
-the rest. ``tests/utilities`` is one too, moved out of the rest by :issue:`3649`. Each
+the rest. ``tests/utilities`` is a shard of its own (:issue:`3649`). Each
 run is the one the unsplit leg made, ignoring every earlier shard, so the parts together
 run exactly its tests. :file:`util/python_versions.py`'s ``in_parts()`` writes a leg
 per entry of its ``PYPY_PARTS``, each an ``include`` entry of its own with its
@@ -1422,11 +1422,11 @@ the first, as "added matrix values can be overwritten" (`Workflow syntax
 <https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrixinclude>`__,
 ``jobs.<job_id>.strategy.matrix.include``). Each part uploads
 ``junit-unit-<version>-part-<part>``, every part but the last with no ``junit.xml``.
-No ruleset context names a PyPy leg, so the new names change no required check.
+No ruleset context names a PyPy leg, so the part names change no required check.
 
-Nothing below 3.8, ``main``'s ``requires-python`` floor, is in any matrix
-(:issue:`2051`): pip refuses such an interpreter at install, so a leg there could
-only prove the refusal. A branch with a higher floor shares these matrices, and
+Nothing below 3.8 is in any matrix (:issue:`2051`): pip refuses such an interpreter
+at install on either branch, so a leg there could only prove the refusal. A tree with a
+higher floor shares these matrices, and
 skips each leg below its floor by name rather than leaving pip to refuse it
 (:issue:`3699`, see :ref:`the tiers <ktlo-tier>`). Nor are
 3.8 and 3.9 in ``engine-tests``, which installs every interpreter on
@@ -1867,8 +1867,8 @@ annotations through :program:`gh`; a failed call passes the run over with a warn
 Whether a re-run that ``GITHUB_TOKEN`` requests raises ``workflow_run`` again once it
 completes is unmeasured; where it does not, a run gets one re-run.
 :file:`tests/project/test_experimental_rerun_4203.py` pins the workflow and runs its
-step. GitHub Pages' ``deploy-pages`` and Vendor Update's ``vendor-update``, which lost
-runners the same way, run on ``ubuntu-latest`` instead, as none of their steps needs
+step. GitHub Pages' ``deploy-pages`` and Vendor Update's ``vendor-update`` run on
+``ubuntu-latest``, as none of their steps needs
 macOS, so no job that gates a run installs ``latest`` on macOS, and a missing macOS
 build holds it back nowhere.
 
@@ -2542,7 +2542,7 @@ Its bounds are still ``timeout`` run as root inside ``sudo``, given no option, s
 uutils' ``timeout`` behaves as GNU's (:issue:`2020`),
 and the bound reaches
 apt's own children, which a timeout in the script, running as the runner's user,
-could not signal. Both ``changes`` jobs check out on every event, since the script is in the
+could not signal. Each ``changes`` job checks out on every event, since the script is in the
 tree. The release scripts run as ``python3``, from a checkout of the whole tree, and are
 standard library only: :file:`util/release_tags.py` on the image's
 own, since ``github`` and ``conda`` have no setup-python and ``pypi`` and
@@ -2705,7 +2705,7 @@ absolute-time footnote and the runner it ran on, reporting ``warning`` where a
 Python version was not measured in full (:issue:`2125`). The table is Markdown,
 with its reStructuredText folded beneath it for the docs (:issue:`3054`).
 ``cron-vendor.yml`` posts to ``cron-vendor: vendor constant update report``, as
-``push`` on its ``workflow_run`` and ``scheduled`` otherwise, and
+``push`` on its ``workflow_run`` and ``scheduled`` on its ``schedule``, and
 reports ``warning`` where ``vendor-update`` passed over a failed target or test
 gate. A ``head`` that did not complete, its result anything but ``success`` or
 ``skipped`` (:issue:`4248`), skips ``vendor-update``, so its
@@ -2714,7 +2714,8 @@ gate. A ``head`` that did not complete, its result anything but ``success`` or
 verdict for another commit, skips it too.
 
 ``cron-conda.yml`` posts to ``cron-conda: conda distribution update report`` by
-the same rules: ``push`` on its ``workflow_run``, ``scheduled`` otherwise, and a
+the same rules: ``push`` on its ``workflow_run``, ``scheduled`` on its ``schedule``
+or a ``publish`` dispatch, and a
 line of its own for a ``head`` that did not complete. Its report lists the
 files the run changed, and the build Push Changes pushed, or that it pushed
 none. Its ``discussion`` job waits for ``conda-tag``, ``conda-build``,
@@ -3159,7 +3160,7 @@ absolute times within one runner and a partial run would put gaps in place of fi
 It enters ``release-app``, mints a release App token with contents and pull requests
 write, downloads the run's ``benchmark-out-<attempt>`` artifact, and runs
 :file:`util/benchmark_tables.py` with ``--publish`` after ``gh auth setup-git``. The
-script puts ``report.py``'s snippets on the page in place of the three sections,
+script puts ``report.py``'s snippets on the page in place of those sections,
 keeping the Test Environment lead and adding a row naming the run; it refuses a
 snippet with a literal row marker, which only a ``report.py`` older than its footnotes
 wrote. It commits the page on top of the commit ``benchmark`` measured, with an
@@ -3285,7 +3286,7 @@ These jobs of ``create-release.yml`` declare a deployment ``environment:``, and
 
 * ``github`` -- ``environment: github-release``
 * ``tag`` -- ``environment: conda-tag``
-* ``pypi`` -- ``environment: pypi``
+* ``pypi`` and ``pypi-ktlo`` -- ``environment: pypi``
 * ``conda`` -- ``environment: anaconda``
 
 The ``pr`` jobs of ``cron-python-versions.yml``, ``cron-issue-pr-kinds.yml``,
@@ -3361,7 +3362,7 @@ from the ``gh-pages`` branch, and Read the Docs every version, as ruled on
 covers ``main``'s tip, and on the Saturday schedule.
 
 A Pages path under a version's segment goes to Read the Docs. ``Write the version
-redirects`` runs :file:`util/pages_versions.py` on each build, which adds two files at
+redirects`` runs :file:`util/pages_versions.py` on each build, which adds these files at
 its root, so ``clean`` keeps them, and fails rather than overwrite a page:
 
 .. list-table::

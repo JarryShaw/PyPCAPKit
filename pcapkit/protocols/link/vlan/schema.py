@@ -74,6 +74,8 @@ def vlan_payload_length(pkt: 'dict[str, Any]') -> 'int':
         reads it as an EtherType (:issue:`4424`); the rest of the frame
         otherwise, so a capture cut is recorded on it (:issue:`4124`).
 
+    .. versionadded:: 1.13.0
+
     """
     if pkt['type'] <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length, pkt.get('__tag__')) is None:
         return pkt['type']

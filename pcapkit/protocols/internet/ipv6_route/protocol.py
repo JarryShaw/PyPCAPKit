@@ -212,7 +212,8 @@ class SRHKey:
 
     Raises:
         ProtocolError: If ``key_id`` is a :obj:`bool` or does not fit in 4
-            octets, ``key`` is not :obj:`bytes`, or :mod:`hmac` cannot apply
+            octets, ``key`` is neither :obj:`bytes` nor :obj:`bytearray`, or
+            :mod:`hmac` cannot apply
             ``algorithm``.
 
     Important:
@@ -261,7 +262,8 @@ class SRHKey:
         if not isinstance(algorithm, str):
             raise ProtocolError(f'IPv6-Route: unsupported HMAC algorithm: {algorithm!r}')
         try:
-            # NOTE: Python 3.8 makes an HMAC of a SHAKE, whose digest then needs a length.
+            # NOTE: OpenSSL refuses a SHAKE here (ValueError); without OpenSSL, hmac builds one whose
+            # digest then needs a length (TypeError).
             hmac.new(b'', b'', algorithm).digest()
         except (TypeError, ValueError) as error:
             raise ProtocolError(f'IPv6-Route: unsupported HMAC algorithm: {algorithm!r}') from error
@@ -775,8 +777,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         .. versionchanged:: 1.13.0
 
-           Under ``'scapy'``, a data model without ``hdr_ext_len`` whose
-           computed ``Hdr Ext Len`` is odd is refused, as Scapy hands the
+           Under ``'scapy'``, a data model without ``length``, given no
+           ``hdr_ext_len``, whose computed ``Hdr Ext Len`` is odd is refused, as Scapy hands the
            octets past it to the next layer (:issue:`4078`).
 
         """
@@ -1044,9 +1046,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_length`
         is the inverse, used on the read side.
 
-        This is the *only* place ``Hdr Ext Len`` is computed on the write side:
-        separate per-branch copies in :meth:`make` drift apart, so keep one
-        helper. Do NOT "simplify" the ``- 4`` / ``/ 8``
+        Every branch of :meth:`make` computes ``Hdr Ext Len`` through this
+        helper, as separate per-branch copies drift apart; a rebuild passes the
+        parsed length through ``__rebuild_aliases__`` instead. Do NOT "simplify" the ``- 4`` / ``/ 8``
         away: the units either side differ (octets vs. 8-octet units), and
         dropping the offset silently reinterprets the field.
 

@@ -137,6 +137,11 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
 
     .. versionchanged:: 1.13.0
 
+       :attr:`~pcapkit.const.reg.transtype.TransType.RSVP` binds
+       :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` (:issue:`2985`)
+       and :attr:`~pcapkit.const.reg.transtype.TransType.MPLS_in_IP`
+       :class:`~pcapkit.protocols.link.mpls.protocol.MPLS` (:issue:`3742`), where
+       each was read as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; and
        :attr:`~pcapkit.const.reg.transtype.TransType.Shim6` binds
        :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`, rather than the
        generic :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`

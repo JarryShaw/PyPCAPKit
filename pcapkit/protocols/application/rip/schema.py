@@ -41,7 +41,7 @@ def rip_entries_length(pkt: 'dict[str, Any]') -> 'int':
         pkt: Packet data.
 
     Returns:
-        The octets left, up to a whole number of 20-octet entries, for a command
+        The octets left, rounded up to a whole number of 20-octet entries, for a command
         carrying entries; ``0`` for another. An entry the data ends inside is the
         short read's.
 

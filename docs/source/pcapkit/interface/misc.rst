@@ -3,8 +3,9 @@ Auxiliary Interface
 
 .. module:: pcapkit.interface.misc
 
-:mod:`pcapkit.interface.misc` contains auxiliary user interfaces, mostly added
-on users' requests.
+:mod:`pcapkit.interface.misc` contains
+:func:`~pcapkit.interface.misc.follow_tcp_stream`, which follows a capture's TCP
+streams.
 
 .. autofunction:: pcapkit.interface.misc.follow_tcp_stream
 

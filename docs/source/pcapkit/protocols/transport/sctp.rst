@@ -6,7 +6,7 @@ SCTP - Stream Control Transmission Protocol
 
 .. versionremoved:: 1.6.0
 
-   ``pcapkit.protocols.transport.sctp.CRC32C_TABLE``, with no alias: it is in this
+   ``pcapkit.protocols.transport.sctp.CRC32C_TABLE``, with no alias: it moved to this
    module, and :mod:`pcapkit.protocols.transport.sctp` exports the protocol class alone
    (:issue:`2534`).
 

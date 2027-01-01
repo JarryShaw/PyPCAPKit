@@ -91,7 +91,7 @@ def extract(fin: 'str | IO[bytes]', *,
             writes no output
         engine: extraction engine to be used
         layer: extract til which layer, a :class:`~pcapkit.protocols.protocol.Layer`
-            member, or as a protocol class
+            member, or a protocol class
         protocol: extract til which protocol, a
             :class:`~pcapkit.protocols.protocol.ProtocolName` member, a :class:`str`
             naming a protocol in any case, such as the alias ``'HTTP/2'``, or a

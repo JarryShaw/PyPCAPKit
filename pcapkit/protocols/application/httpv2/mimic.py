@@ -31,8 +31,8 @@ def _scapy_long(type: 'Enum_Frame') -> 'bool':
     return type in (Enum_Frame.PRIORITY, Enum_Frame.RST_STREAM)
 
 
-#: What each engine does where a frame breaks a rule of :rfc:`9113` this class
-#: reads past, as :attr:`HTTP._mimic
+#: What each engine does where a frame breaks a rule of :rfc:`9113` that
+#: :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2` reads past, as :attr:`HTTP._mimic
 #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
 #: :ref:`mimic-mode-httpv2` lists (:issue:`3273`).
 MIMIC_RULES = RuleSet(

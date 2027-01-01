@@ -132,7 +132,7 @@ Easy to get wrong:
    not import :mod:`pcapkit.corekit` (:issue:`1735`), and none of them needs
    :meth:`~pcapkit.corekit.enum.EnumLookup.get` or a quiet miss. Only the last folds
    case, in a ``_missing_`` hook, and ``aenum.extend_enum`` adds it a member for a
-   newly registered engine; the other four are case-sensitive, as the audit below
+   newly registered engine; the others are case-sensitive, as the audit below
    records.
 
    So are the names of the open registries (:issue:`4456`, :issue:`4464`), on the
@@ -288,7 +288,7 @@ so there is no compatibility argument for keeping the ``@staticmethod``.
 :issue:`1824`, once it delegated a non-``str`` key to the base instead of calling
 ``key.upper()`` on it.
 :class:`~pcapkit.const.pcapng.option_type.OptionType`'s ``@staticmethod`` override
-does survive and is still correct: it never calls ``super()`` at all, so it does not
+does survive and is correct: it never calls ``super()`` at all, so it does not
 meet the condition.
 
 **Raise the way the base raises, which means** ``quiet=True``.
@@ -496,7 +496,7 @@ IANA spells a column is not evidence.
 Where neither limb holds, the lookup is case-sensitive and inherits
 :meth:`~pcapkit.corekit.enum.EnumLookup.get` unchanged.
 
-The Audit, per Class
+The Audit, Per Class
 ~~~~~~~~~~~~~~~~~~~~
 
 :issue:`903`'s sweep, so that a
@@ -763,7 +763,7 @@ than changing them.
       <FEATCode [base]>
 
    The example above is :class:`~pcapkit.const.ftp.command.FEATCode`'s shape, and it
-   still resolves exactly as shown -- but since
+   resolves exactly as shown -- but since
    :issue:`903` that class overrides
    ``get`` too, so the output is only the base's because its override delegates an
    exact name-or-value hit straight through. Measure the base on a registry that does
@@ -771,6 +771,12 @@ than changing them.
    :class:`~pcapkit.const.ftp.command.Command`,
    :class:`~pcapkit.const.ftp.command.FEATCode`,
    :class:`~pcapkit.const.http.method.Method`,
+   :class:`~pcapkit.const.imap.command.Command`,
+   :class:`~pcapkit.const.imap.response_code.ResponseCode`,
+   :class:`~pcapkit.const.nntp.command.Command`,
+   :class:`~pcapkit.const.pop3.command.Command`,
+   :class:`~pcapkit.const.pop3.response_code.ResponseCode`,
+   :class:`~pcapkit.const.smtp.command.Command`,
    :class:`~pcapkit.const.pcapng.option_type.OptionType`,
    :class:`~pcapkit.const.reg.apptype.apptype.TransportProtocol` and
    :class:`~pcapkit.const.reg.apptype.apptype.AppType` -- and probing one of those
@@ -835,9 +841,10 @@ established ones carry. A map's registration comes in two parts:
    :meth:`Internet.register <pcapkit.protocols.internet.internet.Internet.register>`
    takes; and :class:`~pcapkit.protocols.link.loopback.protocol.Loopback`,
    :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`,
-   :class:`~pcapkit.protocols.link.frad.protocol.FRAD` and
-   :class:`~pcapkit.protocols.link.netlink.protocol.Netlink` for address families, ARPHRD types,
-   NLPIDs and ``nlmsg_type`` values rather than the
+   :class:`~pcapkit.protocols.link.frad.protocol.FRAD`,
+   :class:`~pcapkit.protocols.link.netlink.protocol.Netlink` and
+   :class:`~pcapkit.protocols.link.mpls.protocol.MPLS` for address families, ARPHRD types,
+   NLPIDs, ``nlmsg_type`` values and bottom-of-stack labels rather than the
    :class:`~pcapkit.const.reg.ethertype.EtherType`
    :meth:`Link.register <pcapkit.protocols.link.link.Link.register>` takes.
 2. **A** ``register_<name>`` **function** in the submodule of
@@ -1106,15 +1113,21 @@ abstract ``index_member()`` rather than overriding ``__index__``, as one overrid
   - :class:`~pcapkit.protocols.link.vlan.protocol.VLAN` and
     :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL`, abstract family bases nothing
     dispatches to, whose members each carry a value of their own;
-  - :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`, although
-    :attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
-    dispatches it at TransType 140, Shim6: one class parses Shim6 and any other
-    :rfc:`6564`-format header registered to it, so its value differs per instance, and
+  - :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`, which parses whichever
+    :rfc:`6564`-format header a direct call names, so its value differs per instance, and
     ``index_member()`` is a class method;
-  - :class:`~pcapkit.protocols.application.application.Application`, and the
-    :class:`~pcapkit.protocols.application.ssl.protocol.SSL` family base and
-    :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2`, which define no
-    ``index_member()`` and inherit its raise. Nothing dispatches to SSLv2: an SSLv2 record on
+  - :class:`~pcapkit.protocols.application.application.Application`, and the classes that
+    define no ``index_member()`` and inherit its raise: the
+    :class:`~pcapkit.protocols.application.ap.protocol.AP`,
+    :class:`~pcapkit.protocols.application.rserpool.protocol.RSerPool`,
+    :class:`~pcapkit.protocols.application.ssl.protocol.SSL` and
+    :class:`~pcapkit.protocols.application.tali.protocol.TALI` family bases,
+    :class:`~pcapkit.protocols.application.nbap.protocol.NBAP`,
+    :class:`~pcapkit.protocols.application.e2ap.protocol.E2AP`,
+    :class:`~pcapkit.protocols.application.ddp.protocol.DDP`,
+    :class:`~pcapkit.protocols.application.sslv2.protocol.SSLv2`,
+    :class:`~pcapkit.protocols.application.taliv1.protocol.TALIv1` and
+    :class:`~pcapkit.protocols.application.taliv2.protocol.TALIv2`. Nothing dispatches to SSLv2: an SSLv2 record on
     TCP port 443 parses as a TLS layer adopting SSLv2's data;
   - :class:`~pcapkit.protocols.misc.raw.protocol.Raw` and
     :class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload`, the undissected octets and the

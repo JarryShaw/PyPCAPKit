@@ -2678,8 +2678,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             type: ICMP type.
             message: message data.
             subtype: subtype.
-            reserved: the three reserved octets; an FMIPv4 body lays them out, and
-                nonzero ones other than its are refused.
+            reserved: the three reserved octets; an FMIPv4 body lays them out,
+                and nonzero ones are refused unless they match what the body
+                lays out.
             body: body, as ``subtype`` lays it out, see
                 :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_mobility`.
             data: octets after the body, or in its place.

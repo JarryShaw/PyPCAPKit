@@ -220,7 +220,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - warned of on a parse, a rebuild and a construction, and built, as
        ``dissect_mpls`` flags it as an invalid label, though its RFC allows it
-       (:pr:`3359`, :file:`dissectors/packet-mpls.c`)
+       (:issue:`3354`, :file:`dissectors/packet-mpls.c`)
    * -
      - ``dpkt``
      - as unset, as ``Ethernet._unpack_data`` checks no entry
@@ -363,8 +363,7 @@ Constants
 
 .. module:: pcapkit.protocols.link.mpls.const
 
-:mod:`pcapkit.protocols.link.mpls.const` holds the engines' verdicts on a label stack
-breaking a rule (:ref:`mimic-mode-mpls`).
+.. versionadded:: 1.13.0
 
 Mimic Mode Tables
 -----------------

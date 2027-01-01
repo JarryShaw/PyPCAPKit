@@ -407,7 +407,7 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         return self
 
     if TYPE_CHECKING:
-        #: Addresses (SRH prefix compression decoded).
+        #: Addresses, prefix compression decoded.
         ip: 'list[IPv6Address | bytes]'
 
         def __init__(self, cmpr: 'CmprInfo', pad: 'PadInfo',

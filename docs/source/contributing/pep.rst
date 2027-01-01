@@ -35,18 +35,19 @@ whose reply is the closest thing to a step-by-step guide. Outstanding, by TCP/IP
 layer and alphabetically, each with its issue:
 
 * Link Layer: FDDI (:issue:`3005`), Geneve (:issue:`3113`), VXLAN (:issue:`3112`)
-* Internet Layer: Shim6's Keepalive, Probe and Error messages (:issue:`3014`), whose
-  bodies :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` keeps as octets
+* Internet Layer: Shim6's Keepalive, Probe and Error messages and its option
+  contents (:issue:`3014`), which
+  :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` keeps as octets
 * Transport Layer: QUIC (:issue:`3001`)
-* Application Layer: BFD (:issue:`3118`), BGP-1 to BGP-3 (:issue:`3749`), IKE
-  (:issue:`3125`), Kerberos (:issue:`3122`), LACP (:issue:`3116`), LDAP
-  (:issue:`2988`), LLDP (:issue:`3114`), mDNS and LLMNR (:issue:`3128`), NetBIOS
-  (:issue:`3120`), ONC/RPC (:issue:`2992`), OSPF's packet bodies and LSAs
-  (:issue:`3119`), RSVP (:issue:`2985`), RTP (:issue:`2995`), SIP (:issue:`2998`),
-  SMB (:issue:`3121`), SSDP (:issue:`3129`), syslog (:issue:`3127`), Telnet
-  (:issue:`3004`), VRRP (:issue:`3117`), XMPP (:issue:`3020`)
+* Application Layer: BFD (:issue:`3118`), IKE (:issue:`3125`), Kerberos
+  (:issue:`3122`), LACP (:issue:`3116`), LDAP (:issue:`2988`), LLDP
+  (:issue:`3114`), mDNS and LLMNR (:issue:`3128`), NetBIOS (:issue:`3120`),
+  ONC/RPC (:issue:`2992`), OSPF's packet bodies and LSAs (:issue:`3119`), RTP
+  (:issue:`2995`), SIP (:issue:`2998`), SMB (:issue:`3121`), SSDP
+  (:issue:`3129`), syslog (:issue:`3127`), Telnet (:issue:`3004`), VRRP
+  (:issue:`3117`), XMPP (:issue:`3020`)
 
-QUIC and RSVP sit where :issue:`2805` placed them: QUIC in transport, and RSVP in
+QUIC sits in transport, where :issue:`2805` placed it, as it placed RSVP in
 application beside OSPF.
 
 For a protocol |pycrate|_ ships, :mod:`pcapkit` dissects the protocol structure
@@ -153,6 +154,47 @@ MLDv1 and MLDv2 in :class:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6`
   type, an enumerated one as the member of IANA's value registry naming it
   (:issue:`3706`), and its EAP-Message attributes joined into one EAP
   (:rfc:`3579#section-3.1`).
+
+**Done** in 1.13.0:
+
+* BGP over TCP port 179, as the members of
+  :class:`~pcapkit.protocols.application.bgp.protocol.BGP`: BGP-4 (:issue:`2981`)
+  and BGP-1 to BGP-3 (:issue:`3749`). A message naming no version takes the one a
+  :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` names.
+* RIP over UDP ports 520 and 521 (:issue:`2982`): 520 binds
+  :class:`~pcapkit.protocols.application.rip.protocol.RIP`, which picks RIPv1 or
+  RIPv2 by the Version octet, and 521
+  :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`.
+* :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` at IP protocol 46
+  (:issue:`2985`), each object decoded where :rfc:`2205`, RSVP-TE (:rfc:`3209`),
+  :rfc:`2210`, :rfc:`2747` or :rfc:`2750` gives its Class-Num and C-Type a format,
+  and kept as octets otherwise.
+* :class:`~pcapkit.protocols.link.mpls.protocol.MPLS` label stacks (:issue:`3013`)
+  behind EtherTypes ``0x8847`` and ``0x8848``, PPP ``0x0281`` and ``0x0283``,
+  LinkType 219, IP protocol 137 and UDP destination port 6635, their entropy, GAL
+  and MNA labels checked (:issue:`3742`).
+* :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` at IP protocol 140
+  (:issue:`3982`): the payload extension header, and each control message's fixed
+  part and option headers (:rfc:`5533#section-5`).
+* The Segment Routing Header (:rfc:`8754`) and CRH-16 and CRH-32 (:rfc:`9631`) in
+  :class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`
+  (:issue:`2984`), an SRH's HMAC TLV verified as
+  `Checksum and Integrity Verification`_ describes (:issue:`3748`).
+* The remaining specified ICMPv4 and ICMPv6 message types (:issue:`2983`,
+  :issue:`2986`), but RPL's (:issue:`2991`), with :rfc:`4884`'s extension
+  structure after a quoted datagram; and the rest of ICMPv6's SEND options, and
+  its 6LoWPAN-ND and AP-ND ones (:issue:`3545`).
+* TCP's remaining options (:issue:`2987`): SCPS-TP's, kinds 20 to 23, TCP-ENO
+  (:rfc:`8547`), AccECN (:rfc:`9768`), MPTCP's MP_TCPRST, and the ExID of kinds
+  253 and 254.
+* UDP options in the surplus area past the UDP Length (:rfc:`9868`,
+  :issue:`4332`, :issue:`4437`), a FRAG's fragments reassembled as
+  `Reassembly Beyond IP and TCP`_ describes (:issue:`4438`).
+* PPP's specified control protocols, and
+  :class:`~pcapkit.protocols.application.cdp.protocol.CDP` and NTCIP's
+  :class:`~pcapkit.protocols.transport.t2.protocol.T2` at PPP ``0x0207`` and
+  ``0x00C1`` (:issue:`3546`). SNAP hands CDP on too, as PID ``0x2000`` under
+  Cisco's OUI ``00-00-0C`` (:issue:`3986`).
 
 ECN is decoded where its bits are a field of their own: IPv4's as ``tos.ecn``, a
 :class:`~pcapkit.const.ipv4.tos_ecn.ToSECN`, beside its precedence and
@@ -434,19 +476,22 @@ complaint and yields nothing useful.
   <pcapkit.protocols.internet.internet.Internet.__proto__>`.
 * :class:`~pcapkit.const.reg.ethertype.EtherType` -- the values in
   :attr:`Link.__proto__ <pcapkit.protocols.link.link.Link.__proto__>`: ARP,
-  RARP, IPv4, IPv6, IPX, PPP, MPLS, both PPPoE stages, both VLAN tags and EAPOL.
+  RARP, IPv4, IPv6, IPX, PPP, both MPLS EtherTypes, both PPPoE stages, both VLAN tags and EAPOL.
   Handing Transparent Ethernet Bridging, ``0x6558``, and IP protocol 143 on to
   Ethernet is :issue:`3111`.
 * :class:`~pcapkit.const.llc.lsap.LSAP` -- the values in :attr:`LLC.__proto__
   <pcapkit.protocols.link.llc.protocol.LLC.__proto__>`: ``0x42`` to STP and ``0xAA``
   to SNAP, each as DSAP and SSAP both. Behind SNAP, the OUI ``00-00-00`` hands its
-  protocol identifier on as an EtherType, and any other OUI is
-  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+  protocol identifier on as an EtherType, and any other OUI's is looked up with
+  it in :attr:`SNAP.__pid__ <pcapkit.protocols.link.snap.protocol.SNAP.__pid__>`,
+  which binds Cisco's ``00-00-0C`` and PID ``0x2000`` to
+  :class:`~pcapkit.protocols.application.cdp.protocol.CDP` (:issue:`3986`); any
+  other pair is :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 * :class:`~pcapkit.const.ppp.protocol.Protocol` -- the values in :attr:`PPP.__proto__
-  <pcapkit.protocols.link.ppp.protocol.PPP.__proto__>`: IPv4, IPv6, IPX, MPLS and
-  EAP, and Multi-Link (``0x003D``), whose fragment holding a whole packet reads as
-  PPP (:issue:`2978`). Its control protocols are read as PPP's own control
-  packets. The remaining specified numbers are :issue:`3546`.
+  <pcapkit.protocols.link.ppp.protocol.PPP.__proto__>`: IPv4, IPv6, IPX, MPLS,
+  EAP, CDP (``0x0207``) and NTCIP's T2 (``0x00C1``), and Multi-Link (``0x003D``),
+  whose fragment holding a whole packet reads as PPP (:issue:`2978`). Its control
+  protocols are read as PPP's own control packets.
 * :class:`~pcapkit.const.reg.apptype.apptype.AppType` -- the ports bound in
   :attr:`TCP.__proto__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto__>` and
   :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`, out of
@@ -1069,7 +1114,7 @@ The larger costs lie outside the parse path:
   already holds; dropping that re-dissection was about 82% of the cost of a
   flow-traced extraction by itself.
 * **Done.** IPv4 reassembly reports fragmented datagrams only, so a capture with
-  no fragments no longer produces one "datagram" per frame (:issue:`2961`); a
+  no fragments produces no datagram (:issue:`2961`); a
   whole datagram still releases the buffer its BUFID names. Nor is a datagram's
   payload parsed until it is wanted: :attr:`Datagram.packet
   <pcapkit.foundation.reassembly.ip.data.Datagram.packet>` is a
@@ -1232,7 +1277,8 @@ Both engines support less than the ``default`` engine does, deliberately:
 `pypcap`_ performs no protocol dissection, so it disables reassembly *and* flow
 tracing; `pypcapfile`_ has no IPv6 or SCTP decoder, so it disables IPv6 and SCTP
 reassembly and SCTP flow tracing while keeping IPv4, TCP and TLS reassembly, and
-it disables DTLS reassembly, which reads :mod:`pcapkit`'s own DTLS layer. Each gap
+it disables DTLS and UDP reassembly, which read :mod:`pcapkit`'s own DTLS layer and
+UDP options. Each gap
 is announced through an :class:`~pcapkit.utilities.warnings.AttributeWarning` or
 an outright exception rather than by silently returning nothing, save that
 `pypcapfile`_ leaves TCP or UDP behind a VLAN tag, in a tunnel or behind an
@@ -1276,8 +1322,8 @@ source, and the tier guard raises rather than letting a unit-tier module
 quietly depend on a file that may not exist.
 
 **Done** in 1.10.0: the protocols and the registered-but-unhandled type codes
-listed above have no tests of their own, as they have no implementation yet, so
-``tests/protocols/undissected/`` pins what each of them reaches today, and a test
+listed above have no tests of their own, as they have no implementation, so
+``tests/protocols/undissected/`` pins what each of them reaches, and a test
 fails as one gains a handler (:issue:`3008`).
 
 The original ask also included **shipping the suite**. ``tests`` is excluded from
@@ -1309,8 +1355,8 @@ Reassembly Beyond IP and TCP
 
 **Partly done.**
 :doc:`/pcapkit/foundation/reassembly/index` covers IPv4, IPv6, TCP, SCTP user
-messages, and the DTLS handshake messages and TLS records `DTLS`_ above
-describes.
+messages, UDP datagrams split across FRAG options, and the DTLS handshake messages
+and TLS records `DTLS`_ above describes.
 IPv4 and IPv6 share the :rfc:`791` procedure, except that a fragment overlapping
 another abandons an IPv6 datagram, as :rfc:`8200#section-4.5` requires, where IPv4
 overwrites the octets it overlaps (:issue:`2547`). TCP uses the :rfc:`815`
@@ -1327,10 +1373,17 @@ I-DATA chunk on its PPID as though it were a whole PDU, so a registered upper
 layer can be handed part of a message, and no other chunk of a bundle;
 dispatching every whole message is :issue:`2993`.
 
-**Done** in 1.10.0: SCTP reassembly on the ``dpkt`` and ``scapy`` engines, where it
-was the default engine's alone, through adapters reading each engine's own chunks
+**Done** in 1.10.0: SCTP reassembly on the ``dpkt`` and ``scapy`` engines, through
+adapters reading each engine's own chunks
 (:issue:`3188`), and flow tracing beyond TCP, below (:issue:`2956`). **Done** in
 1.11.0: SCTP associations traced as flows, below (:issue:`3198`).
+
+**Done** in 1.13.0: reassembling a UDP datagram split across FRAG options
+(:rfc:`9868#section-11.4`, :issue:`4438`), via
+:class:`~pcapkit.foundation.reassembly.udp.reassembly.UDP`, keyed on the addresses,
+the ports and the FRAG's Identification, on the ``default`` engine alone.
+``reassembly=['udp']`` opts in, and
+:func:`~pcapkit.foundation.analysis.udp.udp_datagram` decodes each datagram.
 
 A further protocol costs one class plus one adapter per engine: a reassembler
 registered in :attr:`Extractor.__reassembly__
@@ -1458,7 +1511,8 @@ Smaller items in the same subsystem:
   not a deadline. :rfc:`1122#section-3.3.2` supersedes the scheme outright
   ("The reassembly timeout value SHOULD be a fixed value, not set from the
   remaining TTL... between 60 seconds and 120 seconds"), so IPv4 uses 60
-  seconds, agreeing with the 60 :rfc:`8200#section-4.5` mandates for IPv6.
+  seconds, agreeing with the 60 :rfc:`8200#section-4.5` mandates for IPv6, and
+  UDP's FRAG reassembly 120, the most :rfc:`9868#section-11.4` recommends.
   **TCP, DTLS, SCTP and TLS are left with no timeout at all**, since no
   specification gives their reassembly a deadline, and an idle TCP connection is
   ordinary rather than pathological; ``timeout`` enables one on request.
@@ -1473,15 +1527,16 @@ Smaller items in the same subsystem:
 
 Reassembly is also unavailable on some engines rather than merely slower, which
 is worth knowing before benchmarking against them: ``pyshark``, ``pypcap`` and
-``pcap_ct`` disable it entirely, ``pypcapfile`` disables IPv6, DTLS and SCTP
-reassembly, and the ``dpkt`` and ``scapy`` engines disable DTLS reassembly.
+``pcap_ct`` disable it entirely, ``pypcapfile`` disables IPv6, DTLS, SCTP and UDP
+reassembly, and the ``dpkt`` and ``scapy`` engines disable DTLS and UDP reassembly.
 :doc:`/pcapkit/foundation/engines/index` tabulates that.
 
 Checksum and Integrity Verification
 -----------------------------------
 
-**Done**: the one's-complement checksums, CALIPSO's and L2F's CRC-16, and the
-cryptographic checks of ESP, HIP and AH, within the limits below. IPX's checksum
+**Done**: the one's-complement checksums, CALIPSO's and L2F's CRC-16, the CRC32c
+of SCTP and of UDP's APC option, and the cryptographic checks of ESP, HIP, AH and
+the Segment Routing Header's HMAC TLV, within the limits below. IPX's checksum
 is `Not Planned`_.
 
 These protocols parse a checksum or CRC field —
@@ -1495,9 +1550,12 @@ These protocols parse a checksum or CRC field —
 :class:`~pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts`,
 :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`,
 :class:`~pcapkit.protocols.internet.mh.protocol.MH`,
+:class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`,
 :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`,
 :class:`~pcapkit.protocols.link.l2f.protocol.L2F`,
+:class:`~pcapkit.protocols.application.cdp.protocol.CDP`,
 :class:`~pcapkit.protocols.application.ospf.protocol.OSPF`,
+:class:`~pcapkit.protocols.application.rsvp.protocol.RSVP`,
 :class:`~pcapkit.protocols.transport.dccp.protocol.DCCP`,
 :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`,
 :class:`~pcapkit.protocols.transport.tcp.protocol.TCP` and
@@ -1510,15 +1568,19 @@ the CALIPSO option's CRC-16 (:rfc:`5570#section-5.1.7`) through
 :mod:`pcapkit.corekit.checksum.crc`, computing it for a construction that leaves it
 out (:issue:`2970`). **Done** in 1.12.0: L2F checks its Checksum, the FCS-16 of
 :rfc:`1662` Appendix C, through :func:`~pcapkit.corekit.checksum.crc.crc16`
-(:issue:`3011`). IPX and IEEE 802.11 record the field and never question it.
+(:issue:`3011`). **Done** in 1.13.0: Shim6, RSVP and CDP check theirs
+(:issue:`3982`, :issue:`2985`, :issue:`3546`), and UDP the OCS and APC options of
+:rfc:`9868` (:issue:`4332`, :issue:`4437`). IPX and IEEE 802.11 record the field and
+never question it.
 IPX's checksum is unused in practice, and its check is `Not Planned`_; 802.11's
 FCS is read as ``fcs`` where radiotap announces it (:issue:`2975`).
 
 **These are different problems and they want separating**, because only one
 of them is cryptographic and the distinction decides what is actually hard.
 
-**The one's-complement Internet checksum**, which covers IPv4's header, TCP, UDP,
-DCCP, ICMP/ICMPv6, IGMP, GRE, OSPF, MH and HIP, needs no cryptography: it is
+**The one's-complement Internet checksum**, which covers IPv4's header, TCP, UDP
+and its OCS option, DCCP, ICMP/ICMPv6, IGMP, GRE, OSPF, MH, HIP, Shim6, RSVP and CDP,
+needs no cryptography: it is
 sixteen-bit addition with end-around carry. The hard part is the **IP
 pseudo-header**: the TCP, UDP, DCCP, ICMPv6, MH and HIP checksums cover source and
 destination addresses, the protocol number and the payload length, all of which
@@ -1553,7 +1615,12 @@ receiver sees them (:rfc:`4302#section-3.3.3`, :issue:`2965`), with the integrit
 algorithms ESP shares from :mod:`pcapkit.corekit.ipsec`. The ICV is verified, never
 computed. **Done** in 1.12.0: ``AUTH_AES_*_GMAC`` as well, whose ICV field carries
 an 8-octet IV ahead of the 16-octet tag (:rfc:`4543` §4, :issue:`3652`);
-:doc:`/pcapkit/protocols/internet/ah` gives the rest.
+:doc:`/pcapkit/protocols/internet/ah` gives the rest. **Done** in 1.13.0: a
+Segment Routing Header's HMAC TLV is verified against the keys an
+:class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHContext` holds, recording
+an :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHAuthStatus` as its
+``hmac_status`` (:rfc:`8754#section-2.1.2`, :issue:`3748`). RSVP's INTEGRITY and
+OSPFv2's AuType 3 digests are read, not verified.
 
 The policy questions this raised have all been settled by the repo
 owner, and each lands on a precedent the library already has:
@@ -1834,13 +1901,13 @@ read/make pair behind it. The goal is to close that gap for every code whose
 format is specified, and `Not Planned`_ lists the codes without one. The planned
 ones:
 
-* PPP's remaining specified protocol numbers (:issue:`3546`);
-* ICMPv6 message types beyond Neighbor Discovery (:issue:`2986`) with RPL
-  (:issue:`2991`), and the remaining Neighbor Discovery options (:issue:`3545`);
+* ICMPv6's RPL messages (:issue:`2991`);
+* PPP's remaining specified protocol numbers, ICMPv6's remaining Neighbor
+  Discovery options, BGP-4's remaining capabilities and path attributes, and
+  RSVP's remaining objects and Message Types, which no issue tracks;
 * IPv4 options (:issue:`2997`), IPv6 options (:issue:`2996`) and HIP's
   parameters (:issue:`3006`);
-* TCP options (:issue:`2987`), DCCP options (:issue:`2999`) and SCTP's chunk
-  codes (:issue:`2989`);
+* DCCP options (:issue:`2999`) and SCTP's chunk codes (:issue:`2989`);
 * DNS RR types and EDNS options (:issue:`3002`), DHCP options (:issue:`3544`), and
   HTTP/2 frame types (:issue:`3003`).
 

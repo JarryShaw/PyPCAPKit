@@ -24,7 +24,7 @@ Each type/length/value field is its Type and Length, two octets each, the Length
 counting all three, then its Value. The Address count and the Capabilities take
 four octets each, as Scapy reads them; an IP Prefix is a run of four-octet
 networks, each with a one-octet mask. A malformed field is warned of and kept as
-octets, and refused on construction. Under ``PCAPKIT_CHECKSUM_VERIFY``, a packet
+octets, and refused on construction. Under :envvar:`PCAPKIT_CHECKSUM_VERIFY`, a packet
 the capture cut reports its checksum truncated rather than wrong.
 
 .. versionadded:: 1.13.0

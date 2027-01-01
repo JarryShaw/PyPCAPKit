@@ -569,7 +569,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
             directly is exactly what :func:`copy.copy` would have done once it
             found it, so a field is copied at the same points and to the same
             contents either way -- only the redundant dispatch is skipped.
-            See GitHub issue :issue:`730`.
+            See :issue:`730`.
 
         Returns:
             A new field instance sharing this one's attribute values.

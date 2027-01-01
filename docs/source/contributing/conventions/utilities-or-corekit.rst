@@ -228,6 +228,10 @@ enumerations generated from the vendor registries.
    engines, the dumpers and the ToolKit read: magic numbers, timestamp
    resolutions, the record header length, the Byte-Order Magic and the block
    minimums.
+*  :mod:`pcapkit.corekit.const.domain_name` -- the largest compression pointer
+   offset and the longest domain name, which the domain name codec, DNS, DHCP's
+   Domain Search option, ICMPv4's Domain Name Reply, and ICMPv6's Trust Anchor and
+   DNS Search List options and Node Information names read.
 *  :mod:`pcapkit.corekit.const.ethernet_frame` -- the payload length Ethernet
    pads to and the Length/Type field's largest length, which VLAN reads as well.
 *  :mod:`pcapkit.corekit.const.ip_header` -- the IPv4, IPv6 and IP

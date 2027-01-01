@@ -204,10 +204,7 @@ class PCAP_CT(EngineBase['RawFrame']):
         into the ordinary "engine unavailable" path.
 
         There is deliberately **no Python version bound**: this engine reads
-        captures identically across the whole supported range. The floor in the
-        ``PCAP_CT`` extra's markers exists only because :file:`pyproject.toml`
-        advertises ``requires-python >= 3.8``; below 3.10 the distributions are
-        not installed, which the import test reports on its own.
+        captures identically across the whole supported range.
 
         Returns:
             A phrase naming the real cause, or :data:`None`. A |pcap|_ that is

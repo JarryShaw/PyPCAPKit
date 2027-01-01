@@ -670,7 +670,9 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         Returns:
             Registry member of the protocol in `IANA`_ service names and
             port numbers: :attr:`UDP.radius <pcapkit.const.reg.apptype.udp.UDP.radius>`,
-            port 1812, the first of the three UDP dispatches it at
+            UDP port 1812, which
+            :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
+            binds to this class, as it does ports 1813 and 3799
             (:ref:`registry-protocol-index`).
 
         .. _IANA: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml

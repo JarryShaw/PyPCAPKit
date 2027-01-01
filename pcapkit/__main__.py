@@ -126,7 +126,7 @@ def main() -> 'int':
     if args.fin == '-':
         args.fin = sys.stdin.buffer
     elif args.auto_extension and os.path.splitext(args.fin)[1] not in Extractor.PCAP_EXT:
-        # NOTE: ``-a`` names the input as it always has; ``Extractor`` itself opens ``fin`` as named.
+        # NOTE: ``-a`` appends ``.pcap`` here; ``Extractor`` itself opens ``fin`` as named.
         args.fin = f'{args.fin}.pcap'
 
     extractor = Extractor(args.fin, store=False, auto=not args.verbose,

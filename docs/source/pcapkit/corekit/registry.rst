@@ -12,7 +12,9 @@ They back the registrars of :class:`~pcapkit.foundation.extraction.Extractor` --
 :meth:`~pcapkit.foundation.extraction.Extractor.register_traceflow` and
 :meth:`~pcapkit.foundation.extraction.Extractor.register_dumper` -- and
 :meth:`TraceFlow.register_dumper <pcapkit.foundation.traceflow.traceflow.TraceFlow.register_dumper>`,
-which the functions in :mod:`pcapkit.foundation.registry` call in turn.
+which the functions in :mod:`pcapkit.foundation.registry` call in turn. It also
+holds :class:`~pcapkit.corekit.registry.RegistryName`, the base of the
+enumerations naming the keys of an open registry (:issue:`4456`).
 
 .. versionadded:: 1.7.0
 

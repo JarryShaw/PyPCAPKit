@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""data model for the Transportation Transport protocol"""
+"""data model for the Transportation Transport protocol
+
+.. versionadded:: 1.13.0
+
+"""
 
 from typing import TYPE_CHECKING
 

@@ -14,7 +14,7 @@ name: Coverage Comment
 #   * takes the PR number from the API (the open PR whose head is this run's
 #     head sha), not from the artifact, and accepts it only if it is all digits;
 #   * renders its own Markdown from the artifact's numbers, accepting only the
-#     shapes the `test` job writes, rather than posting text from the run.
+#     shapes the `coverage` job writes, rather than posting text from the run.
 #
 # A push run has no pull request to comment on, so the `discussion` job posts it
 # to its branch's thread in the Discussions category REPORT_CATEGORY names

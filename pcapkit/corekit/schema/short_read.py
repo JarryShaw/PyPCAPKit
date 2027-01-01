@@ -532,9 +532,9 @@ def cut_on_its_own(header: 'Schema', name: 'Optional[str]' = None, end: 'Optiona
     On its own the end of the data is a cut (:issue:`2880`), so a value past it is a
     zero the cut left, not one read. A check that would refuse such a value leaves it
     to the short read, as a field callback does (:issue:`2727`), and so does one refusing
-    a header length the data ends inside, refused on :issue:`1404` because the rebuild
-    filled the zeros in, which the short read now cuts back. Inside a frame its lengths
-    say where the message ends, so such a check refuses as before.
+    a header length the data ends inside, since the short read cuts back the zeros a
+    rebuild fills in (:issue:`1404`). Inside a frame its lengths say where the message
+    ends, so such a check refuses.
 
     .. versionadded:: 1.7.0
 

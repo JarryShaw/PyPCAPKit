@@ -92,7 +92,7 @@ class EtherType(Vendor):
         The generated :meth:`~pcapkit.const.reg.ethertype.EtherType._missing_` tests these ``if`` blocks in
         list order and returns on the first match, so a range that is fully
         contained within an earlier, wider one would never be reached -- see
-        GitHub issue :issue:`862`, where the source table lists ``0x0101-0x01FF``
+        :issue:`862`, where the source table lists ``0x0101-0x01FF``
         after the ``0x0000-0x05DC`` range that wholly contains it.
 
         The IANA CSV is not otherwise sorted by range, so this only reorders

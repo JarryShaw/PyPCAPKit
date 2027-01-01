@@ -222,11 +222,11 @@ class Rule:
     engines: 'Union[MimicEngine, Collection[MimicEngine]]'
     #: The verdict, a :class:`Verdict` member, as :func:`report` takes it, or
     #: whatever else the site's reader takes, as a set of values; a :class:`str` is
-    #: taken as the member it equals. A callable is a decider, called with the octets the
+    #: taken as the member it equals. A callable is a decider, called with what the
     #: reader passes, whose answer is the verdict: :data:`None` included, it is
     #: final for the site and engine, as the first rule that holds decides.
     verdict: 'Any'
-    #: Whether the rule holds, called with the octets the reader passes;
+    #: Whether the rule holds, called with what the reader passes;
     #: :data:`None` where it always holds.
     when: 'Optional[Callable[..., bool]]' = None
 
@@ -523,11 +523,10 @@ def engine_verdict(site: 'Site | None', *args: 'Any') -> 'Any':
     Args:
         site: The site, as its :class:`RuleSet` table names it (:issue:`4320`):
             ``table.tlv_type``, or ``table.get(key)`` for a key read off the
-            wire; :data:`None` for none. A verdict worked out from the octets is
+            wire; :data:`None` for none. A verdict worked out from what the reader read is
             a :attr:`Rule.when` predicate, or a decider, called only for the
             engine set (:issue:`4198`).
-        *args: What a predicate or a decider at ``site`` is called with, as the
-            octets it decides on.
+        *args: What a predicate or a decider at ``site`` is called with.
 
     Returns:
         The engine's verdict at ``site``, a :class:`Verdict` member, as

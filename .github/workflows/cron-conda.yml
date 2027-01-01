@@ -398,8 +398,8 @@ jobs:
       # dev-release suffix (X.Y.Z.devN), the work-in-progress signal `conda-tag`
       # and the conda jobs read below so that a scheduled or `workflow_run`
       # trigger never tags or uploads a dev version with no human in the path.
-      # Independent of the equivalent `PCAPKIT_DEV_RELEASE` gate proposed for
-      # create-release.yml's `version_check` job in #2452 (not yet merged):
+      # Independent of the equivalent `PCAPKIT_DEV_RELEASE` gate in
+      # create-release.yml's `version_check` job (#2452):
       # this workflow has no `version_check` job to share that output with,
       # so it is computed here too.
       - name: Get Version
@@ -556,8 +556,7 @@ jobs:
     # #2458: nor on a dev-release version (`__version__` carrying a PEP 440
     # `.devN` suffix) -- a scheduled run or the `workflow_run` trigger above is
     # enough to reach this job with no human in the path, which mirrors the
-    # equivalent gate proposed for create-release.yml's publishers in #2452
-    # (not yet merged).
+    # equivalent gate on create-release.yml's publishers (#2452).
     #
     # #2841: nor without a `v<version>` tag whose tree it can build: none, or
     # one naming other dependencies than main, as conda-update's steps say.
@@ -644,10 +643,10 @@ jobs:
     # smoke-tests a dev version -- it uploads nothing regardless. On the
     # publishing path it is also redundant with `conda-tag`'s own gate, which
     # already leaves `needs.conda-tag.result` at `'skipped'` rather than
-    # `'success'`; kept explicit anyway, mirroring how the equivalent gate
-    # proposed for create-release.yml's publishers in #2452 (not yet merged)
-    # has each read it rather than relying on one another's cascade. #2841's
-    # release commit is read again the same way.
+    # `'success'`; kept explicit anyway, mirroring how the equivalent gate on
+    # create-release.yml's publishers (#2452) has each read it rather than
+    # relying on one another's cascade. #2841's release commit is read again
+    # the same way.
     if: >-
       !cancelled() && needs.conda-update.result == 'success' &&
       (needs.mode.outputs.publishes != 'true' || (

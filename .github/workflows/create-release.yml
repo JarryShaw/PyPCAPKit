@@ -537,8 +537,8 @@ jobs:
           echo "::error title=Could not create v${PCAPKIT_VERSION} at ${PCAPKIT_RUN_SHA} (#1634)::If Create Release failed with 404 Not Found or 403 'Resource not accessible by integration', the likely cause is GitHub's workflow-file rule: its REST docs for Create a release require a token authorized to modify workflows for a commit that adds or modifies a file under .github/workflows/ relative to the default branch, which this commit may if main has changed one since. ${fix} Then delete any draft release v${PCAPKIT_VERSION} this left behind, since a re-run would reuse it and its target, and re-run this job. Any other failure is not this."
 
   tag:
-    # "(release)": cron-conda.yml has a ``Conda Tag`` too, and both run on a
-    # push to main, so the two check rows could not be told apart.
+    # "(release)": cron-conda.yml's ``conda-tag`` also runs on a push to main,
+    # so each job names its workflow to keep the two check rows apart.
     name: Conda Tag (release)
     runs-on: ubuntu-latest
     timeout-minutes: 30

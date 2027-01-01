@@ -186,6 +186,7 @@ Scope
    .. automethod:: _make_ieee802_11_octets
    .. automethod:: _check_ieee802_11_fixed
    .. automethod:: _check_ieee802_11_length
+   .. automethod:: _check_ieee802_11_size
    .. automethod:: _get_payload
    .. automethod:: _import_next_layer
    .. automethod:: _make_data

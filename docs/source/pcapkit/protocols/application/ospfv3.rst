@@ -146,6 +146,8 @@ Constants
 
 .. module:: pcapkit.protocols.application.ospfv3.const
 
+.. versionadded:: 1.13.0
+
 .. autodata:: pcapkit.protocols.application.ospfv3.const.OSPFV3_OPTIONS_OFFSET
    :no-value:
 

@@ -328,15 +328,8 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
 
         Raises:
             ProtocolError: If ``next`` is a name, a :obj:`bool`, or a code that does
-                not fit in one octet; if a field does not fit its bits; if the
-                header is not a multiple of 8 octets; or if a wrong checksum is
-                given, as :ref:`mimic-mode-shim6` has it.
-
-        .. versionchanged:: 1.13.0
-
-           A ``declared_next`` absent from the data model given to
-           :meth:`~pcapkit.protocols.protocol.Protocol.from_data` leaves ``next`` to its
-           default here (:issue:`4407`).
+                not fit in one octet; if a field does not fit its bits; or if the
+                header is not a multiple of 8 octets.
 
         """
         if data is None:

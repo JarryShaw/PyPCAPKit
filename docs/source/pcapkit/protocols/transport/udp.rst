@@ -435,6 +435,8 @@ Constants
 
 .. module:: pcapkit.protocols.transport.udp.const
 
+.. versionadded:: 1.13.0
+
 :mod:`pcapkit.protocols.transport.udp.const` holds the lengths and kind ranges of
 the UDP options (:rfc:`9868`).
 

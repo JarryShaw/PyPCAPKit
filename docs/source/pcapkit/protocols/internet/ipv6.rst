@@ -311,9 +311,7 @@ Constants
 
 .. module:: pcapkit.protocols.internet.ipv6.const
 
-:mod:`pcapkit.protocols.internet.ipv6.const` holds the engines' verdicts on an error
-:rfc:`2675#section-3` has a receiver detect and on a Payload Length of 0
-(:ref:`mimic-mode-ipv6`).
+.. versionadded:: 1.13.0
 
 Mimic Mode Tables
 -----------------

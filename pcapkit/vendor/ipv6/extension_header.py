@@ -93,8 +93,8 @@ class ExtensionHeader(Vendor):
     #: IPv6`` for the same header), so deriving names the same way
     #: :meth:`process` does for every other 3-column registry (see e.g.
     #: :class:`~pcapkit.vendor.ipv6.router_alert.RouterAlert`) would give
-    #: these members long description-derived names (GitHub issue
-    #: :issue:`925`). This mapping keeps the shorter names instead; any header
+    #: these members long description-derived names
+    #: (:issue:`925`). This mapping keeps the shorter names instead; any header
     #: not listed here falls back to a name derived from its description.
     NAMES = {
         0: 'HOPOPT',
@@ -114,8 +114,8 @@ class ExtensionHeader(Vendor):
     #:    This is the registry :rfc:`8200#section-4` names as authoritative for
     #:    this enumeration, rather than the *Protocol Numbers* registry
     #:    (``protocol-numbers/protocol-numbers-1.csv``) filtered on its ``IPv6
-    #:    Extension Header`` column, which is a derived signal (GitHub issue
-    #:    :issue:`925`). The two disagree on header 147 (``BIT-EMU``): the
+    #:    Extension Header`` column, which is a derived signal
+    #:    (:issue:`925`). The two disagree on header 147 (``BIT-EMU``): the
     #:    Protocol Numbers registry flags 147 as an IPv6 extension header,
     #:    citing :rfc:`9801`, while this registry omits 147 entirely -- see the
     #:    issue for the reading of :rfc:`9801` that makes the omission look

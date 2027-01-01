@@ -95,7 +95,7 @@ jobs:
     # required context can match it, and its steps carry `continue-on-error`,
     # as in unit-tests.yml's `test` job: job-level, a failed leg's check run
     # concludes `failure`, so every commit shows red (#1672). Nothing below
-    # `requires-python`'s 3.8 runs (#2051).
+    # 3.8, the KTLO tier's oldest, runs (#2051).
     #
     # #2243: the supported legs are required contexts, so a docs-only or
     # test-only pull request still runs them, by name, but they skip every

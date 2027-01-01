@@ -719,11 +719,6 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             if config.FRAME_LAYER_LIMIT != -1 and depth + len(_protos) >= config.FRAME_LAYER_LIMIT:
                 break
 
-            # # directly break when No Next Header occurs
-            # if proto.name == 'IPv6-NoNxt':
-            #     proto = None
-            #     break
-
             # NOTE: RFC 8200 s4.1 allows a Hop-by-Hop Options header only immediately after the IPv6
             # header, as tshark's ``ei_ipv6_hopopts_not_first`` flags; it is read on (#3975).
             if ex_proto == Enum_ExtensionHeader.HOPOPT and _protos:

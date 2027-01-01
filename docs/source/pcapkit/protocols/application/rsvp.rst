@@ -418,7 +418,7 @@ SENDER_TSPEC of C-Type 4, 5, 6 or 8 by those of :rfc:`4606`, :rfc:`4328`,
 :rfc:`6003` and :rfc:`7792`. Each value
 reads such contents silently, as unset does, short or not: the mimic covers
 the sites where an engine departs from an RFC :mod:`pcapkit` honours
-(:issue:`3214`), and :mod:`pcapkit` honours neither layout, reading no field
+(:issue:`3214`), and :mod:`pcapkit` honours none of those layouts, reading no field
 of such contents.
 
 Scapy 2.8.0's ``RSVP_Object.guess_payload_class`` returns no class for a SESSION
@@ -1221,7 +1221,7 @@ were measured with each row's object after an RSVP_HOP.
        128 and 130, and ``dissect_rsvp_tspec`` one other than 126, 127 and
        128, with ``ei_rsvp_parameter``, and ``dissect_rsvp_adspec`` one
        other than 4, 6, 8, 10 and 133 to 136 with ``ei_rsvp_adspec_type``
-       (:pr:`3359`,
+       (:issue:`3354`,
        :file:`dissectors/packet-rsvp.c`)
    * -
      - ``dpkt``

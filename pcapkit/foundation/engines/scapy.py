@@ -301,8 +301,9 @@ class Scapy(EngineBase['ScapyPacket']):
     __engine_module__ = 'scapy'
 
     #: Reassembly adapters, each called as ``adapter(packet, count=n)`` on the
-    #: Scapy packet and its frame number. There is no DTLS adapter, as DTLS
-    #: reassembly reads :mod:`pcapkit`'s own DTLS layer.
+    #: Scapy packet and its frame number. There is no DTLS or UDP adapter, as
+    #: DTLS and UDP FRAG reassembly read :mod:`pcapkit`'s own DTLS layer and UDP
+    #: options.
     __reassembly__ = {
         ReassemblyName.IPV4: ModuleDescriptor('pcapkit.toolkit.scapy', 'ipv4_reassembly'),
         ReassemblyName.IPV6: ModuleDescriptor('pcapkit.toolkit.scapy', 'ipv6_reassembly'),
@@ -363,7 +364,7 @@ class Scapy(EngineBase['ScapyPacket']):
                 or if :attr:`self.extractor._exctx <pcapkit.foundation.extraction.Extractor._exctx>`
                 is provided, as the Scapy engine does not parse with :mod:`pcapkit`'s own
                 protocol implementations; or if a reassembler with no adapter in
-                :attr:`__reassembly__` is enabled, as DTLS's is not, for the same reason,
+                :attr:`__reassembly__` is enabled, as DTLS's and UDP's are not, for the same reason,
                 or a flow tracer with none in :attr:`__traceflow__`.
 
         """

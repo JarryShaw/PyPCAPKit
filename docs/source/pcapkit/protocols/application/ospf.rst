@@ -28,7 +28,7 @@ the Open Shortest Path First (OSPF) family [*]_. Each version is a member of its
      - :rfc:`5340`
      - 16 octets, Instance ID and a reserved octet
 
-All three share the first 14 octets alone, Version to Checksum, so the base
+The members share the first 14 octets alone, Version to Checksum, so the base
 parses no header. IP protocol 89 is OSPF's in every version, so
 :attr:`Internet.__proto__ <pcapkit.protocols.internet.internet.Internet.__proto__>`
 binds this base, which picks the member by the Version octet. Each RFC requires its

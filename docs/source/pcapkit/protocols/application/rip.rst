@@ -214,7 +214,7 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
      - ``wireshark``
      - as unset, departing from ``dissect_rip``, which knows no such header and
        reads an entry every 20 octets from octet 4, so marks malformed nearly
-       every message with one, as the last row has it
+       every message with one, as the ``_wireshark_flags`` row has it
        (:file:`dissectors/packet-rip.c`), which :mod:`pcapkit` does not follow,
        as entries read from octet 4 are each misread
    * -
@@ -236,7 +236,7 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
      - ``wireshark``
      - as unset, departing from ``dissect_rip``, which reads it as entries
        (:file:`dissectors/packet-rip.c`), which :mod:`pcapkit` does not follow,
-       as no RFC lays it out so; the mimic warns as the last two rows have it
+       as no RFC lays it out so; the mimic warns as the ``_wireshark_flags`` rows have it
    * -
      - ``dpkt``
      - as unset, since DPKT's ``UDP`` dispatches no port to its ``RIP``
@@ -336,7 +336,7 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
        construction, as ``dissect_rip`` flags an entry of a family other than 0
        and 2 as ``Unknown address family``, but one of ``0xFFFF`` as the first
        entry, or as the last, 20 octets, after a first of type 3
-       (:file:`dissectors/packet-rip.c`, :pr:`3359`)
+       (:file:`dissectors/packet-rip.c`, :issue:`3354`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``UDP`` dispatches no port to its ``RIP``
@@ -361,7 +361,7 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
        message with a header of :rfc:`1582` or :rfc:`2091`; one past the octets
        captured alone is a capture cut, unflagged, and the data of a message
        parsed on its own is the message (:file:`dissectors/packet-rip.c`,
-       :pr:`3359`)
+       :issue:`3354`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``UDP`` dispatches no port to its ``RIP``

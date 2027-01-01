@@ -10,8 +10,8 @@ same capture does: ``jsonl`` with :mod:`json`, a line at a time, ``toml`` with
 
 YAML carries :class:`bytes` and a timestamp natively, where JSON writes a record of
 the bytes and the ISO text of the time, so a ``yaml`` report is compared in JSON's
-spelling of those. TOML has no null, and as of DictDumper 1.1 a ``toml`` report leaves a
-:data:`None` value out (JarryShaw/DictDumper#623): the one exception #4472 records, pinned
+spelling of those. TOML has no null, so a ``toml`` report leaves a :data:`None` value
+out (JarryShaw/DictDumper#623): the one exception #4472 records, pinned
 as the keys the report lacks, so a DictDumper that writes a record for it instead, as
 PLIST does, turns these red.
 

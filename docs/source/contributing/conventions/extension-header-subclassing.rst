@@ -71,7 +71,7 @@ membership therefore says nothing at all about standalone-ness, and a classifica
 derived from it would make every one of them standalone.
 
 Nor does IANA's *IPv6 Extension Header Types* registry discriminate: it lists every
-one of the implemented headers, plus ``Shim6`` (140) and 253/254. Being *in* that
+one of the implemented headers, plus 253 and 254. Being *in* that
 registry is what makes something an extension header; it is not evidence about
 whether the same header is also a protocol in its own right.
 

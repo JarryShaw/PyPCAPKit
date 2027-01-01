@@ -13,8 +13,8 @@ parse or a construction. :func:`~pcapkit.corekit.checksum.spec.verify_declared`
 and :func:`~pcapkit.corekit.checksum.spec.compute_declared` read that
 declaration (:issue:`3945`). They alone read
 :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` and
-:data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` for a protocol declaring
-one, so every such protocol honours both flags alike. It imports nothing from
+:data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` for the checksum a protocol
+declares, so every declared checksum honours both flags alike. It imports nothing from
 :mod:`pcapkit.protocols`, which builds on it (:issue:`2580`).
 
 .. versionadded:: 1.13.0

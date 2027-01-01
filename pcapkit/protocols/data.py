@@ -39,8 +39,7 @@ class Data(Info):
     cut behind a C-Tag or an S-Tag records the third to fifth on the tag's data
     under every :envvar:`PCAPKIT_MIMIC` value, its payload running to the
     frame's end (:issue:`4124`), so :meth:`to_dict` of a cut tagged frame
-    carries them outside ``'wireshark'`` too, and the dumpers and ``repr``
-    still leave them out. A
+    carries them outside ``'wireshark'`` too. A
     hand-written :obj:`dict` needs them too, and for IPv6 the extension header
     chain under ``__exthdr__``: without the first two no payload layer is
     dispatched, and without ``__exthdr__`` no IPv6 extension header is rebuilt

@@ -97,12 +97,13 @@ Parse Ownership
 * Each :mod:`pcapkit.foundation.analysis` function is a public wrapper that calls that
   method and holds no parsing of its own.
 * The reassembly :class:`~pcapkit.foundation.reassembly.data.Deferred` calls the
-  same method, on the reassembly's own ``__protocol_type__``. For IP, TCP and SCTP it
+  same method, on the reassembly's own ``__protocol_type__``. For IP, TCP, SCTP and UDP it
   passes the stops and context the extraction's engine parses its frames with: the
   default engine's, and none from a third-party engine, whose frames ignore them
   (:issue:`2933`). :func:`~pcapkit.foundation.analysis.ip.ip_datagram`,
-  :func:`~pcapkit.foundation.analysis.tcp.tcp_datagram` and
-  :func:`~pcapkit.foundation.analysis.sctp.sctp_message` take them as keyword-only
+  :func:`~pcapkit.foundation.analysis.tcp.tcp_datagram`,
+  :func:`~pcapkit.foundation.analysis.sctp.sctp_message` and
+  :func:`~pcapkit.foundation.analysis.udp.udp_datagram` take them as keyword-only
   ``layer``, ``protocol`` and ``context``, so given the same they return that
   ``packet`` (:issue:`2947`). The reassembler a TCP or SCTP flow tracer builds for
   ``analyze`` takes them the same way (:issue:`2946`, :issue:`3198`). For IP both
@@ -133,9 +134,10 @@ Parse Ownership
            a datagram's packet, which on first read the parse method of the reassembly's
            __protocol_type__ in pcapkit.protocols parses: Protocol.analyze for IPv4 and
            IPv6, Transport.analyze for TCP, DTLS.analyze_handshake, SCTP.analyze for
-           SCTP, and TLS.analyze_record. The public wrappers of
-           pcapkit.foundation.analysis, ip_datagram, tcp_datagram, dtls_handshake,
-           sctp_message and tls_record, parse nothing and call the same methods.
+           SCTP, UDP.analyze_datagram for UDP, and TLS.analyze_record. The public
+           wrappers of pcapkit.foundation.analysis, ip_datagram, tcp_datagram,
+           dtls_handshake, sctp_message, udp_datagram and tls_record, parse nothing and
+           call the same methods.
            pcapkit.protocols reaches pcapkit.foundation.registry.protocols only to
            register a class.
        }
@@ -144,9 +146,9 @@ Parse Ownership
        TK["the pcapkit.toolkit.&lt;engine&gt; adapter the engine's<br/>__reassembly__ names, e.g. toolkit.pcap.dtls_reassembly"]
        RE["each enabled reassembler the Extractor holds,<br/>by its registered name, advanced to the frame's timestamp"]
        DEF["Deferred: a datagram's packet,<br/>parsed on first read"]
-       AN["pcapkit.foundation.analysis<br/>ip_datagram, tcp_datagram, dtls_handshake,<br/>sctp_message, tls_record<br/>public wrappers, no parsing"]
+       AN["pcapkit.foundation.analysis<br/>ip_datagram, tcp_datagram, dtls_handshake,<br/>sctp_message, udp_datagram, tls_record<br/>public wrappers, no parsing"]
        subgraph protocols ["pcapkit.protocols"]
-           PM["the protocol class's parse method<br/>Protocol.analyze: IPv4, IPv6<br/>Transport.analyze: TCP<br/>DTLS.analyze_handshake<br/>SCTP.analyze: SCTP<br/>TLS.analyze_record"]
+           PM["the protocol class's parse method<br/>Protocol.analyze: IPv4, IPv6<br/>Transport.analyze: TCP<br/>DTLS.analyze_handshake<br/>SCTP.analyze: SCTP<br/>UDP.analyze_datagram: UDP<br/>TLS.analyze_record"]
        end
        REG["pcapkit.foundation.registry.protocols"]
 
@@ -166,7 +168,8 @@ Compliance, Measured
 :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`,
 :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`,
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS`,
-:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` and
+:class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`,
+:class:`~pcapkit.protocols.transport.udp.protocol.UDP` and
 :class:`~pcapkit.protocols.application.tls.protocol.TLS` imports or calls into
 :mod:`pcapkit.foundation.reassembly`. Instead :mod:`pcapkit.foundation.engines` calls a
 ``pcapkit.toolkit.<engine>`` extraction function on an already-parsed frame and feeds
@@ -242,7 +245,11 @@ DTLS handshake message (:issue:`2496`), through
 :meth:`DTLS.analyze_handshake <pcapkit.protocols.application.dtls.protocol.DTLS.analyze_handshake>`
 (:issue:`2622`); :func:`~pcapkit.foundation.analysis.sctp.sctp_message` parses a
 reassembled SCTP user message's by its payload protocol identifier, through
-:meth:`SCTP.analyze <pcapkit.protocols.transport.sctp.protocol.SCTP.analyze>`; and
+:meth:`SCTP.analyze <pcapkit.protocols.transport.sctp.protocol.SCTP.analyze>`;
+:func:`~pcapkit.foundation.analysis.udp.udp_datagram` parses a UDP datagram reassembled
+from its FRAG fragments, through
+:meth:`UDP.analyze_datagram <pcapkit.protocols.transport.udp.protocol.UDP.analyze_datagram>`
+(:issue:`4438`); and
 :func:`~pcapkit.foundation.analysis.tls.tls_record` decodes a TLS record reassembled from a
 TCP stream, through
 :meth:`TLS.analyze_record <pcapkit.protocols.application.tls.protocol.TLS.analyze_record>`
@@ -251,14 +258,15 @@ datagram its engine reassembles, by the owner's choice on :issue:`2581`; without
 rule held for DTLS alone.
 
 **Where the rule is silent, DTLS takes the IP/TCP shape** (:issue:`2531`), and so does
-SCTP, and TLS takes DTLS's (:issue:`2938`). IPv4, IPv6, TCP, DTLS, SCTP and TLS reassembly
+SCTP, and TLS takes DTLS's (:issue:`2938`). IPv4, IPv6, TCP, DTLS, SCTP, UDP and TLS reassembly
 each set ``__protocol_type__`` and report the parsed outcome as a datagram's ``packet``,
 deferred to first read by :class:`~pcapkit.foundation.reassembly.data.Deferred`. Each
 ``Deferred`` runs the parse behind its engine's analysis function, so a ``packet`` is what
 that function returns, and binds it to ``__protocol_type__`` -- ``analyze`` for IP and TCP
-(:issue:`2581`) and for SCTP, ``analyze_handshake`` for DTLS (:issue:`2622`),
+(:issue:`2581`) and for SCTP, ``analyze_datagram`` for UDP, ``analyze_handshake`` for
+DTLS (:issue:`2622`),
 ``analyze_record`` for TLS -- so a subclass naming another protocol has its ``packet``
-parsed by that one. They differ on an incomplete outcome: IP, TCP and SCTP parse a
+parsed by that one. They differ on an incomplete outcome: IP, TCP, SCTP and UDP parse a
 contiguous payload, complete or not, as ``strict=False`` reports one, and hold :data:`None`
 only for the received runs ``strict=True`` reports; DTLS holds :data:`None` for any
 incomplete message, and TLS for any incomplete record, whose zero-filled octets would decode

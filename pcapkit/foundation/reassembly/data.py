@@ -45,7 +45,7 @@ _KT = TypeVar('_KT', 'TransType', 'tuple[AppType_TCP, AppType_TCP]', 'tuple[Hand
 class Completion(EnumLookup, StrEnum):
     """How completely a datagram was reassembled, and why it stopped.
 
-    Derives from :class:`~pcapkit.corekit.enum.EnumLookup` per GitHub issue
+    Derives from :class:`~pcapkit.corekit.enum.EnumLookup` per
     :issue:`877`'s ruling that every non-registry enumeration shares that lookup
     contract; the class defines neither ``get`` nor ``_missing_`` of its own.
 

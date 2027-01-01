@@ -228,9 +228,9 @@ class SubCodeErrorSpec(ObjectContents):
     #: organization-specific and ``0b11`` for a service-specific one.
     ss: 'int'
     #: The u bit, set where the message may update local state and is
-    #: forwarded; zero for Error Code 21.
+    #: forwarded; it must be zero for Error Code 21.
     u: 'bool'
-    #: The r bit, reserved and zero; zero for Error Code 21 too.
+    #: The r bit, reserved; it must be zero.
     r: 'bool'
     #: The sub-code of the low 12 bits, as the member of the registry of sub-codes
     #: IANA keeps for :attr:`code`, ``Unassigned`` for a value it does not list,
@@ -561,7 +561,8 @@ class LabelSubobject(Subobject):
 class Hello(ObjectContents):
     """Data model for a HELLO REQUEST or ACK object (:rfc:`3209#section-5.2`)."""
 
-    #: Src_Instance, the sender's instance, never zero.
+    #: Src_Instance, the sender's instance, which must not be zero
+    #: (:rfc:`3209#section-5.2`).
     src_instance: 'int'
     #: Dst_Instance, the Src_Instance last received from the neighbor, or zero.
     dst_instance: 'int'

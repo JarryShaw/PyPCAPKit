@@ -361,7 +361,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
 
            A record kept hands its warnings to an enclosing
            :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds,
-           rather than reporting them past it.
+           rather than reporting them past it (:issue:`3945`).
 
         """
         # NOTE: The hold has one exit, as PyPy 3.11 routes an ``__exit__`` raised on a later

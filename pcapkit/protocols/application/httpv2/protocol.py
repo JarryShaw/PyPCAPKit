@@ -278,6 +278,9 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     #: .. versionadded:: 1.13.0
     __parse_keys__ = ('preface',)
 
+    #: :data:`~pcapkit.protocols.application.httpv2.mimic.MIMIC_RULES`, as
+    #: :attr:`HTTP._mimic <pcapkit.protocols.application.http.protocol.HTTP._mimic>`
+    #: describes.
     _mimic = MIMIC_RULES
 
     ##########################################################################
@@ -1359,8 +1362,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         .. versionchanged:: 1.13.0
 
-           Takes a flag the frame's ``flags`` lacks at its keyword's default
-           (:issue:`4074`). A ``pad_len`` of :obj:`None`, as the default and a
+           Takes a flag the frame's ``flags`` lacks at its keyword's default,
+           and a ``pad_len`` of :obj:`None`, as the default and a
            data model lacking one, takes the length of ``padding``, where it was
            0 (:issue:`4074`).
 
@@ -1447,8 +1450,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         .. versionchanged:: 1.13.0
 
-           Takes a flag the frame's ``flags`` lacks at its keyword's default
-           (:issue:`4074`). A ``pad_len`` of :obj:`None`, as the default and a
+           Takes a flag the frame's ``flags`` lacks at its keyword's default,
+           and a ``pad_len`` of :obj:`None`, as the default and a
            data model lacking one, takes the length of ``padding``, where it was
            0 (:issue:`4074`).
 
@@ -1734,8 +1737,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         .. versionchanged:: 1.13.0
 
-           Takes a flag the frame's ``flags`` lacks at its keyword's default
-           (:issue:`4074`). A ``pad_len`` of :obj:`None`, as the default and a
+           Takes a flag the frame's ``flags`` lacks at its keyword's default,
+           and a ``pad_len`` of :obj:`None`, as the default and a
            data model lacking one, takes the length of ``padding``, where it was
            0 (:issue:`4074`).
 
@@ -1885,7 +1888,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         .. versionchanged:: 1.10.0
 
-           ``incr`` defaults to 1, where it was 0, which RFC 9113 rules out
+           ``incr`` defaults to 1, where it was 0, which :rfc:`9113` rules out
            (:issue:`3273`).
 
         """

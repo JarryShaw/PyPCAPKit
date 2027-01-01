@@ -118,8 +118,10 @@ nothing:
      - :class:`~pcapkit.foundation.engines.dpkt.DPKT`,
        :class:`~pcapkit.foundation.engines.scapy.Scapy` and
        :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
-     - no DTLS reassembly, since :func:`~pcapkit.toolkit.pcap.dtls_reassembly`
-       reads :mod:`pcapkit`'s own DTLS layer
+     - no DTLS or UDP FRAG reassembly, since
+       :func:`~pcapkit.toolkit.pcap.dtls_reassembly` and
+       :func:`~pcapkit.toolkit.pcap.udp_reassembly` read :mod:`pcapkit`'s own DTLS
+       and UDP layers
      - disabled with an :class:`~pcapkit.utilities.warnings.AttributeWarning`
    * - Traffic Left Out
      - :class:`~pcapkit.foundation.engines.pypcapfile.PyPCAPFile`
@@ -195,10 +197,9 @@ follows the RFC unless :envvar:`PCAPKIT_MIMIC`
 engine's behaviour, as its row for that value says, on read and on build, on
 every engine that reaches it: a reassembly site on every engine feeding that
 reassembly, a dissector site wherever :mod:`pcapkit`'s own dissector parses or
-builds. The owner ruled on :issue:`3214` that one switch covers every site where
-Wireshark departs from such an RFC (:issue:`3224`), on :issue:`3230` that one
-variable names the engine, so two engines never claim one site, and on
-:issue:`3234` that it mimics that engine in full. Wireshark's files are named
+builds. One switch covers every site where Wireshark departs from such an RFC
+(:issue:`3214`, :issue:`3224`); one variable names the engine, so two engines never
+claim one site (:issue:`3230`); and it mimics that engine in full (:issue:`3234`). Wireshark's files are named
 within its :file:`epan/` or :file:`wiretap/` tree, `DPKT`_'s and `Scapy`_'s
 within their packages. The ``wireshark`` rows follow Wireshark 5.0.1
 (:issue:`3820`), and the ``scapy`` rows follow Scapy 2.8.0, the release CI

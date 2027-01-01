@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
-"""header schema for the Transportation Transport protocol"""
+"""header schema for the Transportation Transport protocol
+
+.. versionadded:: 1.13.0
+
+"""
 
 from typing import TYPE_CHECKING
 

@@ -225,7 +225,7 @@ class DictDumper11ReportTests(EndToEndTestCase):
     def test_the_toml_report_leaves_a_none_out_as_of_dictdumper_1_1(self) -> None:
         """TOML has no null, so the ``error`` the ``jsonl`` report holds as ``null`` is absent.
 
-        The one exception #4472 records; as of DictDumper 1.1 a None is left out (JarryShaw/DictDumper#623).
+        The one exception #4472 records: DictDumper leaves a None out (JarryShaw/DictDumper#623).
 
         """
         raw = ('Frame 6', 'ethernet', 'ipv4', 'udp', 'raw')

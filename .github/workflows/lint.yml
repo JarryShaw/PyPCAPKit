@@ -69,7 +69,7 @@ jobs:
 
       # One interpreter, not a matrix: these tools read the source, so more
       # interpreters would only repeat the same findings; pylint checks against
-      # the 3.8 floor through the Makefile's `--py-version` (#3862). `latest` from
+      # the 3.11 floor through the Makefile's `--py-version` (#3862). `latest` from
       # .github/python-versions.toml, like every single-interpreter job (#1661).
       # To test a Python without C `_decimal`, use setup-python's build, which
       # has none: faking it via `sys.modules` crashes astroid (#1677).

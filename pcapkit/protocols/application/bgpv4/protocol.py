@@ -910,7 +910,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                    verdict=engine_verdict(MIMIC_RULES.flagged))
         else:
             # NOTE: The RFCs allow the Error Code; Wireshark knows no subcodes of it and flags
-            # it, which the mimic owes as a warning (#3359).
+            # it, which the mimic owes as a warning (#3354).
             report(f'{self.alias}: [Type 3] unknown error code: {int(code)}, which Wireshark flags', refused=None,
                    verdict=engine_verdict(MIMIC_RULES.error_code, int(code)))
         if registry is not None and (subcode.name == 'Unassigned'  # type: ignore[attr-defined]
@@ -1159,7 +1159,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         Returns:
             Parsed value, at the AS number width :meth:`_read_bgp_width` settles
             for an AS_PATH, else, under :envvar:`PCAPKIT_MIMIC` ``wireshark``, at
-            that :func:`_wireshark_as_width` guesses for it where its segments at
+            that :func:`~pcapkit.protocols.application.bgpv4.mimic._wireshark_as_width` guesses for it where its segments at
             it fill it, and of four octets for an AS4_PATH; ``data`` itself for an
             AS_PATH nothing settles the width of, but an empty one.
 
@@ -2354,7 +2354,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                            verdict=verdict)
             if not value.families:
                 # NOTE: The RFC allows a capability of no address family; Wireshark flags it,
-                # which the mimic owes as a warning (#3359).
+                # which the mimic owes as a warning (#3354).
                 report(f'{self.alias}: {name} supported in Helper mode only, which Wireshark flags', refused=None,
                        verdict=engine_verdict(MIMIC_RULES.helper_mode, extended))
 
@@ -2652,7 +2652,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 messages.append(f'{self.alias}: {name} next hop {value.next_hop[1]} is no link-local address')
 
         # NOTE: Where the engine flags or refuses a value it reads, its rules are as unset or refused
-        # there (#3316, #3296); a value only Wireshark flags warns, and is built (#3359).
+        # there (#3316, #3296); a value only Wireshark flags warns, and is built (#3354).
         verdict = engine_verdict(MIMIC_RULES.attribute, self, code, data, rest)  # type: Optional[Verdict]
         for message in messages:
             report(message, verdict=verdict)

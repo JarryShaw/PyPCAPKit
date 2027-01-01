@@ -518,8 +518,6 @@ def _scapy_refused_past(field: 'NDOptionField', file: 'Any', packet: 'dict[str, 
         stream is left where it was, and the warnings are dropped
         (:issue:`3498`).
 
-    .. versionadded:: 1.10.0
-
     """
     start, short = file.tell(), file.short
     if start in refusals:
@@ -569,8 +567,6 @@ def _scapy_read_to_length(field: 'NDOptionField', file: 'Any', schema: 'Type[NDO
             declares past its fields, as :class:`OptionField
             <pcapkit.corekit.fields.collections.OptionField>` refuses: at
             an even Length, inside the eight past the last whole address.
-
-    .. versionadded:: 1.10.0
 
     """
     file.seek(offset)

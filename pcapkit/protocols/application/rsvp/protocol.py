@@ -2356,7 +2356,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         guaranteed = service == Enum_IntServService.Guaranteed_service
         fields = {'number': Enum_IntServParameter.get(number) if number < 128 else number,
                   'invalid': bool(data[1] >> 7), 'flags': data[1] & 0x7F, 'length': words}  # type: dict[str, Any]
-        # NOTE: ``dissect_rsvp_tspec`` and ``dissect_rsvp_flowspec`` flag a number they give no format (#3359).
+        # NOTE: ``dissect_rsvp_tspec`` and ``dissect_rsvp_flowspec`` flag a number they give no format (#3354).
         if number not in _INTSERV_READS[class_num]:
             report(f'{self.alias}: {name} parameter {number} unknown to Wireshark', refused=None,
                    verdict=engine_verdict(MIMIC_RULES.parameter))

@@ -52,18 +52,14 @@ def get_parser() -> 'ArgumentParser':
 def _snapshot_and_restore(vendor: 'Type[Vendor]') -> 'Iterator[None]':
     """Copy a target's const file aside before it runs; restore it if it raises.
 
-    A ruling given in review of the work for :issue:`872` settled how a failed target
-    is undone: keep a copy of its const file before running the sub-vendor and
-    revert if anything failed, rather than making the write itself atomic.
-    This is that -- at the per-target boundary :func:`run` already owns, which
-    is also exactly where the earlier ruling on the same work wants the
-    discarding to happen: only a non-zero sub-vendor's changes are discarded,
-    and a zero-exited one's are kept.
+    As ruled in review of the work for :issue:`872`, a failed target is undone
+    by restoring a copy of its const file taken before the sub-vendor runs,
+    rather than by making the write atomic. It sits at the per-target boundary
+    :func:`run` owns, so only a failed sub-vendor's changes are discarded and a
+    successful one's are kept.
 
-    It is a *wider* guarantee than protecting the single
-    ``open``/``print`` pair :meth:`~pcapkit.vendor.default.Vendor.__init__`
-    happens to write through would give: it covers any way a crawler's own
-    code could end up touching its const file, not only that one write.
+    It covers any write a crawler's code makes to its const file, not only the
+    one :meth:`~pcapkit.vendor.default.Vendor.__init__` makes.
 
     The destination is resolved via
     :meth:`~pcapkit.vendor.default.Vendor._dest_path` -- a classmethod for

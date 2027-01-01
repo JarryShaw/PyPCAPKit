@@ -7,7 +7,7 @@ other jobs, in these forms:
 
 ``python3 util/release_tags.py check``
     The step "Check the release tags name this run's commit" of the ``github``,
-    ``pypi`` and ``conda`` jobs. For each tag in ``PCAPKIT_TAGS``, split on
+    ``pypi``, ``conda-build`` and ``conda`` jobs. For each tag in ``PCAPKIT_TAGS``, split on
     spaces, tabs and newlines, it fetches the tag from ``origin`` and requires
     that it names ``PCAPKIT_RUN_SHA``'s commit. The first that does not, or
     does not exist, gets an ``::error`` and exits 1; each that does prints

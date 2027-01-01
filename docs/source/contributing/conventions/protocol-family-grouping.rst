@@ -450,11 +450,12 @@ family's members (:issue:`2588`). The fallback,
 :func:`~pcapkit.corekit.decorators.beholder`, decorates
 :meth:`Protocol._import_next_layer <pcapkit.protocols.protocol.Protocol._import_next_layer>`
 and the overrides that parse a next layer themselves.
+An override that only chooses where to parse, as
 :meth:`Application._import_next_layer
-<pcapkit.protocols.application.application.Application._import_next_layer>` and
+<pcapkit.protocols.application.application.Application._import_next_layer>`,
 :meth:`TLS._import_next_layer <pcapkit.protocols.application.tls.protocol.TLS._import_next_layer>`
-are not decorated: they delegate to decorated methods, the base's or TLS's
-``_import_next_record``. The decorated call runs inside a
+and BGP's are, is not decorated: it delegates to a decorated method, the base's or its
+own ``_import_next_*``. The decorated call runs inside a
 :class:`~pcapkit.utilities.exceptions.CaughtByCaller` block naming
 :exc:`~pcapkit.utilities.exceptions.ProtocolError`. A refused layer, the HTTP/2 case
 above or a GRE header of a nonzero version, is then recorded on the ``error`` of the

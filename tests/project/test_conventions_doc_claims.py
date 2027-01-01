@@ -457,7 +457,7 @@ class PhaseTwoRemainderTests(unittest.TestCase):
                 self.assertIn(name.rsplit('.', maxsplit=1)[-1], self.note)
 
     def test_the_audit_population_claims_hold_for_the_whole_population(self) -> 'None':
-        """*The Audit, per Class*'s own population, against the same runtime walk.
+        """*The Audit, Per Class*'s own population, against the same runtime walk.
 
         The section gives no figures for the registries, their files, the
         :class:`int`-valued, flag and ``aenum.StrEnum`` splits or the grand total

@@ -567,9 +567,7 @@ Constants
 
 .. module:: pcapkit.protocols.internet.ipv4.const
 
-:mod:`pcapkit.protocols.internet.ipv4.const` holds the engines' verdicts on a Total
-Length below the header length and on a route or Timestamp option's pointer
-(:ref:`mimic-mode-ipv4`).
+.. versionadded:: 1.13.0
 
 Mimic Mode Tables
 -----------------

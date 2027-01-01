@@ -310,6 +310,18 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        * - :attr:`~pcapkit.const.tcp.option.Option.MD5_Signature_Option`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_sig`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_sig`
+       * - :attr:`~pcapkit.const.tcp.option.Option.SCPS_Capabilities`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_scps`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_scps`
+       * - :attr:`~pcapkit.const.tcp.option.Option.Selective_Negative_Acknowledgements`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_snack`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_snack`
+       * - :attr:`~pcapkit.const.tcp.option.Option.Record_Boundaries`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_recbound`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_recbound`
+       * - :attr:`~pcapkit.const.tcp.option.Option.Corruption_experienced`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_correxp`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_correxp`
        * - :attr:`~pcapkit.const.tcp.option.Option.Quick_Start_Response`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_qs`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_qs`
@@ -506,6 +518,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        * The TCP-ENO (:rfc:`8547`) and AccECN (:rfc:`9768`) options and the
          MP_TCPRST Multipath TCP option (:rfc:`8684#section-3.6`) are decoded,
          where each was read as octets (:issue:`2987`).
+       * The SCPS-TP options, kinds 20 to 23, are decoded, where each was
+         read as octets (:issue:`2987`).
        * The experimental options, kinds 253 and 254, split off their ExID
          (:rfc:`6994`), where each was read as octets (:issue:`2987`).
        * An MP_CAPABLE option with ``B`` set keeps the octets after its flags
@@ -2890,8 +2904,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         The ExID is the first two octets, or the first four where they hold a
         32-bit one :class:`~pcapkit.const.tcp.exid.ExID` records, and the
-        experiment's data the octets after it. An option of fewer than two
-        octets holds none. Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, the ExID
+        experiment's data the octets after it. An option whose contents are
+        fewer than two octets holds none. Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, the ExID
         is the first two octets, as ``dissect_tcpopt_exp`` reads it.
 
         Arguments:

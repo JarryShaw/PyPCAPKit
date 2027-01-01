@@ -6,9 +6,7 @@ Version Compatibility
 :mod:`pcapkit.utilities.compat` exports :func:`scoped_set`, which
 backports to Python 3.11 to 3.13 the context-manager token
 :meth:`ContextVar.set <contextvars.ContextVar.set>` returns from 3.14
-(:issue:`4277`), and :data:`THREAD_INHERIT_CONTEXT` (:issue:`4402`). Every other
-name it once re-exported comes from the standard library,
-since :mod:`pcapkit` requires Python 3.11 or later (:issue:`3699`). On PyPy, importing it
+(:issue:`4277`), and :data:`THREAD_INHERIT_CONTEXT` (:issue:`4402`). On PyPy, importing it
 works around |aenum|_ failing to import because its ``aenum._common`` binds no
 ``NoneType``, by binding the name there and importing |aenum|_ again
 (:issue:`1958`). :mod:`pcapkit.utilities.exceptions` imports it first, so the

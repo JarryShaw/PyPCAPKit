@@ -442,6 +442,10 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         Returns:
             Payload of :class:`Schema` as :obj:`bytes`.
 
+        Raises:
+            ProtocolUnbound: If ``name`` names no field, or a field that is not a
+                :class:`~pcapkit.corekit.fields.misc.PayloadField`.
+
         """
         if name is None:
             name = self.__payload__

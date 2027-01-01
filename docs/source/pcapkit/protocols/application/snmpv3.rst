@@ -227,7 +227,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``dissect_ber_constrained_octet_string`` bounded by 1 and 32, which flags it
        as ``ei_ber_size_constraint_string``; an empty one, which
        :rfc:`3414#section-2.4` allows, warns on a parse, a rebuild and a
-       construction but is built, as it flags that too (:pr:`3359`)
+       construction but is built, as it flags that too (:issue:`3354`)
        (:file:`epan/dissectors/packet-snmp.c`, :file:`epan/dissectors/packet-ber.c`)
    * -
      - ``dpkt``

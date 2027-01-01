@@ -26,7 +26,7 @@ discussions.
 |---|---|
 | 📂 **Reading captures** | [`extract()`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/interface/core.html#pcapkit.interface.core.extract) dissects each frame of a PCAP or PCAP-NG file into its protocol layers. |
 | 🔨 **Building packets** | Protocol classes [build a packet](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/protocol.html#parsing-and-construction) from the keywords of their `make()`, as well as parsing one from its octets. |
-| 🧩 **Reassembly** | `reassembly` rebuilds [IP, TCP, SCTP, TLS and DTLS](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/reassembly/index.html) datagrams, and [`pcapkit.foundation.analysis`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/analysis/index.html) parses what it rebuilt. |
+| 🧩 **Reassembly** | `reassembly` rebuilds [IP, TCP, SCTP, UDP FRAG, TLS and DTLS](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/reassembly/index.html) datagrams, and [`pcapkit.foundation.analysis`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/analysis/index.html) parses what it rebuilt. |
 | 🧵 **Flow tracing** | `traceflow` follows [TCP, UDP, IP and SCTP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/traceflow/index.html) flows, after Wireshark's *Follow TCP Stream* and *Follow UDP Stream*. |
 | 🔌 **Engines** | `engine` picks [Scapy, DPKT, PyShark, PyPCAP, pcap-ct or PyPCAPFile](https://jarryshaw.github.io/PyPCAPKit/engines.html) to extract in place of `pcapkit`'s own parser. |
 | 🎭 **Mimic Mode** | [`PCAPKIT_MIMIC`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/index.html#mimic-mode) makes `pcapkit` follow Wireshark, DPKT or Scapy wherever that engine departs from an RFC `pcapkit` honours. |

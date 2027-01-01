@@ -107,7 +107,7 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    off once the release is published**, by a one-line commit to ``main``, unless
    another patch of the line is planned: ``main``'s next pull requests then take the
    next minor's milestone, as their work ships there (:issue:`4265`, :ref:`process`).
-   It was turned on as the patch's scope issue was filed.
+   It is turned on as the patch's scope issue is filed.
 
 The Version Bump
 ----------------
@@ -127,7 +127,7 @@ counter, or a fresh ``.post1`` for a final release -- and then:
   the later publication date (:issue:`2163`);
 * resets :file:`conda/build` to ``0``.
 
-Its one scheduled caller is the ``Bump Version`` step of
+It bumps on a schedule only in the ``Bump Version`` step of
 ``.github/workflows/cron-vendor.yml``, run only when a registry crawl changed code.
 It passes ``--github-output``, and ``Commit changes`` takes its subject's version
 from that ``version`` output, failing when it is empty (:issue:`2800`).
@@ -467,7 +467,7 @@ One-time setup:
 1. Register a GitHub App with the **Contents** and **Workflows** repository
    permissions at read and write, and install it on this repository only. Add
    **Pull requests** at read and write too, and accept it on the installation:
-   the Python Versions and Issue and PR Kinds workflows' ``pr`` jobs open their
+   the Python Versions, Issue and PR Kinds and Engine Benchmark workflows' ``pr`` jobs open their
    pull requests with a token of this App, with contents and pull requests write
    only (:issue:`1660`, :issue:`2561`, :doc:`workflows`), and Sync Develop's with
    workflows write as well, to move its mirror of ``main`` (:issue:`2942`,
@@ -484,7 +484,7 @@ One-time setup:
      a job cannot access environment secrets until one of the required reviewers
      approves it".
    * ``release-app``, for the ``pr`` jobs of Python Versions, Issue and PR
-     Kinds and Sync Develop, and Stable Branch's ``mirror``. Create it with no
+     Kinds, Engine Benchmark and Sync Develop, and Stable Branch's ``mirror``. Create it with no
      required reviewer and its deployment branches limited to ``main``, where
      those jobs run.
 
@@ -695,8 +695,7 @@ changes no verdict. ``pypi-ktlo`` holds ``pypi``'s KTLO legs the same way
 ``pypi``, behind the gates they share.
 
 Only ``github-release`` carries a required reviewer; ``conda-tag``,
-``pypi`` and ``anaconda`` kept their environments but had their reviewers
-removed on :issue:`887`, and ``release-app``, which no Create Release job names,
+``pypi`` and ``anaconda`` carry none (:issue:`887`), and ``release-app``, which no Create Release job names,
 has none either (`The Release App`_, :issue:`2648`).
 What still makes one approval mean *the whole release* is the ``needs:``
 graph: ``tag``, ``pypi`` and ``pypi-ktlo`` depend on ``github``, and ``conda-build``,

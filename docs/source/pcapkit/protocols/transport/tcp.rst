@@ -909,8 +909,7 @@ Constants
 
 .. module:: pcapkit.protocols.transport.tcp.const
 
-:mod:`pcapkit.protocols.transport.tcp.const` holds the engines' verdicts on an option
-breaking a rule, and on an ExID wider than an engine reads (:ref:`mimic-mode-tcp`).
+.. versionadded:: 1.13.0
 
 Mimic Mode Tables
 -----------------

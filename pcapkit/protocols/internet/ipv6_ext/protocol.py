@@ -88,11 +88,8 @@ carry a ``next`` at all?) rather than on a list of codes.
 Entry Paths
 -----------
 
-No code is registered to this class, so it is reached by a direct call alone;
-:attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6` binds
-:class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` (:issue:`3982`). In the
-fallback role :meth:`__post_init__`
-still gates on ``version == 6``, except under
+No code is registered to this class, so it is reached by a direct call alone.
+In the fallback role :meth:`__post_init__` gates on ``version == 6``, except under
 :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``; see its docstring.
 
 A header with a dedicated class whose parser raises does not reach this class.
@@ -711,7 +708,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
             not walked out of an IPv4 payload. Rejecting here sends
             construction back through
             :func:`~pcapkit.corekit.decorators.beholder` at the *caller's*
-            layer, which substitutes that same :class:`~pcapkit.protocols.misc.raw.protocol.Raw`: the version-agnostic
+            layer, which substitutes :class:`~pcapkit.protocols.misc.raw.protocol.Raw`: the version-agnostic
             behaviour, with no IPv4-specific code.
 
             With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` the gate

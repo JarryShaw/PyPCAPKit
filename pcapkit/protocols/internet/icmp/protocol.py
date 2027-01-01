@@ -1839,8 +1839,10 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         Raises:
             ProtocolError: If the one of ``name``, ``if_index`` and ``address``
                 its C-Type lays out is not given, a field it does not lay out
-                is, ``afi`` is not the family of an IP address given, or a value
-                does not fit its field.
+                is, ``afi`` is not given for an ``address`` given as octets or is
+                not the family of an IP address given, or a value does not fit
+                its field.
+            FieldValueError: If ``address`` is not an IP address.
 
         .. versionadded:: 1.13.0
 
@@ -2505,8 +2507,10 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
 
         Raises:
             ProtocolError: If an address is missing, or the two are of different
-                families, which the one V flag cannot say, or a value does not
-                fit its field.
+                families, which the one V flag cannot say, a value does not fit
+                its field, or a context data block cannot be made, see
+                :meth:`_make_cxtp_blocks`.
+            FieldValueError: If ``previous_address`` or ``ar_address`` is not an IP address.
 
         .. versionadded:: 1.13.0
 
@@ -2558,6 +2562,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         Raises:
             ProtocolError: If the address is missing, an entry is neither, or a
                 value does not fit its field.
+            FieldValueError: If ``previous_address`` is not an IP address.
             UnexpectedKeyword: If a mapping holds any other key.
 
         .. versionadded:: 1.13.0
@@ -2921,7 +2926,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         (:rfc:`4884#section-7`), all zeros reading as
         :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`.
         A :data:`~pcapkit.utilities.config.MIMIC` of ``wireshark`` reads no
-        object past a version other than 1 and 2, keeping the octets after the
+        object past a version other than 1 or 2, keeping the octets after the
         header as ``data``.
 
         Args:
@@ -3242,7 +3247,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
 
         Returns:
             The sub-objects present; :data:`None`, to read the object as not
-            decoded, for an AFI other than 1 and 2, whose address has no length
+            decoded, for an AFI other than 1 or 2, whose address has no length
             known.
 
         Warns:
@@ -3256,7 +3261,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         """
         address = name = None
         # NOTE: Wireshark and Scapy 2.8.0 read the sub-objects of the Interface Information Object alone, checking
-        # no AFI nor, but for Wireshark's flag on a zero, name length; Scapy misreads an AFI other than 1 and 2.
+        # no AFI nor, but for Wireshark's flag on a zero, name length; Scapy misreads an AFI other than 1 or 2.
         if schema.afi is not None:
             if schema.afi not in (1, 2):
                 report(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
@@ -3316,6 +3321,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             ProtocolError: If a value does not fit its field, an ``afi`` does
                 not name the family of its address, or ``c_type`` is not the
                 C-Type ``flags`` and the pieces give.
+            FieldValueError: If an IP Address Sub-Object's address is not an IP address.
             UnexpectedKeyword: If a mapping holds any other key.
 
         .. versionadded:: 1.13.0
@@ -3940,8 +3946,9 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             The addresses.
 
         Raises:
-            ProtocolError: If an address is missing or invalid, or two are of
-                different families.
+            ProtocolError: If an address is missing, or two are of different
+                families.
+            FieldValueError: If an address is not an IP address.
 
         .. versionadded:: 1.13.0
 
@@ -3955,7 +3962,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         return values
 
     def _read_fmipv4_options(self, data: 'bytes', *, message: 'int') -> 'Optional[tuple[Data_FMIPv4Option, ...]]':
-        """Read the options of an FMIPv4 message, each by the method :attr:`__fmipv4_option__` gives its type.
+        """Read the options of an FMIPv4 message, each by the method :attr:`__fmipv4_option__` registers for its type.
 
         An option whose length ends inside or past the fields of its type is read
         as not decoded, as is one of a type without a row of :rfc:`4988`, which

@@ -1298,9 +1298,9 @@ class CertParameter(Parameter, code=Enum_Parameter.CERT):
     #: parameters" of :rfc:`8002#section-2`. A plain octet, not a registry
     #: value: that section puts the CERT group namespace under local
     #: management by the sending host, so there is nothing to look it up in.
-    #: It was an :class:`~pcapkit.corekit.fields.numbers.EnumField` over the
-    #: Diffie-Hellman group registry, which read a group of ``7`` back as the
-    #: curve name ``NIST_P_256``. See :issue:`2283`.
+    #: An :class:`~pcapkit.corekit.fields.numbers.EnumField` over the
+    #: Diffie-Hellman group registry would read a group of ``7`` back as the
+    #: curve name ``NIST_P_256`` (:issue:`2283`).
     cert_group: 'int' = UInt8Field()
     #: Certificate count.
     cert_count: 'int' = UInt8Field()

@@ -25,8 +25,10 @@ which implements the extractor for the Extensible Authentication Protocol
    5         40 ``eap.data``          Type-Data, or Data
    ====== ===== ===================== =========================================
 
-:class:`~pcapkit.protocols.link.eapol.protocol.EAPOL` carries it, and it parses on
-its own from the octets of an EAP packet, as any other carrier hands them over. The
+:class:`~pcapkit.protocols.link.eapol.protocol.EAPOL` and, at protocol ``0xC227``,
+:class:`~pcapkit.protocols.link.ppp.protocol.PPP` carry it, and it parses on its own
+from the octets of an EAP packet, as another carrier, such as a RADIUS EAP-Message,
+hands them over. The
 Type-Data of the Identity, Notification, OTP and GTC Types is read as text, that of
 the Legacy Nak, MD5-Challenge and Expanded Types by its format
 (:rfc:`3748#section-5`), and any other as octets, as is one its decoder refuses. The

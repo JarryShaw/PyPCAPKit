@@ -572,6 +572,8 @@ Header Schemas
 
 .. module:: pcapkit.protocols.internet.icmp.schema
 
+.. versionadded:: 1.13.0
+
 .. autoclass:: pcapkit.protocols.internet.icmp.schema.Extension
    :members:
    :show-inheritance:
@@ -700,6 +702,8 @@ Data Models
 -----------
 
 .. module:: pcapkit.protocols.internet.icmp.data
+
+.. versionadded:: 1.13.0
 
 .. autoclass:: pcapkit.protocols.internet.icmp.data.Extension
    :members:
@@ -869,6 +873,8 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_CODES
 .. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_REQUIRED_OPTIONS
 .. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_RESERVED_BITS
+.. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV6_MESSAGES
+.. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV6_CODES
 
 Mimic Mode Tables
 -----------------

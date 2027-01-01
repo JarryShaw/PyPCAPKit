@@ -41,6 +41,8 @@ followed by options (:rfc:`5533#section-5.15`), each read as its Type, C bit and
 Length with its contents kept as octets; the rest of another type's header, as
 Keepalive, Probe and Error, is kept as octets.
 
+.. versionadded:: 1.13.0
+
 .. autoclass:: pcapkit.protocols.internet.shim6.protocol.Shim6
    :no-members:
    :show-inheritance:

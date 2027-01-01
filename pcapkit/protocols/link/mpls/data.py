@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""data models for the MPLS label stack"""
+"""data models for the MPLS label stack
+
+.. versionadded:: 1.13.0
+
+"""
 
 from typing import TYPE_CHECKING
 

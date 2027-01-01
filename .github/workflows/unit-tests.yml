@@ -41,7 +41,8 @@ jobs:
   # permission, since callers of this reusable workflow grant `contents: read`.
   #
   # The other single-interpreter jobs (`coverage`, `unittest-ordering`,
-  # `changelog`, `project-tests`) run the script in a step of their own:
+  # `changelog`, `project-tests`, `installed-package`) run the script in a step
+  # of their own:
   # setup-python takes an empty `python-version` as "the Python on PATH", with
   # only a warning, so the `!cancelled()` of `coverage` and `unittest-ordering`
   # would otherwise need a check that this job succeeded.
@@ -825,9 +826,10 @@ jobs:
   #                          its dedicated unit-tier tests must pass.
   #   * `unsupported`     -- installable, but its PYTHON_CEILING declines it at
   #                          run time (PyShark on 3.14+, PyPCAPFile on 3.12+).
-  #                          The raw distribution is installed past the extra's
-  #                          marker, and the same tests' version-aware
-  #                          assertions prove the decline fired.
+  #                          The raw distribution is installed, past the
+  #                          extra's marker where it has one, and the same
+  #                          tests' version-aware assertions prove the decline
+  #                          fired.
   #   * `not-installable` -- PyPCAP on 3.12+: pcap.c does not compile against
   #                          the 3.12+ C API. The raw distribution is installed
   #                          past the marker to prove the failure is real, and
@@ -1005,7 +1007,7 @@ jobs:
       # a failed install carry on silently.
       #
       # `expect` also decides how the engine is installed: `supported` through
-      # its extra, the others as the raw distribution, bypassing the marker
+      # its extra, the others as the raw distribution, bypassing any marker
       # that would otherwise skip it silently (#845 finding 2). `set +e` covers
       # only that install; the pip upgrade and the `test` extra run under
       # `set -eu`, as a broken base install would otherwise read as "expected" (#845).
@@ -1712,8 +1714,7 @@ jobs:
 
   # #3921: skipped on a docs-only or test-only diff, as neither reaches the
   # installed package: `packages.find` in pyproject.toml takes `pcapkit*` alone.
-  # #3878: with no run to measure yet, the cap is about 30 times the 21 seconds
-  # its steps took offline.
+  # #3878: the cap is about 30 times the 21 seconds its steps took offline.
   installed-package:
     name: Installed package
     if: ${{ inputs.gate-only != true && needs.changes.outputs.code != 'false' && needs.changes.outputs.test-only != 'true' }}

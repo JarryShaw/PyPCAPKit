@@ -194,6 +194,16 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
         Raises:
             ProtocolError: If the Version is not 3.
 
+        Warns:
+            TrailerWarning: For octets past the Packet Length, its LLS data block
+                and Authentication Trailer, but zero pad within ``padded_to``.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the Packet Length, its LLS data block and
+           Authentication Trailer, as
+           :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4323`).
+
         """
         schema = self.__header__
         if not cut_on_its_own(schema, 'version') and schema.version != 3:

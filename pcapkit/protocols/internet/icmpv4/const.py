@@ -47,8 +47,6 @@ __all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'CODE_REGISTRIES']
 
 #: IANA's Code registry of each type, which its ``code`` is read and made as a
 #: member of.
-#:
-#: .. versionadded:: 1.13.0
 CODE_REGISTRIES = {
     Enum_Type.Echo_Reply: Enum_EchoReplyCode,
     Enum_Type.Destination_Unreachable: Enum_DestinationUnreachableCode,

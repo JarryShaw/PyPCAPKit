@@ -220,7 +220,7 @@ def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
             continue
 
         # NOTE: With no packet to test, a conditional field is counted, checked as its innermost (#4400);
-        # the only one shipped suboptions have, ``length``, fails only for ``EOOL``/``NOP``, not QS.
+        # a shipped suboption's conditional ``length`` fails only for ``EOOL``/``NOP``, not QS.
         inner = field
         while isinstance(inner, ConditionalField):
             inner = inner.field

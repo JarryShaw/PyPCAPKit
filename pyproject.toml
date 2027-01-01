@@ -275,7 +275,8 @@ test = [
     "pytest-timeout",
     "typing-extensions",
     # Enough of the ``vendor`` extra for a test to import a vendor crawler.
-    # Every ``unit-tests.yml`` install line builds on ``.[test]``, and only the
+    # Every ``unit-tests.yml`` job installing the checkout installs ``.[test]``, alone or
+    # in a set naming it -- ``engine-tests`` before its ``.[$EXTRA]`` cell -- and only the
     # whole-suite set on ``latest`` adds ``vendor`` (#1958). Without these, the
     # ``ALL``-tier tests that import ``pcapkit.vendor`` behind a ``requests``
     # gate would skip on every other leg rather than run: the vendor-template

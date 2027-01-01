@@ -168,6 +168,8 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.imap.const.IMAP_DATA
    :no-value:
+.. autodata:: pcapkit.protocols.application.imap.const.IMAP_NZ_NUMBER_NAMES
+   :no-value:
 
 .. autodata:: pcapkit.protocols.application.imap.const.IMAP_COMMAND
    :no-value:

@@ -4,7 +4,8 @@ Base Engine
 .. module:: pcapkit.foundation.engines.engine
 
 :mod:`pcapkit.foundation.engines.engine` defines the abstract base class of
-every extraction engine.
+every extraction engine, and
+:class:`~pcapkit.foundation.engines.engine.ExtractorEngine`, naming them.
 
 .. autoclass:: pcapkit.foundation.engines.engine.Engine
    :no-members:

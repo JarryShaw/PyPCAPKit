@@ -318,7 +318,7 @@ class VendorTemplateParityTests(unittest.TestCase):
         rendered = LINE('Method', 'HTTP Method', '<ENUM>', 'pcapkit.vendor.http.method')
         source = inspect.getsource(Method.get.__func__)  # type: ignore[attr-defined]
 
-        self.assertRegex(source, r'GitHub issue (?:#|:issue:`)908')
+        self.assertIn(':issue:`908`', source)
         self.assertIn('return super().get(key)', source)
         self.assertIn(source.rstrip('\n'), rendered)
 
@@ -333,7 +333,7 @@ class VendorTemplateParityTests(unittest.TestCase):
         rendered = LINE('Method', 'HTTP Method', '<ENUM>', 'pcapkit.vendor.http.method')
         source = inspect.getsource(Method._missing_.__func__)  # type: ignore[attr-defined]
 
-        self.assertRegex(source, r'GitHub issue (?:#|:issue:`)908')
+        self.assertIn(':issue:`908`', source)
         self.assertIn(source.rstrip('\n'), rendered)
 
 

@@ -6,10 +6,12 @@ the matrices:
 
 * **Supported** -- 3.11 to 3.15, in every matrix (unit tests, compatibility,
   PyPI), blocking. The conda jobs build one noarch package on ``latest`` (#3133).
-* **KTLO** -- end-of-life versions that still build and test (3.10 wherever it
-  ran, plus 3.8 and 3.9 in the test matrices), never blocking: not CI, not
+* **KTLO** -- end-of-life versions, built and tested where the checked-out
+  tree's floor admits them (3.10 wherever it ran, plus 3.8 and 3.9 in the test
+  matrices), never blocking: not CI, not
   a release, not a required context.
-* ``requires-python`` is ``>=3.8`` (#2051).
+* A leg below the checked-out tree's ``requires-python`` floor skips by name
+  (#3699).
 
 A KTLO leg can block in several ways, each pinned on its own: a job
 that ``required-checks`` or ``release_status`` aggregates through one
@@ -23,8 +25,8 @@ the prose that states the tiers back against the matrices. Every KTLO leg
 concludes ``success``, Compat's included, and reports a failed step as a warning
 (#1672); :mod:`tests.project.test_ktlo_legs_stay_green_1672` pins that.
 
-No leg runs below 3.8, the ``requires-python`` floor pip enforces at install
-(#2051). A KTLO leg that cannot install or compile still fails fast and says
+No leg runs below 3.8, which pip refuses at install under either branch's
+``requires-python`` floor (#2051). A KTLO leg that cannot install or compile still fails fast and says
 why, at warning level: :class:`TestAKTLOLegFailsFast` executes the install and
 verify steps with ``python``, or its ``pip``, stubbed, and parses each annotation
 as the runner does.
@@ -694,7 +696,7 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
                               cwd=ROOT, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
     def test_no_leg_runs_below_requires_python(self) -> None:
-        """#2051: pip refuses an interpreter below 3.8, so a leg there could only prove that."""
+        """#2051: pip refuses an interpreter below 3.8 on either branch, so a leg there could only prove that."""
         def below(version: 'str') -> 'bool':
             return bool(re.fullmatch(r'3\.\d+', version)) and tuple(map(int, version.split('.'))) < (3, 8)
 

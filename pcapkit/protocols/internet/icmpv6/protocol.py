@@ -464,8 +464,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
     The Neighbor Discovery (:rfc:`4861#section-4`), Inverse Neighbor Discovery
     (:rfc:`3122#section-2`), Mobile Prefix (:rfc:`6275#section-6.7`,
-    :rfc:`6275#section-6.8`), Certification Path (:rfc:`3971#section-6.4`) and
-    FMIPv6 (:rfc:`5568#section-6.1`) messages end in options,
+    :rfc:`6275#section-6.8`), Certification Path (:rfc:`3971#section-6.4`),
+    FMIPv6 (:rfc:`5568#section-6.1`) and Duplicate Address
+    (:rfc:`6775#section-8.2.1`) messages end in options,
     whose parsers are registered in the
     :attr:`self.__option__ <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__option__>`
     attribute:
@@ -585,21 +586,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Discovery (:rfc:`4286`), the ILNPv6 Locator Update (:rfc:`6743`) and the
        MPL Control Message (:rfc:`7731`) (:issue:`3752`).
 
-       Decodes the Mobile IPv6 messages of :rfc:`6275` and :rfc:`3963`
-       (:issue:`3751`).
+       Decodes the Mobile IPv6 messages of :rfc:`6275` and :rfc:`3963`, the
+       SEND Certification Path messages of :rfc:`3971`, and the FMIPv6 messages
+       of :rfc:`5568` with the HI and HAck of :rfc:`5268` (:issue:`3751`).
 
-       Decodes the SEND Certification Path messages of :rfc:`3971`
-       (:issue:`3751`).
-
-       Decodes the FMIPv6 messages of :rfc:`5568`, and the HI and HAck of
-       :rfc:`5268` (:issue:`3751`).
-
-       Decodes the Duplicate Address Request and Confirmation messages
-       (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
+       Decodes the Node Information Query and Reply (:rfc:`4620`), and the
+       Duplicate Address Request and Confirmation messages (:rfc:`6775`,
+       :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
 
        Decodes the CGA, RSA Signature, Timestamp, Trust Anchor and
-       Certificate options of :rfc:`3971`, and the Proxy Signature option of
-       :rfc:`6496`
+       Certificate options of :rfc:`3971`, the Proxy Signature option of
+       :rfc:`6496`, the Address Registration option of :rfc:`8505`, the
+       6LoWPAN Context and Authoritative Border Router options of
+       :rfc:`6775`, the 6LoWPAN Capability Indication option of :rfc:`7400`,
+       and the Crypto-ID Parameters and NDP Signature options of :rfc:`8928`
        (:issue:`3545`).
 
        Behind IPv4, records ``checksum_status`` as
@@ -854,6 +854,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         .. versionadded:: 1.10.0
 
         .. versionchanged:: 1.12.1
+
+           A message refused raises its
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, its options'
+           warnings dropped (:issue:`3895`).
 
         .. versionchanged:: 1.13.0
 
@@ -3400,7 +3404,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         cut = self._cut_short(schema)
         if header.code and not cut:
             # NOTE: RFC 7731 section 6.2 gives Code 0; dissect_mpl_control flags any other and reads no entry
-            # (epan/dissectors/packet-icmpv6.c), which the mimic owes as a warning (#3359).
+            # (epan/dissectors/packet-icmpv6.c), which the mimic owes as a warning (#3354).
             report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0, which Wireshark flags',
                    refused=None, verdict=engine_verdict(MIMIC_RULES.mpl_code))
             cut = engine_verdict(MIMIC_RULES.mpl_entries) == Verdict.UNREAD
@@ -5845,6 +5849,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :meth:`_make_ni_flags` and :meth:`_make_node_name` refuse it,
                 or the Qtype lays out no TTL and names, or no addresses, where
                 they are given.
+            FieldValueError: If an address of ``addresses`` is not an IP address.
 
         .. versionadded:: 1.13.0
 
@@ -6291,7 +6296,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             type: ICMPv6 type.
             message: message data.
             subtype: subtype.
-            reserved: the three reserved octets.
+            reserved: the three reserved octets; an FMIPv6 body lays them out,
+                and nonzero ones are refused unless they match what the body
+                lays out.
             body: body, as ``subtype`` lays it out, see
                 :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._make_mobility`.
             data: octets after the body, or in its place.
@@ -6557,6 +6564,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 which takes no ``reserved`` or ``options``; if a value does not
                 fit its field; or if an option is refused, see
                 :meth:`_make_nd_options`.
+            FieldValueError: If ``address`` or ``prefix`` is not an IPv6 address.
 
         .. versionadded:: 1.13.0
 
@@ -7352,8 +7360,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Args:
             type: option type.
             option: option data.
-            name_type: the Name Type, 1 for a DER encoded X.501 Name and 2 for
-                an FQDN.
+            name_type: the Name Type, 1 for a DER encoded X.501 Name, 2 for an
+                FQDN, and 3 to 7 for a Subject Key Identifier by the hash
+                :data:`~pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_SKI_HASHES`
+                names (:rfc:`6495`).
             pad_length: the Pad Length; the length of ``padding`` if
                 :data:`None`.
             name: the Name.
@@ -7475,6 +7485,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``length`` is not 8, 16 or 24, or ``prefix`` has bits set past
                 the octets ``length`` carries; or if ``option``, rebuilt from a
                 cut capture without ``length``, fits more than one.
+            FieldValueError: If ``prefix`` is not an IPv6 address.
 
         .. versionchanged:: 1.10.1
 
@@ -8130,6 +8141,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``plc`` 3; if ``lifetime`` is no multiple of 8, or
                 ``prefix_length`` has no code; or if ``prefix`` has bits set past
                 its 96 carried.
+            FieldValueError: If ``prefix`` is not an IPv6 address.
 
         .. versionchanged:: 1.10.1
 

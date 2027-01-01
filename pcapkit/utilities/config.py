@@ -5,8 +5,9 @@
 .. module:: pcapkit.utilities.config
 
 :mod:`pcapkit.utilities.config` holds every tunable limit of :mod:`pcapkit`
-(:issue:`1726`), its checksum flags (:issue:`2471`) and the engine it mimics
-(:issue:`3230`), a :class:`MimicEngine` member. Each is read from a ``PCAPKIT_*`` environment variable once,
+(:issue:`1726`), its checksum flags (:issue:`2471`), the OSPFv3 Authentication
+Trailer flag (:issue:`4323`) and the engine it mimics (:issue:`3230`), a
+:class:`MimicEngine` member. Each is read from a ``PCAPKIT_*`` environment variable once,
 when this module is imported, and validated there; a flag as :func:`read_flag`
 describes, a choice as :func:`read_choice` does, and a limit as follows:
 
@@ -214,8 +215,6 @@ def read_choice(name: 'str', choices: 'Collection[str]', *,
 #: :data:`EXTENSION_HEADER_LIMIT` bounds on its own.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.protocols.protocol.FRAME_LAYER_LIMIT`` (:issue:`1726`).
 FRAME_LAYER_LIMIT = read_limit('FRAME_LAYER_LIMIT', 64, risk=_RECURSION_RISK)
 
 #: int: Most IPv6 extension headers dissected in one chain, i.e. one after
@@ -246,8 +245,6 @@ FRAME_LAYER_LIMIT = read_limit('FRAME_LAYER_LIMIT', 64, risk=_RECURSION_RISK)
 #: <pcapkit.protocols.internet.internet.Internet._make_payload>`.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.protocols.internet.internet.EXTENSION_HEADER_LIMIT`` (:issue:`1726`).
 EXTENSION_HEADER_LIMIT = read_limit('EXTENSION_HEADER_LIMIT', 32, risk=_RECURSION_RISK)
 
 #: int: How many captures the ``pypcapfile`` engine remembers having warned
@@ -296,8 +293,6 @@ TCP_GAP_LIMIT = read_limit('TCP_GAP_LIMIT', 1 << 24, risk=(
 #: of magnitude of room.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.dumpkit.common.FALLBACK_LIMIT`` (:issue:`1726`).
 FALLBACK_LIMIT = read_limit('FALLBACK_LIMIT', 10_000, risk=(
     'an object that expands into a large or endless object graph is written out '
     'in full, which takes memory and time without bound'))
@@ -329,8 +324,6 @@ TRACE_OPEN_FILE_LIMIT = read_limit('TRACE_OPEN_FILE_LIMIT', 64, risk=(
 #: :func:`functools.lru_cache`.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.utilities.chardet.DETECT_CACHE_SIZE`` (:issue:`1726`).
 DETECT_CACHE_SIZE = read_limit('DETECT_CACHE_SIZE', 1024, risk=(
     'the cache keeps every bytestring it was asked about, so a capture full of '
     'never-repeating text is retained in memory'))
@@ -347,8 +340,6 @@ DETECT_CACHE_SIZE = read_limit('DETECT_CACHE_SIZE', 1024, risk=(
 #: :data:`sys.maxsize`.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.corekit.io._READ_CHUNK`` (:issue:`1726`).
 READ_CHUNK = read_limit('READ_CHUNK', 1 << 20, minimum=1, risk=(
     'a bogus record length allocates up to that many octets in one read'))
 
@@ -387,8 +378,6 @@ READ_CHUNK = read_limit('READ_CHUNK', 1 << 20, minimum=1, risk=(
 #: ceiling is the one-off term of that budget's allowance.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.corekit.fields.field._MAX_ZERO_PAD_LENGTH`` (:issue:`1726`).
 MAX_ZERO_PAD_LENGTH = read_limit('MAX_ZERO_PAD_LENGTH', 0x40_000, risk=(
     'a hostile capture can declare a field that long and have it zero-filled in memory'))
 
@@ -438,8 +427,6 @@ MAX_ZERO_PAD_LENGTH = read_limit('MAX_ZERO_PAD_LENGTH', 0x40_000, risk=(
 #: without being charged to it.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.corekit.fields.field._MAX_ZERO_PAD_SHORTFALL`` (:issue:`1726`).
 MAX_ZERO_PAD_SHORTFALL = read_limit('MAX_ZERO_PAD_SHORTFALL', 0x10_000, risk=(
     'shortfalls up to that size are zero-filled without being charged to the running budget, '
     'so a capture of many lying lengths can amplify into that much memory each'))
@@ -473,8 +460,6 @@ MAX_ZERO_PAD_SHORTFALL = read_limit('MAX_ZERO_PAD_SHORTFALL', 0x10_000, risk=(
 #: budget; :data:`MAX_ZERO_PAD_LENGTH` still bounds each field.
 #:
 #: .. versionadded:: 1.5.0
-#:
-#:    Moved from ``pcapkit.corekit.fields.field._ZERO_PAD_BUDGET_RATIO`` (:issue:`1726`).
 #:
 #: .. versionchanged:: 1.6.0
 #:

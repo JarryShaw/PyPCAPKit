@@ -83,8 +83,8 @@ class DumpFormat(RegistryName):
     TXT = 'txt'
     #: JSON Lines, by :class:`dictdumper.formats.jsonl.JSONL`.
     JSONL = 'jsonl'
-    #: TOML, by :class:`dictdumper.formats.toml.TOML`. TOML has no null, and as of
-    #: DictDumper 1.1 a :data:`None` value is left out: the one value a report in
+    #: TOML, by :class:`dictdumper.formats.toml.TOML`. TOML has no null, so
+    #: DictDumper leaves a :data:`None` value out: the one value a report in
     #: this format does not read back (:issue:`4472`, JarryShaw/DictDumper#623).
     TOML = 'toml'
     #: YAML, by :class:`dictdumper.formats.yaml.YAML`.
@@ -456,7 +456,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
 
     #: Every value no other entry takes is written by ``_append_fallback``. Outside
     #: Tree, whose number writer takes a :class:`complex`, one is written as its
-    #: string, as before DictDumper 1.0 gave it a record (:issue:`3699`).
+    #: string rather than as the record DictDumper gives it (:issue:`3699`).
     entries = {object: '_append_fallback'}  # type: dict[type, Any]
     if not issubclass(output, dictdumper.Tree):
         entries[complex] = str

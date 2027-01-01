@@ -83,7 +83,7 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
     A message that breaks one of these format and value rules warns on a parse and
     is refused on a construction, as :ref:`rfc-conformance` has it
     (:issue:`3234`); :data:`~pcapkit.utilities.config.MIMIC` swaps each for the
-    engine it names, as the Mimic Mode table of the NTP page says: a Leap Indicator
+    engine it names, as :ref:`mimic-mode-ntp` says: a Leap Indicator
     that is not zero, a reserved Opcode, 0 or 13 to 30, a Count of more than 468
     octets, or padding that is not zeros. At ``wireshark`` the padding before an
     authenticator reaches an eight-octet boundary from the first octet in a

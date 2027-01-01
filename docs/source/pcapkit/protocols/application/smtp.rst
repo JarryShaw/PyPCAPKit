@@ -8,7 +8,7 @@ SMTP - Simple Mail Transfer Protocol
 :class:`~pcapkit.protocols.application.smtp.protocol.SMTP`, which implements an
 extractor for the Simple Mail Transfer Protocol (SMTP) [:rfc:`5321`] at TCP
 port 25, and for Message Submission [:rfc:`6409`], the same protocol at TCP port
-587. Its lines are read through :mod:`pcapkit.utilities.lines`, which FTP shares.
+587. Its lines are read through :mod:`pcapkit.utilities.lines`.
 
 .. versionadded:: 1.10.0
 
