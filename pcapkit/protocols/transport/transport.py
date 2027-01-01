@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
+    from pcapkit.protocols.protocol import ProtocolName
 
 __all__ = ['Transport']
 
@@ -130,8 +131,8 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
 
     @classmethod
     def analyze(cls, ports: 'tuple[Enum_AppType, Enum_AppType]', payload: 'bytes', /, *,  # type: ignore[override] # pylint: disable=arguments-renamed
-                layer: 'Optional[str]' = None,
-                protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                layer: 'Layer | str | None' = None,
+                protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                 ) -> 'ProtocolBase':
         """Analyse packet payload.
@@ -222,6 +223,11 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
            :meth:`Protocol.analyze <pcapkit.protocols.protocol.Protocol.analyze>`
            (:issue:`2840`).
 
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`Protocol.analyze
+           <pcapkit.protocols.protocol.Protocol.analyze>` (:issue:`4456`).
+
         """
         # NOTE: Chosen among the ports that are numbers, so a missing one falls back to ``Raw``.
         numbers = tuple(port for port in ports if isinstance(port, (int, Enum_AppType)))
@@ -308,8 +314,8 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
 
     @staticmethod
     def _parse_next_layer(klass: 'Type[ProtocolBase]', file_: 'bytes', length: 'int', /, *,
-                          layer: 'Optional[str]' = None,
-                          protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                          layer: 'Layer | str | None' = None,
+                          protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                           context: 'Optional[ContextRegistry]' = None,
                           **state: 'Any') -> 'ProtocolBase':
         r"""Parse the next layer, resolving a family base to its member first.

@@ -98,7 +98,12 @@ form, :meth:`~pcapkit.protocols.protocol.Protocol.from_file` and
    overload, so a type checker reads ``protocol`` there as the field on a
    construction and as the stop on a parse.
 *  ``layer`` is a layer name and ``protocol`` a protocol name, class or instance,
-   and :obj:`None` is the only no stop, by rule 4.
+   and :obj:`None` is the only no stop, by rule 4. A stop matching names in any case
+   or through aliases is typed as the member or a :class:`str`, so an alias such as
+   ``'HTTP/2'`` passes a type checker, as the owner ruled on :issue:`4456`: ``layer``
+   as a :class:`~pcapkit.protocols.protocol.Layer` member or a :class:`str`, and
+   ``protocol`` as a :class:`~pcapkit.protocols.protocol.ProtocolName` member or a
+   :class:`str`, as :func:`~pcapkit.interface.core.extract` types it too.
 *  A parse that needs an input of its own takes it keyword-only, before the stops:
 
    .. list-table::

@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Literal, Mapping, Optional, Self, Type
 
     from pcapkit.corekit.sentinels import NoValueType
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
 
 __all__ = ['TALI', 'TALIContext']
 
@@ -453,8 +453,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
             nonconforming(f'TALI: invalid length: {size} of {opcode!r}, not {least} to {most} '
                           f'in version {self._version}')
 
-    def _initialise(self, layer: 'Optional[str]' = None,
-                    protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+    def _initialise(self, layer: 'Layer | str | None' = None,
+                    protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                     ) -> 'None':
         """Set the stops, the context and the termination flag of this instance.

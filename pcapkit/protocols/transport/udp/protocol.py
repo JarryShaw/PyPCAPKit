@@ -97,6 +97,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
+    from pcapkit.protocols.protocol import Layer, ProtocolName
     from pcapkit.protocols.transport.udp.data import Option as Data_Option
 
     Option = OrderedMultiDict[Enum_Option, Data_Option]
@@ -739,8 +740,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
     @classmethod
     def analyze_datagram(cls, datagram: 'bytes', /, *,
-                         layer: 'Optional[str]' = None,
-                         protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                         layer: 'Layer | str | None' = None,
+                         protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                          context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                          ) -> 'UDP':
         """Parse a datagram reassembled from FRAG fragments.

@@ -1201,7 +1201,7 @@ class Extractor(Generic[_P]):
                  dump: 'Optional[DumpOptions]' = None,
                  engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
                  layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
-                 protocol: 'Optional[Protocols]' = None,
+                 protocol: 'Protocols | str | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  reassembly: 'ReassemblyOptions | Iterable[ReassemblyName | str] | None' = None,
                  traceflow: 'TraceFlowOptions | Iterable[TraceFlowName | str] | None' = None,
@@ -1223,9 +1223,9 @@ class Extractor(Generic[_P]):
                 whose :attr:`~pcapkit.protocols.protocol.ProtocolBase.__layer__`
                 names it
             protocol: extract til which protocol, a
-                :class:`~pcapkit.protocols.protocol.ProtocolName` member, the
-                :class:`str` naming one in any case, or a protocol class or
-                instance
+                :class:`~pcapkit.protocols.protocol.ProtocolName` member, a
+                :class:`str` naming a protocol in any case, such as the alias
+                ``'HTTP/2'``, or a protocol class or instance
             context: caller supplied parsing context for protocols that need
                 information not carried on the wire, keyed by protocol index
                 ID -- cf. :mod:`pcapkit.corekit.context`. Accepts a
@@ -1297,11 +1297,12 @@ class Extractor(Generic[_P]):
            ``engine`` is an :class:`~pcapkit.foundation.engines.engine.ExtractorEngine`
            member, and a :class:`str` is read as the member it equals (:issue:`4368`).
 
-           ``layer`` is a :class:`~pcapkit.protocols.protocol.Layer` member and
-           ``protocol`` a :class:`~pcapkit.protocols.protocol.ProtocolName` one, and a
+           ``layer`` is a :class:`~pcapkit.protocols.protocol.Layer` member, and a
            :class:`str` is read as the member it names, as is ``dump``'s format
-           (:issue:`4456`). A layer a protocol class added is taken. Both stops reach
-           the protocols as given, a layer lower-cased.
+           (:issue:`4456`). A layer a protocol class added is taken. ``protocol`` is
+           typed as a :class:`~pcapkit.protocols.protocol.ProtocolName` member or a
+           :class:`str`, an alias included. Both stops reach the protocols as given,
+           a layer lower-cased.
 
            ``reassembly`` and ``traceflow`` take
            :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` and

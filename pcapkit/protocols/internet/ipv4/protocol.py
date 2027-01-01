@@ -137,7 +137,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.protocols.internet.ah.protocol import AH
     from pcapkit.protocols.internet.ipv4.schema import Option as Schema_Option
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
 
     Option = OrderedMultiDict[Enum_OptionNumber, Data_Option]
     OptionParser = Callable[[Schema_Option, NamedArg(Option, 'options')], Data_Option]
@@ -370,6 +370,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
          construction refuses it, where both were silent; inside another IP
          layer, those octets are no more than that layer had (:issue:`3537`),
          and behind one of Total Length 0, all it had (:issue:`3541`).
+
+    .. versionchanged:: 1.13.0
+
+       A parse's ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+       <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
     """
 
@@ -961,8 +966,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         @overload
         def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                      version: 'Optional[Literal[4, 6]]' = ...,
-                     layer: 'Optional[str]' = ...,
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                     layer: 'Layer | str | None' = ...,
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      ) -> 'None': ...
         @overload

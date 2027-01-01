@@ -82,7 +82,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
 
 __all__ = ['L2TP']
 
@@ -226,8 +226,8 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
         @overload  # pragma: no cover
         def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                      version: 'Optional[Literal[1, 2, 3]]' = ...,
-                     layer: 'Optional[str]' = ...,
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                     layer: 'Layer | str | None' = ...,
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      ) -> 'None': ...
         @overload  # pragma: no cover
@@ -238,8 +238,8 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
                  length: 'Optional[int]' = None, /, *,
                  version: 'Optional[Literal[1, 2, 3]]' = None,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                 layer: 'Layer | str | None' = None,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  **fields: 'Any') -> 'None':
         """Parse a protocol instance from its octets, or construct one from its fields.
@@ -267,6 +267,11 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
 
            Declares ``version``, checked against the member, where it was
            handed on unread to the hooks (:issue:`2840`).
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+           <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
         """
         if file is NO_VALUE:

@@ -245,6 +245,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.foundation.engines.pcapng import Context
     from pcapkit.protocols.misc.pcapng.schema import Option as Schema_Option
+    from pcapkit.protocols.protocol import Layer, ProtocolName
     from pcapkit.protocols.schema import Schema
 
     Packet = Union[Data_EnhancedPacketBlock, Data_SimplePacketBlock, Data_PacketBlock]
@@ -1642,8 +1643,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                  num: 'int', sct: 'int', ctx: 'Optional[Context]',
-                 layer: 'Optional[str]' = ...,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                 layer: 'Layer | str | None' = ...,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                  ) -> 'None': ...
     @overload  # pragma: no cover
@@ -1655,8 +1656,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
                  length: 'Optional[int]' = None, /, *,
                  num: 'int', sct: 'int', ctx: 'Optional[Context]',
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                 layer: 'Layer | str | None' = None,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  **fields: 'Any') -> 'None':
         """Parse a protocol instance from its octets, or construct one from its fields.
@@ -1681,6 +1682,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
            Declares ``num``, ``sct`` and ``ctx``, which a parse needs, as its
            only parse keywords besides the stops and the context (:issue:`2840`).
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+           <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
         """
         if file is NO_VALUE:
