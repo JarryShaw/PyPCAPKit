@@ -1165,8 +1165,9 @@ Changed
   OSPFv2's cryptographic digest (:rfc:`2328#appendix-D.4.3`) and LLS data block
   (:rfc:`5613#section-2.2`), or of OSPFv3's LLS block and Authentication Trailer
   (:rfc:`7166#section-4.1`), read after an LSR, LSU or LSAck where
-  :data:`~pcapkit.utilities.config.OSPFV3_EXPECT_AT`, set by
-  ``PCAPKIT_OSPFV3_EXPECT_AT``, is on. A trailer kept behind the pad records it as
+  :data:`~pcapkit.utilities.config.OSPFV3_EXPECT_AT`, which
+  :mod:`pcapkit.utilities.config` exports and ``PCAPKIT_OSPFV3_EXPECT_AT`` sets, is on
+  (:issue:`4480`, :pr:`4482`). A trailer kept behind the pad records it as
   ``__padded_to__``, so the layer rebuilt on its own reads the pad as its parse did.
 
 Fixed
@@ -1289,6 +1290,26 @@ Fixed
   whole packet of that Length is, where the cut left it unchecked (:issue:`3890`,
   :pr:`4000`). A cut at or before the Length, which leaves it unread, still skips the
   check.
+
+:mod:`pcapkit.toolkit`
+----------------------
+
+Added
+~~~~~
+
+* :mod:`pcapkit.all` gathers the ``packet2chain``, ``packet2dict``, reassembly and flow
+  tracing helpers of :mod:`pcapkit.toolkit.pypcap`, :mod:`pcapkit.toolkit.pcap_ct` and
+  :mod:`pcapkit.toolkit.pypcapfile`, and PyPCAPFile's
+  :func:`~pcapkit.toolkit.pypcapfile.ipv4_header`, prefixed ``pypcap_``, ``pcap_ct_``
+  and ``pypcapfile_``, as it does DPKT's, PyShark's and Scapy's (:issue:`4489`,
+  :pr:`4490`).
+
+Fixed
+~~~~~
+
+* :mod:`pcapkit.all` exports :func:`pcapkit.toolkit.dpkt.sctp_reassembly` and
+  :func:`pcapkit.toolkit.scapy.sctp_reassembly` as ``dpkt_sctp_reassembly`` and
+  ``scapy_sctp_reassembly``, which 1.12.x left out (:issue:`4485`, :pr:`4488`).
 
 :mod:`pcapkit.utilities`
 ------------------------
