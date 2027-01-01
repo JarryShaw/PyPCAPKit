@@ -27,9 +27,8 @@ if TYPE_CHECKING:
     from pyshark.packet.layers.base import BaseLayer
     from pyshark.packet.packet import Packet as PySharkPacket
 
-    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
-
     from pcapkit.foundation.extraction import Extractor
+    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
 
     class _PySharkPackage(Protocol):
         """|pyshark|_, as :class:`PyShark` reads it through :attr:`PyShark._expkg` (:issue:`1878`)."""

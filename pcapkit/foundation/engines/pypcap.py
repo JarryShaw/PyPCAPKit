@@ -30,11 +30,10 @@ if TYPE_CHECKING:
 
     from pcap import pcap as Handle
 
-    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
-    from pcapkit.foundation.traceflow.traceflow import TraceFlowName
-
     from pcapkit.corekit.module import ModuleDescriptor
     from pcapkit.foundation.extraction import Extractor
+    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+    from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 
     class _PyPCAPPackage(Protocol):
         """|pcap|_, as :class:`PyPCAP` reads it through :attr:`PyPCAP._expkg` (:issue:`1878`)."""

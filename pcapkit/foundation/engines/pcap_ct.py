@@ -24,11 +24,10 @@ if TYPE_CHECKING:
 
     from pcap import pcap as Handle
 
-    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
-    from pcapkit.foundation.traceflow.traceflow import TraceFlowName
-
     from pcapkit.corekit.module import ModuleDescriptor
     from pcapkit.foundation.extraction import Extractor
+    from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+    from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 
     class _PCAPCTPackage(Protocol):
         """|pcap|_, as :class:`PCAP_CT` reads it through :attr:`PCAP_CT._expkg` (:issue:`1878`)."""
