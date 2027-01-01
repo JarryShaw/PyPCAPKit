@@ -5,7 +5,9 @@
 the packages it aggregates is silently left out of ``from pcapkit.all import *``
 (#1136). The aggregated packages are read from the ``from pcapkit.X import *``
 statements in the source with :mod:`ast`, so a package added there is covered
-without editing this module.
+without editing this module. The third-party engine toolkits are imported name by
+name instead, so each reassembly and flow-tracing helper in their ``__all__`` is
+checked for under its engine prefix (#4485).
 
 """
 from __future__ import annotations
@@ -35,6 +37,14 @@ DELIBERATE_NON_EXPORTS = {
     'pcapkit.utilities': ('logger', 'get_logger', 'configure', 'reset', 'ensure_output',
                           'warn', 'stacklevel', 'detect'),
 }
+
+#: Third-party engine toolkits whose helpers ``pcapkit/all.py`` imports one by one,
+#: each under the toolkit's module name as a prefix, rather than with ``import *``,
+#: so the star-import check above cannot see a helper it leaves out (#4485).
+ENGINE_TOOLKITS = ('pcapkit.toolkit.dpkt', 'pcapkit.toolkit.pyshark', 'pcapkit.toolkit.scapy')
+
+#: Suffixes of the toolkit helpers that feed reassembly and flow tracing.
+FEED_SUFFIXES = ('_reassembly', '_traceflow')
 
 
 def star_imported() -> 'list[str]':
@@ -75,6 +85,21 @@ class AllExportsTests(unittest.TestCase):
                 exported = set(importlib.import_module(package).__all__)
                 self.assertEqual(sorted(set(names) - exported), [])
                 self.assertEqual(sorted(set(names) & set(pcapkit.all.__all__)), [])
+
+    def test_every_engine_feed_is_exported_under_its_prefix(self) -> None:
+        import pcapkit.all
+
+        listed = set(pcapkit.all.__all__)
+        for package in ENGINE_TOOLKITS:
+            with self.subTest(package=package):
+                toolkit = importlib.import_module(package)
+                prefix = package.rsplit('.', 1)[1]
+                feeds = {f'{prefix}_{name}': getattr(toolkit, name)
+                         for name in toolkit.__all__ if name.endswith(FEED_SUFFIXES)}
+                self.assertNotEqual(feeds, {})
+                self.assertEqual(sorted(set(feeds) - listed), [])
+                self.assertEqual(sorted(name for name, func in feeds.items()
+                                        if getattr(pcapkit.all, name, None) is not func), [])
 
     def test_every_listed_name_resolves(self) -> None:
         import pcapkit.all
