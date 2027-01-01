@@ -56,19 +56,31 @@ _thread_state = threading.local()
 class _Ledger(list[int]):
     """A ``[octets supplied, octets synthesised]`` ledger, and the thread it belongs to.
 
-    Made only where :data:`~pcapkit.utilities.compat.THREAD_INHERIT_CONTEXT` is
-    true; elsewhere a ledger is a plain :class:`list`, which indexes faster.
+    Made only by :func:`_new_ledger`, where
+    :data:`~pcapkit.utilities.compat.THREAD_INHERIT_CONTEXT` is true; elsewhere a
+    ledger is a plain :class:`list`, which indexes faster.
+
+    The class defines no function, nor an annotation, which Python 3.14 compiles
+    into one: a ledger stays in its context after the parse, and a function of the
+    class would hold this module's globals, and with them every module a reimport
+    of :mod:`pcapkit` leaves behind (:issue:`4477`).
 
     """
 
+    # ``owner`` is the making thread's ``_thread_state.__dict__``, a ``dict[str, Any]``.
+    # A thread ident is reused once its thread exits, but this object is not while
+    # the ledger holds it, so no later thread can pass for the one that made it.
     __slots__ = ('owner',)
 
-    def __init__(self) -> 'None':
-        super().__init__((0, 0))
-        #: dict[str, Any]: The making thread's ``_thread_state.__dict__``. A thread
-        #: ident is reused once its thread exits, but this object is not while the
-        #: ledger holds it, so no later thread can pass for the one that made it.
-        self.owner = _thread_state.__dict__
+
+def _new_ledger() -> 'list[int]':
+    """A ``[0, 0]`` ledger: a :class:`_Ledger` owned by this thread where threads inherit the context."""
+    if not THREAD_INHERIT_CONTEXT:
+        return [0, 0]
+    ledger = _Ledger((0, 0))
+    # pylint: disable-next=attribute-defined-outside-init
+    ledger.owner = _thread_state.__dict__  # type: ignore[attr-defined]
+    return ledger
 
 
 #: ContextVar[list[int] | None]: Running ``[octets supplied, octets
@@ -150,7 +162,7 @@ def _zero_pad_budget() -> 'Iterator[list[int]]':
         parse has done so far.
 
     """
-    ledger = _Ledger() if THREAD_INHERIT_CONTEXT else [0, 0]
+    ledger = _new_ledger()
     with scoped_set(_zero_pad_ledger, ledger):
         yield ledger
 
@@ -199,7 +211,7 @@ def _zero_filled_items(name: 'str', length: 'int', data: 'bytes',
     ledger = _zero_pad_ledger.get()
     if ledger is None or (THREAD_INHERIT_CONTEXT
                           and ledger.owner is not _thread_state.__dict__):  # type: ignore[attr-defined]
-        ledger = _Ledger() if THREAD_INHERIT_CONTEXT else [0, 0]
+        ledger = _new_ledger()
         _zero_pad_ledger.set(ledger)
 
     # NOTE: The fill makes up the rest of the item the data ends inside, a schema object, not
@@ -716,7 +728,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         ledger = _zero_pad_ledger.get()
         if ledger is None or (THREAD_INHERIT_CONTEXT
                               and ledger.owner is not _thread_state.__dict__):  # type: ignore[attr-defined]
-            ledger = _Ledger() if THREAD_INHERIT_CONTEXT else [0, 0]
+            ledger = _new_ledger()
             _zero_pad_ledger.set(ledger)
         ledger[0] += supplied
 
