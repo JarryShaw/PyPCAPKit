@@ -169,7 +169,7 @@ class InterfaceCoreTests(unittest.TestCase):
         # NOTE: the output formats the macros are bound to (#4456).
         dumpkit_common = types.ModuleType('pcapkit.dumpkit.common')
         dumpkit_common.DumpFormat = enum.StrEnum('DumpFormat', [(name.upper(), name) for name in (
-            'pcap', 'cap', 'pcapng', 'plist', 'xml', 'json', 'tree', 'text', 'txt')])
+            'pcap', 'cap', 'pcapng', 'plist', 'xml', 'json', 'tree', 'text', 'txt', 'jsonl', 'toml', 'yaml')])
         sys.modules['pcapkit.dumpkit.common'] = dumpkit_common
 
         exceptions = load_module('pcapkit.utilities.exceptions', 'pcapkit/utilities/exceptions.py')

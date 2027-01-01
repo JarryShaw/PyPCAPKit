@@ -160,6 +160,7 @@ __all__ = [
     # pcapkit.interface
     'extract', 'reassemble', 'trace',                       # Interface Functions
     'TREE', 'JSON', 'PLIST', 'PCAP', 'PCAP_NG',             # Format Macros
+    'JSONL', 'TOML', 'YAML',                                # Format Macros
     'LINK', 'INET', 'TRANS', 'APP', 'RAW',                  # Layer Macros
     'DPKT', 'Scapy', 'PyShark', 'PCAPKit',                  # Engine Macros
     'PyPCAP', 'PCAP_CT', 'PyPCAPFile',                      # Engine Macros

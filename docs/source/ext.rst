@@ -816,8 +816,20 @@ The output dumpers and their formats:
 +----------------------------------+------------------------------------------------+------------------+
 | JSON (``json``)                  | :class:`dictdumper.formats.json.JSON`          | ``.json``        |
 +----------------------------------+------------------------------------------------+------------------+
+| JSON Lines (``jsonl``)           | :class:`dictdumper.formats.jsonl.JSONL`        | ``.jsonl``       |
++----------------------------------+------------------------------------------------+------------------+
+| TOML (``toml``) [#toml-null]_    | :class:`dictdumper.formats.toml.TOML`          | ``.toml``        |
++----------------------------------+------------------------------------------------+------------------+
+| YAML (``yaml``)                  | :class:`dictdumper.formats.yaml.YAML`          | ``.yaml``        |
++----------------------------------+------------------------------------------------+------------------+
 | Text (``txt``/``text``/``tree``) | :class:`dictdumper.formats.tree.Tree`          | ``.txt``         |
 +----------------------------------+------------------------------------------------+------------------+
+
+.. [#toml-null] TOML has no null, and as of DictDumper 1.1 a :data:`None` value is left
+   out of the report, the one value it does not read back (:issue:`4472`,
+   JarryShaw/DictDumper#623). TOML tables keep no key order either: a table's
+   sub-tables come after its plain keys, so the report reads back equal as a
+   mapping but in a different order (:issue:`4472`).
 
 Samples
 ~~~~~~~

@@ -38,6 +38,7 @@ masked by that fixture -- a regression here fails under a plain
 """
 from __future__ import annotations
 
+import ast
 import importlib.util
 import io
 import pathlib
@@ -375,6 +376,27 @@ class CLIMainTests(unittest.TestCase):
         self.assertIn('"pcap"', text)
         self.assertIn('no format option, "tree" is used', text)
         self.assertEqual(self._named_options(r'precedence over (.+?)\.', text), beaten)
+
+    def test_format_help_names_every_format(self) -> None:
+        """``-f``'s help names each ``DumpFormat`` member, the ``jsonl``, ``toml`` and ``yaml`` of #4472 among them.
+
+        The members are read from :file:`pcapkit/dumpkit/common.py`, since the
+        stand-ins leave the real :mod:`pcapkit.dumpkit` unimported.
+
+        """
+        emoji = types.SimpleNamespace(emojize=lambda text: text)
+        module, _, _ = self._load_cli_module(emoji_module=emoji)
+        text = next(action.help for action in module.get_parser()._actions  # pylint: disable=protected-access
+                    if action.dest == 'format')
+
+        tree = ast.parse((ROOT / 'pcapkit' / 'dumpkit' / 'common.py').read_text(encoding='utf-8'))
+        body = next(node.body for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'DumpFormat')
+        formats = [node.value.value for node in body
+                   if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)]
+        self.assertLessEqual({'jsonl', 'toml', 'yaml'}, set(formats))
+        for name in formats:
+            with self.subTest(format=name):
+                self.assertIn(f'"{name}"', text)
 
     def test_help_strings_have_no_known_slips(self) -> None:
         """No help string keeps a slip the rendered-docs proofread found.

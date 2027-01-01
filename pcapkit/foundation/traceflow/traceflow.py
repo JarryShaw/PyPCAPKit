@@ -235,6 +235,9 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
             DumpFormat.TREE: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
             DumpFormat.TEXT: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
             DumpFormat.TXT: (ModuleDescriptor('dictdumper', 'Tree'), '.txt'),
+            DumpFormat.JSONL: (ModuleDescriptor('dictdumper', 'JSONL'), '.jsonl'),
+            DumpFormat.TOML: (ModuleDescriptor('dictdumper', 'TOML'), '.toml'),
+            DumpFormat.YAML: (ModuleDescriptor('dictdumper', 'YAML'), '.yaml'),
         },
     )  # type: DefaultDict[DumpFormat | str, tuple[ModuleDescriptor[Dumper] | Type[Dumper], str | None]]
 

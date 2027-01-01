@@ -28,7 +28,7 @@ maintainers = [
     { name="Jarry Shaw" },
 ]
 license = { text="BSD 3-Clause License" }
-# 3.11 is the floor (#3699): DictDumper 1.0, which ``dependencies`` below
+# 3.11 is the floor (#3699): DictDumper 1.1, which ``dependencies`` below
 # requires, imports ``typing.Self`` at run time and declares ``>=3.11`` itself. No
 # upper bound: there is no Python 4 for one to exclude, and a cap here is copied
 # into the metadata of every project that depends on this one.
@@ -71,7 +71,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "dictdumper>=1",         # for formatted output -- 1.0's API, which #3699 ported to
+    "dictdumper>=1.1.0",     # for formatted output -- 1.0's API (#3699), and 1.1's JSONL, TOML and YAML (#4472)
     "chardet",               # for bytes decode
     "aenum",                 # for const types
     "tbtrim>=0.2.1",         # for refined exceptions
@@ -329,9 +329,10 @@ test = [
     "isort",
     # The second opinion on the hand-rolled YAML scanners: the ``yaml.safe_load``
     # cross-checks under ``tests/project/``, and the tests there that parse a
-    # workflow with it outright, skip without it.
+    # workflow with it outright, skip without it, as does the ``yaml`` report's
+    # round trip under ``tests/dumpkit/`` (#4472).
     # Test-only, as ``pcapkit`` never imports ``yaml``. Unpinned, since
-    # ``safe_load`` is all they use.
+    # ``safe_load`` and ``safe_load_all`` are all they use.
     "PyYAML",
     # What util/vendor_test_gate.py samples a test run's memory with (#1894),
     # here because cron-vendor.yml's gate step installs this extra and nothing

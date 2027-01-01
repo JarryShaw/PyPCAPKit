@@ -55,8 +55,8 @@ def get_parser() -> 'ArgumentParser':
                               'absent. With `--files`, the directory each frame\'s '
                               'report is written to.'))
     parser.add_argument('-f', '--format', action='store', metavar='format', dest='format',
-                        help=('The format of the report: "json", "plist" (or "xml"), '
-                              '"tree" (or "text", "txt"), "pcap" (or "cap") or "pcapng". '
+                        help=('The format of the report: "json", "jsonl", "plist" (or "xml"), '
+                              '"toml", "tree" (or "text", "txt"), "yaml", "pcap" (or "cap") or "pcapng". '
                               'Takes precedence over `--json`, `--plist` and `--tree`. '
                               'With no format option, "tree" is used.'))
     parser.add_argument('-j', '--json', action='store_true', default=False,

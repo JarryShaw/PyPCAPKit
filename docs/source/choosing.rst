@@ -46,8 +46,8 @@ Why PyPCAPKit
      - ``engine=`` picks the parser behind :func:`~pcapkit.interface.core.extract`
        (:doc:`engines`).
    * - Output
-     - ``dump=`` writes a tree, JSON or plist report, or, on the default engine, a
-       PCAP or PCAP-NG file (:mod:`pcapkit.dumpkit`).
+     - ``dump=`` writes a tree, JSON, JSON Lines, plist, TOML or YAML report, or, on
+       the default engine, a PCAP or PCAP-NG file (:mod:`pcapkit.dumpkit`).
    * - Extensions
      - Protocols, engines, dumpers, reassemblers and flow tracers of your own plug
        in from outside the library (:doc:`ext`).
