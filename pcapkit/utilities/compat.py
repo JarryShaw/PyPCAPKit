@@ -36,7 +36,7 @@ else:
 if sys.version_info >= (3, 14):
     # NOTE: From 3.14, ``-X thread_inherit_context``, on by default on a free-threaded build, starts a
     # new thread in a copy of its starter's context; below it, a thread starts in an empty one (#4402).
-    THREAD_INHERIT_CONTEXT = bool(sys.flags.thread_inherit_context)
+    THREAD_INHERIT_CONTEXT = bool(sys.flags.thread_inherit_context)  # novermin
 else:
     THREAD_INHERIT_CONTEXT = False
 
