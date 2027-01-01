@@ -139,6 +139,14 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
        :issue:`4432`); a service tag's ``type`` up to ``0x05DC`` is an EtherType
        there, so its payload runs to the frame's end (:issue:`4439`).
 
+       ``vid`` or ``dei`` of :meth:`make`, or that of its ``tci``, given a
+       value its field cannot carry, or ``vid`` given a :obj:`bool`, raises
+       :exc:`~pcapkit.utilities.exceptions.ProtocolError` naming the tag, where
+       the field raised a :exc:`~pcapkit.utilities.exceptions.FieldValueError`,
+       a bare :exc:`ValueError`, or, for :obj:`None`, a :exc:`TypeError`, and a
+       :obj:`bool` ``vid`` was written as ``0`` or ``1``; ``dei`` still takes a
+       :obj:`bool` (:issue:`4496`).
+
     """
 
     ##########################################################################
@@ -255,8 +263,11 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         Raises:
             ProtocolError: If ``pcp``, the ``pcp`` of ``tci``, or ``type`` is
                 a name, a :obj:`bool`, or a member or code its field cannot
-                carry; if a length is not that of ``payload``; or if
-                ``trailer`` is given with no length to end the payload.
+                carry; if ``vid`` or ``dei``, or that of ``tci``, is not an
+                :class:`int` that fits in its field, 12 bits for ``vid`` and
+                one for ``dei``, or ``vid`` is a :obj:`bool`; if a length is
+                not that of ``payload``; or if ``trailer`` is given with no
+                length to end the payload.
 
         """
         if tci is not None:
@@ -264,6 +275,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             dei = tci['dei']  # type: ignore[assignment]
             vid = tci['vid']
         pcp_value = self._make_index(pcp, Enum_PriorityLevel, bits=3, name='PCP')
+        dei_value = self._make_uint(dei, bits=1, name='DEI')
+        vid_value = self._make_uint(vid, bits=12, name='VID')
         type_value = self._make_index(type, Enum_EtherType, bits=16, name='EtherType')
 
         # NOTE: A trailer reads back as payload unless a length ends the payload before it, and
@@ -278,8 +291,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         return Schema_VLAN(
             tci={
                 'pcp': pcp_value,
-                'dei': dei,
-                'vid': vid,
+                'dei': dei_value,
+                'vid': vid_value,
             },
             type=type_value,
             payload=payload,
