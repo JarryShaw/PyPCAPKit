@@ -136,16 +136,15 @@ RUN ?= pipenv run
 
 # Flag sets are variables rather than literals for the same reason -- `vermin`
 # needs more than one recipe (see below) and would otherwise carry a copy of its
-# flags in each. Note the `pcapkit` before the flags as well as after: that is how this
-# recipe has always read, and vermin de-duplicates the paths (it reports the
-# same number of files analyzed either way), so it is preserved verbatim rather
-# than tidied. There is no `--no-parse-comments` (#2145): it makes vermin ignore
+# flags in each. Note the `pcapkit` before the flags as well as after: vermin
+# de-duplicates the paths (it reports the same number of files analyzed either
+# way), so it stays. There is no `--no-parse-comments` (#2145): it makes vermin ignore
 # the `# novermin` markers on compat.py's version-gated imports. The cost of parsing
 # them is that a marker silences its whole line, so keep them on guarded lines.
 VERMIN_FLAGS = --backport argparse --backport enum --backport importlib --backport ipaddress --backport typing --backport typing_extensions --eval-annotations -vv
-# `--load-plugins=` names no `pylint.extensions.emptystring`, which pylint no
-# longer ships (#767): the check it provided, `compare-to-empty-string`, was
-# folded into the core `refactoring` checker at pylint 3.0 as
+# `--load-plugins=` names no `pylint.extensions.emptystring`, which pylint 3.0
+# dropped (#767): the check it provided, `compare-to-empty-string`, was
+# folded into the core `refactoring` checker as
 # `use-implicit-booleaness-not-comparison-to-string` (C1804), with
 # `compare-to-empty-string` kept only as a message alias, so `--enable=` names
 # the core check and no plugin load is needed (it fires the same with or

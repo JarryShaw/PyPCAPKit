@@ -5,7 +5,7 @@
 # GitHub renders it as the repository's "Cite this repository" button, and citation
 # managers, Zenodo and dependency inventories read it directly -- so credit carries
 # into a paper or a bill of materials instead of depending on a reader noticing
-# ``LICENSE``. It grants nothing and restricts nothing; the licence is unchanged.
+# ``LICENSE``. It grants nothing and restricts nothing.
 #
 # ``version`` and ``date-released`` move with ``pcapkit.__version__`` in
 # ``pcapkit/__init__.py`` and the matching entry under ``docs/source/changelog/``,

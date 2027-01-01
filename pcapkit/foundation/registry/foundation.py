@@ -91,6 +91,12 @@ def register_extractor_engine(name: 'str', engine: 'ModuleDescriptor[Engine] | T
        ``engine`` is the class, where ``module`` and ``class_`` named it
        (:issue:`2838`), and ``name`` is stored lower-cased (:issue:`2879`).
 
+    .. versionchanged:: 1.13.0
+
+       A new ``name`` adds an
+       :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member, which keys its entry
+       (:issue:`4368`).
+
     """
     Extractor.register_engine(name, engine)
     logger.debug('registered extractor engine: %s', name)
@@ -130,6 +136,12 @@ def register_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dump
        ``dumper`` is the class, where ``module`` and ``class_`` named it
        (:issue:`2838`).
 
+    .. versionchanged:: 1.13.0
+
+       A new ``format`` adds a :class:`~pcapkit.dumpkit.common.DumpFormat`
+       member, which keys its entry (:issue:`4456`). Leaves the registries it writes
+       as it found them when a call raises (:issue:`3867`).
+
     """
     with _restoring() as held:
         held.extend(_held_entries(Extractor, format, '__output__'))
@@ -160,6 +172,11 @@ def register_extractor_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] |
        ``dumper`` is the class, where ``module`` and ``class_`` named it
        (:issue:`2838`).
 
+    .. versionchanged:: 1.13.0
+
+       A new ``format`` adds a :class:`~pcapkit.dumpkit.common.DumpFormat`
+       member, which keys its entry (:issue:`4456`).
+
     """
     Extractor.register_dumper(format, dumper, ext)
     logger.debug('registered extractor output dumper: %s', format)
@@ -186,6 +203,11 @@ def register_traceflow_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] |
 
        ``dumper`` is the class, where ``module`` and ``class_`` named it
        (:issue:`2838`).
+
+    .. versionchanged:: 1.13.0
+
+       A new ``format`` adds a :class:`~pcapkit.dumpkit.common.DumpFormat`
+       member, which keys its entry (:issue:`4456`).
 
     """
     TraceFlow.register_dumper(format, dumper, ext=ext)
@@ -347,6 +369,12 @@ def register_extractor_reassembly(protocol: 'str',
        a :class:`str` raising :exc:`~pcapkit.utilities.exceptions.RegistryError`
        (:issue:`2879`).
 
+    .. versionchanged:: 1.13.0
+
+       A new ``protocol`` adds a
+       :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member,
+       which keys its entry (:issue:`4464`).
+
     """
     Extractor.register_reassembly(protocol, reassembly)
     logger.debug('registered extractor reassembly: %s', protocol)
@@ -378,6 +406,13 @@ def register_engine_reassembly(engine: 'str | Type[EngineBase]', protocol: 'str'
             :class:`~pcapkit.foundation.engines.engine.EngineBase` subclass.
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.13.0
+
+       A new ``protocol`` adds a
+       :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member,
+       which keys its entry (:issue:`4464`). A call that raises leaves the engine
+       reading its base's map (:issue:`3867`).
 
     """
     engine_cls = _engine_class(engine)
@@ -436,6 +471,12 @@ def register_extractor_traceflow(protocol: 'str',
        a :class:`str` raising :exc:`~pcapkit.utilities.exceptions.RegistryError`
        (:issue:`2879`).
 
+    .. versionchanged:: 1.13.0
+
+       A new ``protocol`` adds a
+       :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+       which keys its entry (:issue:`4464`).
+
     """
     Extractor.register_traceflow(protocol, traceflow)
     logger.debug('registered extractor flow tracing: %s', protocol)
@@ -467,6 +508,13 @@ def register_engine_traceflow(engine: 'str | Type[EngineBase]', protocol: 'str',
             :class:`~pcapkit.foundation.engines.engine.EngineBase` subclass.
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.13.0
+
+       A new ``protocol`` adds a
+       :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+       which keys its entry (:issue:`4464`). A call that raises leaves the engine
+       reading its base's map (:issue:`3867`).
 
     """
     engine_cls = _engine_class(engine)

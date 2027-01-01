@@ -83,6 +83,12 @@ class PCAPIO(DumperBase):
        input's values; 1.4.x wrote the defaults (:issue:`1165`,
        :issue:`1255`).
 
+    .. versionchanged:: 1.13.0
+
+       Takes a block's ``name`` by keyword only and writes it with
+       :meth:`write_block`, as DictDumper 1.x does, where ``_append_value``
+       wrote it (:issue:`3699`, :issue:`4472`).
+
     """
     if TYPE_CHECKING:
         #: PCAP file global header.
@@ -214,6 +220,11 @@ class PCAPIO(DumperBase):
             past its PCAP-NG block (:issue:`1405`); copying that length would
             claim octets the trace does not hold, and a reader would run off
             the end of the file (:issue:`1541`).
+
+        .. versionadded:: 1.13.0
+
+           Takes over ``_append_value``, with ``name`` keyword-only
+           (:issue:`3699`).
 
         """
         # NOTE: payload first, so a mapping passed for a frame fails naming ``packet``,

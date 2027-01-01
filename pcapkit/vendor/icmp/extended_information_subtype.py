@@ -8,7 +8,7 @@ This module contains the vendor crawler for **Extended Information Sub-types**,
 which is automatically generating
 :class:`pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`.
 
-The registry lists no range past its two sub-types, so a value no row covers
+The registry lists no range past its sub-types, so a value no row covers
 raises :exc:`ValueError`.
 
 .. versionadded:: 1.13.0

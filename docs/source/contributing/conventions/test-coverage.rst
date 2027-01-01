@@ -91,8 +91,10 @@ The rules those tables carry:
 *  **The tables are checked in both directions.** In the option suite, an entry whose
    case starts passing turns ``test_round_trip_is_identity_or_a_recorded_gap`` red, and
    one naming a case that no longer exists fails
-   ``test_expected_failures_name_real_cases``; the dispatch suite has the same pair. So
-   a fix deletes its entry in the same change.
+   ``test_expected_failures_name_real_cases``; the dispatch suite's pair is
+   ``test_dispatch_reaches_target_or_is_a_recorded_degrade`` and
+   ``test_known_degraded_names_real_cases``. So a fix deletes its entry in the same
+   change.
 *  **The harness guards its own shape.** ``test_recorded_gaps_are_a_minority`` fails
    once recorded failures reach half the option cases (the dispatch suite's
    ``test_degraded_cases_are_a_small_minority`` draws the line at a quarter), since
@@ -199,7 +201,8 @@ Running the Tests
    an exit code read through a pipe or a wrapper is the pipe's or the wrapper's.
 *  **Keep to the tiers.** The unit tier must pass on a fresh clone with no generated
    captures, installed as CI's ``test`` and ``unittest-ordering`` jobs install it,
-   ``pip install -e '.[test,DPKT,crypto,asn1]'``; :file:`tests/integration/`, :file:`*_runtime.py` and
+   ``pip install -e '.[test,DPKT,crypto,asn1]'``;
+   :file:`tests/integration/`, :file:`*_runtime.py` and
    :file:`*_regression.py` are the fixture-dependent tier, run after ``make samples``.
    A unit-tier module builds its own octets and never reads a generated capture --
    :file:`tests/_tiers.py` enforces that at collection and on every ``sample_path``

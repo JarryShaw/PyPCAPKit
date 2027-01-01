@@ -31,8 +31,6 @@ def capable_keeps_octets(ext: 'bool | int') -> 'bool':
         :data:`~pcapkit.utilities.config.MIMIC` names reads it as one with
         ``B`` clear, as Wireshark does (:ref:`mimic-mode-tcp`).
 
-    .. versionadded:: 1.13.0
-
     """
     return bool(ext) and engine_verdict(MIMIC_RULES.mptcp_capable_layout) != Verdict.KEYS
 

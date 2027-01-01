@@ -4,11 +4,10 @@
 
 .. module:: pcapkit.foundation.engines
 
-:mod:`pcapkit.foundation.engines` is a collection of engines
-support for :mod:`pcapkit`, including but not limited to the
-built-in PCAP and `PCAP-NG`_ file support, :mod:`Scapy <scapy>`,
-`PyShark`_, `DPKT`_, `PyPCAP`_, `pcap-ct`_ and `PyPCAPFile`_ 3rd party
-engine support.
+:mod:`pcapkit.foundation.engines` holds the engines :mod:`pcapkit` extracts
+with: the built-in PCAP and `PCAP-NG`_ readers, and the third-party
+:mod:`Scapy <scapy>`, `PyShark`_, `DPKT`_, `PyPCAP`_, `pcap-ct`_ and
+`PyPCAPFile`_ ones.
 
 .. _PCAP-NG: https://wiki.wireshark.org/Development/PcapNg
 

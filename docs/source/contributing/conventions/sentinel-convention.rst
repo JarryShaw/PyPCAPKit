@@ -195,10 +195,9 @@ mypy does not narrow a union on ``is`` against a sentinel, as it does on
 
 .. code-block:: python
 
-   if file is NO_VALUE:
-       ...
-       return
-   file = cast('IO[bytes] | bytes', file)
+   if self.name is NULL:
+       raise ProtocolError(f'missing class name for module {self.module!r}')
+   name = cast('str', self.name)
 
 Two forms stay allowed:
 

@@ -17,7 +17,7 @@ The Rule
    public method that parses a reassembled unit from its own octets is still a parser,
    so a protocol class may offer one (:issue:`2496`).
 #. **A new engine needs a new** :mod:`pcapkit.toolkit` **helper** that declares which
-   output engines (|dpkt|_, |pyshark|_, ``scapy``, the default) support it.
+   output engines support it.
 #. **A new engine's reassembled outcome needs a new**
    :mod:`pcapkit.foundation.analysis` **method** that parses it into a usable result,
    rather than leaving the caller raw reassembled bytes. The package mirrors
@@ -254,8 +254,7 @@ from its FRAG fragments, through
 TCP stream, through
 :meth:`TLS.analyze_record <pcapkit.protocols.application.tls.protocol.TLS.analyze_record>`
 (:issue:`2938`). IP and TCP have analysis modules of their own, each function named for the
-datagram its engine reassembles, by the owner's choice on :issue:`2581`; without them the
-rule held for DTLS alone.
+datagram its engine reassembles, by the owner's choice on :issue:`2581`.
 
 **Where the rule is silent, DTLS takes the IP/TCP shape** (:issue:`2531`), and so does
 SCTP, and TLS takes DTLS's (:issue:`2938`). IPv4, IPv6, TCP, DTLS, SCTP, UDP and TLS reassembly

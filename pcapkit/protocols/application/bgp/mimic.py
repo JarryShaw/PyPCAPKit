@@ -87,6 +87,8 @@ def _mimic_bgp_message(reader: 'BGPv4', type_: 'int', length: 'int', data: 'byte
     BGP-2 and BGP-3 ask it of a Type they do not assign, Type 5 included.
 
     Args:
+        reader: The BGP-4 reader, whose capability parsers read a Type 6 message's
+            capabilities.
         type_: Type.
         length: Length.
         data: The octets past the header.

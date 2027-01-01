@@ -4,8 +4,8 @@
 
 .. module:: pcapkit.foundation.registry
 
-This module provides the registry management for :mod:`pcapkit`, as the module
-contains various registry points.
+:mod:`pcapkit.foundation.registry` holds the functions that add entries to the
+registries of :mod:`pcapkit`.
 
 """
 

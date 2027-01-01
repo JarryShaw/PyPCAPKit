@@ -96,6 +96,10 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
        A stream that cannot seek is read once to pick the member, which parses
        those octets, rather than raising :exc:`OSError` (:issue:`4072`).
 
+       The mode octet is read within ``length``, so a ``length`` of zero refuses,
+       and :obj:`bytes` given a negative ``length`` pick the member from all their
+       octets (:issue:`4076`).
+
     """
 
     __members__ = _MEMBERS

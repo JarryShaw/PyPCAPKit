@@ -127,7 +127,7 @@ counter, or a fresh ``.post1`` for a final release -- and then:
   the later publication date (:issue:`2163`);
 * resets :file:`conda/build` to ``0``.
 
-It bumps on a schedule only in the ``Bump Version`` step of
+Outside this process it bumps only in the ``Bump Version`` step of
 ``.github/workflows/cron-vendor.yml``, run only when a registry crawl changed code.
 It passes ``--github-output``, and ``Commit changes`` takes its subject's version
 from that ``version`` output, failing when it is empty (:issue:`2800`).
@@ -227,7 +227,7 @@ evidence read "not yet published", and every publishing job ``needs:`` it, so a
 stale citation fails before any approval is requested. Run the script, or move both
 fields in the same commit.
 
-Other checks run on the same path without being steps of this process: the
+Other checks run on the same path without being steps of this process: Unit Tests'
 ``changelog`` job's "Check CHANGELOG.md is in step with its source entry" step fails
 if ``CHANGELOG.md`` has drifted from its source entry under
 :file:`docs/source/changelog/`, and ``github``'s "Select release body" step warns,

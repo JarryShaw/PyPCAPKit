@@ -52,7 +52,7 @@ standalone form is an IPsec one.
 The Shared-Registry Trap
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-**This is the part most often got wrong.** The obvious way to decide whether a header
+The obvious way to decide whether a header
 is "usable as a standalone protocol" is to ask what the library's own dispatch already
 allows. That answer is useless, and measurably so:
 

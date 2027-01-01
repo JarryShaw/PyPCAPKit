@@ -260,6 +260,10 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
        A stream that cannot seek is read once to pick the member, which parses
        those octets, rather than raising :exc:`OSError` (:issue:`4072`).
 
+       :obj:`bytes` given a negative ``length`` pick the member from all their
+       octets, as a stream holding them does, rather than from all but the last
+       ``-length`` (:issue:`4076`).
+
     """
 
     __members__ = tuple(member for _, member in _MEMBERS)
@@ -267,10 +271,10 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     __from_data__ = 'version'
     __version_field__ = True
 
-    #: Each site's verdicts, for
-    #: :func:`~pcapkit.utilities.conformance.engine_verdict`: each member that
-    #: checks a site has its own, so a site a member shares reads that member's.
     if TYPE_CHECKING:
+        #: Each site's verdicts, for
+        #: :func:`~pcapkit.utilities.conformance.engine_verdict`: each member that
+        #: checks a site has its own, so a site a member shares reads that member's.
         _mimic: 'RuleSet'
 
     ##########################################################################

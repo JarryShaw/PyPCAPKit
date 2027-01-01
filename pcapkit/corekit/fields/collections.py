@@ -48,6 +48,13 @@ class LengthMismatch(NamedTuple):
 
     .. versionadded:: 1.10.0
 
+    .. versionchanged:: 1.13.0
+
+       Handed to :func:`~pcapkit.utilities.conformance.engine_verdict` at
+       ``length_site`` in place of ``length_mimic`` (:issue:`4356`), and its
+       ``fields`` counts the fields after the one the data ends inside too
+       (:issue:`4068`).
+
     """
 
     #: Octets its Length declares, as the field's ``option_length`` gives them.

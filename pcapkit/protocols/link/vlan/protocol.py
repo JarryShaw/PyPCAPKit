@@ -19,7 +19,7 @@ Octets      Bits        Name                    Description
   0           0   ``c_tag.tci.pcp``         Priority Code Point
   0           3   ``c_tag.tci.dei``         Drop Eligible Indicator
   0           4   ``c_tag.tci.vid``         VLAN Identifier
-  2          16   ``c_tag.type``            Protocol (Internet Layer)
+  2          16   ``c_tag.type``            Length/Type
 ======= ========= ====================== =============================
 
 Both tags have the same tag control information layout -- 3-bit PCP, 1-bit
@@ -196,6 +196,17 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
 
         Returns:
             Parsed packet data.
+
+        Warns:
+            TrailerWarning: For octets past the pad that brings the MAC client
+                data to 46 octets, whatever the pad holds, but zero octets
+                within ``padded_to``.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the pad that brings the MAC client data to 46
+           octets, as :class:`~pcapkit.utilities.warnings.TrailerWarning`
+           (:issue:`4323`).
 
         """
         if length is None:

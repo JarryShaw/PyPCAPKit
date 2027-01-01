@@ -165,6 +165,17 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
         Returns:
             Parsed packet data.
 
+        Warns:
+            TrailerWarning: For octets past the pad that brings the MAC client
+                data to 46 octets, whatever the pad holds, but zero octets
+                within ``padded_to``.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the pad that brings the MAC client data to 46
+           octets, as :class:`~pcapkit.utilities.warnings.TrailerWarning`
+           (:issue:`4323`).
+
         """
         if length is None:
             length = len(self)

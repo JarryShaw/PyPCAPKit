@@ -264,7 +264,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         """Import the next layer as :class:`~pcapkit.protocols.link.llc.protocol.LLC`.
 
         For a frame that carries an LLC PDU with no code naming it: an
-        Ethernet frame whose Length/Type field is a length, and an 802.11
+        Ethernet frame or a VLAN tag whose Length/Type field is a length, and an 802.11
         data frame carrying an MSDU. Their ``_import_next_layer`` calls this
         under :func:`~pcapkit.corekit.decorators.beholder`, as
         :meth:`FRAD._import_next_layer

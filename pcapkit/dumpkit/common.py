@@ -381,6 +381,12 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
        file open across blocks rather than reopening it per block
        (:issue:`2815`).
 
+    .. versionchanged:: 1.13.0
+
+       The writer it builds takes a block's ``name`` by keyword only and writes
+       it with ``write_block``, as DictDumper 1.x does, where ``_append_value``
+       wrote it (:issue:`3699`, :issue:`4472`).
+
     """
     def excluded(info: 'Info | MultiDict[Any, Any]') -> 'Collection[Any]':
         """Return the keys of ``info`` the writer leaves out.

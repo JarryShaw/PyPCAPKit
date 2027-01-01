@@ -336,6 +336,12 @@ class Extractor(Generic[_P]):
     #: :class:`~pcapkit.dumpkit.common.DumpFormat` member. Each value pairs the dumper,
     #: as a module descriptor or a :class:`dictdumper.dumper.Dumper` subclass, with
     #: the file extension of its format.
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`~pcapkit.dumpkit.common.DumpFormat` member, where it was
+    #:    keyed by :class:`str` (:issue:`4456`), and holds ``jsonl``, ``toml`` and
+    #:    ``yaml`` (:issue:`4472`).
     __output__ = collections.defaultdict(
         lambda: (ModuleDescriptor('pcapkit.dumpkit', 'NotImplementedIO'), None),
         {
@@ -354,14 +360,18 @@ class Extractor(Generic[_P]):
         },
     )  # type: DefaultDict[DumpFormat | str, tuple[ModuleDescriptor[Dumper] | Type[Dumper], str | None]]
 
-    #: Engine mapping for extracting frames, keyed by lower-cased engine name, as
-    #: ``engine`` is looked up, an
-    #: :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member. The
-    #: values should be a module descriptor or an
-    #: :class:`~pcapkit.foundation.engines.engine.EngineBase` subclass: every
-    #: built-in derives from the base directly, and the public ``register_engine``
-    #: additionally admits only :class:`~pcapkit.foundation.engines.engine.Engine`
-    #: subclasses.
+    #: Engine mapping for extracting frames, keyed by
+    #: :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member, the
+    #: lower-cased name ``engine`` is looked up by. The values should be a module
+    #: descriptor or an :class:`~pcapkit.foundation.engines.engine.EngineBase`
+    #: subclass: every built-in derives from the base directly, and the public
+    #: ``register_engine`` additionally admits only
+    #: :class:`~pcapkit.foundation.engines.engine.Engine` subclasses.
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`~pcapkit.foundation.engines.engine.ExtractorEngine`
+    #:    member, where it was keyed by :class:`str` (:issue:`4368`).
     __engine__ = {
         ExtractorEngine.SCAPY: ModuleDescriptor('pcapkit.foundation.engines.scapy', 'Scapy'),
         ExtractorEngine.DPKT: ModuleDescriptor('pcapkit.foundation.engines.dpkt', 'DPKT'),
@@ -1221,8 +1231,7 @@ class Extractor(Generic[_P]):
         """Initialise PCAP Reader.
 
         Args:
-            fin: file name to be read, as named, or a binary IO object;
-                if file not exist, raise :exc:`~pcapkit.utilities.exceptions.FileNotFound`
+            fin: file name to be read, as named, or a binary IO object
             dump: output settings; :data:`None` writes no output
             engine: extraction engine to be used, a
                 :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member,
@@ -1289,6 +1298,7 @@ class Extractor(Generic[_P]):
                 adapter for an enabled reassembler or flow tracer, which it drops.
 
         Raises:
+            FileNotFound: If ``fin`` names a file that does not exist.
             UnsupportedCall: If ``fin`` is a stream without a :obj:`str` ``name``
                 and the engine that will run -- Scapy, PyShark, PyPCAP or
                 pcap-ct -- opens its input by path.

@@ -162,6 +162,9 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
 
     """
 
+    #: :data:`~pcapkit.protocols.application.snmpv3.mimic.MIMIC_RULES`, as
+    #: :attr:`SNMP._mimic <pcapkit.protocols.application.snmp.protocol.SNMP._mimic>`
+    #: describes.
     _mimic = MIMIC_RULES
 
     ##########################################################################

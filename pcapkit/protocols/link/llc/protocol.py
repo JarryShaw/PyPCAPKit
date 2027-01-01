@@ -83,7 +83,8 @@ class LLC(Link[Data_LLC, Schema_LLC],
     """This class implements IEEE 802.2 Logical Link Control.
 
     The PDU is dispatched from
-    :class:`~pcapkit.protocols.link.ethernet.protocol.Ethernet`, where its
+    :class:`~pcapkit.protocols.link.ethernet.protocol.Ethernet` and a
+    :class:`~pcapkit.protocols.link.vlan.protocol.VLAN` tag, where its
     Length/Type field is a length, from
     :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`, as the
     frame body of a data frame carrying an MSDU, and from

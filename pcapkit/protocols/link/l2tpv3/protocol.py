@@ -310,6 +310,13 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
                 a Session ID of zero, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`; see
                 :ref:`mimic-mode-l2tpv3`.
+            TrailerWarning: For octets past the Length, but zero pad within
+                ``padded_to``.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the Length, as
+           :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4323`).
 
         """
         schema = self.__header__

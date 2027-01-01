@@ -137,6 +137,11 @@ def register_pcap(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | 
             is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_LinkType, Frame)
 
@@ -168,6 +173,11 @@ def register_pcapng(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] 
             member, e.g. a member of another enum, or ``protocol``
             is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, Enum_LinkType, PCAPNG)
@@ -212,6 +222,11 @@ def register_pcapng_block(code: 'PCAPNG_BlockType', meth: 'str | tuple[PCAPNG_Bl
             is a name with no matching ``_read_block_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, PCAPNG_BlockType, PCAPNG)
     _check_meth(meth, PCAPNG)
@@ -249,6 +264,11 @@ def register_pcapng_option(code: 'PCAPNG_OptionType', meth: 'str | tuple[PCAPNG_
             member, e.g. a member of another enum, or ``meth``
             is a name with no matching ``_read_option_*`` method, or neither a name
             nor a pair of two callables.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, PCAPNG_OptionType, PCAPNG)
@@ -289,6 +309,11 @@ def register_pcapng_record(code: 'PCAPNG_RecordType', meth: 'str | tuple[PCAPNG_
             is a name with no matching ``_read_record_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, PCAPNG_RecordType, PCAPNG)
     _check_meth(meth, PCAPNG)
@@ -326,6 +351,11 @@ def register_pcapng_secrets(code: 'PCAPNG_SecretsType', meth: 'str | tuple[PCAPN
             member, e.g. a member of another enum, or ``meth``
             is a name with no matching ``_read_secrets_*`` method, or neither a name
             nor a pair of two callables.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, PCAPNG_SecretsType, PCAPNG)

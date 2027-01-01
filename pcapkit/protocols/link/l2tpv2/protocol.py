@@ -205,6 +205,15 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
                 own, one the cut left as zero is the short read's
                 (:issue:`2880`).
 
+        Warns:
+            TrailerWarning: For octets past the Length, but zero pad within
+                ``padded_to``.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the Length, as
+           :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4323`).
+
         """
         schema = self.__header__
         _flag = schema.flags

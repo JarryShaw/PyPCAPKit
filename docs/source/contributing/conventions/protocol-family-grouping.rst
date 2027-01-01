@@ -642,7 +642,7 @@ Canonical Names
 **A versioned protocol's display name includes its version** -- a preference stated
 in review of :pr:`2444`, not a settled rule; no issue holds it.
 :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2`'s ``name`` is
-``Layer 2 Tunnelling Protocol version 2``. The HTTP/1.1 and HTTP/2 classes define no
+``Layer 2 Tunnelling Protocol version 2``. HTTPv1 and HTTPv2 define no
 ``name`` of their own, so they report ``Hypertext Transfer Protocol``, which carries
 no version.
 

@@ -111,6 +111,11 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
     layer is a fragment, see :attr:`__checksum__`; :meth:`make` computes one it
     is not given.
 
+    .. versionchanged:: 1.13.0
+
+       A stream that cannot seek is read once to pick the member, which parses
+       those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
     """
 
     #: ``version``, which names the member and which :meth:`make` does not

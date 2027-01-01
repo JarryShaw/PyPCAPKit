@@ -750,10 +750,9 @@ class Vendor(metaclass=VendorMeta):
         raising. So the escape is rejected outright, rather than trusted to
         produce a harmless-looking wrong path.
 
-        This is a classmethod, not an instance method, deliberately: the body
-        needs no instance state, only the crawler's class, which ``cls`` is
-        with no instance required to obtain it. That lets a caller resolve a
-        crawler's destination *without* instantiating it, and so without triggering
+        It is a classmethod deliberately: it needs only the crawler's class,
+        which lets a caller resolve a crawler's destination *without*
+        instantiating it, and so without triggering
         :meth:`Vendor.__init__`'s network fetch, render and write --
         the pre-run snapshot that ``run()`` in :mod:`pcapkit.vendor.__main__`
         takes (:issue:`872`) is such a caller. No crawler overrides

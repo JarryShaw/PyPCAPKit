@@ -11,9 +11,10 @@ pseudo-header, the field values meaning it was not computed, and the hooks
 giving the octets it covers from the :class:`Context` the enclosing layer hands
 a parse or a construction.
 :func:`verify_declared` and :func:`compute_declared` read that declaration. They
-alone read :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` and
-:data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` for a protocol declaring one,
-so every such protocol honours both flags alike (:issue:`3945`). It imports
+read :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` and
+:data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` for a declared checksum, so
+every protocol declaring one honours both flags alike; the IP layers read them
+only to gate their upper layer's call (:issue:`3945`). It imports
 nothing from :mod:`pcapkit.protocols`, which builds on it (:issue:`2580`).
 
 .. versionadded:: 1.13.0

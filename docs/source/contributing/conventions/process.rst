@@ -135,7 +135,8 @@ kept that rule on :issue:`2805`.
 
 Under the module scheme each section names a module except *Project infrastructure*,
 which is for what belongs to none. A module section's title is a ``:mod:`` reference,
-``:mod:`pcapkit.const```, so it links to the module's page (:issue:`3094`). The map is one-to-one with the package list below --
+``:mod:`pcapkit.const```, so it links to the module's page (:issue:`3094`).
+The map is one-to-one with the package list below --
 every package, :mod:`pcapkit.interface` included, has a section of its own:
 
 .. code-block:: shell
@@ -161,10 +162,11 @@ The owner asked on :issue:`918` for
 this to be written down alongside ``breaking``, since ``breaking``'s meaning only
 makes sense against the scheme it sits in.
 
-**Almost every label is applied by hand, by the owner** -- so a label is generally a
-statement someone made rather than a value derived from the change. That matters most
-for the ``review:`` family below: such a label is not evidence of the state it names,
-it is a record that the owner asserted it.
+**Almost every label is applied by hand, by the owner or the coordinator**
+(:ref:`maintenance-workflow`) -- so a label is generally a statement someone made
+rather than a value derived from the change. That matters most for the ``review:``
+family below: such a label is not evidence of the state it names, it is a record that
+someone asserted it.
 
 Some paths are automated, and a label they set has had no human judgement behind
 it:
@@ -399,8 +401,7 @@ no enum names, whose wrapper refuses them too (:issue:`3789`). Ruled in review o
    of those are distribution rollups, each also carrying ``release``; the others
    are early ``refactor``/``feat`` work from before the project stabilised. On
    issues it is sparser still, appearing only from :issue:`719` up. So ``breaking``'s
-   absence on an old pull request is weak evidence at best. The current figures, rather
-   than these:
+   absence on an old pull request is weak evidence at best. The current figures:
 
    .. code-block:: shell
 
@@ -601,7 +602,8 @@ thresholds are on :doc:`../workflows`.
    which is what sends the email, on a HARD threshold or when it could not read the API
    or crashed; its annotation says which.
 *  **A HARD failure gets an issue** labelled ``ci``, with the run's
-   ``ci-timing-report-<attempt>`` artifact attached and the summary's slowest-module table pasted in. The cap
+   ``ci-timing-report-<attempt>`` artifact attached
+   and the summary's slowest-module table pasted in. The cap
    thresholds are set to fire with about two weeks to spare.
 *  **Re-baseline after a shape change.** When a merged ``ci`` pull request changes a
    job's shape or selection -- a leg added, split or moved -- dispatch the workflow, so
@@ -611,7 +613,7 @@ thresholds are on :doc:`../workflows`.
    their step cap's rationale.
 
 The PEP Discussion, Kept Current
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 :file:`docs/source/contributing/pep.rst` is the source of truth for the roadmap: what
 is done and what remains. Ruled in review of :pr:`2483` (:issue:`2449`):

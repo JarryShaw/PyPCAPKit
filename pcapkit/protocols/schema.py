@@ -1319,8 +1319,7 @@ class EnumSchema(Schema, Generic[_ET], metaclass=EnumMeta):
 
            MySchema.register(MyEnum.ZERO, ZeroSchema)
 
-        And now you can access the enumeration mapping via the :attr:`registry`
-        property (more specifically, class attribute):
+        The mapping is then read from the :attr:`registry` class attribute:
 
         .. code-block:: python
 

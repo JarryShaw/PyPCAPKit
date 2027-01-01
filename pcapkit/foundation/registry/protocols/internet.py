@@ -155,6 +155,11 @@ def register_transtype(code: 'TransType', protocol: 'ModuleDescriptor[ProtocolBa
             is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_TransType, Internet)  # type: ignore[type-abstract]
 
@@ -202,6 +207,11 @@ def register_ipx(code: 'int | IPX_Packet', protocol: 'ModuleDescriptor[ProtocolB
        Refuses an :class:`int` outside the 8-bit Packet Type's ``0`` to ``255``
        (:issue:`3777`).
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, IPX_Packet, IPX, number=True)
 
@@ -239,6 +249,11 @@ def register_ipv4_option(code: 'IPv4_OptionNumber', meth: 'str | tuple[IPv4_Opti
             member, e.g. a member of another enum, or ``meth``
             is a name with no matching ``_read_opt_*`` method, or neither a name
             nor a pair of two callables.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, IPv4_OptionNumber, IPv4)
@@ -316,6 +331,11 @@ def register_icmpv6_option(code: 'ICMPv6_NDOption',
             nor a pair of two callables.
 
     .. versionadded:: 1.9.0
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, ICMPv6_NDOption, ICMPv6)
@@ -563,6 +583,11 @@ def register_hip_parameter(code: 'HIP_Parameter', meth: 'str | tuple[HIP_Paramet
             is a name with no matching ``_read_param_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, HIP_Parameter, HIP)
     _check_meth(meth, HIP)
@@ -600,6 +625,11 @@ def register_hopopt_option(code: 'IPv6_Option', meth: 'str | tuple[HOPOPT_Option
             member, e.g. a member of another enum, or ``meth``
             is a name with no matching ``_read_opt_*`` method, or neither a name
             nor a pair of two callables.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, IPv6_Option, HOPOPT)
@@ -639,6 +669,11 @@ def register_ipv6_opts_option(code: 'IPv6_Option', meth: 'str | tuple[IPv6_Opts_
             is a name with no matching ``_read_opt_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, IPv6_Option, IPv6_Opts)
     _check_meth(meth, IPv6_Opts)
@@ -676,6 +711,11 @@ def register_ipv6_route_routing(code: 'IPv6_Routing', meth: 'str | tuple[IPv6_Ro
             member, e.g. a member of another enum, or ``meth``
             is a name with no matching ``_read_data_type_*`` method, or neither a name
             nor a pair of two callables.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, IPv6_Routing, IPv6_Route)
@@ -756,6 +796,11 @@ def register_mh_message(code: 'MH_Packet', meth: 'str | tuple[MH_PacketParser, M
             is a name with no matching ``_read_msg_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, MH_Packet, MH)
     _check_meth(meth, MH)
@@ -793,6 +838,11 @@ def register_mh_option(code: 'MH_Option', meth: 'str | tuple[MH_OptionParser, MH
             member, e.g. a member of another enum, or ``meth``
             is a name with no matching ``_read_opt_*`` method, or neither a name
             nor a pair of two callables.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, MH_Option, MH)
@@ -836,6 +886,11 @@ def register_mh_extension(code: 'MH_CGAExtension', meth: 'str | tuple[MH_Extensi
 
        ``schema`` is keyword-only, as in the other ``register_*`` functions
        that take one (:issue:`516`).
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, MH_CGAExtension, MH)

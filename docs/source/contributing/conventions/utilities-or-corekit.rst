@@ -289,8 +289,10 @@ constant a ``protocol``, ``schema`` or ``data`` module binds, and on a ``const``
 module that binds anything else or imports beyond these.
 
 **A protocol's Mimic Mode tables live in its package's** ``mimic`` **module**, each a
-:class:`~pcapkit.utilities.conformance.RuleSet` listed in its ``__all__``, the main one
-``MIMIC_RULES``, beside the functions its records call; one a family shares is in the
+:class:`~pcapkit.utilities.conformance.RuleSet` listed in its ``__all__``, the main one,
+where it has one, ``MIMIC_RULES``, beside the functions its records call, but for a released
+``{site: {engine: verdict}}`` mapping, as SNMP's ``SNMP_MIMIC``, which stays one
+(:ref:`rfc-conformance`); one a family shares is in the
 family base's, and one a layer's base module reads in that layer's package's, as
 :data:`~pcapkit.protocols.link.mimic.MIMIC_UNREGISTERED_ETHERTYPES` is. Ruled by the owner
 on :issue:`4327`.

@@ -10510,7 +10510,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         (:issue:`3403`).
 
         A ``ClientHello``, ``ServerHello`` or ``EncryptedExtensions`` that does
-        not decode fails the record, as before any other message decoded. Any
+        not decode fails the record. Any
         other body its parser rejects with a
         :exc:`~pcapkit.utilities.exceptions.ProtocolError` stays its octets, as an
         ``extension_data`` does (:meth:`_read_tls_extensions`): it is read first
