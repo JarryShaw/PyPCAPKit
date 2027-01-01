@@ -19,6 +19,8 @@ from pcapkit.corekit.const.capture import RECORD_HEADER_LEN
 from pcapkit.corekit.io import NamedStream
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.engines.engine import EngineBase
+from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 from pcapkit.utilities.exceptions import FormatError, stacklevel
 from pcapkit.utilities.warnings import AttributeWarning, ProtocolWarning, warn
 
@@ -135,19 +137,19 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     #: |pcapfile|_ decodes neither, nor a DTLS one, as DTLS reassembly reads
     #: :mod:`pcapkit`'s own DTLS layer.
     __reassembly__ = {
-        'ipv4': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'ipv4_reassembly'),
-        'tcp': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tcp_reassembly'),
-        'tls': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tls_reassembly'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        ReassemblyName.IPV4: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'ipv4_reassembly'),
+        ReassemblyName.TCP: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tcp_reassembly'),
+        ReassemblyName.TLS: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tls_reassembly'),
+    }  # type: dict[ReassemblyName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: Flow tracing adapters, each called as
     #: ``adapter(packet, data_link=link, count=n)`` on the decoded packet, the
     #: savefile's link type and its frame number.
     __traceflow__ = {
-        'tcp': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tcp_traceflow'),
-        'udp': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'udp_traceflow'),
-        'ip': ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'ip_traceflow'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        TraceFlowName.TCP: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'tcp_traceflow'),
+        TraceFlowName.UDP: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'udp_traceflow'),
+        TraceFlowName.IP: ModuleDescriptor('pcapkit.toolkit.pypcapfile', 'ip_traceflow'),
+    }  # type: dict[TraceFlowName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
     # Properties.

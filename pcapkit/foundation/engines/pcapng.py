@@ -21,6 +21,8 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.dumpkit.pcap import PCAPIO
 from pcapkit.foundation.engines.engine import EngineBase
+from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 from pcapkit.protocols.misc.pcapng.protocol import PCAPNG as P_PCAPNG
 from pcapkit.utilities.exceptions import FormatError, stacklevel
 from pcapkit.utilities.logging import get_logger
@@ -147,23 +149,23 @@ class PCAPNG(EngineBase[P_PCAPNG]):
 
     #: Reassembly adapters, each called on the packet block alone.
     __reassembly__ = {
-        'ipv4': ModuleDescriptor('pcapkit.toolkit.pcapng', 'ipv4_reassembly'),
-        'ipv6': ModuleDescriptor('pcapkit.toolkit.pcapng', 'ipv6_reassembly'),
-        'tcp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'tcp_reassembly'),
-        'dtls': ModuleDescriptor('pcapkit.toolkit.pcapng', 'dtls_reassembly'),
-        'sctp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'sctp_reassembly'),
-        'tls': ModuleDescriptor('pcapkit.toolkit.pcapng', 'tls_reassembly'),
-        'udp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'udp_reassembly'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        ReassemblyName.IPV4: ModuleDescriptor('pcapkit.toolkit.pcapng', 'ipv4_reassembly'),
+        ReassemblyName.IPV6: ModuleDescriptor('pcapkit.toolkit.pcapng', 'ipv6_reassembly'),
+        ReassemblyName.TCP: ModuleDescriptor('pcapkit.toolkit.pcapng', 'tcp_reassembly'),
+        ReassemblyName.DTLS: ModuleDescriptor('pcapkit.toolkit.pcapng', 'dtls_reassembly'),
+        ReassemblyName.SCTP: ModuleDescriptor('pcapkit.toolkit.pcapng', 'sctp_reassembly'),
+        ReassemblyName.TLS: ModuleDescriptor('pcapkit.toolkit.pcapng', 'tls_reassembly'),
+        ReassemblyName.UDP: ModuleDescriptor('pcapkit.toolkit.pcapng', 'udp_reassembly'),
+    }  # type: dict[ReassemblyName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: Flow tracing adapters, each called as ``adapter(block, nanosecond=flag)`` on
     #: the packet block and whether its timestamp has nanosecond resolution.
     __traceflow__ = {
-        'tcp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'tcp_traceflow'),
-        'udp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'udp_traceflow'),
-        'ip': ModuleDescriptor('pcapkit.toolkit.pcapng', 'ip_traceflow'),
-        'sctp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'sctp_traceflow'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        TraceFlowName.TCP: ModuleDescriptor('pcapkit.toolkit.pcapng', 'tcp_traceflow'),
+        TraceFlowName.UDP: ModuleDescriptor('pcapkit.toolkit.pcapng', 'udp_traceflow'),
+        TraceFlowName.IP: ModuleDescriptor('pcapkit.toolkit.pcapng', 'ip_traceflow'),
+        TraceFlowName.SCTP: ModuleDescriptor('pcapkit.toolkit.pcapng', 'sctp_traceflow'),
+    }  # type: dict[TraceFlowName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
     # Data models.

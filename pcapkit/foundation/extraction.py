@@ -40,10 +40,10 @@ from pcapkit.foundation.options import (DumpOptions, ReassemblyOptions, StreamOp
                                         TraceFlowOptions)
 from pcapkit.foundation.reassembly import ReassemblyManager
 from pcapkit.foundation.reassembly.data import ReassemblyData
-from pcapkit.foundation.reassembly.reassembly import Reassembly, ReassemblyBase
+from pcapkit.foundation.reassembly.reassembly import Reassembly, ReassemblyBase, ReassemblyName
 from pcapkit.foundation.traceflow import TraceFlowManager
 from pcapkit.foundation.traceflow.data import TraceFlowData
-from pcapkit.foundation.traceflow.traceflow import TraceFlow, TraceFlowBase
+from pcapkit.foundation.traceflow.traceflow import TraceFlow, TraceFlowBase, TraceFlowName
 from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName, _layer_names
 from pcapkit.utilities.exceptions import (CallableError, EndianError, FileNotFound, FormatError,
                                           IterableError, RegistryError, UnsupportedCall, stacklevel)
@@ -370,34 +370,46 @@ class Extractor(Generic[_P]):
         ExtractorEngine.PYPCAPFILE: ModuleDescriptor('pcapkit.foundation.engines.pypcapfile', 'PyPCAPFile'),
     }  # type: dict[ExtractorEngine | str, ModuleDescriptor[EngineBase] | Type[EngineBase]]
 
-    #: Reassembly support mapping for extracting frames, keyed by lower-cased protocol
-    #: name, as every lookup reads it. The values should be a module descriptor or a
-    #: :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyBase`
+    #: Reassembly support mapping for extracting frames, keyed by
+    #: :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member, the
+    #: lower-cased protocol name every lookup reads. The values should be a module
+    #: descriptor or a :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyBase`
     #: subclass: every built-in derives from the base directly, and the public
     #: ``register_reassembly`` additionally admits only
     #: :class:`~pcapkit.foundation.reassembly.reassembly.Reassembly` subclasses.
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`
+    #:    member, where it was keyed by :class:`str` (:issue:`4464`).
     __reassembly__ = {
-        'ipv4': ModuleDescriptor('pcapkit.foundation.reassembly.ipv4.reassembly', 'IPv4'),
-        'ipv6': ModuleDescriptor('pcapkit.foundation.reassembly.ipv6.reassembly', 'IPv6'),
-        'tcp': ModuleDescriptor('pcapkit.foundation.reassembly.tcp.reassembly', 'TCP'),
-        'dtls': ModuleDescriptor('pcapkit.foundation.reassembly.dtls.reassembly', 'DTLS'),
-        'sctp': ModuleDescriptor('pcapkit.foundation.reassembly.sctp.reassembly', 'SCTP'),
-        'tls': ModuleDescriptor('pcapkit.foundation.reassembly.tls.reassembly', 'TLS'),
-        'udp': ModuleDescriptor('pcapkit.foundation.reassembly.udp.reassembly', 'UDP'),
-    }  # type: dict[str, ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]]
+        ReassemblyName.IPV4: ModuleDescriptor('pcapkit.foundation.reassembly.ipv4.reassembly', 'IPv4'),
+        ReassemblyName.IPV6: ModuleDescriptor('pcapkit.foundation.reassembly.ipv6.reassembly', 'IPv6'),
+        ReassemblyName.TCP: ModuleDescriptor('pcapkit.foundation.reassembly.tcp.reassembly', 'TCP'),
+        ReassemblyName.DTLS: ModuleDescriptor('pcapkit.foundation.reassembly.dtls.reassembly', 'DTLS'),
+        ReassemblyName.SCTP: ModuleDescriptor('pcapkit.foundation.reassembly.sctp.reassembly', 'SCTP'),
+        ReassemblyName.TLS: ModuleDescriptor('pcapkit.foundation.reassembly.tls.reassembly', 'TLS'),
+        ReassemblyName.UDP: ModuleDescriptor('pcapkit.foundation.reassembly.udp.reassembly', 'UDP'),
+    }  # type: dict[ReassemblyName | str, ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]]
 
-    #: Flow tracing support mapping for extracting frames, keyed by lower-cased protocol
-    #: name, as every lookup reads it. The values should be a module descriptor or a
-    #: :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowBase`
+    #: Flow tracing support mapping for extracting frames, keyed by
+    #: :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member, the
+    #: lower-cased protocol name every lookup reads. The values should be a module
+    #: descriptor or a :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowBase`
     #: subclass: every built-in derives from the base directly, and the public
     #: ``register_traceflow`` additionally admits only
     #: :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow` subclasses.
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`
+    #:    member, where it was keyed by :class:`str` (:issue:`4464`).
     __traceflow__ = {
-        'tcp': ModuleDescriptor('pcapkit.foundation.traceflow.tcp.traceflow', 'TCP'),
-        'udp': ModuleDescriptor('pcapkit.foundation.traceflow.udp.traceflow', 'UDP'),
-        'ip': ModuleDescriptor('pcapkit.foundation.traceflow.ip.traceflow', 'IP'),
-        'sctp': ModuleDescriptor('pcapkit.foundation.traceflow.sctp.traceflow', 'SCTP'),
-    }  # type: dict[str, ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]]
+        TraceFlowName.TCP: ModuleDescriptor('pcapkit.foundation.traceflow.tcp.traceflow', 'TCP'),
+        TraceFlowName.UDP: ModuleDescriptor('pcapkit.foundation.traceflow.udp.traceflow', 'UDP'),
+        TraceFlowName.IP: ModuleDescriptor('pcapkit.foundation.traceflow.ip.traceflow', 'IP'),
+        TraceFlowName.SCTP: ModuleDescriptor('pcapkit.foundation.traceflow.sctp.traceflow', 'SCTP'),
+    }  # type: dict[TraceFlowName | str, ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]]
 
     # Read-only copies of the registries as shipped. A public registrar
     # handed the built-in a name shipped with restores this entry, so an
@@ -738,13 +750,19 @@ class Extractor(Generic[_P]):
            ``protocol`` is lower-cased, so a mixed-case name reaches the entry
            every lookup reads (:issue:`2879`).
 
+        .. versionchanged:: 1.13.0
+
+           A new ``protocol`` adds a
+           :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member,
+           which keys its entry (:issue:`4464`).
+
         """
         protocol = _registry_key('reassembly', protocol)
         shipped = cls._shipped_reassembly.get(protocol)
         if isinstance(reassembly, ModuleDescriptor) and reassembly != shipped:
             reassembly = reassembly.klass
         if shipped is not None and same_entry(shipped, reassembly):
-            restore_shipped(cls.__reassembly__, protocol, shipped, 'reassembly')
+            restore_shipped(cls.__reassembly__, ReassemblyName.lookup(protocol), shipped, 'reassembly')
             return
         if not isinstance(reassembly, type):
             raise RegistryError(f'reassembly must be a class, not {reassembly!r}')
@@ -755,7 +773,7 @@ class Extractor(Generic[_P]):
         cls._register_internal_reassembly(protocol, reassembly)
 
     @classmethod
-    def make_reassembly(cls, protocol: 'str', *, strict: 'bool' = True, store: 'bool' = True,
+    def make_reassembly(cls, protocol: 'ReassemblyName | str', *, strict: 'bool' = True, store: 'bool' = True,
                         timeout: 'Optional[float]' = None) -> 'ReassemblyBase':
         """Make the reassembly registered under a protocol name.
 
@@ -764,8 +782,9 @@ class Extractor(Generic[_P]):
         enables, and :func:`~pcapkit.interface.core.reassemble`.
 
         Arguments:
-            protocol: protocol name, matched lower-cased, as
-                :meth:`register_reassembly` registers it
+            protocol: protocol name, a
+                :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`
+                member, or the :class:`str` naming one in any case
             strict: if set strict flag for reassembly
             store: if store reassembled datagrams
             timeout: reassembly timeout in seconds, on the capture's own clock;
@@ -781,6 +800,12 @@ class Extractor(Generic[_P]):
             RegistryError: If ``protocol`` is not a :obj:`str`.
 
         .. versionadded:: 1.7.0
+
+        .. versionchanged:: 1.13.0
+
+           ``protocol`` takes a
+           :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member,
+           and a :class:`str` is read as the member it names (:issue:`4464`).
 
         """
         name = _registry_key('reassembly', protocol)
@@ -844,13 +869,19 @@ class Extractor(Generic[_P]):
            ``protocol`` is lower-cased, so a mixed-case name reaches the entry
            every lookup reads (:issue:`2879`).
 
+        .. versionchanged:: 1.13.0
+
+           A new ``protocol`` adds a
+           :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+           which keys its entry (:issue:`4464`).
+
         """
         protocol = _registry_key('traceflow', protocol)
         shipped = cls._shipped_traceflow.get(protocol)
         if isinstance(traceflow, ModuleDescriptor) and traceflow != shipped:
             traceflow = traceflow.klass
         if shipped is not None and same_entry(shipped, traceflow):
-            restore_shipped(cls.__traceflow__, protocol, shipped, 'traceflow')
+            restore_shipped(cls.__traceflow__, TraceFlowName.lookup(protocol), shipped, 'traceflow')
             return
         if not isinstance(traceflow, type):
             raise RegistryError(f'traceflow must be a class, not {traceflow!r}')
@@ -861,7 +892,7 @@ class Extractor(Generic[_P]):
         cls._register_internal_traceflow(protocol, traceflow)
 
     @classmethod
-    def make_traceflow(cls, protocol: 'str', *, fout: 'str' = './tmp',
+    def make_traceflow(cls, protocol: 'TraceFlowName | str', *, fout: 'str' = './tmp',
                        format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
                        byteorder: 'Literal["little", "big"]' = sys.byteorder,
                        nanosecond: 'bool' = False, bidirectional: 'bool' = True,
@@ -874,8 +905,9 @@ class Extractor(Generic[_P]):
         those of :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow`.
 
         Arguments:
-            protocol: protocol name, matched lower-cased, as
-                :meth:`register_traceflow` registers it
+            protocol: protocol name, a
+                :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+                or the :class:`str` naming one in any case
             fout: output root path, made if missing
             format: output format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
                 member, or the :class:`str` it equals
@@ -905,7 +937,9 @@ class Extractor(Generic[_P]):
         .. versionchanged:: 1.13.0
 
            ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
-           :class:`str` is read as the member it equals (:issue:`4456`).
+           :class:`str` is read as the member it equals (:issue:`4456`). ``protocol``
+           takes a :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+           and a :class:`str` is read as the member it names (:issue:`4464`).
 
         """
         trace_cls = cls._traceflow_class(protocol)
@@ -1169,8 +1203,8 @@ class Extractor(Generic[_P]):
                  layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
                  protocol: 'Optional[Protocols]' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 reassembly: 'Optional[ReassemblyOptions | Iterable[str]]' = None,
-                 traceflow: 'Optional[TraceFlowOptions | Iterable[str]]' = None,
+                 reassembly: 'ReassemblyOptions | Iterable[ReassemblyName | str] | None' = None,
+                 traceflow: 'TraceFlowOptions | Iterable[TraceFlowName | str] | None' = None,
                  stream: 'Optional[StreamOptions]' = None,
                  auto: 'bool' = True, store: 'bool' = True,
                  verbose: 'bool | VerboseHandler' = False) -> 'None':
@@ -1204,12 +1238,15 @@ class Extractor(Generic[_P]):
                 reassembly, and TCP, UDP and SCTP flow tracing's ``analyze``, rebuild from them;
                 the third party engines ignore it.
             reassembly: reassembly settings, or the names of the reassemblers to
-                enable with their defaults, each as registered in
-                :attr:`__reassembly__`; :data:`None`, or no names, reassembles
-                nothing
+                enable with their defaults, each a
+                :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`
+                member or the :class:`str` naming one in any case; :data:`None`, or
+                no names, reassembles nothing
             traceflow: flow tracing settings, or the names of the flow tracers
-                to enable with their defaults, each as registered in
-                :attr:`__traceflow__`; :data:`None`, or no names, traces nothing
+                to enable with their defaults, each a
+                :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`
+                member or the :class:`str` naming one in any case; :data:`None`, or
+                no names, traces nothing
             stream: input stream settings; :data:`None` takes their defaults
             auto: if automatically run till EOF
             store: if store extracted packet info
@@ -1265,6 +1302,11 @@ class Extractor(Generic[_P]):
            :class:`str` is read as the member it names, as is ``dump``'s format
            (:issue:`4456`). A layer a protocol class added is taken. Both stops reach
            the protocols as given, a layer lower-cased.
+
+           ``reassembly`` and ``traceflow`` take
+           :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` and
+           :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` members, and
+           a :class:`str` is read as the member it names (:issue:`4464`).
 
         """
         dump_opts = self._options('dump', dump, DumpOptions)
@@ -1680,7 +1722,7 @@ class Extractor(Generic[_P]):
         incumbent = cls.__reassembly__.get(protocol)
         if incumbent is not None and incumbent is not reassembly:
             warn(f'reassembly {protocol} already registered, overwriting', RegistryWarning)
-        cls.__reassembly__[protocol] = reassembly
+        cls.__reassembly__[ReassemblyName.extend(protocol)] = reassembly
 
     @classmethod
     def _register_internal_traceflow(cls, protocol: 'str', traceflow: 'ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]') -> 'None':
@@ -1713,10 +1755,10 @@ class Extractor(Generic[_P]):
         incumbent = cls.__traceflow__.get(protocol)
         if incumbent is not None and incumbent is not traceflow:
             warn(f'traceflow {protocol} already registered, overwriting', RegistryWarning)
-        cls.__traceflow__[protocol] = traceflow
+        cls.__traceflow__[TraceFlowName.extend(protocol)] = traceflow
 
     @classmethod
-    def _traceflow_class(cls, protocol: 'str') -> 'Type[TraceFlowBase]':
+    def _traceflow_class(cls, protocol: 'TraceFlowName | str') -> 'Type[TraceFlowBase]':
         """The flow tracing class registered under a protocol name, imported.
 
         Arguments:

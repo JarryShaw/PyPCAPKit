@@ -26,8 +26,8 @@ if TYPE_CHECKING:
     from pcapkit.foundation.extraction import Protocols, VerboseHandler
     from pcapkit.foundation.options import (DumpOptions, ReassemblyOptions, StreamOptions,
                                             TraceFlowOptions)
-    from pcapkit.foundation.reassembly.reassembly import ReassemblyBase
-    from pcapkit.foundation.traceflow.traceflow import TraceFlowBase
+    from pcapkit.foundation.reassembly.reassembly import ReassemblyBase, ReassemblyName
+    from pcapkit.foundation.traceflow.traceflow import TraceFlowBase, TraceFlowName
 
 __all__ = [
     'extract', 'reassemble', 'trace',                       # interface functions
@@ -72,8 +72,8 @@ def extract(fin: 'str | IO[bytes]', *,
             layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
             protocol: 'Optional[Protocols]' = None,
             context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-            reassembly: 'Optional[ReassemblyOptions | Iterable[str]]' = None,
-            traceflow: 'Optional[TraceFlowOptions | Iterable[str]]' = None,
+            reassembly: 'ReassemblyOptions | Iterable[ReassemblyName | str] | None' = None,
+            traceflow: 'TraceFlowOptions | Iterable[TraceFlowName | str] | None' = None,
             stream: 'Optional[StreamOptions]' = None,
             auto: 'bool' = True, store: 'bool' = True,
             verbose: 'bool | VerboseHandler' = False) -> 'Extractor':
@@ -105,16 +105,16 @@ def extract(fin: 'str | IO[bytes]', *,
 
         reassembly: reassembly settings, a
             :class:`~pcapkit.foundation.options.ReassemblyOptions`, or the
-            names of the reassemblers to enable, each as registered in
-            :attr:`Extractor.__reassembly__
-            <pcapkit.foundation.extraction.Extractor.__reassembly__>`;
-            :data:`None`, or no names, reassembles nothing
+            names of the reassemblers to enable, each a
+            :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member
+            or the :class:`str` naming one in any case; :data:`None`, or no names,
+            reassembles nothing
         traceflow: flow tracing settings, a
             :class:`~pcapkit.foundation.options.TraceFlowOptions`, or the names
-            of the flow tracers to enable, each as registered in
-            :attr:`Extractor.__traceflow__
-            <pcapkit.foundation.extraction.Extractor.__traceflow__>`;
-            :data:`None`, or no names, traces nothing
+            of the flow tracers to enable, each a
+            :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member or
+            the :class:`str` naming one in any case; :data:`None`, or no names,
+            traces nothing
         stream: input stream settings, a
             :class:`~pcapkit.foundation.options.StreamOptions`; :data:`None`
             takes their defaults
@@ -165,22 +165,26 @@ def extract(fin: 'str | IO[bytes]', *,
        and ``protocol`` as a :class:`~pcapkit.protocols.protocol.ProtocolName` one;
        a :class:`str` is still taken and converted (:issue:`4456`).
 
+       ``reassembly`` and ``traceflow`` take the names as
+       :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` and
+       :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` members, and a
+       :class:`str` is read as the member it names (:issue:`4464`).
+
     """
     return Extractor(fin, dump=dump, engine=engine, layer=layer, protocol=protocol, context=context,
                      reassembly=reassembly, traceflow=traceflow, stream=stream, auto=auto, store=store,
                      verbose=verbose)
 
 
-def reassemble(protocol: 'str | Type[ProtocolBase]', *, strict: 'bool' = True, store: 'bool' = True,
-               timeout: 'Optional[float]' = None) -> 'ReassemblyBase':
+def reassemble(protocol: 'ReassemblyName | str | type[ProtocolBase]', *, strict: 'bool' = True,
+               store: 'bool' = True, timeout: 'Optional[float]' = None) -> 'ReassemblyBase':
     """Reassemble fragmented datagrams.
 
     Arguments:
-        protocol: protocol to be reassembled, a name registered in
-            :attr:`Reassembly.registry
-            <pcapkit.foundation.reassembly.reassembly.Reassembly.registry>`,
-            matched lower-cased, or a protocol class, by the first of its
-            :meth:`~pcapkit.protocols.protocol.ProtocolBase.id`
+        protocol: protocol to be reassembled, a
+            :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member,
+            the :class:`str` naming one in any case, or a protocol class, by the
+            first of its :meth:`~pcapkit.protocols.protocol.ProtocolBase.id`
         strict: if :data:`True`, report a datagram that is not completely
             reassembled as the tuple of its received runs; otherwise as one
             contiguous payload
@@ -212,6 +216,12 @@ def reassemble(protocol: 'str | Type[ProtocolBase]', *, strict: 'bool' = True, s
        ``store`` is added and ``strict`` defaults to :data:`True`, where it
        defaulted to :data:`False` (:issue:`2837`).
 
+    .. versionchanged:: 1.13.0
+
+       ``protocol`` takes a
+       :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member, and
+       a :class:`str` is read as the member it names (:issue:`4464`).
+
     """
     if isinstance(protocol, type) and issubclass(protocol, ProtocolBase):
         protocol = protocol.id()[0]
@@ -220,7 +230,7 @@ def reassemble(protocol: 'str | Type[ProtocolBase]', *, strict: 'bool' = True, s
     return Extractor.make_reassembly(protocol, strict=strict, store=store, timeout=timeout)
 
 
-def _traceflow_name(protocol: 'Type[ProtocolBase]') -> 'str':
+def _traceflow_name(protocol: 'Type[ProtocolBase]') -> 'TraceFlowName | str':
     """Name the flow tracer :func:`trace` makes for a protocol class.
 
     Args:
@@ -249,7 +259,7 @@ def _traceflow_name(protocol: 'Type[ProtocolBase]') -> 'str':
     return name
 
 
-def trace(protocol: 'str | Type[ProtocolBase]', *, fout: 'str' = './tmp',
+def trace(protocol: 'TraceFlowName | str | type[ProtocolBase]', *, fout: 'str' = './tmp',
           format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
           byteorder: 'Literal["little", "big"]' = sys.byteorder,
           nanosecond: 'bool' = False, bidirectional: 'bool' = True,
@@ -257,10 +267,9 @@ def trace(protocol: 'str | Type[ProtocolBase]', *, fout: 'str' = './tmp',
     """Trace flows.
 
     Arguments:
-        protocol: protocol whose flows are to be traced, a name registered in
-            :attr:`TraceFlow.registry
-            <pcapkit.foundation.traceflow.traceflow.TraceFlow.registry>`,
-            matched lower-cased, or a protocol class, by the first of its
+        protocol: protocol whose flows are to be traced, a
+            :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+            the :class:`str` naming one in any case, or a protocol class, by the first of its
             :meth:`~pcapkit.protocols.protocol.ProtocolBase.id`, or else by the
             protocol of a registered tracer it derives from (see
             :func:`_traceflow_name`)
@@ -311,7 +320,9 @@ def trace(protocol: 'str | Type[ProtocolBase]', *, fout: 'str' = './tmp',
     .. versionchanged:: 1.13.0
 
        ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
-       :class:`str` is read as the member it equals (:issue:`4456`).
+       :class:`str` is read as the member it equals (:issue:`4456`). ``protocol``
+       takes a :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`
+       member, and a :class:`str` is read as the member it names (:issue:`4464`).
 
     """
     if isinstance(protocol, type) and issubclass(protocol, ProtocolBase):

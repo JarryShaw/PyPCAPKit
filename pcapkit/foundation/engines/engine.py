@@ -16,7 +16,9 @@ import aenum
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.reassembly import ReassemblyManager
+from pcapkit.foundation.reassembly.reassembly import ReassemblyName
 from pcapkit.foundation.traceflow import TraceFlowManager
+from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 from pcapkit.utilities.exceptions import RegistryError, UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import AttributeWarning, RegistryWarning, warn
 
@@ -25,6 +27,7 @@ __all__ = ['Engine', 'ExtractorEngine']
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional, Type
 
+    from pcapkit.corekit.registry import RegistryName
     from pcapkit.foundation.extraction import Extractor
 
     #: A :mod:`pcapkit.toolkit` reassembly or flow tracing adapter. Called on a
@@ -193,20 +196,32 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     #: <pcapkit.foundation.extraction.Extractor.__reassembly__>`, the
     #: :mod:`pcapkit.toolkit` function that makes its input from a frame. An
     #: enabled reassembler with no entry is disabled at startup, with a warning,
-    #: and an engine with none supports no reassembly.
+    #: and an engine with none supports no reassembly. Keyed by
+    #: :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member.
     #:
     #: .. versionadded:: 1.7.0
-    __reassembly__ = {}  # type: dict[str, ModuleDescriptor[Adapter] | Adapter]
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`
+    #:    member, where it was keyed by :class:`str` (:issue:`4464`).
+    __reassembly__ = {}  # type: dict[ReassemblyName | str, ModuleDescriptor[Adapter] | Adapter]
 
     #: Flow tracing adapters. For each flow tracer this engine supports, under the
     #: name it is registered by in :attr:`Extractor.__traceflow__
     #: <pcapkit.foundation.extraction.Extractor.__traceflow__>`, the
     #: :mod:`pcapkit.toolkit` function that makes its input from a frame. An
     #: enabled flow tracer with no entry is dropped at startup, with a warning,
-    #: and an engine with none supports no flow tracing.
+    #: and an engine with none supports no flow tracing. Keyed by
+    #: :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member.
     #:
     #: .. versionadded:: 1.7.0
-    __traceflow__ = {}  # type: dict[str, ModuleDescriptor[Adapter] | Adapter]
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`
+    #:    member, where it was keyed by :class:`str` (:issue:`4464`).
+    __traceflow__ = {}  # type: dict[TraceFlowName | str, ModuleDescriptor[Adapter] | Adapter]
 
     ##########################################################################
     # Properties.
@@ -305,12 +320,18 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
 
         .. versionadded:: 1.7.0
 
+        .. versionchanged:: 1.13.0
+
+           A new ``protocol`` adds a
+           :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member,
+           which keys its entry (:issue:`4464`).
+
         """
-        cls._register_adapter('__reassembly__', 'reassembly', protocol, adapter)
+        cls._register_adapter('__reassembly__', 'reassembly', protocol, adapter, ReassemblyName)
 
     @classmethod
     def _register_adapter(cls, table: 'str', kind: 'str', protocol: 'str',
-                          adapter: 'ModuleDescriptor[Adapter] | Adapter') -> 'None':
+                          adapter: 'ModuleDescriptor[Adapter] | Adapter', members: 'type[RegistryName]') -> 'None':
         """Write an adapter into this engine's own copy of an adapter map.
 
         An inherited map is copied onto the engine once the adapter is
@@ -323,6 +344,8 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
             kind: what the map feeds, as the overwrite warning names it
             protocol: name to register ``adapter`` under, lower-cased
             adapter: module descriptor or callable
+            members: the enumeration naming the map's keys, which a new
+                ``protocol`` adds a member to
 
         Raises:
             RegistryError: If ``adapter`` is neither a module descriptor nor
@@ -336,7 +359,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         if not isinstance(adapter, ModuleDescriptor) and not callable(adapter):
             raise RegistryError(f'adapter must be a module descriptor or callable, not {adapter!r}')
         own = table in cls.__dict__
-        adapters = getattr(cls, table)  # type: dict[str, ModuleDescriptor[Adapter] | Adapter]
+        adapters = getattr(cls, table)  # type: dict[RegistryName | str, ModuleDescriptor[Adapter] | Adapter]
         if not own:
             adapters = dict(adapters)
         name = protocol.lower()
@@ -344,7 +367,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         if incumbent is not None and incumbent != adapter:
             warn(f'{cls.__name__}: {kind} adapter {name} already registered, overwriting',
                  RegistryWarning, stacklevel=stacklevel())
-        adapters[name] = adapter
+        adapters[members.extend(name)] = adapter
         if not own:
             setattr(cls, table, adapters)
 
@@ -474,8 +497,14 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
 
         .. versionadded:: 1.7.0
 
+        .. versionchanged:: 1.13.0
+
+           A new ``protocol`` adds a
+           :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+           which keys its entry (:issue:`4464`).
+
         """
-        cls._register_adapter('__traceflow__', 'flow tracing', protocol, adapter)
+        cls._register_adapter('__traceflow__', 'flow tracing', protocol, adapter, TraceFlowName)
 
     def _setup_traceflow(self, *, parse: 'bool' = False) -> 'None':
         """Drop each enabled flow tracer this engine has no adapter for.

@@ -15,23 +15,29 @@ from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.dumpkit.common import DumpFormat
+from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 from pcapkit.utilities.exceptions import RegistryError
 
 if TYPE_CHECKING:
     from typing import Iterable, Literal, Optional
 
+    from pcapkit.corekit.registry import RegistryName
+
 __all__ = ['DumpOptions', 'ReassemblyOptions', 'TraceFlowOptions', 'StreamOptions']
 
 
-def _names(kind: 'str', protocols: 'Iterable[str]') -> 'tuple[str, ...]':
+def _names(kind: 'str', protocols: 'Iterable[str]', members: 'type[RegistryName]') -> 'tuple[str, ...]':
     """Read ``protocols`` as the names an options class enables.
 
     Arguments:
         kind: the options class, for the error message
         protocols: the names given
+        members: the enumeration naming them
 
     Returns:
-        The names, lower-cased, each once, in the order given.
+        The names, lower-cased, each once, in the order given, each the member of
+        ``members`` it names where one does (:issue:`4464`).
 
     Raises:
         RegistryError: If ``protocols`` is not a list of names.
@@ -44,7 +50,7 @@ def _names(kind: 'str', protocols: 'Iterable[str]') -> 'tuple[str, ...]':
         names = None
     if names is None or not all(isinstance(name, str) for name in names):
         raise RegistryError(f'{kind}: protocols must be a list of registered names, not {protocols!r}')
-    return tuple(dict.fromkeys(name.lower() for name in names))
+    return tuple(dict.fromkeys(members.lookup(name.lower()) for name in names))
 
 
 @info_final
@@ -97,10 +103,9 @@ class ReassemblyOptions(Info):
     """Reassembly settings of an :class:`~pcapkit.foundation.extraction.Extractor`.
 
     Args:
-        protocols: names of the reassemblers to enable, as registered in
-            :attr:`Extractor.__reassembly__
-            <pcapkit.foundation.extraction.Extractor.__reassembly__>`, matched
-            lower-cased
+        protocols: names of the reassemblers to enable, each a
+            :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`
+            member, or the :class:`str` naming one in any case
         strict: whether a datagram not completely reassembled is reported as
             the tuple of its received runs, rather than as one contiguous
             payload
@@ -121,10 +126,17 @@ class ReassemblyOptions(Info):
 
     .. versionadded:: 1.7.0
 
+    .. versionchanged:: 1.13.0
+
+       ``protocols`` takes
+       :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` members, and
+       a :class:`str` is read as the member it names; one naming none stays a
+       :class:`str`, lower-cased (:issue:`4464`).
+
     """
 
     #: Names of the reassemblers to enable, lower-cased, each once.
-    protocols: 'tuple[str, ...]'
+    protocols: 'tuple[ReassemblyName | str, ...]'
     #: Whether an incomplete datagram is reported as its received runs.
     strict: 'bool'
     #: Whether reassembled datagrams are stored.
@@ -132,9 +144,9 @@ class ReassemblyOptions(Info):
     #: Reassembly timeout in seconds, or :data:`None` for each protocol's own.
     timeout: 'Optional[float]'
 
-    def __init__(self, *, protocols: 'Iterable[str]', strict: 'bool' = True,  # pylint: disable=super-init-not-called
-                 store: 'bool' = True, timeout: 'Optional[float]' = None) -> 'None':
-        self.__update__(protocols=_names('ReassemblyOptions', protocols),
+    def __init__(self, *, protocols: 'Iterable[ReassemblyName | str]',  # pylint: disable=super-init-not-called
+                 strict: 'bool' = True, store: 'bool' = True, timeout: 'Optional[float]' = None) -> 'None':
+        self.__update__(protocols=_names('ReassemblyOptions', protocols, ReassemblyName),
                         strict=strict, store=store, timeout=timeout)
         self.__post_init__()
 
@@ -144,10 +156,9 @@ class TraceFlowOptions(Info):
     """Flow tracing settings of an :class:`~pcapkit.foundation.extraction.Extractor`.
 
     Args:
-        protocols: names of the flow tracers to enable, as registered in
-            :attr:`Extractor.__traceflow__
-            <pcapkit.foundation.extraction.Extractor.__traceflow__>`, matched
-            lower-cased
+        protocols: names of the flow tracers to enable, each a
+            :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
+            or the :class:`str` naming one in any case
         fout: output root path
         format: output file format, a :class:`~pcapkit.dumpkit.common.DumpFormat`
             member, or the :class:`str` it equals
@@ -181,12 +192,15 @@ class TraceFlowOptions(Info):
     .. versionchanged:: 1.13.0
 
        ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
-       :class:`str` is read as the member it equals (:issue:`4456`).
+       :class:`str` is read as the member it equals (:issue:`4456`). ``protocols``
+       takes :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`
+       members, and a :class:`str` is read as the member it names; one naming none
+       stays a :class:`str`, lower-cased (:issue:`4464`).
 
     """
 
     #: Names of the flow tracers to enable, lower-cased, each once.
-    protocols: 'tuple[str, ...]'
+    protocols: 'tuple[TraceFlowName | str, ...]'
     #: Output root path.
     fout: 'str'
     #: Output file format.
@@ -204,12 +218,12 @@ class TraceFlowOptions(Info):
     #: .. versionadded:: 1.10.0
     timeout: 'Optional[float]'
 
-    def __init__(self, *, protocols: 'Iterable[str]', fout: 'str' = './tmp',  # pylint: disable=super-init-not-called
-                 format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+    def __init__(self, *, protocols: 'Iterable[TraceFlowName | str]',  # pylint: disable=super-init-not-called
+                 fout: 'str' = './tmp', format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
                  byteorder: 'Literal["big", "little"]' = sys.byteorder, nanosecond: 'bool' = False,
                  bidirectional: 'bool' = True, analyze: 'bool' = False,
                  timeout: 'Optional[float]' = None) -> 'None':
-        self.__update__(protocols=_names('TraceFlowOptions', protocols), fout=fout,
+        self.__update__(protocols=_names('TraceFlowOptions', protocols, TraceFlowName), fout=fout,
                         format=DumpFormat.lookup(format), byteorder=byteorder, nanosecond=nanosecond,
                         bidirectional=bidirectional, analyze=analyze, timeout=timeout)
         self.__post_init__()

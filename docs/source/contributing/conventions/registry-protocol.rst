@@ -135,13 +135,15 @@ Easy to get wrong:
    newly registered engine; the other four are case-sensitive, as the audit below
    records.
 
-   So are the names of the open registries (:issue:`4456`), on the shared base
-   :class:`~pcapkit.corekit.registry.RegistryName`:
+   So are the names of the open registries (:issue:`4456`, :issue:`4464`), on the
+   shared base :class:`~pcapkit.corekit.registry.RegistryName`:
    :class:`~pcapkit.dumpkit.common.DumpFormat`,
-   :class:`~pcapkit.protocols.protocol.Layer` and
-   :class:`~pcapkit.protocols.protocol.ProtocolName`. Each registration under a new
-   name adds a member, and each folds case only where its registry did before:
-   layers and protocol names do, dump formats do not.
+   :class:`~pcapkit.protocols.protocol.Layer`,
+   :class:`~pcapkit.protocols.protocol.ProtocolName`,
+   :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` and
+   :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`. Each registration
+   under a new name adds a member, and each folds case only where its registry did
+   before: all but dump formats do.
 
 Failed-Lookup Exceptions
 ~~~~~~~~~~~~~~~~~~~~~~~~

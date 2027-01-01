@@ -7,7 +7,8 @@ Flow Tracing Base Class
 :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow`, the abstract base
 class of a custom flow tracing class, and
 :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowBase`, which it and the
-built-in flow tracing classes derive from.
+built-in flow tracing classes derive from, and
+:class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`, naming them.
 
 .. autoclass:: pcapkit.foundation.traceflow.traceflow.TraceFlow
    :no-members:
@@ -123,6 +124,9 @@ built-in flow tracing classes derive from.
    .. automethod:: _touch
    .. automethod:: _make_index
    .. automethod:: _finalise
+
+.. autoclass:: pcapkit.foundation.traceflow.traceflow.TraceFlowName
+   :members: TCP, UDP, IP, SCTP
 
 Internal Definitions
 --------------------

@@ -7,8 +7,9 @@ Reassembly Base Class
 :class:`~pcapkit.foundation.reassembly.reassembly.Reassembly`, the abstract base
 class of a custom reassembly class, and
 :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyBase`, which it and
-the built-in IP, TCP, DTLS, SCTP and TLS reassembly classes derive from. The algorithms
-follow :rfc:`791` and :rfc:`815`.
+the built-in IP, TCP, DTLS, SCTP and TLS reassembly classes derive from, and
+:class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`, naming them. The
+algorithms follow :rfc:`791` and :rfc:`815`.
 
 .. autoclass:: pcapkit.foundation.reassembly.reassembly.Reassembly
    :no-members:
@@ -102,6 +103,9 @@ follow :rfc:`791` and :rfc:`815`.
 
    .. automethod:: _release
    .. automethod:: _notify
+
+.. autoclass:: pcapkit.foundation.reassembly.reassembly.ReassemblyName
+   :members: IPV4, IPV6, TCP, DTLS, SCTP, TLS, UDP
 
 Internal Definitions
 --------------------

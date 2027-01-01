@@ -389,6 +389,8 @@ CARVE_OUT = (
     'pcapkit.corekit.registry.RegistryName',
     'pcapkit.dumpkit.common.DumpFormat',
     'pcapkit.foundation.engines.engine.ExtractorEngine',
+    'pcapkit.foundation.reassembly.reassembly.ReassemblyName',
+    'pcapkit.foundation.traceflow.traceflow.TraceFlowName',
     'pcapkit.protocols.protocol.Layer',
     'pcapkit.protocols.protocol.ProtocolName',
     'pcapkit.utilities.config.MimicEngine',

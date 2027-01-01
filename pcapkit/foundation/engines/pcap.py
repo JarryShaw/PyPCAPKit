@@ -17,6 +17,8 @@ from pcapkit.corekit.const.capture import RECORD_HEADER_LEN
 from pcapkit.corekit.io import SeekableReader
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.engines.engine import EngineBase
+from pcapkit.foundation.reassembly.reassembly import ReassemblyName
+from pcapkit.foundation.traceflow.traceflow import TraceFlowName
 from pcapkit.protocols.misc.pcap.frame.protocol import Frame
 from pcapkit.protocols.misc.pcap.header.protocol import Header
 from pcapkit.utilities.logging import get_logger
@@ -70,24 +72,24 @@ class PCAP(EngineBase[Frame]):
     #: Reassembly adapters, each called on the
     #: :class:`~pcapkit.protocols.misc.pcap.frame.protocol.Frame` alone.
     __reassembly__ = {
-        'ipv4': ModuleDescriptor('pcapkit.toolkit.pcap', 'ipv4_reassembly'),
-        'ipv6': ModuleDescriptor('pcapkit.toolkit.pcap', 'ipv6_reassembly'),
-        'tcp': ModuleDescriptor('pcapkit.toolkit.pcap', 'tcp_reassembly'),
-        'dtls': ModuleDescriptor('pcapkit.toolkit.pcap', 'dtls_reassembly'),
-        'sctp': ModuleDescriptor('pcapkit.toolkit.pcap', 'sctp_reassembly'),
-        'tls': ModuleDescriptor('pcapkit.toolkit.pcap', 'tls_reassembly'),
-        'udp': ModuleDescriptor('pcapkit.toolkit.pcap', 'udp_reassembly'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        ReassemblyName.IPV4: ModuleDescriptor('pcapkit.toolkit.pcap', 'ipv4_reassembly'),
+        ReassemblyName.IPV6: ModuleDescriptor('pcapkit.toolkit.pcap', 'ipv6_reassembly'),
+        ReassemblyName.TCP: ModuleDescriptor('pcapkit.toolkit.pcap', 'tcp_reassembly'),
+        ReassemblyName.DTLS: ModuleDescriptor('pcapkit.toolkit.pcap', 'dtls_reassembly'),
+        ReassemblyName.SCTP: ModuleDescriptor('pcapkit.toolkit.pcap', 'sctp_reassembly'),
+        ReassemblyName.TLS: ModuleDescriptor('pcapkit.toolkit.pcap', 'tls_reassembly'),
+        ReassemblyName.UDP: ModuleDescriptor('pcapkit.toolkit.pcap', 'udp_reassembly'),
+    }  # type: dict[ReassemblyName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: Flow tracing adapters, each called as ``adapter(frame, data_link=link)`` on
     #: the :class:`~pcapkit.protocols.misc.pcap.frame.protocol.Frame` and the
     #: capture's link type.
     __traceflow__ = {
-        'tcp': ModuleDescriptor('pcapkit.toolkit.pcap', 'tcp_traceflow'),
-        'udp': ModuleDescriptor('pcapkit.toolkit.pcap', 'udp_traceflow'),
-        'ip': ModuleDescriptor('pcapkit.toolkit.pcap', 'ip_traceflow'),
-        'sctp': ModuleDescriptor('pcapkit.toolkit.pcap', 'sctp_traceflow'),
-    }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
+        TraceFlowName.TCP: ModuleDescriptor('pcapkit.toolkit.pcap', 'tcp_traceflow'),
+        TraceFlowName.UDP: ModuleDescriptor('pcapkit.toolkit.pcap', 'udp_traceflow'),
+        TraceFlowName.IP: ModuleDescriptor('pcapkit.toolkit.pcap', 'ip_traceflow'),
+        TraceFlowName.SCTP: ModuleDescriptor('pcapkit.toolkit.pcap', 'sctp_traceflow'),
+    }  # type: dict[TraceFlowName | str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     ##########################################################################
     # Properties.

@@ -579,9 +579,11 @@ class ZeroRemainOutsideEnumLookupTests(unittest.TestCase):
         from pcapkit.corekit.enum import EnumLookup
 
         # #4368's carve-out, which the registry-protocol page lists by name: utilities may not
-        # import corekit (#1735), and none of them needs the base; #4456 adds the open registries' names.
+        # import corekit (#1735), and none of them needs the base; #4456 and #4464 add the open registries' names.
         carve_out = ['pcapkit.corekit.registry.RegistryName', 'pcapkit.dumpkit.common.DumpFormat',
-                     'pcapkit.foundation.engines.engine.ExtractorEngine', 'pcapkit.protocols.protocol.Layer',
+                     'pcapkit.foundation.engines.engine.ExtractorEngine',
+                     'pcapkit.foundation.reassembly.reassembly.ReassemblyName',
+                     'pcapkit.foundation.traceflow.traceflow.TraceFlowName', 'pcapkit.protocols.protocol.Layer',
                      'pcapkit.protocols.protocol.ProtocolName', 'pcapkit.utilities.config.MimicEngine',
                      'pcapkit.utilities.conformance.MimicVerdict', 'pcapkit.utilities.conformance.ReportVerdict',
                      'pcapkit.utilities.conformance.Verdict']
