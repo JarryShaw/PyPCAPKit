@@ -1,0 +1,1365 @@
+1.13.0 -- unreleased
+====================
+
+1.13.0 adds dissectors for MPLS, T2, CDP, Shim6, RIP, BGP and RSVP; decodes the ICMPv4
+and ICMPv6 message types a specification lays out with their Extension Structure,
+Neighbor Discovery's SEND and 6LoWPAN-ND options, PPP's remaining network control
+protocols, IPv6-Route's Segment Routing Header, TCP's SCPS-TP, TCP-ENO and AccECN
+options and UDP's options, with UDP FRAG reassembly; writes the ``jsonl``, ``toml`` and
+``yaml`` output formats; and records where a capture cuts a parse in one shared record,
+warning of a trailer no specification places. Its breaking changes, each marked
+**a breaking change to** and ending with how to migrate, are to the Pythons and
+DictDumper releases pcapkit installs with and the backports
+:mod:`pcapkit.utilities.compat` re-exported; to the registry names, the
+:mod:`pcapkit.interface` macros and :data:`~pcapkit.utilities.config.MIMIC`, which are
+enum members; to what a parse raises given no octets and reads of bytes given a shorter
+``length``, when it reports its warnings, and what ``from_data``, a builder and
+``register_protocol_code`` take; to the packet keys and ``pack`` input of the schemas
+and fields, and to an ``OptionField``'s ``length_mimic``; to the ICMP messages, Neighbor
+Discovery options and TCP options now decoded; to reserved bits set in ICMP, TCP, DCCP,
+SCTP, GRE and OSPFv2 headers, to a nonzero ``PadN``, to a Hop-by-Hop Options header not
+right after IPv6, to a UDP datagram's ``trailer``, and to SCTP's, OSPFv3's and ICMPv6's
+checksums; to the ICMP error messages' data models and ``code``, the Mobility Header's
+CGA Parameters and their Public Key, IPv6-Route's SRH and CRH, Shim6, PPP's control
+protocol frames and short BAP Link-Type and Phone-Delta options, a DHCPv4 option of a
+fixed size at another Length, a VLAN tag's Length/Type, where ``LENGTH_MAX`` lives,
+LLC's and 802.11 HT Control's enumerations, OSPF's Instance ID and AuType 3; and to
+where the application protocols' Mimic Mode tables live and how ``read_compressed_name``
+reads a name.
+
+:mod:`pcapkit.const`
+--------------------
+
+Fixed
+~~~~~
+
+* :class:`~pcapkit.const.ppp.bacp_option.BACPOption`, exported as ``PPP_BACPOption``,
+  names type 0 ``Vendor_Specific`` (:rfc:`2153#section-2.1`), which IANA's table omits,
+  where it read as Unassigned (:issue:`3760`, :pr:`3772`).
+
+:mod:`pcapkit.corekit`
+----------------------
+
+Added
+~~~~~
+
+* a protocol class declares its checksum as ``__checksum__``, a
+  :class:`~pcapkit.corekit.checksum.spec.Checksum` naming the field, the algorithm and
+  whether a pseudo-header is covered, through which
+  :func:`~pcapkit.corekit.checksum.spec.verify_declared` and
+  :func:`~pcapkit.corekit.checksum.spec.compute_declared` read
+  :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` and
+  :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`, in place of a check written out in
+  ``read()`` and ``make()`` (:issue:`3945`, :pr:`3978`, :pr:`4117`, :pr:`4145`,
+  :pr:`4161`, :pr:`4164`, :pr:`4165`, :pr:`4169`, :pr:`4170`, :pr:`4171`, :pr:`4176`,
+  :pr:`4107`). TCP, UDP, DCCP, SCTP, IPv4, ICMPv4, ICMPv6, IGMP, HIP, MH, GRE, L2F, OSPF
+  and OSPFv3 declare theirs, and HOPOPT's and IPv6-Opts' CALIPSO option and the ICMP
+  extension (:rfc:`4884`) one each.
+* a shared record of where a parse's data ended, in
+  :mod:`pcapkit.corekit.schema.short_read` (:issue:`3890`, :pr:`3907`, :pr:`4015`,
+  :pr:`4019`, :pr:`4024`, :pr:`4114`, :issue:`4132`, :pr:`4144`). A schema, and the
+  packet of its fields after the cut, hold it as ``__short_read__``, a
+  :class:`~pcapkit.corekit.schema.short_read.Cut` that reads and compares as the
+  ``(field, count)`` pair 1.12.x held there, and an info holds, and whose ``cause``
+  tells a cut at the end of the capture, ``'capture'``, from one at a length declared
+  around it, ``'declared'``, or at an IP layer's, ``'framing'``.
+  :func:`~pcapkit.corekit.schema.short_read.cut_at` reads it off a schema, a packet, an
+  info, a data model or a protocol; :func:`~pcapkit.corekit.schema.short_read.field_cut`
+  tells a check whether the cut falls in or before the field it reads, or in one that
+  field sizes; :func:`~pcapkit.corekit.schema.short_read.record_cut` and
+  :func:`~pcapkit.corekit.schema.short_read.keep_cut` record one on a schema, and on an
+  info or a data model, and :func:`~pcapkit.corekit.schema.short_read.record_frame_cut`
+  one on the field a header runs to the end of a frame the capture cut (:issue:`3546`);
+  and :func:`~pcapkit.corekit.schema.short_read.carry_cut` and
+  :func:`~pcapkit.corekit.schema.short_read.cut_pending` tell a parse its data ends
+  where the capture does. A field takes ``on_cut``, ``'keep'`` by default or
+  ``'refuse'``, for :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>` to
+  raise :exc:`~pcapkit.utilities.exceptions.ProtocolError` where the data ends inside
+  it, and ``sized_by``, the field whose check a cut inside it waives, kept as
+  :attr:`~pcapkit.corekit.fields.field.FieldBase.on_cut` and
+  :attr:`~pcapkit.corekit.fields.field.FieldBase.sized_by`.
+* :class:`~pcapkit.corekit.fields.misc.RefusableSchemaField`, a
+  :class:`~pcapkit.corekit.fields.misc.SchemaField` given ``refused=``, a callable over
+  the value read and the packet, which holds the warnings of its read: a value
+  ``refused`` is true of, or a read that raises, takes them with it, and one kept
+  reports them, or hands them to an enclosing
+  :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds (:issue:`3834`,
+  :pr:`3855`). It is exported from :mod:`pcapkit.corekit` and :mod:`pcapkit.all`. Any
+  other field keeps ``refused=`` as
+  :attr:`~pcapkit.corekit.fields.field.FieldBase.refused` (:issue:`3890`, :pr:`3907`).
+* :func:`~pcapkit.corekit.schema.padding.make_pad_options`,
+  :func:`~pcapkit.corekit.schema.padding.pad_option_length` and
+  :func:`~pcapkit.corekit.schema.padding.check_padding`, beside
+  :func:`~pcapkit.corekit.schema.padding.pad_length` (:issue:`3945`, :pr:`3961`,
+  :pr:`4185`): the ``Pad1`` or single ``PadN`` option that aligns an option list
+  (:rfc:`8200#section-4.2`), the octets of the pad option a maker is asked for, a
+  ``Pad1`` given a ``PadN``'s length made a ``PadN`` with a warning, and a report of
+  padding that is not zeros, warned of on a parse and a rebuild and refused on a
+  construction. HOPOPT, IPv6-Opts and MH make their padding, and NTP Control checks its
+  own, through them, as before.
+* :class:`~pcapkit.corekit.fields.extent.Extent`, declaring in a header schema the
+  extent its Length field gives and the trailer past it, where the Length counts the
+  packet, the fields after it, or the rest after a fixed header, as
+  :class:`~pcapkit.corekit.fields.extent.Covers` names, and the
+  :class:`~pcapkit.corekit.fields.extent.TrailerBlock` records a specification places in
+  the trailer (:issue:`4323`, :pr:`4383`).
+  :func:`~pcapkit.corekit.schema.extent.keep_trailer` keeps that trailer on a layer's
+  data and warns, as :exc:`~pcapkit.utilities.warnings.TrailerWarning`, of its octets
+  that neither a block nor the zero pad a link layer hands on as ``padded_to`` places,
+  and :func:`~pcapkit.corekit.schema.extent.placed` and
+  :func:`~pcapkit.corekit.schema.extent.extent_of` count the blocks and read the
+  declaration. :class:`~pcapkit.protocols.schema.SchemaMeta` refuses a second extent, a
+  missing Length field and a Length counting nothing with
+  :exc:`~pcapkit.utilities.exceptions.SchemaError`. ``Extent``, ``Covers`` and
+  ``TrailerBlock`` are exported from :mod:`pcapkit.corekit` and :mod:`pcapkit.all`.
+* :mod:`pcapkit.corekit.schema.value_rules`, the value rules a field declares as
+  ``rule=`` beside its cut policy, kept as
+  :attr:`FieldBase.rule <pcapkit.corekit.fields.field.FieldBase.rule>` (:issue:`4323`,
+  :pr:`4387`, :issue:`4392`, :pr:`4401`).
+  :func:`~pcapkit.corekit.schema.value_rules.must_be_zero` declares the bits a sender
+  zeroes, as a :class:`~pcapkit.corekit.schema.value_rules.MustBeZero`: the whole field,
+  a mask of its value, subfields of a :class:`~pcapkit.corekit.fields.strings.BitField`,
+  or any of these only where the schema holds certain values.
+  :func:`~pcapkit.corekit.schema.value_rules.check_rules` reports each one set among the
+  fields of a schema's own declaration that the packet holds, skipping one a
+  :class:`~pcapkit.corekit.fields.misc.ConditionalField` wraps whose condition fails,
+  through :func:`~pcapkit.utilities.conformance.report`: a parse and a rebuild warn, and
+  a construction refuses, unless its caller passes the verdict of an engine that accepts
+  them. A rule on a field it cannot check, as a string or an IP interface, or on one a
+  :class:`~pcapkit.corekit.fields.misc.SwitchField` selects, raises :exc:`TypeError`
+  when declared, as does a ``ListField`` or ``ForwardMatchField`` over a ruled field.
+
+Changed
+~~~~~~~
+
+* **a breaking change to** the packet keys
+  :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>` and the fields read:
+  ``__data_end__`` and ``__past_cut__`` are dropped (:issue:`3890`, :pr:`4114`). A parse
+  is told its data ends where the capture does by the pending record
+  :func:`~pcapkit.corekit.schema.short_read.carry_cut` leaves as ``__short_read__``, and
+  the fields past the cut by the ``past`` of its
+  :class:`~pcapkit.corekit.schema.short_read.Cut`, so a packet given ``__data_end__``,
+  as a :class:`~pcapkit.corekit.fields.misc.SchemaField`'s ``packet=`` may be, reads
+  fields running past its length as an overrun rather than a cut. To migrate, pass
+  ``carry_cut(packet)`` where ``__data_end__`` was set, and read the ``past`` of
+  ``cut_at(packet)`` where ``__past_cut__`` was read.
+* **a breaking change to** what
+  :meth:`OptionField.pack <pcapkit.corekit.fields.collections.OptionField.pack>`, and
+  the ``pack`` of a :class:`~pcapkit.corekit.fields.collections.ListField` of schema
+  items, take: a bytes-like value is refused with
+  :exc:`~pcapkit.utilities.exceptions.FieldValueError`, as their ``unpack`` reads a list
+  of options or schemas alone, where ``OptionField.pack`` wrote it as its octets and the
+  list raised :exc:`AttributeError`, or packed nothing for empty octets (:issue:`4256`,
+  :pr:`4274`). To migrate, pass the options or items as a list, as ``unpack`` returns
+  them, where octets were passed.
+* **a breaking change to** an :class:`~pcapkit.corekit.fields.collections.OptionField`
+  built with ``length_mimic``, and to the protocols' functions passed as one
+  (:issue:`4338`, :pr:`4370`, :pr:`4378`, :pr:`4381`, :issue:`4356`, :pr:`4436`). It
+  takes ``length_site``, a :class:`~pcapkit.utilities.conformance.Site` whose verdict
+  for the engine ``PCAPKIT_MIMIC`` names, given the option and its
+  :class:`~pcapkit.corekit.fields.collections.LengthMismatch`, frames and reports an
+  option whose Length disagrees with its fields, as the function's answer did. The
+  ``length_mimic`` keyword and property are removed, and so are ``option_length_mimic``
+  of the IPv4, IPv6-Ext, MH and TCP schema modules, MH's ``ani_suboption_length_mimic``,
+  HIP's and SCTP's ``parameter_length_mimic``, SCTP's ``chunk_length_mimic``,
+  ``heartbeat_parameter_length_mimic`` and ``cause_length_mimic``, ICMPv6's
+  ``nd_option_length_mimic`` and PCAP-NG's ``area_length_mimic``, each held as a site of
+  its package's ``MIMIC_RULES``, as ``option_length`` is of
+  :data:`pcapkit.protocols.internet.ipv4.mimic.MIMIC_RULES`. None keeps an alias. To
+  migrate, write a hook's answers as :class:`~pcapkit.utilities.conformance.Rule`
+  records of a :class:`~pcapkit.utilities.conformance.RuleSet`, whose ``when`` predicate
+  or callable verdict takes the option and the mismatch, and pass its site as
+  ``length_site``.
+* **a breaking change to**
+  :func:`~pcapkit.corekit.schema.domain_name.read_compressed_name`, which reads a name
+  as Wireshark's ``expand_dns_name`` does where it is given ``verdict='expand'``, where
+  1.12.x did so under ``PCAPKIT_MIMIC=wireshark`` (:issue:`4338`, :pr:`4395`). DNS and
+  DHCP's Domain Search option pass it the verdict of their own sites, so what they read
+  is unchanged. To migrate, pass ``verdict='expand'`` to a direct call that is to read
+  as Wireshark does.
+
+Fixed
+~~~~~
+
+* an :class:`~pcapkit.corekit.fields.collections.OptionField` measures an option the
+  data ends inside by every octet its fields take, those of the fields after the one the
+  data ends inside too, where it counted none of theirs (:issue:`4068`, :pr:`4080`). So
+  the :class:`~pcapkit.corekit.fields.collections.LengthMismatch` of an option whose
+  Length is short of its fields is ``past`` where they run past the data, as the
+  ``wireshark`` Mimic Mode rule of an ICMPv6 ND option refuses, and such an option
+  stands only where all its fields fit the list's area. The octets
+  :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>` drops past the cut are
+  kept as its :class:`~pcapkit.corekit.schema.short_read.Cut`'s ``dropped``.
+* where threads inherit the context, as under ``-X thread_inherit_context=1``, the
+  default of a free-threaded build from Python 3.14, each thread's parses are weighed
+  against :data:`~pcapkit.utilities.config.ZERO_PAD_BUDGET_RATIO` on a ledger of its
+  own, where a thread read and added to the ledger of the thread that started it
+  (:issue:`4402`, :pr:`4410`). :data:`~pcapkit.utilities.compat.THREAD_INHERIT_CONTEXT`
+  tells whether they do. A context copied by hand, as an :mod:`asyncio` task's, shares
+  its ledger still.
+* a field wrapped in nested :class:`~pcapkit.corekit.fields.misc.ConditionalField`
+  instances is absent wherever any of their conditions fails,
+  :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>` reading no octets for
+  it and keeping :data:`None`, as
+  :meth:`Schema.pack <pcapkit.protocols.schema.Schema.pack>` writes none, where only the
+  outermost condition was tested and the field was read at its width (:issue:`4400`,
+  :pr:`4413`).
+* the fields taking octets pack any bytes-like value, as a :class:`memoryview` or an
+  :class:`array.array`, as its octets (:issue:`4215`):
+  :class:`~pcapkit.corekit.fields.strings.PaddingField`, which packed one other than
+  :class:`bytes` or :class:`bytearray` as zeros;
+  :class:`~pcapkit.corekit.fields.misc.PayloadField` and
+  :class:`~pcapkit.corekit.fields.misc.SchemaField`, which raised :exc:`AttributeError`
+  on a :class:`bytearray` or :class:`memoryview`, the latter reading a bytes-like
+  ``default`` as its schema, as a :class:`bytes` one; and
+  :class:`~pcapkit.corekit.fields.collections.ListField`, which refused such an item,
+  and in an untyped list such a value. :func:`~pcapkit.corekit.schema.octets.as_octets`
+  reads them.
+
+:mod:`pcapkit.dumpkit`
+----------------------
+
+Added
+~~~~~
+
+* the ``jsonl``, ``toml`` and ``yaml`` output formats, written by DictDumper 1.1's
+  ``JSONL``, ``TOML`` and ``YAML`` writers with the extensions ``.jsonl``, ``.toml`` and
+  ``.yaml``, for a :class:`~pcapkit.foundation.options.DumpOptions` ``format``,
+  :func:`~pcapkit.interface.core.trace`'s ``format`` and ``pcapkit-cli``'s ``--format``
+  (:issue:`4472`, :pr:`4474`). They are :class:`~pcapkit.dumpkit.common.DumpFormat`'s
+  ``JSONL``, ``TOML`` and ``YAML``, exported as the format macros
+  :data:`~pcapkit.interface.core.JSONL`, :data:`~pcapkit.interface.core.TOML` and
+  :data:`~pcapkit.interface.core.YAML`. TOML has no null, so a TOML report leaves out a
+  :data:`None` value.
+
+Changed
+~~~~~~~
+
+* **a breaking change to** :mod:`pcapkit.dumpkit`, ported to DictDumper 1.x, with
+  ``dictdumper>=1.1.0`` required, where 1.12.x required ``dictdumper>=0.8.5,<1``
+  (:issue:`3699`, :pr:`4247`, :issue:`4472`, :pr:`4474`). A writer
+  :func:`~pcapkit.dumpkit.common.make_dumper` builds, and
+  :class:`~pcapkit.dumpkit.pcap.PCAPIO`, :class:`~pcapkit.dumpkit.pcapng.PCAPNGIO` and
+  :class:`~pcapkit.dumpkit.null.NotImplementedIO`, take a block's ``name`` as a keyword
+  alone and write the block with ``write_block(value, file, *, name)``, where
+  ``_append_value(value, file, name)`` wrote it. Their base's ``__init__`` takes the
+  file name alone, and ``_dump_header()`` takes no arguments.
+  :class:`~pcapkit.foundation.extraction.Extractor` and
+  :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow` hand a writer only the
+  header fields its ``__init__`` declares, or all of them where it takes ``**kwargs``. A
+  ``tree`` report is laid out as DictDumper 1.0 lays it out, and a text report is
+  written as UTF-8 whatever the locale. To migrate, pass ``name=`` by keyword, and port
+  a dumper of your own to DictDumper 1.x's ``Dumper``, overriding ``write_block`` where
+  it overrode ``_append_value`` and keeping its header fields for ``_dump_header``.
+
+:mod:`pcapkit.foundation`
+-------------------------
+
+Added
+~~~~~
+
+* UDP FRAG reassembly (:rfc:`9868#section-11.4`), ``'udp'`` in an extraction's
+  ``reassembly``, by :class:`~pcapkit.foundation.reassembly.udp.reassembly.UDP`, which
+  :mod:`pcapkit.foundation.reassembly` exports as ``UDP_Reassembly``, fed under the PCAP
+  and PCAP-NG engines by :func:`~pcapkit.toolkit.pcap.udp_reassembly` and
+  :func:`~pcapkit.toolkit.pcapng.udp_reassembly` (:issue:`4438`). Fragments are keyed by
+  their addresses, ports and Identification; a Frag. Offset counts from the first octet
+  after the header, as ruled on :issue:`4438`, and the RDOS from the header. An overlap,
+  a fragment past the known end or after another terminal one, or an RDOS outside the
+  datagram abandons it, reported as
+  :attr:`~pcapkit.foundation.reassembly.data.Completion.OVERLAP`, an exact duplicate is
+  dropped, and a buffer held past 120 seconds, the default ``timeout``, is reported as
+  :attr:`~pcapkit.foundation.reassembly.data.Completion.TIMEOUT`. Each datagram is in
+  the ``udp`` field of :class:`~pcapkit.foundation.reassembly.data.ReassemblyData`,
+  behind a rebuilt header whose Length is the RDOS and whose checksum is zero, and its
+  ``packet`` is the datagram parsed by
+  :meth:`UDP.analyze_datagram <pcapkit.protocols.transport.udp.protocol.UDP.analyze_datagram>`,
+  its UNSAFE options read without a FRAG (:rfc:`9868#section-12`), as
+  :func:`~pcapkit.foundation.analysis.udp.udp_datagram` parses it. Under
+  ``PCAPKIT_MIMIC`` every fragment is ignored, as no engine reassembles FRAG.
+
+Changed
+~~~~~~~
+
+* **a breaking change to** the names keying an open registry, which are enum members,
+  each equal to the :class:`str` it was and hashing as it (:issue:`4456`, :pr:`4465`,
+  :issue:`4464`, :pr:`4469`, :pr:`4473`, :issue:`4368`, :pr:`4458`): an output format is
+  a :class:`~pcapkit.dumpkit.common.DumpFormat`, a layer a
+  :class:`~pcapkit.protocols.protocol.Layer`, a protocol's name a
+  :class:`~pcapkit.protocols.protocol.ProtocolName`, a reassembler's a
+  :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` and a flow tracer's
+  a :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`, each deriving
+  :class:`~pcapkit.corekit.registry.RegistryName` and showing as the string too, and an
+  extraction engine's an :class:`~pcapkit.foundation.engines.engine.ExtractorEngine`, a
+  :class:`enum.StrEnum` showing as its member, as ``<ExtractorEngine.DPKT: 'dpkt'>``.
+  The registries are keyed by them, and
+  :attr:`~pcapkit.protocols.protocol.Protocol.__layer__`,
+  :attr:`Extractor.format <pcapkit.foundation.extraction.Extractor.format>` and the
+  options' ``format`` and ``protocols`` hold them, where 1.12.x held the strings. A
+  :class:`str` given is read as the member it names, in any case but a format's, and
+  stays a :class:`str` where none does, so a stop such as the alias ``'HTTP/2'`` is
+  taken as before. Registering under a new name adds a member, as
+  :meth:`~pcapkit.foundation.extraction.Extractor.register_engine` does for an engine
+  and a protocol class naming a new ``__layer__`` does for a layer, which ``layer=``
+  then takes, where it raised :exc:`~pcapkit.utilities.exceptions.FormatError`. To
+  migrate, compare a name with ``==`` rather than by type or identity.
+* **a breaking change to** what
+  :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`, and so
+  a protocol class's ``code=``, refuses (:issue:`3789`, :pr:`3815`, :issue:`3817`,
+  :pr:`3896`). Bound for Loopback's, FRAD's or Netlink's registry, which no enum names,
+  it refuses any key but a bare :class:`int` in the field, a :class:`bool`, an
+  :class:`int` enum member or ``2.0`` included, with the
+  :exc:`~pcapkit.utilities.exceptions.RegistryError` their registrars raise, where
+  1.12.x registered them as given. A destination with no ``register`` is refused with a
+  ``RegistryError`` naming it before anything is written, where the
+  :exc:`AttributeError` of its missing ``register`` escaped. To migrate, pass a bare
+  :class:`int`, and catch ``RegistryError``, or the :exc:`TypeError` it is, where
+  ``AttributeError`` was caught.
+
+Fixed
+~~~~~
+
+* a registrar writing a second registry, or a protocol's name, after its first puts back
+  what it wrote when a later write raises, a
+  :exc:`~pcapkit.utilities.warnings.RegistryWarning` a filter raises as an error
+  included, so the call leaves every registry as it was, where those written first kept
+  the entry (:issue:`3867`, :pr:`3896`). This holds for the registrars of a port, type
+  or code, such as
+  :func:`~pcapkit.foundation.registry.protocols.transport.register_tcp`, those of a
+  parser and its schema, such as
+  :func:`~pcapkit.foundation.registry.protocols.transport.register_tcp_option`, and
+  :func:`~pcapkit.foundation.registry.foundation.register_dumper`, as 1.12.1 did for
+  ``register_protocol_code``, ``register_linktype`` and ``register_apptype``, and an
+  engine whose :meth:`~pcapkit.foundation.engines.engine.EngineBase.register_reassembly`
+  or :meth:`~pcapkit.foundation.engines.engine.EngineBase.register_traceflow` raises
+  keeps reading its base's map.
+
+:mod:`pcapkit.interface`
+------------------------
+
+Changed
+~~~~~~~
+
+* **a breaking change to** the macros of :mod:`pcapkit.interface` (:issue:`4456`,
+  :pr:`4465`, :issue:`4368`, :pr:`4458`). The layer macros
+  :data:`~pcapkit.interface.core.LINK`, :data:`~pcapkit.interface.core.INET`,
+  :data:`~pcapkit.interface.core.TRANS` and :data:`~pcapkit.interface.core.APP` are
+  :class:`~pcapkit.protocols.protocol.Layer` members spelt as
+  :attr:`~pcapkit.protocols.protocol.Protocol.__layer__` spells them, ``'Link'``,
+  ``'Internet'``, ``'Transport'`` and ``'Application'``, where they were ``'link'``,
+  ``'internet'``, ``'transport'`` and ``'application'``; ``layer=`` takes either
+  spelling, in any case, as in 1.12.x. The format macros are
+  :class:`~pcapkit.dumpkit.common.DumpFormat` members, and the engine macros, ``DPKT``,
+  ``Scapy``, ``PCAPKit``, ``PyShark``, ``PyPCAP``, ``PCAP_CT`` and ``PyPCAPFile``,
+  :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` members, each equal to the
+  :class:`str` it was. ``pcapkit.foundation.extraction.Layers`` is removed. To migrate,
+  compare a layer macro case-insensitively or against its member, and annotate a layer
+  with ``Layer`` where ``Layers`` was used.
+
+:mod:`pcapkit.protocols`
+------------------------
+
+Added
+~~~~~
+
+* :class:`~pcapkit.protocols.family.VersionedBase`, of :mod:`pcapkit.protocols.family`,
+  the base of a protocol family whose base picks its member, which the IP, L2TP,
+  LinuxSLL, SNMP, DHCP, NTP, MQTT, HTTP, OSPF, RIP, STP, BGP, ICMP and IGMP bases derive
+  from (:issue:`3945`, :pr:`4037`, :pr:`4054`, :pr:`4182`, :pr:`4184`, :pr:`4186`). A
+  base declares its members as
+  :attr:`~pcapkit.protocols.family.VersionedBase.__members__` and the ``version`` each
+  takes as :attr:`~pcapkit.protocols.family.VersionedBase.__versions__`, rather than
+  writing its ``__new__`` and ``from_data`` out, so every base refuses alike, as
+  ``IP: an empty packet names no member``, and reads the octets it picks the member from
+  within ``length``: ``IP(stream, 0)`` is refused, where 1.12.x picked IPv4 from the
+  octet past the length.
+* :attr:`~pcapkit.protocols.protocol.Protocol.__rebuild_aliases__`, how a protocol's
+  data model rebuilds, in the syntax of
+  :func:`~pcapkit.utilities.functools.keyword_aliases`: a field renamed to a ``make()``
+  keyword, a ``(keyword, convert)`` pair, a mapping spreading a sub-model over keywords,
+  or :data:`None` to give it none (:issue:`4407`, :pr:`4414`, :pr:`4427`, :pr:`4442`,
+  :pr:`4445`, :pr:`4452`, :pr:`4454`, :issue:`4444`, :pr:`4446`). ``_make_data`` derives
+  its keywords from it, every other field named as a keyword of ``make()``, or of a
+  ``make`` it hands ``**kwargs`` to, passing as it is, and a class whose table names a
+  keyword no ``make`` takes, or one keyword twice, raises
+  :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` as it is made.
+  :func:`~pcapkit.utilities.functools.check_aliases` and
+  :func:`~pcapkit.utilities.functools.apply_aliases` check and apply such a table.
+* :class:`~pcapkit.protocols.link.mpls.protocol.MPLS` (:rfc:`3032`), the label stack, at
+  EtherTypes ``0x8847`` and ``0x8848``, PPP protocols ``0x0281`` and ``0x0283``,
+  ``LINKTYPE_MPLS`` (219), IP protocol 137 (:rfc:`4023`) and UDP destination port 6635
+  (:rfc:`7510#section-3`), where each fell back to
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3013`, :pr:`3739`,
+  :issue:`3742`, :pr:`3762`, :issue:`3763`, :pr:`3775`). One layer reads the entries
+  through the first with its S bit set: the one after an Extension Label as an extended
+  special-purpose label (:rfc:`7274`), the one after an Entropy Label Indicator as an
+  Entropy Label (:rfc:`6790`), and those of a network action sub-stack after its first
+  as :class:`~pcapkit.protocols.link.mpls.data.InitialOpcode`,
+  :class:`~pcapkit.protocols.link.mpls.data.SubsequentOpcode` and
+  :class:`~pcapkit.protocols.link.mpls.data.AdditionalData` (:rfc:`9994#section-4`). The
+  stack names no payload protocol (:rfc:`3032#section-2.2`), so only an IPv4 or IPv6
+  Explicit NULL Label at the bottom hands the payload on, as IPv4 or IPv6; any other
+  stays ``Raw`` unless :func:`~pcapkit.foundation.registry.protocols.link.register_mpls`
+  binds its label, and it refuses one outside ``0`` to ``1048575`` (:issue:`3788`,
+  :pr:`3812`). The value rules of :rfc:`3032`, :rfc:`7274`, :rfc:`9017`, :rfc:`6790`,
+  :rfc:`5586` and :rfc:`9994`, and an Implicit NULL Label in the stack, warn on a parse
+  and are refused on a construction, and read silently under every ``PCAPKIT_MIMIC``
+  value, but for a Generic Associated Channel Label more than once or off the bottom,
+  which Wireshark flags. A UDP datagram to a port
+  :attr:`UDP.__dstport__ <pcapkit.protocols.transport.udp.protocol.UDP.__dstport__>`
+  holds, which
+  :func:`~pcapkit.foundation.registry.protocols.transport.register_udp_dstport` extends,
+  is read as its protocol whatever its source port, and under ``wireshark`` by either
+  port. The labels are :mod:`pcapkit.const.mpls`, generated from IANA's Special-Purpose
+  MPLS Label Values registries by :mod:`pcapkit.vendor.mpls` and exported as
+  ``MPLS_Label`` and ``MPLS_ExtendedLabel``.
+* decoding of PPP's remaining network control protocols, VSAP and CBCP, each as the
+  data's ``control_packet``, where it was kept
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3546`, :pr:`3757`,
+  :pr:`3786`, :pr:`3795`, :pr:`3872`). OSINLCP (:rfc:`1377`), XNSCP (:rfc:`1764`), DNCP
+  (:rfc:`1762`), ATCP (:rfc:`1378`), IPXCP (:rfc:`1552`), BCP (:rfc:`3518`), BVCP
+  (:rfc:`1763`), NBFCP (:rfc:`2097`), SDCP (:rfc:`1963`), both SNACPs (:rfc:`2043`),
+  PPPMuxCP (:rfc:`3153`) and TNCP (:rfc:`6361`) read in LCP's packet format, a Configure
+  packet's options typed by the protocol's own registry, and those of XNSCP, DNCP and
+  SNACP, which have none, kept as numbers; VSNCP reads in that format after the vendor's
+  OUI, its options as numbers (:rfc:`3772#section-2.1`), as
+  :class:`~pcapkit.protocols.link.ppp.data.VSNCPPacket`; VSAP at header level
+  (:rfc:`3772#section-4.2`); and CBCP ([MS-CBCP] section 2.2.4) with its Callback
+  Configuration Options, as :class:`~pcapkit.protocols.link.ppp.data.CBCPPacket`. An
+  option Length its specification does not allow, a CBCP Code other than 1 to 3, and a
+  User-Specified Number's Callback Address that breaks [MS-CBCP] section 2.2.2 warn on a
+  parse and are refused on a construction, but in a Configure-Reject, and the Mimic Mode
+  rows follow Wireshark 5.0.1 (:issue:`3874`, :issue:`3904`, :pr:`3934`, :issue:`3928`,
+  :issue:`3929`, :pr:`3953`, :issue:`3962`, :pr:`3965`, :issue:`3966`, :issue:`3972`,
+  :pr:`3971`, :pr:`3991`, :issue:`3983`, :pr:`3996`); options overrunning a VSNCP packet
+  are refused with no warning (:issue:`3802`, :pr:`3848`). The option types and CBCP's
+  Codes are new modules of :mod:`pcapkit.const.ppp`, generated by
+  :mod:`pcapkit.vendor.ppp`'s crawlers from IANA's registries, PPPMuxCP's from
+  :rfc:`3153` and CBCP's from [MS-CBCP], each network control protocol's naming type 0
+  Vendor-Specific (:rfc:`2153#section-2.1`, :issue:`3760`, :pr:`3772`), and exported as
+  ``PPP_OSINLCPOption``, ``PPP_ATCPOption``, ``PPP_IPXCPOption``, ``PPP_BCPOption``,
+  ``PPP_BVCPOption``, ``PPP_NBFCPOption``, ``PPP_SDCPOption``, ``PPP_PPPMuxCPOption``,
+  ``PPP_TNCPOption``, ``PPP_CBCPCode`` and ``PPP_CBCPOption``.
+* :class:`~pcapkit.protocols.transport.t2.protocol.T2`, the Transportation Transport
+  Protocol of NTCIP 2201, at PPP protocol ``0x00C1``, where it fell back to
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3546`, :pr:`3980`). Its
+  Application Identifier gives the PDU's shape (NTCIP 2201 v01.15 section 2.2.4), and
+  its Destination Port, or the port the AID implies, its next layer, through
+  :attr:`T2.__proto__ <pcapkit.protocols.transport.t2.protocol.T2.__proto__>`, which
+  binds ports 161 and 162 to :class:`~pcapkit.protocols.application.snmp.protocol.SNMP`
+  and :func:`~pcapkit.foundation.registry.protocols.transport.register_t2` extends. An
+  AID NTCIP 2201 does not define warns on a parse, the octets after it kept as the
+  payload, and is refused on a construction.
+* :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, the Cisco Discovery
+  Protocol, at PPP protocol ``0x0207`` and under SNAP as PID ``0x2000`` of Cisco's OUI
+  ``00-00-0C``, where each fell back to
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3546`, :pr:`4025`). It
+  reads and builds its header and TLVs as the CDP Packet Format section of Cisco's *LAN
+  Products Frame Formats* lays them out, the Capabilities, Address and IP Prefix values
+  decoded and the rest kept as octets. Its Internet checksum (:rfc:`1071`) is verified
+  under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, as a ``checksum_status``, and
+  is truncated where the capture cut the packet, behind an 802.3 Length too, whose
+  octets past the cut are not read (:issue:`4102`, :pr:`4113`). A version other than
+  ``1`` and a malformed TLV warn on a parse and are refused on a construction, and the
+  Mimic Mode rows follow Wireshark, DPKT and Scapy 2.8.0: EtherType ``0x2000`` is CDP
+  under ``dpkt`` wherever an EtherType is read, and in GRE's Protocol Type under
+  ``wireshark`` too (:issue:`4026`, :pr:`4044`, :issue:`4035`, :pr:`4061`). SNAP, and
+  Frame Relay's SNAP header, dispatch a payload under a vendor OUI through
+  :attr:`SNAP.__pid__ <pcapkit.protocols.link.snap.protocol.SNAP.__pid__>`, keyed by the
+  OUI and the PID, which
+  :func:`~pcapkit.foundation.registry.protocols.link.register_snap_pid` extends, where
+  it was kept ``Raw`` (:issue:`3986`, :pr:`3998`); under ``wireshark`` a PID under
+  Cisco's OUI ``00-00-F8`` is an EtherType, as Wireshark reads it. The TLV types are
+  :mod:`pcapkit.const.cdp`, transcribed by :mod:`pcapkit.vendor.cdp`, since no registry
+  publishes them, and exported as ``CDP_TLVType``.
+* reading of a Novell raw 802.3 frame's payload, one a Length/Type field's length bounds
+  that opens with ``0xFFFF``, as :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`
+  behind Ethernet under ``PCAPKIT_MIMIC=wireshark`` and ``dpkt``, where Ethernet read it
+  as :class:`~pcapkit.protocols.link.llc.protocol.LLC`, and behind a customer tag under
+  ``wireshark``, as those engines read it (:issue:`4432`, :pr:`4441`). With
+  ``PCAPKIT_MIMIC`` unset it is still ``LLC``.
+* dissection of IPv6-Route's Segment Routing Header (:rfc:`8754`), as
+  :class:`~pcapkit.protocols.internet.ipv6_route.data.SRH`, by its Last Entry, Flags,
+  Tag, Segment List and TLVs, its Pad1, PadN and HMAC TLVs by their fields and any other
+  as octets, and of CRH-16 and CRH-32 (:rfc:`9631`), as
+  :class:`~pcapkit.protocols.internet.ipv6_route.data.CRH`, by their SIDs
+  (:issue:`2984`, :pr:`3740`). Each rebuilds byte for byte. A Segment List past Hdr Ext
+  Len and a TLV past the header are refused; Segments Left above Last Entry plus one or
+  above a CRH's SIDs, an unassigned flag, a PadN Length above 5 or padding other than 0,
+  a Pad1 in a run of padding TLVs, an HMAC TLV off its 8n alignment, an HMAC
+  ``RESERVED`` other than 0 and an HMAC other than a multiple of 8 octets up to 32 warn
+  on a parse and a rebuild and are refused on a construction, and the Mimic Mode rows
+  follow Wireshark's ``packet-ipv6.c``, dpkt and Scapy. Behind an SRH with segments
+  left, :class:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo` takes
+  ``Segment List[0]`` as the final destination (:rfc:`8200#section-8.1`), so a checksum
+  behind it needs no ``dst`` (:issue:`3747`); behind a CRH, whose SIDs name CRH-FIB
+  entries (:rfc:`9631#section-4`), it still does. Given an
+  :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHContext` of
+  :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHKey` entries as
+  ``context=``, each HMAC TLV is verified once its IPv6 layer is parsed
+  (:rfc:`8754#section-2.1.2.1`), its ``hmac_status`` an
+  :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHAuthStatus`, and a mismatch
+  warns with a :exc:`~pcapkit.utilities.warnings.ProtocolWarning` (:issue:`3748`,
+  :pr:`3759`).
+  :attr:`IPv6_Route.__srh_tlv__ <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.__srh_tlv__>`
+  is extended by
+  :func:`~pcapkit.foundation.registry.protocols.internet.register_ipv6_route_srh_tlv`.
+  The TLV types are :mod:`pcapkit.const.ipv6.srh_tlv`, generated from IANA's registry by
+  :mod:`pcapkit.vendor.ipv6.srh_tlv` and exported as ``IPv6_SRHTLV``.
+* :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` (:rfc:`5533`), at protocol
+  number 140, which reads a payload extension header's Receiver Context Tag, and a
+  control message's Type, S bit and Checksum, the fixed part of each type from I1 to
+  Update Acknowledgement, its context tag among them, and its options' Type, C bit and
+  Length, their contents and the rest of any other type, as Keepalive, Probe and Error,
+  kept as octets (:issue:`3982`, :pr:`4033`). Each rebuilds byte for byte. A control
+  message's checksum, over its header alone (:rfc:`5533#section-5.3`), is verified under
+  :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` and computed under
+  :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`; a payload extension header whose
+  Hdr Ext Len is not 0 warns on a parse and is refused on a construction, and a fixed
+  part or option past the Hdr Ext Len is refused, so the header stays
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Over IPv4 it stays
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, and under
+  ``PCAPKIT_MIMIC=wireshark`` is read with its next layer, as ``dissect_shim6`` reads it
+  (:issue:`3968`, :pr:`4001`). The Mimic Mode rows follow Wireshark, dpkt and Scapy.
+* decoding of the ICMPv4 message types a specification lays out, 4, 5, 9, 10, 13 to 18,
+  30, 31 and 33 to 43, where 1.12.x read Echo and the error messages alone and kept any
+  other body as octets (:issue:`2983`, :pr:`3744`): Source Quench, Redirect, Router
+  Advertisement and Solicitation (:rfc:`1256`), Timestamp, Information, Address Mask
+  (:rfc:`950`), Traceroute (:rfc:`1393`), Datagram Conversion Error (:rfc:`1475`), the
+  Where-Are-You, I-Am-Here, Mobile Registration, Domain Name (:rfc:`1788`) and SKIP
+  types :rfc:`6918` deprecates, Photuris (:rfc:`2521`), Experimental Mobility
+  (:rfc:`4065`) and Extended Echo (:rfc:`8335`), each as its own data model of
+  :mod:`pcapkit.protocols.internet.icmpv4.data`. Type 41's FMIPv4 messages (:rfc:`4988`)
+  read with their options through
+  :attr:`ICMP.__fmipv4_option__ <pcapkit.protocols.internet.icmp.protocol.ICMP.__fmipv4_option__>`,
+  which
+  :func:`~pcapkit.foundation.registry.protocols.internet.register_icmp_fmipv4_option`
+  extends, and their checksum takes the Reserved bits as zero (:rfc:`4988#section-5.3`)
+  (:issue:`3787`, :pr:`3825`, :pr:`3908`, :pr:`3916`, :issue:`3958`, :pr:`3960`). A
+  parse rebuilds byte for byte, and a message the capture cuts rebuilds as captured,
+  behind IP too (:issue:`3875`, :issue:`3880`, :pr:`3889`, :issue:`3888`, :pr:`4014`). A
+  Router Advertisement or Solicitation code, a Router Advertisement with no address or
+  an entry size short of two words, an FMIPv4 code its subtype does not define, an
+  FMIPv4 message missing an option it must carry and a domain name over 255 octets warn
+  on a parse and are refused on a construction, and the Mimic Mode rows follow
+  Wireshark's ``packet-icmp.c``, dpkt and Scapy 2.8.0. The FMIPv4 option types are
+  :mod:`pcapkit.const.icmp.fmipv4_option_type`, generated from IANA's registry by
+  :mod:`pcapkit.vendor.icmp.fmipv4_option_type`, and the New IPv4 Address option codes
+  :mod:`pcapkit.const.icmp.fmipv4_address_code`, transcribed from :rfc:`4988` by
+  :mod:`pcapkit.vendor.icmp.fmipv4_address_code`, since IANA assigns none, exported as
+  ``ICMP_FMIPv4OptionType`` and ``ICMP_FMIPv4AddressCode``.
+* the ICMP Extension Structure of :rfc:`4884` and the Experimental Mobility bodies of
+  :rfc:`4065`, which the :class:`~pcapkit.protocols.internet.icmp.protocol.ICMP` base
+  reads and makes for ICMPv4 and ICMPv6 (:issue:`2983`, :pr:`3744`, :issue:`3750`,
+  :pr:`3765`, :issue:`3745`, :pr:`3766`, :pr:`3793`, :issue:`3769`, :pr:`3806`,
+  :issue:`3771`, :pr:`3824`, :issue:`3809`, :issue:`3811`, :pr:`3857`). A structure
+  follows an ICMPv4 Destination Unreachable, Time Exceeded or Parameter Problem, or an
+  ICMPv6 Destination Unreachable or Time Exceeded, where its length attribute places
+  one, never after one short of 128 octets (:rfc:`4884#section-5`), and an Extended Echo
+  Request's probe (:rfc:`8335#section-2`). Its objects decode by Class-Num, each in the
+  messages its specification appends it to: MPLS Label Stack (:rfc:`4950`), Interface
+  Information (:rfc:`5837`), Interface Identification (:rfc:`8335`), Extended
+  Information (:rfc:`8883`), Node Identification, Reflect All and Extended Interface
+  Information, any other kept as octets. Its checksum is verified under
+  :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, as a ``checksum_status``, and
+  computed under :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`. An ICMPv4 type 41
+  or ICMPv6 type 150 body reads by its subtype: a CARD message's options (:rfc:`4066`),
+  a CARD Reply checked for the SEND signature it must carry, CARD option 137 under
+  ICMPv4 and Neighbor Discovery option 12 under ICMPv6 (:issue:`3810`, :pr:`4189`), or a
+  CXTP CTAR or CTAA (:rfc:`4067`). A version other than 2, reserved bits set, an object
+  length of no whole words, an interface role given twice, and a length attribute not
+  counting its field warn on a parse and a rebuild and are refused on a construction,
+  and the Mimic Mode rows follow Wireshark, under which the one to three octets after
+  the last object read as the structure's ``excess``, and Scapy 2.8.0. The base's
+  ``__object__``, ``__mobility__``, ``__card_option__`` and ``__cxtp_message__`` are
+  extended by
+  :func:`~pcapkit.foundation.registry.protocols.internet.register_icmp_object`,
+  :func:`~pcapkit.foundation.registry.protocols.internet.register_icmp_mobility`,
+  :func:`~pcapkit.foundation.registry.protocols.internet.register_icmp_card_option` and
+  :func:`~pcapkit.foundation.registry.protocols.internet.register_icmp_cxtp_message`.
+  The Extension Object Classes and their sub-types, the interface roles, the Mobility
+  subtypes and the CARD option types are new modules of :mod:`pcapkit.const.icmp`,
+  generated from IANA's registries by :mod:`pcapkit.vendor.icmp`, and the CXTP message
+  types are transcribed from :rfc:`4067`, exported as ``ICMP_ExtensionClass``,
+  ``ICMP_MPLSLabelStackSubtype``, ``ICMP_InterfaceInformationSubtype``,
+  ``ICMP_InterfaceRole``, ``ICMP_InterfaceIdentificationSubtype``,
+  ``ICMP_ExtendedInformationSubtype``, ``ICMP_ReflectAllSubtype``,
+  ``ICMP_MobilitySubtype``, ``ICMP_CARDOptionType`` and ``ICMP_CXTPMessageType``.
+* decoding of the ICMPv6 message types past Neighbor Discovery's and MLD's that a
+  specification lays out, 138 to 140 and 144 to 161 but 155, where 1.12.x kept their
+  bodies as octets: Router Renumbering (:rfc:`2894`), Node Information Query and Reply
+  (:rfc:`4620`), Home Agent Address Discovery and Mobile Prefix Solicitation and
+  Advertisement (:rfc:`6275`, :rfc:`3963`), SEND Certification Path Solicitation and
+  Advertisement (:rfc:`3971`), Experimental Mobility (:rfc:`4065`) with its FMIPv6
+  subtypes (:rfc:`4068`), Multicast Router Discovery (:rfc:`4286`), FMIPv6 (:rfc:`5568`)
+  with the HI and HAck of :rfc:`5268`, ILNPv6 Locator Update (:rfc:`6743`), Duplicate
+  Address Request and Confirmation (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`),
+  MPL Control (:rfc:`7731`) and Extended Echo (:rfc:`8335`), each as its own data model
+  of :mod:`pcapkit.protocols.internet.icmpv6.data`, with the Neighbor Discovery options
+  they carry (:issue:`3750`, :pr:`3765`, :issue:`3752`, :pr:`3781`, :pr:`3792`,
+  :pr:`3814`, :issue:`3751`, :pr:`3773`, :pr:`3866`, :pr:`3931`, :issue:`3753`,
+  :pr:`3803`, :pr:`3821`, :pr:`3859`, :issue:`3768`, :pr:`4018`). A parse rebuilds byte
+  for byte, a message the capture cuts rebuilds as captured, and one its frame declares
+  short of its fixed part reads as cut, as a Neighbor Discovery message does
+  (:issue:`3875`, :issue:`3880`, :pr:`3889`, :issue:`3888`, :pr:`4014`). A rule its
+  specification sets, as Router Renumbering's bounds, a Node Name Reply's nonzero TTL or
+  an FMIPv6 HI or HAck, which :rfc:`5568#section-1` bars a sender from, warns on a parse
+  and a rebuild and is refused on a construction, and the Mimic Mode rows follow tshark
+  5.0.1's ``packet-icmpv6.c``, dpkt 1.9.8 and Scapy 2.8.0. The Node Information Qtypes,
+  the Duplicate Address Code Suffixes, the P-Field values and the FMIPv6 message types
+  are new modules of :mod:`pcapkit.const.icmpv6`, generated from IANA's registries by
+  :mod:`pcapkit.vendor.icmpv6` and exported as ``ICMPv6_Qtype``,
+  ``ICMPv6_DuplicateAddressRequestCodeSuffix``,
+  ``ICMPv6_DuplicateAddressConfirmationCodeSuffix``, ``ICMPv6_PField`` and
+  ``ICMPv6_FMIPv6MessageType`` (:pr:`3774`).
+* decoding of the SEND and 6LoWPAN-ND options of Neighbor Discovery, where 1.12.x kept
+  each as :class:`~pcapkit.protocols.internet.icmpv6.data.UnknownOption` (:issue:`3545`,
+  :pr:`4047`, :pr:`4067`, :pr:`4094`, :pr:`4097`, :pr:`4110`, :pr:`4125`, :pr:`4134`,
+  :pr:`4148`, :issue:`4111`, :pr:`4118`, :pr:`4162`): CGA, RSA Signature, Timestamp,
+  Trust Anchor and Certificate (:rfc:`3971`), Proxy Signature (:rfc:`6496`), Address
+  Registration (:rfc:`8505`), 6LoWPAN Context and Authoritative Border Router
+  (:rfc:`6775`), 6LoWPAN Capability Indication (:rfc:`7400`), and Crypto-ID Parameters
+  and NDP Signature (:rfc:`8928`). A CGA option's parameters read :rfc:`3972`'s fields,
+  and :rfc:`4581`'s Extension Fields typed by
+  :class:`~pcapkit.const.mh.cga_extension.CGAExtension` through
+  :mod:`pcapkit.corekit.cga.reader`, which the Mobility Header shares, and a public key
+  is checked as a ``SubjectPublicKeyInfo`` by
+  :func:`~pcapkit.corekit.schema.der.spki_shaped`. Each rebuilds byte for byte. A length
+  or encoding past the option, a set Reserved or Padding, a key not so shaped, and in a
+  Neighbor Solicitation an Address Registration option's nonzero Status, or under
+  P-Field 3 a Prefix Length outside 16 to 120, warn on a parse and a rebuild and are
+  refused on a construction, and the Mimic Mode rows follow tshark 5.0.1, under which
+  those past the option are refused, and Scapy 2.8.0, which reads the SEND options as
+  ``ICMPv6NDOptUnknown``. The Address Registration Status values are
+  :mod:`pcapkit.const.icmpv6.aro_status`, generated from IANA's registry by
+  :mod:`pcapkit.vendor.icmpv6.aro_status` and exported as ``ICMPv6_AROStatus``.
+* decoding of TCP's SCPS-TP options, kinds 20 to 23 (CCSDS 714.0-B-2), its TCP-ENO
+  option, kind 69 (:rfc:`8547`), its AccECN options, kinds 172 and 174
+  (:rfc:`9768#section-3.2.3`), its experimental options, kinds 253 and 254
+  (:rfc:`6994`), and the MP_TCPRST Multipath TCP subtype (:rfc:`8684#section-3.6`),
+  where 1.12.x kept each as octets (:issue:`2987`, :pr:`3779`, :pr:`3797`, :pr:`3963`,
+  :issue:`3845`, :pr:`3933`). An SCPS Capabilities option of Length 4 reads as its flags
+  and Connection ID, and of another as its extended capabilities; a SNACK reads as its
+  hole and bit-vector, and a Record Boundary and a Corruption Experienced as their kind
+  and Length. A SYN segment's TCP-ENO option reads as its global and TEP identifier
+  suboptions, and any other segment's, or one a length byte makes a host ignore
+  (:rfc:`8547#section-4.4`), keeps its contents as octets. An AccECN option reads the
+  whole 3-octet counters its Length holds, the rest as padding; an experimental option
+  splits off its ExID, the first two octets or the first four where they hold a 32-bit
+  ExID IANA records, 16 bits under ``PCAPKIT_MIMIC=wireshark``; and MP_TCPRST reads its
+  ``T`` flag and Reason. Parsed on its own, a header cut inside an SCPS Capabilities
+  option reads short. An SCPS Capabilities option of a Length its place in a SYN segment
+  does not allow, or with ``SN2`` set but not ``SN1``, a second TCP-ENO option or global
+  suboption, a zero bit set, a bad length byte, an AccECN Length other than 2, 5, 8 or
+  11, and MP_TCPRST's ``U``, ``V`` or ``W`` flag set warn on a parse and are refused on
+  a construction, and the Mimic Mode rows follow Wireshark, dpkt and Scapy 2.8.0. The
+  TEP identifiers, the MP_TCPRST Reason Codes and the ExIDs are new modules of
+  :mod:`pcapkit.const.tcp`, generated from IANA's registries by
+  :mod:`pcapkit.vendor.tcp`'s crawlers and exported as ``TCP_EncryptionProtocol``,
+  ``TCP_MPTCPRSTReason`` and ``TCP_ExID``.
+* decoding of UDP options in the surplus area past a datagram's Length (:rfc:`9868`),
+  where :rfc:`9868#section-14` has a receiver process them, as its ``options`` and
+  ``ocs``, and ``make()`` takes both (:issue:`4332`, :pr:`4434`, :issue:`4437`,
+  :pr:`4451`, :issue:`4438`, :pr:`4462`). EOL, NOP, APC, MDS, MRDS, REQ, RES, TIME, AUTH
+  and EXP read at their layouts (:rfc:`9868#section-11`), APC's CRC32c over the user
+  data verified under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` and computed
+  under :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`, and AUTH's contents kept as
+  octets; a FRAG holds the fragment data from its Frag. Start to the end of the
+  datagram, and UCMP, UENC and UEXP (:rfc:`9868#section-12`) are read beside a FRAG
+  alone. An area whose alignment octets are not zero, whose OCS fails, or that holds a
+  Length not fitting it, an UNSAFE kind
+  :attr:`UDP.__option__ <pcapkit.protocols.transport.udp.protocol.UDP.__option__>` holds
+  no entry for, or a malformed or second FRAG is kept whole as the trailer; so is one
+  with octets after EOL that are not zero, a FRAG beside user data, or an UNSAFE option
+  with no FRAG, which warns on a parse and is refused on a construction. A malformed
+  SAFE option reads as unassigned, as does each instance after the first of a kind but
+  NOP, EXP and UEXP (:rfc:`9868#section-10`), which warns, as do a repeated EXP ExID and
+  a run of more than seven NOPs. Under every ``PCAPKIT_MIMIC`` engine the area is kept
+  whole, as none reads UDP options, and ``make()`` refuses options the reader would
+  leave unread.
+  :func:`~pcapkit.foundation.registry.protocols.transport.register_udp_option` extends
+  ``UDP.__option__``. The option kinds are :mod:`pcapkit.const.udp`, generated from
+  IANA's registry by :mod:`pcapkit.vendor.udp` and exported as ``UDP_Option``, and the
+  ExIDs IANA's shared TCP and UDP registry records for UDP, which an EXP's or UEXP's
+  ExID is read as, as ``UDP_ExID``.
+* :class:`~pcapkit.protocols.application.rip.protocol.RIP`, the abstract base of a
+  versioned family, on UDP port 520, whose Version octet picks
+  :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` (:rfc:`1058`) at 1, and
+  at 3 to 255, their must-be-zero fields unchecked (:rfc:`1058#section-3.4`), or
+  :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` (:rfc:`2453`) at 2;
+  :class:`~pcapkit.protocols.application.ripng.protocol.RIPng` (:rfc:`2080`) takes UDP
+  port 521, where each port fell back to
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`2982`, :pr:`3743`). Version
+  0 is refused, so UDP keeps it :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. RIPv1
+  and RIPv2 read the triggered and update headers of :rfc:`1582` and :rfc:`2091`, RIPv2
+  its password and cryptographic authentication with its trailer
+  (:rfc:`4822#section-2.1`), and RIPng the next hop an entry of metric ``0xFF`` gives
+  (:rfc:`2080#section-2.1.1`). A format or value rule broken warns on a parse and is
+  refused on a construction, and the Mimic Mode rows follow Wireshark and Scapy 2.8.0.
+  The Commands, Address Family Identifiers, Authentication Types and RIPng Commands are
+  :mod:`pcapkit.const.rip`, generated from IANA's registry by :mod:`pcapkit.vendor.rip`
+  and exported as ``RIP_Command``, ``RIP_AddressFamily``, ``RIP_Authentication`` and
+  ``RIP_RIPngCommand``.
+* :class:`~pcapkit.protocols.application.bgp.protocol.BGP`, the abstract base of a
+  versioned family, on TCP port 179, where it fell back to
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, whose members are
+  :class:`~pcapkit.protocols.application.bgpv1.protocol.BGPv1` (:rfc:`1105`),
+  :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` (:rfc:`1163`),
+  :class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` (:rfc:`1267`) and
+  :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` (:rfc:`4271`), aliased
+  ``BGP-1`` to ``BGP-4`` as Appendix 3 of :rfc:`1267` names them (:issue:`2981`,
+  :pr:`3746`, :issue:`3749`, :pr:`3790`, :pr:`3858`, :pr:`3952`, :pr:`3957`, :pr:`4043`,
+  :pr:`4063`, :pr:`4066`, :issue:`3842`, :issue:`4213`, :issue:`4214`, :pr:`4227`). A
+  BGP-1 header and, from BGP-2 on, an OPEN name their member by their Version; any other
+  message reads as the version a
+  :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` names, or else as
+  BGP-4. Every message reads and rebuilds byte for byte: BGP-1's OPEN, UPDATE,
+  NOTIFICATION, KEEPALIVE and OPEN CONFIRM; the OPEN, UPDATE with its path attributes,
+  NOTIFICATION and KEEPALIVE of BGP-2 and BGP-3; and BGP-4's, with ROUTE-REFRESH
+  (:rfc:`2918`, :rfc:`7313`), the extended Optional Parameters (:rfc:`9072`), and the
+  capabilities and path attributes its ``__capability__`` and ``__attribute__`` give a
+  format, which
+  :func:`~pcapkit.foundation.registry.protocols.application.register_bgp_message`,
+  :func:`~pcapkit.foundation.registry.protocols.application.register_bgp_capability` and
+  :func:`~pcapkit.foundation.registry.protocols.application.register_bgp_attribute`
+  extend; any other value stays octets. The messages after the first in a segment chain
+  as further layers, as HTTP/2's frames do, and one the capture cuts inside a frame
+  reads short and rebuilds as captured. The ``BGPContext`` gives what the OPENs settle:
+  the octets of an AS number, BGP Extended Message, and the families whose prefixes
+  carry a Path Identifier (:rfc:`7911`); without one, an AS_PATH is read at the width
+  that alone lays it out. A format or value rule broken warns on a parse and is refused
+  on a construction, and the Mimic Mode rows follow Wireshark's ``packet-bgp.c`` and
+  Scapy 2.8.0's ``contrib/bgp.py``, which read every version by BGP-4's layout. BGP-4's
+  registries are :mod:`pcapkit.const.bgp`, generated from IANA's by
+  :mod:`pcapkit.vendor.bgp`, the ORIGIN values and AS_PATH segment types from
+  :rfc:`4271` and :rfc:`5065`, and exported as ``BGP_MessageType``,
+  ``BGP_PathAttribute``, ``BGP_Capability`` and the like. The earlier versions' codes
+  are :mod:`pcapkit.const.bgpv1`, :mod:`pcapkit.const.bgpv2` and
+  :mod:`pcapkit.const.bgpv3`, transcribed from their RFCs by
+  :mod:`pcapkit.vendor.bgpv1`, :mod:`pcapkit.vendor.bgpv2` and
+  :mod:`pcapkit.vendor.bgpv3`, since IANA's registries are BGP-4's, and exported as
+  ``BGPv1_MessageType``, ``BGPv2_MessageType``, ``BGPv3_OpenMessageError`` and the like.
+* :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` (:rfc:`2205`), at IP
+  protocol 46, where it fell back to :class:`~pcapkit.protocols.misc.raw.protocol.Raw`
+  (:issue:`2985`, :pr:`3784`, :pr:`3822`, :pr:`3847`, :pr:`3865`, :pr:`3951`,
+  :pr:`4050`, :pr:`4062`, :pr:`4105`, :pr:`4109`, :pr:`4116`, :pr:`4121`, :pr:`4147`,
+  :pr:`4157`, :issue:`4051`, :pr:`4058`, :issue:`4057`, :pr:`4071`, :issue:`4101`,
+  :pr:`4123`). A Path, Resv, PathErr, ResvErr, PathTear, ResvTear, ResvConf, Hello
+  (:rfc:`3209`), Integrity Challenge or Integrity Response (:rfc:`2747`) message reads
+  as its common header and objects, each C-Type the member of the registry IANA keeps
+  for its class, where it keeps one; another Message Type's body stays octets. An
+  object's contents decode by the format ``__object__`` gives its class and C-Type:
+  SESSION, RSVP_HOP, TIME_VALUES, ERROR_SPEC, SCOPE, STYLE, FILTER_SPEC, SENDER_TEMPLATE
+  and RESV_CONFIRM (:rfc:`2205#appendix-A`), the Integrated Services FLOWSPEC,
+  SENDER_TSPEC and ADSPEC (:rfc:`2210`), INTEGRITY and CHALLENGE (:rfc:`2747`),
+  POLICY_DATA (:rfc:`2750`), and RSVP_LABEL, LABEL_REQUEST, EXPLICIT_ROUTE,
+  RECORD_ROUTE, HELLO and SESSION_ATTRIBUTE (:rfc:`3209`); any other keeps its octets.
+  :func:`~pcapkit.foundation.registry.protocols.application.register_rsvp_message` and
+  :func:`~pcapkit.foundation.registry.protocols.application.register_rsvp_object` extend
+  ``__message__`` and ``__object__``. An ERROR_SPEC's Error Value is the member of its
+  Error Code's registry, Alarms' keyed by ``IANAItuProbableCause``, and under codes 1,
+  12 and 21 it reads its ss, u and r bits (:rfc:`2205#appendix-B`). The checksum is
+  verified under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, as a
+  ``checksum_status``, and computed under
+  :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`; an INTEGRITY's Keyed Message
+  Digest is not verified. A capture cut inside the body reads short and rebuilds as
+  captured. A format or value rule broken warns on a parse and is refused on a
+  construction, and the Mimic Mode rows follow Wireshark's ``packet-rsvp.c`` and Scapy
+  2.8.0's ``RSVP``. The Message Types, Class Numbers, each class's C-Types, the Error
+  Codes and their Error Values, the Integrated Services service and parameter names and
+  the policy element P-Types are :mod:`pcapkit.const.rsvp`, generated from IANA's
+  registries by :mod:`pcapkit.vendor.rsvp` and exported as ``RSVP_MessageType``,
+  ``RSVP_ClassNum``, ``RSVP_ErrorCode``, ``RSVP_IntServService``,
+  ``RSVP_IntServParameter`` and ``RSVP_PType``, a C-Type enumeration per class, as
+  ``RSVP_SessionCType``, and an Error Value enumeration per code, as
+  ``RSVP_RoutingProblemSubCode`` and ``RSVP_AlarmsSubCode``.
+
+Changed
+~~~~~~~
+
+* **a breaking change to** what a parse raises given no octets, or given a stream that
+  cannot seek through a family base (:issue:`3948`, :pr:`4054`, :issue:`4065`,
+  :pr:`4075`, :issue:`4072`, :pr:`4077`). A protocol given no octets and no ``length``,
+  as ``IPv4(b'')``, raises a :exc:`~pcapkit.utilities.exceptions.ProtocolError`,
+  ``IPv4: no octets to parse``, where it raised
+  :exc:`~pcapkit.utilities.exceptions.StreamEOFError`, and so do the DHCP and TALI
+  bases, as ``DHCP: an empty packet names no member``;
+  :class:`~pcapkit.protocols.misc.pcap.frame.protocol.Frame` and
+  :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` still raise ``StreamEOFError``
+  at the end of a capture. A family base, TALI's included, given a stream that cannot
+  seek, as a pipe, reads it once, to ``length``, and its member parses those octets,
+  where it raised :exc:`OSError`, so octets it refuses raise ``ProtocolError``, as the
+  same :class:`bytes` do. To migrate, catch ``ProtocolError``, or :exc:`ValueError`,
+  which it is, where ``StreamEOFError``, :exc:`EOFError` or ``OSError`` was caught
+  around a parse.
+* **a breaking change to** a parse given :class:`bytes` and a ``length`` short of them
+  (:issue:`4076`, :pr:`4091`). It reads ``length`` octets, as it reads a stream holding
+  them, where it parsed them all: ``IPv4(packet, 20)`` of a 28-octet packet reads the
+  header alone, with :class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload` as
+  its next layer, where 1.12.x read the UDP datagram past it too.
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw` keeps ``length`` octets, where it
+  kept them all, and a family base given a negative ``length`` picks its member from all
+  the octets, as from a stream, where it left off the last ``-length``. To migrate, give
+  no ``length``, or ``len(data)``, to parse all of the bytes.
+* **a breaking change to** a data model given to a builder that picks its option,
+  parameter, chunk, extension or record by code, where the model is of another code's
+  type (:issue:`4046`, :pr:`4055`, :issue:`4056`, :pr:`4081`). It raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, as
+  ``TCP: [OptNo 3] invalid data model of another layout: MaximumSegmentSize``, where it
+  escaped :exc:`AttributeError` or :exc:`TypeError`, or built the item from the fields
+  it shared, and a plain :class:`~pcapkit.corekit.infoclass.Info` holding a field the
+  item lacks raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`, as the same
+  fields as a mapping do, where the field was dropped. A model of the item's own type,
+  of another code of the same layout, or of a parallel class, as a HOPOPT option's given
+  to IPv6-Opts, builds as before. To migrate, give each item a data model of its own
+  code, or its fields as a mapping, and catch ``ProtocolError``, or :exc:`ValueError`,
+  where ``AttributeError`` or ``TypeError`` was caught.
+* **a breaking change to** what :meth:`~pcapkit.protocols.protocol.Protocol.from_data`
+  makes of the keys of ``data`` (:issue:`4079`, :pr:`4093`, :issue:`4407`, :pr:`4414`,
+  :pr:`4427`, :pr:`4442`, :pr:`4445`, :pr:`4452`, :pr:`4454`). A key naming no field of
+  its data model or its members, nor a keyword, raises
+  :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`, as
+  ``TCP: unexpected key(s) of data: 'srcprot' (did you mean 'srcport'?)``, and one
+  naming a keyword of ``make()``, as a PCAP header's ``bigendian``, takes effect, where
+  both were dropped; the keys a parse adds, which
+  :attr:`~pcapkit.protocols.protocol.Protocol.__parse_keys__` names, are taken, and one
+  naming a keyword a field already gives, as DNS's ``qr`` beside ``flags``, raises
+  ``UnexpectedKeyword``. A field ``make()`` cannot default, as HTTP/1's ``receipt`` or
+  SNMP's ``pdu``, absent from ``data`` raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where :exc:`AttributeError` or
+  :exc:`KeyError` escaped. To migrate, drop from ``data`` the keys its data model does
+  not hold, and catch ``ProtocolError``, or :exc:`ValueError`, where ``AttributeError``
+  or ``KeyError`` was caught.
+* **a breaking change to** when a parse reports its warnings: every protocol holds them
+  until its layer is kept, as HIP, TCP, IPv4, DCCP, SCTP, ICMPv6, MH, HOPOPT and
+  IPv6-Opts hold their options' in 1.12.1, unless its class sets
+  :attr:`~pcapkit.protocols.protocol.Protocol.__hold_warnings__` to :data:`False`
+  (:issue:`3890`, :pr:`3907`, :issue:`3945`, :pr:`3954`). A layer refused raises its
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, its warnings dropped, under
+  a filter raising warnings as errors too, where such a filter raised the first warning;
+  and a layer kept reports them as its parse ends, the filter's error raised there,
+  where it was raised at the warning, or hands them to an enclosing
+  :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds, so a TLS record
+  rebuilt behind TCP warns once, where it warned twice. Under PyPy 3.11 a held warning
+  such a filter raises is raised as itself, where an ICMPv6 ND message parsed again
+  under ``PCAPKIT_MIMIC=scapy``, or a TLS record offered to SSLv2, raised
+  :exc:`TypeError` (:issue:`3979`, :pr:`3993`). To migrate, catch ``ProtocolError``
+  where a warning raised as an error was caught around a parse that is refused, and set
+  ``__hold_warnings__`` to :data:`False` on a class whose warnings are to be reported as
+  they are found.
+* **a breaking change to** a Hop-by-Hop Options header anywhere but immediately after an
+  IPv6 header (:rfc:`8200#section-4.1`), behind another extension header or behind IPv4
+  (:issue:`3975`, :pr:`3999`). A parse reads on and warns of it, where it read it
+  silently, and a construction of the IPv6 or IPv4 layer placing it raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where it built it. Under
+  ``PCAPKIT_MIMIC=dpkt`` or ``scapy`` one behind another extension header is read and
+  built silently, as both walk extension headers in any order; one behind IPv4 is
+  refused under every engine. To migrate, place the Hop-by-Hop Options header
+  immediately after the IPv6 header, or build one behind another extension header under
+  ``PCAPKIT_MIMIC=dpkt`` or ``scapy``.
+* **a breaking change to** SCTP's and OSPFv3's checksums (:issue:`3949`, :issue:`3950`,
+  :pr:`4107`). ``SCTP.checksum_valid``, ``SCTP.validate_checksum``, ``SCTP.crc32c``,
+  ``SCTP.calculate_checksum`` and ``pcapkit.protocols.transport.sctp.const``, with its
+  ``CRC32C_TABLE``, are removed, with no alias. An SCTP parse records
+  ``checksum_status`` under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`,
+  ``TRUNCATED`` where the capture cut the packet and ``NO_PSEUDO_HEADER`` in an IP
+  fragment, and ``make()`` computes a ``chksum`` left out under
+  :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` alone, where it always did.
+  OSPFv3's, over the IPv6 pseudo-header, is verified into ``checksum_status`` by the IP
+  layer carrying it, and ``make()`` computes one left out over ``pseudo=`` or an IPv6
+  layer carrying the packet, where it wrote zeros. Behind IPv4, under
+  ``PCAPKIT_MIMIC=wireshark``, it is verified and computed over the IPv4 pseudo-header,
+  as Wireshark's ``dissect_ospf`` sums the IPv4 addresses in place of IPv6's
+  (:issue:`4175`, :pr:`4179`). To migrate, read ``checksum_status``, or call
+  :func:`~pcapkit.corekit.checksum.crc.crc32c`,
+  :func:`~pcapkit.corekit.checksum.crc.sctp_checksum` or
+  :func:`~pcapkit.corekit.checksum.crc.verify_sctp`, where the removed names were
+  called, and pass ``checksum=bytes(2)`` for a zero OSPFv3 checksum.
+* **a breaking change to** where the application protocols' Mimic Mode tables live: each
+  moves from its package's ``const`` module to its ``mimic`` module, with values equal
+  to 1.12.x's (:issue:`4338`, :pr:`4389`, :pr:`4393`). ``DHCPV6_MIMIC_ACCEPT``,
+  ``DHCPV6_MIMIC_FLAG``, ``MQTTV311_MIMIC_ACCEPT``, ``MQTTV5_MIMIC_ACCEPT``,
+  ``NTP_MIMIC_ACCEPT``, ``RADIUS_WIRESHARK_MINIMUM``, ``RADIUS_WIRESHARK_CODES``,
+  ``SNMP_MIMIC``, ``SNMPV1_MIMIC`` and ``SNMPV3_MIMIC`` keep their names, as
+  :data:`pcapkit.protocols.application.snmp.mimic.SNMP_MIMIC` does.
+  ``NTP_WIRESHARK_MAC_MIN``, ``NTP_SCAPY_DIGESTS`` and ``NTP_SCAPY_MAC`` move to
+  :mod:`pcapkit.protocols.application.ntp_message.mimic`, and
+  ``NTP_WIRESHARK_CONTROL_ALIGN`` and ``NTP_WIRESHARK_AUTH_OPCODES`` to
+  :mod:`pcapkit.protocols.application.ntp_control.mimic`. ``SNMP_MIMIC_INT64`` and
+  ``SNMPV1_MIMIC_INT64`` are
+  :data:`~pcapkit.protocols.application.snmp.mimic.SNMP_WIRESHARK_INT64` and
+  :data:`~pcapkit.protocols.application.snmpv1.mimic.SNMPV1_WIRESHARK_INT64`. None keeps
+  an alias. To migrate, import each from the ``mimic`` module named.
+* **a breaking change to** the PPP frames of the control protocols decoded above
+  (:issue:`3546`, :pr:`3757`, :pr:`3786`, :pr:`3795`, :pr:`3872`). An OSINLCP, XNSCP,
+  DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP, PPPMuxCP, VSNCP, TNCP, VSAP or CBCP
+  frame reads its packet as ``control_packet``, where 1.12.x kept it as ``raw``, a
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw` payload, and ``make()`` refuses such
+  a protocol number without ``control_packet``, where it built the frame from
+  ``payload``. To migrate, read ``control_packet`` where ``raw`` was read, and pass
+  ``control_packet`` rather than ``payload`` to ``make()``.
+* **a breaking change to** a BAP Link-Type or Phone-Delta option below 4, short of the
+  Link Speed or Sub-Option :rfc:`2125#section-6` gives it, which warns on a parse and is
+  refused on a construction, where 1.12.x read and built it silently, as 1.12.1 has the
+  other BAP options; under ``PCAPKIT_MIMIC=wireshark`` the Lengths Wireshark 5.0.1 flags
+  in those options and in CCP's types 25 and 27 warn too, where they were read silently
+  (:issue:`3874`, :pr:`3934`, :issue:`3929`, :pr:`3953`). To migrate, give a Link-Type
+  its Link Speed and Link Type, and a Phone-Delta its Sub-Options.
+* **a breaking change to** a VLAN tag whose Length/Type field is ``0x05DC`` or less, a
+  length, as Ethernet's is (IEEE 802.3-2022 clause 3.2.6): the payload it bounds is
+  dissected as :class:`~pcapkit.protocols.link.llc.protocol.LLC`, and the octets past
+  it, the pad among them, are kept as the tag's ``trailer``, where 1.12.x kept the rest
+  of the frame as a :class:`~pcapkit.protocols.misc.raw.protocol.Raw` payload
+  (:issue:`4424`, :pr:`4423`). Under ``PCAPKIT_MIMIC=dpkt``, and in a service tag under
+  ``wireshark``, the field is an EtherType still, as those engines read it
+  (:issue:`4439`, :pr:`4453`). ``make()`` takes ``trailer`` and refuses a length that is
+  not that of its ``payload``. To migrate, read the ``LLC`` layer and ``trailer`` of
+  such a tag where its ``Raw`` payload was read.
+* **a breaking change to** where ``LENGTH_MAX`` lives: it moves from
+  ``pcapkit.protocols.link.ethernet.const`` to
+  :data:`pcapkit.corekit.const.ethernet_frame.LENGTH_MAX`, which VLAN reads as well,
+  with no alias (:issue:`4424`, :pr:`4423`). To migrate, import it from
+  :mod:`pcapkit.corekit.const.ethernet_frame`.
+* **a breaking change to** an LLC control field's ``format`` and an 802.11 HT Control
+  field's ``variant``, members of
+  :class:`~pcapkit.protocols.link.llc.protocol.ControlFormat` and
+  :class:`~pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant`, where 1.12.x
+  gave their names as :class:`str` (:issue:`4455`, :pr:`4459`). Each is a
+  :class:`~enum.StrEnum`, so a member equals its name, as ``'U'`` or ``'HT'``, and LLC's
+  ``make()`` takes the letter too. To migrate, compare against the members, or against
+  the names with ``==`` rather than by type or identity.
+* **a breaking change to** an IPv6-Route header of Routing Type 4, 5 or 6, a Segment
+  Routing Header, CRH-16 or CRH-32, which reads as
+  :class:`~pcapkit.protocols.internet.ipv6_route.data.SRH` or
+  :class:`~pcapkit.protocols.internet.ipv6_route.data.CRH`, where 1.12.x read it as
+  :class:`~pcapkit.protocols.internet.ipv6_route.data.UnknownType`, its routing data
+  kept as ``data`` octets (:issue:`2984`, :pr:`3740`), and a construction builds one
+  from those fields. To migrate, read and give ``segments``, ``tlvs`` or ``sids`` where
+  ``data`` was read or given.
+* **a breaking change to** a Shim6 header, which
+  :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` reads, where 1.12.x read it
+  with the generic :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`
+  (:issue:`3982`, :pr:`4033`). Its alias is ``Shim6``, where it was ``IPv6-Ext``, so a
+  protochain reads ``IPv6:Shim6:TCP`` for ``IPv6:IPv6-Ext:TCP`` and an IPv6 layer keeps
+  it as ``shim6`` for ``ext``; its :meth:`~pcapkit.protocols.protocol.Protocol.id` is
+  ``('Shim6',)``, where it matched every extension header's name; and its data model,
+  :class:`~pcapkit.protocols.internet.shim6.data.Shim6`, has no ``protocol`` or
+  ``error``. To migrate, look the header up as ``'Shim6'`` or by its class, and read
+  ``shim6`` where ``ext`` was read.
+* **a breaking change to** the ICMPv4 and ICMPv6 messages, Neighbor Discovery options
+  and TCP options decoded above, where 1.12.x kept each body as octets (:issue:`2983`,
+  :pr:`3744`, :issue:`3750`, :pr:`3765`, :issue:`3545`, :pr:`4047`, :issue:`2987`,
+  :pr:`3779`). A parse reads each as its own data model: an ICMPv4 or ICMPv6 message's
+  ``data`` holds only what its fields leave, none of a Timestamp's, where it held the
+  whole body; a SEND or 6LoWPAN-ND option, and an SCPS-TP, AccECN or MP_TCPRST TCP
+  option, has no ``data``; and a TCP-ENO or Experimental option's ``data`` holds none of
+  the octets its fields read. ``make()`` given no body for ICMPv4 types 9, 13, 14, 17,
+  18, 30, 35, 36, 38 and 42, or ICMPv6 types 138 to 140, 148, 149, 151, 156 to 158 and
+  160, raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`, as the zeros it would
+  write do not parse as the type, where it built them. To migrate, read the typed fields
+  where ``data`` was read, and give ``make()`` a body that parses as its type.
+* **a breaking change to** a bit set in an ICMPv4 or ICMPv6 message that its
+  specification has the sender zero, in an unused or Reserved field, a flag its IANA
+  registry leaves unassigned, or a Prefix Information or Route Information option's
+  prefix past its Prefix Length (:issue:`3808`, :pr:`3930`, :issue:`3886`, :pr:`4029`).
+  A parse and a rebuild warn of it, keeping it as read, and a construction raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where 1.12.x read and built it
+  silently; one no RFC has the sender zero warns and is built. Under ``PCAPKIT_MIMIC``
+  each reads silently where its engine does, as the Mimic Mode rows give. To migrate,
+  pass zero for those bits to ``make()``.
+* **a breaking change to** the ICMPv4 Destination Unreachable, Time Exceeded and
+  Parameter Problem and the ICMPv6 Destination Unreachable and Time Exceeded data
+  models, whose second word reads as :rfc:`4884#section-4` lays it out (:issue:`2983`,
+  :pr:`3744`, :issue:`3750`, :pr:`3765`). ``datagram_length``, the length attribute, and
+  ``extension``, the ICMP Extension Structure above, are new required fields, as are an
+  ICMPv4 Destination Unreachable's ``next_hop_mtu``, under code 4
+  (:rfc:`1191#section-4`), and ``unused_2``, under any other, and an ICMPv4 Time
+  Exceeded's ``unused_2``, so one built by hand without them raises :exc:`TypeError`.
+  ``unused`` holds what the attribute leaves unused, the first octet of an ICMPv4
+  Destination Unreachable's or Time Exceeded's second word, the last two of a Parameter
+  Problem's and the last three of ICMPv6's, where 1.12.x kept all four, or a Parameter
+  Problem's last three, and ``make()`` refuses an ``unused`` of another length with
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`. ``data`` ends where the attribute
+  places a structure. To migrate, pass the new fields to a data model built by hand,
+  read ``datagram_length``, ``next_hop_mtu`` and ``unused_2`` where ``unused`` was
+  sliced, and give ``make()`` them in place of a four-octet ``unused``.
+* **a breaking change to** an ICMPv4 or ICMPv6 message's ``code`` (:issue:`3755`,
+  :pr:`4041`, :pr:`4059`, :pr:`4064`, :issue:`3770`, :pr:`3806`). Of a type whose Code
+  registry IANA lists, ICMPv4's 0, 3 to 6, 8 to 18, 40, 42 and 43, and ICMPv6's 1, 3, 4,
+  138 to 140, 144 to 147, 160 and 161, it reads as a member of that registry, and a code
+  the registry lists none for as its ``Unassigned`` member, where 1.12.x read a bare
+  :class:`int`. ``make()`` takes the member or an :class:`int` of one octet and refuses
+  a name, a :class:`bool`, a negative code or one past 255 with
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where it wrote one past 255 modulo
+  256. The registries 1.12.x lacked are new modules of :mod:`pcapkit.const.icmp` and
+  :mod:`pcapkit.const.icmpv6`, generated from IANA's by :mod:`pcapkit.vendor.icmp` and
+  :mod:`pcapkit.vendor.icmpv6` and exported as ``ICMP_<Type>Code`` and
+  ``ICMPv6_<Type>Code``, as ``ICMP_RedirectCode`` and ``ICMPv6_RouterRenumberingCode``.
+  To migrate, compare ``code`` by value, or ``int(code)``, rather than by its type or
+  ``repr``, and give ``make()`` a code of one octet.
+* **a breaking change to** an ICMPv6 message's checksum behind IPv4, directly or past an
+  AH, over which :rfc:`4443#section-2.3` defines none, as for the Mobility Header
+  (:issue:`4160`, :pr:`4172`). A parse records ``checksum_status`` as
+  :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`, where
+  1.12.x verified it over the IPv4 pseudo-header, and ``make()`` leaves a checksum it is
+  not given as zeros, where it computed one. Under ``PCAPKIT_MIMIC=wireshark`` both are
+  over the IPv4 pseudo-header, as ``dissect_icmpv6`` sums the IPv4 addresses. To
+  migrate, give ``make()`` the checksum behind IPv4, or set ``PCAPKIT_MIMIC=wireshark``
+  for 1.12.x's sums.
+* **a breaking change to** the Mobility Header's CGA Parameters, which ICMPv6's CGA
+  option shares (:issue:`4112`, :pr:`4122`, :issue:`4111`, :pr:`4152`). A
+  ``CGAParameter``'s ``modifier`` is the 128-bit unsigned integer of
+  :rfc:`3972#section-3`, an :class:`int`, where 1.12.x read it as a
+  :class:`~pcapkit.const.mh.cga_type.CGAType` member, and ``make()`` refuses one that is
+  not an :class:`int` of 128 bits, such as a :class:`bool`, where it masked it. Its
+  schemas and data models, with ``cga_public_key_length`` and ``extension_length``, move
+  from :mod:`pcapkit.protocols.internet.mh.schema` and
+  :mod:`pcapkit.protocols.internet.mh.data` to :mod:`pcapkit.corekit.cga.schema` and
+  :mod:`pcapkit.corekit.cga.data`, and ``item_list_length`` to
+  :mod:`pcapkit.corekit.schema.entries`; :mod:`pcapkit.protocols.internet.mh` drops
+  ``Schema_CGAParameter``, ``Schema_CGAExtension``, ``Schema_UnknownExtension``,
+  ``Schema_MultiPrefixExtension``, ``Schema_ExperimentalExtension`` and their ``Data_``
+  counterparts. None keeps an alias, and a pickle naming an old path no longer loads. To
+  migrate, read ``modifier`` as an :class:`int`, and import the classes from
+  :mod:`pcapkit.corekit.cga.schema` and :mod:`pcapkit.corekit.cga.data`.
+* **a breaking change to** the Public Key of the Mobility Header's CGA Parameters
+  option, held to the DER ``SubjectPublicKeyInfo`` of :rfc:`3972#section-3`, as ICMPv6's
+  CGA option holds it (:issue:`4153`, :issue:`4156`, :pr:`4162`). A key that is not one
+  DER SEQUENCE, as one of a non-minimal or indefinite length, or is not shaped as a
+  ``SubjectPublicKeyInfo`` (:rfc:`5280#section-4.1`), warns on a parse and a rebuild and
+  is refused on a construction, where it was read and built silently, and one of an
+  indefinite length is read whole and rebuilt byte for byte, where it was refused. A key
+  is so shaped only where its OBJECT IDENTIFIER holds whole subidentifiers, none led by
+  ``0x80``, each tag and length in it takes the form DER takes, and the
+  AlgorithmIdentifier's parameters hold whole encodings (ITU-T X.690 8.1, 8.19 and
+  10.1), as ICMPv6's CGA option holds it too (:issue:`4163`, :pr:`4173`, :issue:`4174`,
+  :pr:`4178`). Under ``PCAPKIT_MIMIC=wireshark`` and ``scapy`` each reads silently, as
+  both read the parameters as octets. To migrate, give ``make()`` a DER
+  ``SubjectPublicKeyInfo`` as the key.
+* **a breaking change to** a ``PadN`` whose padding is not zeros, in HOPOPT and
+  IPv6-Opts (:rfc:`8200#section-4.2`), as a Mobility Header option
+  (:rfc:`6275#section-6.2.3`) or as a Flow Identification sub-option
+  (:rfc:`6089#section-4.2.1.2`), is kept and warned of on a parse and a rebuild and
+  refused on a construction, where it was read silently and built, a HOPOPT's and an
+  IPv6-Opts' with zeros for the padding given, and the Mimic Mode rows follow Wireshark,
+  dpkt and Scapy (:issue:`3945`, :pr:`4195`). An MH ``Pad1`` or Flow Identification
+  ``Pad`` given ``data``, which a lone type octet cannot carry, is refused on a
+  construction and warned of on a rebuild, which drops it, and a ``PadN``'s padding
+  given as a :class:`bytearray` or :class:`memoryview` is checked and packed as its
+  octets, where a :class:`memoryview` was packed as zeros (:issue:`4201`, :pr:`4211`).
+  To migrate, give a ``PadN`` zero padding, or leave the padding to the maker.
+* **a breaking change to** a UDP datagram's ``trailer`` where its surplus area reads as
+  options (:issue:`4332`, :pr:`4434`, :issue:`4438`, :pr:`4462`). It holds the zeros
+  after their EOL alone, and is absent where there are none, with the options as
+  ``options``, their checksum as ``ocs`` and a FRAG's fragment data in the FRAG, where
+  1.12.x kept every octet past the Length as ``trailer``. An area not read as options,
+  as under every ``PCAPKIT_MIMIC`` engine, is still kept whole. To migrate, read
+  ``options`` and ``ocs``, where present, with ``trailer`` where the octets past the
+  Length were read from ``trailer`` alone.
+* **a breaking change to** a reserved bit set in a TCP header or option, a DCCP header,
+  or an SCTP chunk or error cause, which a sender zeroes (:issue:`4323`, :pr:`4387`,
+  :pr:`4391`, :issue:`4392`, :pr:`4397`, :pr:`4401`). With ``PCAPKIT_MIMIC`` unset it
+  warns with :exc:`~pcapkit.utilities.warnings.ProtocolWarning` on a parse and a
+  rebuild, read on and rebuilt as read, and a construction with it raises
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where 1.12.x read and built it
+  silently. The bits are TCP's Reserved but bit 7, AE in :rfc:`9768`
+  (:rfc:`9293#section-3.1`); a Quick-Start Response's ``Resv.`` and ``R`` bits
+  (:rfc:`4782#section-4.2`); the Reserved bits of an MP_JOIN, a DSS, a REMOVE_ADDR, an
+  MP_PRIO, an MP_FAIL and an MP_FASTCLOSE (:rfc:`8684`); DCCP's ``Res`` bits, the octet
+  ahead of a 48-bit Sequence Number and the Acknowledgement Number Subheader's, where
+  the packet holds each (:rfc:`4340#section-5.1`); and SCTP's flags of a chunk type that
+  defines none (:rfc:`9260#section-3.2`, :rfc:`3758`, :rfc:`4820`, :rfc:`4895`,
+  :rfc:`6525`, :rfc:`8260`), a DATA's and an I-DATA's ``Res`` bits, and the Reserved
+  bits of an ABORT, a SHUTDOWN COMPLETE, an I-DATA, an I-FORWARD-TSN entry and an
+  Invalid Stream Identifier cause. Each is read and built silently under every engine,
+  but DCCP's under ``wireshark`` alone, as dpkt and Scapy read no DCCP. To migrate, pass
+  zero for the reserved bits to ``make()``, or build under ``PCAPKIT_MIMIC=wireshark``.
+* **a breaking change to** an MP_CAPABLE option with ``B`` set, whose layout after the
+  flags :rfc:`8684#section-3.1` leaves to a later specification (:issue:`4392`,
+  :pr:`4397`). With ``PCAPKIT_MIMIC`` unset it warns on a parse and a rebuild and is
+  refused on a construction; unset and under ``dpkt`` or ``scapy`` it keeps the octets
+  after its flags as ``data``, with ``skey``, ``rkey``, ``dl_len`` and ``checksum``
+  :data:`None`, where 1.12.x read the keys, and its construction takes ``data`` and
+  refuses a key; under ``wireshark`` it reads the keys, as with ``B`` clear, and refuses
+  ``data``. :class:`~pcapkit.protocols.transport.tcp.data.MPTCPCapable`, exported as
+  ``Data_MPTCPCapable``, takes ``data``, :data:`None` with ``B`` clear, so one built by
+  hand without it raises :exc:`TypeError`. To migrate, pass ``data=None`` to a
+  ``Data_MPTCPCapable`` built by hand, and read ``data`` where the keys of an option
+  with ``B`` set were read.
+* **a breaking change to** a GRE header with a Reserved0 or Reserved1 bit set, which
+  1.12.x read and built silently, keeping them verbatim (:issue:`4323`, :pr:`4390`,
+  :pr:`4396`, :issue:`4394`). With ``PCAPKIT_MIMIC`` unset, Routing Present (bit 1,
+  :rfc:`1701`) and bits 4 and 5 set are refused on a parse, a rebuild and a
+  construction, as :rfc:`2784#section-2.3` has a receiver that does not implement
+  :rfc:`1701` discard them, so an IP layer keeps the packet
+  :class:`~pcapkit.protocols.misc.raw.protocol.Raw`; bits 6 to 12, Acknowledgment
+  Present (bit 8, :rfc:`2637`) among them, and Reserved1 set warn on a parse and a
+  rebuild, and are refused on a construction. Under an engine bit 1 is refused, and bit
+  8 where that engine reads an Acknowledgment Number: ``dpkt`` at any Protocol Type,
+  ``wireshark`` at 3GPP2 and CDMA2000 A10 UBS, and ``scapy`` at ``0x880B``, where a
+  header with ``C`` set or ``K`` clear is refused too, as Scapy's ``GRE_PPTP`` reads it
+  by :rfc:`2637`'s layout; every other reserved bit is read silently. To migrate, pass
+  zero ``reserved`` and ``reserved1`` to ``make()``, and expect a packet with bit 1 set,
+  or bit 4 or 5 with ``PCAPKIT_MIMIC`` unset, to stay ``Raw``.
+* **a breaking change to** a DHCPv4 option of a fixed size with another Length, which
+  warns on a parse, its octets kept, and is refused on a construction, where 1.12.x kept
+  it as octets and built it silently (:issue:`3946`, :pr:`4034`). The sizes are those
+  :rfc:`2132`, :rfc:`2563#section-2`, :rfc:`3011#section-3`, :rfc:`4578#section-2` and
+  :rfc:`8925#section-3.1` set, as
+  :data:`~pcapkit.protocols.application.dhcp.const.SIZES` lists them. Under
+  ``PCAPKIT_MIMIC=dpkt`` and ``scapy`` it reads and builds silently, and under
+  ``wireshark`` silently where Wireshark's ``packet-dhcp.c`` flags nothing; the message
+  is refused where Wireshark reads past the option's data. To migrate, give each such
+  option the octets its size sets, as 4 for a Subnet Mask.
+* **a breaking change to** an OSPFv2 AuType 2 Authentication whose reserved octets are
+  not zero (:rfc:`2328#appendix-D.3`), which warns on a parse, rebuilds as read and is
+  refused on a construction, where it was read and built silently (:issue:`4421`,
+  :pr:`4420`). OSPFv2 has Mimic Mode rows, where 1.12.x had none: each engine reads
+  those octets silently, Wireshark verifies a checksum other than zero under AuType 2 or
+  3, and under ``PCAPKIT_MIMIC=dpkt`` the Authentication reads and builds as 8 octets,
+  as DPKT's ``OSPF`` reads every AuType's (:issue:`4422`). To migrate, pass zero
+  reserved octets to ``make()``.
+* **a breaking change to** OSPF's Instance ID (:issue:`4430`, :pr:`4435`, :issue:`4440`,
+  :pr:`4449`, :issue:`4450`, :pr:`4457`). OSPFv2 reads the octet before its AuType as
+  ``instance_id`` (:rfc:`6549#section-2`), an
+  :class:`~pcapkit.const.ospf.instance_id.InstanceID` member, and the AuType in 8 bits,
+  where 1.12.x read both octets as a 16-bit ``autype``, so a packet of a non-zero
+  Instance ID reads its AuType and Authentication, where 1.12.x read an unassigned
+  AuType; ``make()`` takes ``instance_id`` and refuses an ``auth_type`` of 256 or more.
+  Under ``PCAPKIT_MIMIC=dpkt`` and ``scapy`` the 16-bit AuType is read and built with no
+  ``instance_id``, as DPKT's ``OSPF`` and Scapy's ``OSPF_Hdr`` read it. OSPFv3's
+  ``instance_id`` is a :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member,
+  where 1.12.x kept an :class:`int`; it compares equal to its code and builds the same
+  octet. Each ``make()`` takes a member or a code. The OSPFv2 Instance IDs and the
+  OSPFv3 Instance ID Address Family Values (:rfc:`5838#section-5`) are
+  :mod:`pcapkit.const.ospf.instance_id` and :mod:`pcapkit.const.ospf.v3_instance_id`,
+  generated from IANA's registries by :mod:`pcapkit.vendor.ospf.instance_id` and
+  :mod:`pcapkit.vendor.ospf.v3_instance_id` and exported as ``OSPF_InstanceID`` and
+  ``OSPF_V3InstanceID``. To migrate, read ``instance_id`` where the high octet of
+  OSPFv2's ``autype`` was read, pass that octet as ``instance_id`` rather than in
+  ``auth_type``, and take ``int()`` of OSPFv3's ``instance_id`` where an :class:`int`
+  itself is needed.
+* **a breaking change to** an OSPFv2 packet of AuType 3, Cryptographic Authentication
+  with Extended Sequence Numbers (:rfc:`7474`) (:issue:`4357`, :pr:`4420`). Its ``auth``
+  is an
+  :class:`~pcapkit.protocols.application.ospfv2.data.ExtendedCryptographicAuthentication`
+  of the Auth Data Len, the Key ID and the sequence number the 8 octets after the packet
+  hold (:rfc:`7474#section-3`), where 1.12.x kept its 8 octets as :class:`bytes`, and
+  the Auth Data Len octets after the packet are placed as its digest, as AuType 2's are.
+  Its checksum, which it leaves zero as AuType 2 does (:rfc:`7474#section-2`), reads as
+  ``NOT_COMPUTED`` and ``make()`` computes none, where 1.12.x verified and computed it;
+  ``make()`` takes its ``auth_data`` as a data model, a schema or a :class:`dict`.
+  Reserved octets other than zero and an Auth Data Len under 8 warn on a parse and are
+  refused on a construction. No engine reads AuType 3, so under ``PCAPKIT_MIMIC`` its 8
+  octets stay :class:`bytes`. To migrate, test whether ``auth`` is :class:`bytes` before
+  reading it as octets, and pass ``checksum`` to ``make()`` where one was computed.
+* a parse warns, as :exc:`~pcapkit.utilities.warnings.TrailerWarning`, a
+  :exc:`~pcapkit.utilities.warnings.ProtocolWarning`, of the octets it keeps as a
+  ``trailer`` past the extent a Length declares where no specification places them
+  (:issue:`4323`, :pr:`4384`): past an 802.3 frame's pad (IEEE 802.3-2022 clause 3.2.7),
+  which LLC and SNAP hand on (:issue:`4358`, :pr:`4423`), past the Length of OSPFv1,
+  OSPFv2, OSPFv3, IPX, EAPOL, PPPoE, L2F, L2TPv2 and L2TPv3, past IPv4's Total Length,
+  and past IPv6's Payload Length, or a jumbogram's Jumbo Payload Length. None warns of
+  the zero pad of an Ethernet or VLAN payload of 46 octets, of EAP's and RADIUS's
+  padding, of UDP's surplus area, which holds its options (:rfc:`9868#section-7`), of
+  OSPFv2's cryptographic digest (:rfc:`2328#appendix-D.4.3`) and LLS data block
+  (:rfc:`5613#section-2.2`), or of OSPFv3's LLS block and Authentication Trailer
+  (:rfc:`7166#section-4.1`), read after an LSR, LSU or LSAck where
+  :data:`~pcapkit.utilities.config.OSPFV3_EXPECT_AT`, set by
+  ``PCAPKIT_OSPFV3_EXPECT_AT``, is on. A trailer kept behind the pad records it as
+  ``__padded_to__``, so the layer rebuilt on its own reads the pad as its parse did.
+
+Fixed
+~~~~~
+
+* a protocol given a stream and a ``length`` past what one read can take parses it as it
+  parses the same :class:`bytes`, reading at most
+  :data:`~pcapkit.utilities.config.READ_CHUNK` octets a read, where one past
+  :data:`sys.maxsize` raised :exc:`OverflowError` and, on a file or a pipe, one of
+  ``2 ** 40`` raised :exc:`MemoryError` (:issue:`4092`, :pr:`4098`). A field of
+  :mod:`pcapkit.corekit.fields` so sized refuses a stream as it refuses the same bytes,
+  with :exc:`~pcapkit.utilities.exceptions.FieldValueError`.
+* a layer rebuilt by :meth:`~pcapkit.protocols.protocol.Protocol.from_data` from a data
+  model, or its ``to_dict()``, lacking a field takes what ``make()`` gives that field
+  when given none, where it raised :exc:`AttributeError` or :exc:`KeyError`, and so does
+  an option, chunk, parameter or record handed whole to its builder, as a data model, a
+  mapping or a plain :class:`~pcapkit.corekit.infoclass.Info` (:issue:`4082`,
+  :pr:`4085`, :issue:`4083`, :pr:`4086`, :issue:`4084`, :pr:`4088`, :issue:`4078`,
+  :pr:`4089`, :issue:`4074`, :pr:`4093`). A length field is computed whatever its key,
+  as EAP's ``length``, UDP's ``len``, ARP's ``hlen`` and ``plen`` or a PCAP frame's
+  ``incl_len`` and ``orig_len``, and the options of a cut capture rebuild the octets
+  captured; any other field takes its keyword's default.
+* :meth:`~pcapkit.protocols.protocol.Protocol.from_data` refuses, with a
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError` naming the field and both values, a
+  field of a TCP, IPv4, DCCP, SCTP, HOPOPT or IPv6-Opts data model that its rebuild
+  neither takes nor computes, as IPv4's ``version`` or a Timestamp option's
+  ``remainder``, where it rebuilt the octets parsed and dropped the value given
+  (:issue:`4409`, :pr:`4463`). A protocol names the fields its rebuild computes as
+  ``__rebuild_computed__``.
+* the ``__all__`` of each protocol schema and data module names every public class it
+  defines, so ``from ... import *`` takes them: the field classes of the ICMPv6, IGMPv3,
+  PCAP-NG and SCTP schemas, the ``Option`` and ``Parameter`` bases of the HIP, HOPOPT
+  and IPv6-Opts schemas and data models and of IPv4's data models, HTTP/2's
+  ``SettingPair``, TCP's ``SACKBlock`` and IEEE 802.11's ``Layout`` (:issue:`4104`,
+  :pr:`4108`).
+* a subclass of a protocol that passes no ``schema=`` or ``data=``, and has no class of
+  its name beside it, parses and rebuilds with the schema and data model of the class it
+  derives from, where it took :class:`~pcapkit.protocols.misc.raw.protocol.Raw`'s and so
+  could not read its base's octets, as ``class MyTCP(TCP): pass`` (:issue:`4079`,
+  :pr:`4093`).
+* a PPP control packet whose Length is below its fixed fields reads silently under
+  ``PCAPKIT_MIMIC=wireshark`` for LCP, IPCP, IPv6CP, CCP, MPLSCP, PAP, BACP and BAP, as
+  Wireshark's ``dissect_cp``, ``dissect_pap`` and ``dissect_bap`` read it, and under
+  ``scapy`` for LCP, IPCP, ECP, PAP and CHAP, as Scapy 2.8.0 reads them, where it was
+  warned of under every value (:issue:`3761`, :pr:`3772`).
+* SNAP reads a PID under OUI ``00-00-00`` that no EtherType member names, such as
+  ``0x2000``, as Ethernet reads its ``type``, where the header was refused
+  (:issue:`4035`, :pr:`4061`).
+* ``from_data`` rebuilding a frame whose capture cut a payload no layer's length bounds,
+  as behind an IPv4 Total Length of 0 or a Linux cooked-capture header, reads that
+  payload as cut, as the parse did, where the rebuild read it whole and warned of what
+  the parse did not; so an 802.11 frame whose Radiotap header announces an FCS keeps a
+  cut FCS's octets as its ``trailer``, where the rebuild read them as ``fcs``
+  (:issue:`4101`, :pr:`4113`). A layer whose payload's length the enclosing layer gives,
+  as AH, HIP, MH and the IPv6 extension headers behind IPv4, rebuilt alone hands a cut
+  payload the width its parse read it at, so a cut UDP datagram behind it records the
+  ``__short_width__`` IPv4 declared, where it recorded the octets captured
+  (:issue:`4146`, :pr:`4151`).
+* a PCAP-NG block the data ends inside reads no trailing Block Total Length, so it keeps
+  every octet of its option area captured and warns only that it runs past the data,
+  where a packet block read its area four octets short, warning that it did, and a block
+  length mismatch was warned of; and on GraalPy and 32-bit CPython a block declaring a
+  length :func:`struct.calcsize` refuses there is kept as captured, as on a 64-bit
+  build, where its field refused the template (:issue:`3955`, :pr:`4023`).
+* Behind IPv4, which has no IPv6 address to take them from, an RPL Source Route header
+  reads each address as the octets it carries and reads on into its next layer, where it
+  was kept :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, and an MPL option of ``S``
+  0 in HOPOPT or IPv6-Opts has a ``seed_id`` of :data:`None`, where it was the IPv4
+  source address (:issue:`3967`, :pr:`3974`). An address eliding a prefix
+  (:rfc:`6554#section-3`) and such a seed (:rfc:`7731#section-6.1`) warn, silently under
+  ``PCAPKIT_MIMIC=wireshark`` (:pr:`3988`).
+* HIP reads every ``ENCRYPTED`` parameter with the first Cipher ID of the ``HIP_CIPHER``
+  before it, the one suite :rfc:`7401#section-5.2.8` encrypts them all with, and its IV
+  by it, where the Nth took the Nth Cipher ID and one past the last read its IV as data
+  (:issue:`4143`, :pr:`4154`). A missing ``HIP_CIPHER``, and one listing more than one
+  Cipher ID, warn on a parse, a rebuild and a construction alike, where a parse alone
+  warned, of a missing one and of too many ``ENCRYPTED`` (:issue:`4141`, :issue:`4142`,
+  :pr:`4149`); an ``ENCRYPTED`` given another cipher warns on a rebuild and is refused
+  on a construction, silently under ``PCAPKIT_MIMIC=wireshark`` where its Length holds
+  the suite's IV. A type 0 ``LOCATOR_SET`` locator a construction reads is an
+  :class:`~ipaddress.IPv6Address`, as a parse reads it, where it was the octets packed,
+  which a rebuild refused (:issue:`4140`, :pr:`4149`).
+* An IPv4 or IPv6 layer rebuilt by
+  :meth:`~pcapkit.protocols.protocol.Protocol.from_data` checks its Total Length or
+  Payload Length against the wire under ``PCAPKIT_MIMIC=wireshark`` as its parse did
+  (:issue:`4124`, :issue:`4133`, :pr:`4150`): from a frame the capture cut, it counts
+  the octets cut off, so warns of no length its parse read within them, where it did,
+  and parsed first in its frame, it is rebuilt on its own warning of a length past the
+  wire, where it went unchecked. A C-Tag or S-Tag records a capture cut behind it under
+  every ``PCAPKIT_MIMIC`` value, where it did under ``wireshark`` alone.
+* An IPv4 construction refuses a ``total_length`` shorter than its header and
+  ``payload``, with a :exc:`~pcapkit.utilities.exceptions.ProtocolError` saying to pass
+  the octets past it as ``trailer``, where it built octets its rebuild dropped, as
+  IPv6's does for its Payload Length (:issue:`4138`, :pr:`4158`). A Total Length of 0,
+  and one below the header under ``PCAPKIT_MIMIC=scapy``, whose rest a parse takes as
+  the payload, still build.
+* An IPv4 header cut short of its IHL reads its checksum as
+  :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`, with no
+  :exc:`~pcapkit.utilities.warnings.ChecksumWarning`, where it read ``INVALID`` or
+  ``NOT_COMPUTED`` (:issue:`4177`, :pr:`4180`).
+* A mapping item given as a plain :class:`dict`, as ``{'length': 6}`` for a ``PadN``,
+  builds by its fields as keywords, as the ``(code, fields)`` pair does, where an
+  :exc:`AttributeError` escaped: HOPOPT and IPv6-Opts options, MH options and its FID,
+  ANI, QoS and LCMP sub-options, IPv4 and TCP options, SCTP chunks, and PCAP-NG options
+  and NRB records (:issue:`4196`, :pr:`4200`). A collection of them given as a plain
+  :class:`dict`, which holds one item per type, is refused with a :exc:`TypeError`
+  naming its type, where one from its ``items`` escaped: the options of HOPOPT,
+  IPv6-Opts, MH, ICMPv6, IPv4, TCP, DCCP and PCAP-NG, MH's sub-option, attribute and
+  extension lists, HIP's parameters, and SCTP's chunks, parameters and error causes
+  (:issue:`4201`, :pr:`4211`, :issue:`4212`, :pr:`4226`).
+* A UDP Length below the header's 8 octets (:rfc:`768`) warns on a parse, the rest of
+  the datagram its payload, kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`,
+  and is refused on a construction, where it was read and built silently (:issue:`3947`,
+  :pr:`3976`). A Length of 0 reads silently as a jumbogram's (:rfc:`2675#section-4`), on
+  a datagram over 65,535 octets that an IPv6 packet, or no IP layer, declares, behind
+  AH, HIP or an IPv6 extension header too. ``PCAPKIT_MIMIC=wireshark`` warns alike, and
+  ``dpkt`` and ``scapy`` read and build it silently.
+* A RADIUS packet the capture cuts past its Length, whose Length is outside 20 to 4096
+  (:rfc:`2865#section-3`), warns, and under ``PCAPKIT_MIMIC=wireshark`` is refused, as a
+  whole packet of that Length is, where the cut left it unchecked (:issue:`3890`,
+  :pr:`4000`). A cut at or before the Length, which leaves it unread, still skips the
+  check.
+
+:mod:`pcapkit.utilities`
+------------------------
+
+Added
+~~~~~
+
+* :class:`~pcapkit.utilities.conformance.RuleSet`, a table of
+  :class:`~pcapkit.utilities.conformance.Rule` records saying what each engine
+  ``PCAPKIT_MIMIC`` names does at a reader's sites, and
+  :func:`~pcapkit.utilities.conformance.engine_verdict`, which gives the verdict of the
+  engine set at a :class:`~pcapkit.utilities.conformance.Site` of one, or :data:`None`
+  with none set (:issue:`3945`, :pr:`3961`, :issue:`4225`, :pr:`4228`, :pr:`4232`,
+  :issue:`4320`). A site is an attribute or an item of its table, and one the table does
+  not hold raises, so a misspelt site fails rather than reads as no verdict.
+  :func:`~pcapkit.utilities.conformance.report` reports a value as its specification and
+  that verdict judge it, through :func:`~pcapkit.utilities.conformance.nonconforming` or
+  :func:`~pcapkit.utilities.conformance.anomalous`, and
+  :func:`~pcapkit.utilities.conformance.check_length` an option's Length by a
+  :class:`~pcapkit.utilities.conformance.Length` rule, which PPP, DHCP, DHCPv6, RADIUS,
+  802.11 and DCCP check their option Lengths through, each refusal and warning worded as
+  before (:issue:`4198`, :pr:`4202`, :issue:`4266`, :pr:`4276`, :pr:`4106`, :pr:`4183`,
+  :pr:`4185`). A verdict is a :class:`~pcapkit.utilities.conformance.Verdict` member,
+  and a :class:`str` given for one is read as the member it equals. Each protocol
+  package's ``mimic`` module holds its sites as ``MIMIC_RULES``, as
+  :data:`pcapkit.protocols.internet.ipv4.mimic.MIMIC_RULES` does (:issue:`4327`,
+  :issue:`4331`, :issue:`4338`).
+* :func:`~pcapkit.utilities.compat.scoped_set`, which sets a
+  :class:`~contextvars.ContextVar` for one ``with`` block and resets it on leaving the
+  block, an exception included (:issue:`4277`, :pr:`4288`).
+
+Changed
+~~~~~~~
+
+* **a breaking change to** :data:`~pcapkit.utilities.config.MIMIC`, which holds the
+  :class:`~pcapkit.utilities.config.MimicEngine` member ``PCAPKIT_MIMIC`` names,
+  ``WIRESHARK``, ``DPKT`` or ``SCAPY``, of a :class:`enum.StrEnum`, where 1.12.x held
+  the :class:`str`, and :data:`None` with it unset, as before (:issue:`4368`,
+  :pr:`4458`). A member equals that string and hashes as it, so only its :func:`repr`
+  and its :func:`type` differ. To migrate, compare it with ``==`` rather than by type or
+  identity.
+* **a breaking change to** :mod:`pcapkit.utilities.compat`, which drops its backports
+  and re-exports with no alias (:issue:`3699`, :pr:`4258`, :issue:`4254`, :pr:`4284`):
+  ``Mapping``, ``Tuple``, ``List``, ``Dict``, ``unquote``, ``StrEnum``, ``auto``,
+  ``final``, ``localcontext``, ``show_flag_values``, ``TypeAlias``,
+  ``default_threading_excepthook``, ``get_annotations``, ``UnionType``, ``pathlib``,
+  ``ModuleNotFoundError``, ``Collection`` and ``cached_property``. To migrate, write
+  ``tuple``, ``list`` and ``dict`` for ``Tuple``, ``List`` and ``Dict``, use the builtin
+  ``ModuleNotFoundError``, the :mod:`pathlib` module and
+  :data:`threading.__excepthook__` for ``default_threading_excepthook``, and import the
+  rest from the standard library: ``Mapping`` and ``Collection`` from
+  :mod:`collections.abc`, ``StrEnum``, ``auto`` and ``show_flag_values`` from
+  :mod:`enum`, ``final`` and ``TypeAlias`` from :mod:`typing`, ``unquote`` from
+  :mod:`urllib.parse`, ``localcontext`` from :mod:`decimal`, ``get_annotations`` from
+  :mod:`inspect`, ``UnionType`` from :mod:`types` and ``cached_property`` from
+  :mod:`functools`.
+
+Project infrastructure
+----------------------
+
+Changed
+~~~~~~~
+
+* **a breaking change to** the Pythons pcapkit installs on: ``requires-python`` is
+  ``>=3.11``, where 1.12.x's was ``>=3.8``, since DictDumper 1.1, which pcapkit
+  requires, declares ``>=3.11`` itself (:issue:`3699`, :pr:`4258`). The conda package
+  requires ``python >=3.11`` and, unlike 1.12.x's, not ``typing_extensions``. To
+  migrate, run Python 3.11 or later; on 3.8 to 3.10, pip resolves 1.12.x.
+* building pcapkit requires ``setuptools>=84.1.0``, the first release past
+  GHSA-cx63-2mw6-8hw5, GHSA-5rjg-fvgr-3xxf, GHSA-h35f-9h28-mq5c and GHSA-xmj3-9gf7-h52w,
+  where 1.12.x required ``>=69.0.0``, in ``pyproject.toml`` and the conda recipe alike
+  (:issue:`4243`, :pr:`4264`).
+* the ``docs`` extra pins ``sphinx-autodoc-typehints`` 3.17.13, where 1.12.x pinned
+  3.17.10 (:pr:`4193`).
