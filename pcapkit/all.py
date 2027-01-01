@@ -6,9 +6,16 @@
 .. module:: pcapkit.all
 
 :mod:`pcapkit.all` gathers the public names of the :mod:`pcapkit`
-subpackages, bar :mod:`pcapkit.vendor`, into one namespace. Each
-third-party engine's :mod:`~pcapkit.toolkit` helpers carry the engine's
-name as a prefix, such as ``scapy_packet2dict``.
+subpackages, bar :mod:`pcapkit.vendor`, into one namespace, with the
+``packet2chain``, ``packet2dict``, header, reassembly and flow tracing
+helpers of each third-party engine's :mod:`~pcapkit.toolkit` module
+prefixed by the module's name, such as ``scapy_packet2dict`` and
+``pcap_ct_tcp_traceflow``.
+
+.. versionchanged:: 1.13.0
+
+   Gathers the PyPCAP, pcap-ct and PyPCAPFile helpers, and DPKT's and
+   Scapy's ``sctp_reassembly`` (:issue:`4485`, :issue:`4489`).
 
 """
 from pcapkit import const
@@ -55,6 +62,34 @@ from pcapkit.toolkit.pyshark import tcp_traceflow as pyshark_tcp_traceflow  # is
 from pcapkit.toolkit.pyshark import udp_traceflow as pyshark_udp_traceflow  # isort: skip
 from pcapkit.toolkit.pyshark import ip_traceflow as pyshark_ip_traceflow  # isort: skip
 from pcapkit.toolkit.pyshark import sctp_traceflow as pyshark_sctp_traceflow  # isort: skip
+
+# tools for PyPCAP engine
+from pcapkit.toolkit.pypcap import packet2chain as pypcap_packet2chain  # isort: skip
+from pcapkit.toolkit.pypcap import packet2dict as pypcap_packet2dict  # isort: skip
+from pcapkit.toolkit.pypcap import ipv4_reassembly as pypcap_ipv4_reassembly  # isort: skip
+from pcapkit.toolkit.pypcap import ipv6_reassembly as pypcap_ipv6_reassembly  # isort: skip
+from pcapkit.toolkit.pypcap import tcp_reassembly as pypcap_tcp_reassembly  # isort: skip
+from pcapkit.toolkit.pypcap import tcp_traceflow as pypcap_tcp_traceflow  # isort: skip
+
+# tools for pcap-ct engine
+from pcapkit.toolkit.pcap_ct import packet2chain as pcap_ct_packet2chain  # isort: skip
+from pcapkit.toolkit.pcap_ct import packet2dict as pcap_ct_packet2dict  # isort: skip
+from pcapkit.toolkit.pcap_ct import ipv4_reassembly as pcap_ct_ipv4_reassembly  # isort: skip
+from pcapkit.toolkit.pcap_ct import ipv6_reassembly as pcap_ct_ipv6_reassembly  # isort: skip
+from pcapkit.toolkit.pcap_ct import tcp_reassembly as pcap_ct_tcp_reassembly  # isort: skip
+from pcapkit.toolkit.pcap_ct import tcp_traceflow as pcap_ct_tcp_traceflow  # isort: skip
+
+# tools for PyPCAPFile engine
+from pcapkit.toolkit.pypcapfile import ipv4_header as pypcapfile_ipv4_header  # isort: skip
+from pcapkit.toolkit.pypcapfile import packet2chain as pypcapfile_packet2chain  # isort: skip
+from pcapkit.toolkit.pypcapfile import packet2dict as pypcapfile_packet2dict  # isort: skip
+from pcapkit.toolkit.pypcapfile import ipv4_reassembly as pypcapfile_ipv4_reassembly  # isort: skip
+from pcapkit.toolkit.pypcapfile import ipv6_reassembly as pypcapfile_ipv6_reassembly  # isort: skip
+from pcapkit.toolkit.pypcapfile import tcp_reassembly as pypcapfile_tcp_reassembly  # isort: skip
+from pcapkit.toolkit.pypcapfile import tls_reassembly as pypcapfile_tls_reassembly  # isort: skip
+from pcapkit.toolkit.pypcapfile import tcp_traceflow as pypcapfile_tcp_traceflow  # isort: skip
+from pcapkit.toolkit.pypcapfile import udp_traceflow as pypcapfile_udp_traceflow  # isort: skip
+from pcapkit.toolkit.pypcapfile import ip_traceflow as pypcapfile_ip_traceflow  # isort: skip
 
 __all__ = [
     # pcapkit.const
@@ -214,6 +249,17 @@ __all__ = [
     'scapy_tls_reassembly',
     'scapy_tcp_traceflow', 'scapy_udp_traceflow', 'scapy_ip_traceflow', 'scapy_sctp_traceflow',
                                                             # Scapy engine
+    'pypcap_packet2chain', 'pypcap_packet2dict',            # PyPCAP engine
+    'pypcap_ipv4_reassembly', 'pypcap_ipv6_reassembly', 'pypcap_tcp_reassembly',
+    'pypcap_tcp_traceflow',
+    'pcap_ct_packet2chain', 'pcap_ct_packet2dict',          # pcap-ct engine
+    'pcap_ct_ipv4_reassembly', 'pcap_ct_ipv6_reassembly', 'pcap_ct_tcp_reassembly',
+    'pcap_ct_tcp_traceflow',
+    'pypcapfile_ipv4_header', 'pypcapfile_packet2chain', 'pypcapfile_packet2dict',
+    'pypcapfile_ipv4_reassembly', 'pypcapfile_ipv6_reassembly', 'pypcapfile_tcp_reassembly',
+    'pypcapfile_tls_reassembly',
+    'pypcapfile_tcp_traceflow', 'pypcapfile_udp_traceflow', 'pypcapfile_ip_traceflow',
+                                                            # PyPCAPFile engine
 
     # pcapkit.utilities -- unlisted: its names stay reachable as attributes, but
     # ``import *`` leaves out generic helpers such as ``warn``, ``reset``,
