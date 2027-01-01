@@ -210,13 +210,12 @@ class TestTrailerWarning(unittest.TestCase):
             self.assertTrailerWarns(OSPFv3, ospf3(1, HELLO3, AT), 32)
 
     def test_switch(self) -> None:
+        # NOTE: test_config_unit's FLAGS row reads unset, 'on', 'off' and 'maybe' (#4480); a child keeps '0',
+        # which the row leaves out, and the warning passing Python's default filters on a fresh import.
         code = 'from pcapkit.utilities import config; print(config.OSPFV3_EXPECT_AT)'
-        for value, expected, warned in ((None, 'False', False), ('on', 'True', False),
-                                        ('0', 'False', False), ('maybe', 'False', True)):
+        for value, expected, warned in (('0', 'False', False), ('maybe', 'False', True)):
             with self.subTest(value=value):
-                env = {key: text for key, text in os.environ.items() if key != 'PCAPKIT_OSPFV3_EXPECT_AT'}
-                if value is not None:
-                    env['PCAPKIT_OSPFV3_EXPECT_AT'] = value
+                env = dict(os.environ, PCAPKIT_OSPFV3_EXPECT_AT=value)
                 done = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True,  # nosec: B603
                                       text=True, check=True, timeout=120)
                 self.assertEqual(done.stdout.strip(), expected)
