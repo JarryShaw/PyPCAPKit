@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""#3699: :file:`pyproject.toml` and :file:`Pipfile` require ``dictdumper>=1``.
+"""#4472: :file:`pyproject.toml` and :file:`Pipfile` require ``dictdumper>=1.1.0``.
 
 #3698 capped it below 1, as DictDumper 1.0 rejects keywords pcapkit passed its
-writers; #3699 ports to 1.0 and lifts the cap.
+writers; #3699 ports to 1.0 and lifts the cap, and #4472 takes 1.1's JSONL, TOML
+and YAML writers, which 1.0 lacks.
 
 """
 
@@ -42,16 +43,17 @@ def pipfile() -> 'list[SpecifierSet]':
 
 @unittest.skipIf(tomllib is None, 'tomllib, which reads both files, needs Python 3.11+')
 class TestDictDumperFloor(unittest.TestCase):
-    """Each file's one ``dictdumper`` requirement admits 1.0 and later, and nothing before."""
+    """Each file's one ``dictdumper`` requirement admits 1.1 and later, and nothing before."""
 
-    def test_dictdumper_is_at_least_1(self) -> 'None':
+    def test_dictdumper_is_at_least_1_1(self) -> 'None':
         for name, read in (('pyproject.toml', pyproject), ('Pipfile', pipfile)):
             with self.subTest(file=name):
                 found = read()
                 self.assertEqual(len(found), 1, f'{name} has {len(found)} dictdumper requirements, not one')
                 specifier = found[0]
-                self.assertIn('1.0.0', specifier)
                 self.assertIn('1.1.0', specifier)
+                self.assertIn('1.1.1', specifier)
+                self.assertNotIn('1.0.0', specifier)
                 self.assertNotIn('0.8.5', specifier)
 
 

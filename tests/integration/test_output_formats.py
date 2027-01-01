@@ -15,8 +15,12 @@ under :file:`examples/captures/` are inputs only.
 """
 from __future__ import annotations
 
+import importlib.util
+import json
 import struct
+import tomllib
 import unittest
+import warnings
 from unittest import mock
 
 from tests._support import sample_path
@@ -27,6 +31,18 @@ from tests.integration._helpers import (HAS_RUNTIME, EndToEndTestCase, plist_key
 IN_PCAP_SECTIONS = ['Global Header', 'Frame 1', 'Frame 2', 'Frame 3', 'Frame 4', 'Frame 5', 'Frame 6']
 #: Protocol chain of the first frame of :file:`in.pcap`.
 IN_PCAP_FIRST_CHAIN = 'Ethernet:IPv6:ICMPv6'
+
+
+def load_report(fmt: str, path: str) -> 'dict':
+    """The blocks of the ``jsonl``, ``toml`` or ``yaml`` report at ``path``, by name, in order."""
+    if fmt == 'toml':
+        with open(path, 'rb') as file:
+            return tomllib.load(file)
+    with open(path, encoding='utf-8') as file:
+        if fmt == 'jsonl':
+            return {line['name']: line['value'] for line in map(json.loads, file)}
+        import yaml  # pylint: disable=import-outside-toplevel
+        return {document['name']: document['value'] for document in yaml.safe_load_all(file)}
 
 
 def pcap_records(data: bytes) -> 'list[tuple[int, int, bytes]]':
@@ -176,6 +192,51 @@ class PlistRoundTripTests(EndToEndTestCase):
         self.assertEqual(report['Frame 1']['time'],
                          datetime.datetime(2017, 11, 19, 15, 49, 5))
         self.assertEqual(decimal.Decimal(report['Frame 1']['time_epoch']), decimal.Decimal('1511106545.471719'))
+
+
+@unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
+class DictDumper11ReportTests(EndToEndTestCase):
+    """``format='jsonl'``, ``'toml'`` and ``'yaml'``, DictDumper 1.1's writers (#4472)."""
+
+    def report(self, fmt: str) -> 'dict':
+        """Extract :file:`in.pcap` as ``fmt``; check the file's name and return its blocks by name."""
+        from pcapkit.foundation.options import DumpOptions
+
+        # NOTE: DictDumper 1.1.2 warns on the None TOML drops, and 1.1.1 does not
+        # (JarryShaw/DictDumper#625), so any warning is caught and none is asserted.
+        with warnings.catch_warnings(record=True):
+            warnings.simplefilter('always')
+            extractor = self.extract(fin=sample_path('in.pcap'),
+                                     dump=DumpOptions(fout=self.out('report'), format=fmt),
+                                     store=False)
+        self.assertEqual(extractor.output, self.out(f'report.{fmt}'))
+        return load_report(fmt, extractor.output)
+
+    def test_each_report_holds_one_block_per_section(self) -> None:
+        for fmt in ('jsonl', 'toml', 'yaml'):
+            with self.subTest(format=fmt):
+                if fmt == 'yaml' and importlib.util.find_spec('yaml') is None:
+                    self.skipTest('PyYAML not installed')
+                report = self.report(fmt)
+                self.assertEqual(list(report), IN_PCAP_SECTIONS)
+                self.assertEqual(report['Frame 1']['protocols'], IN_PCAP_FIRST_CHAIN)
+                self.assertEqual(report['Frame 6']['protocols'], 'Ethernet:IPv4:UDP:Raw')
+
+    def test_the_toml_report_leaves_a_none_out_as_of_dictdumper_1_1(self) -> None:
+        """TOML has no null, so the ``error`` the ``jsonl`` report holds as ``null`` is absent.
+
+        The one exception #4472 records; as of DictDumper 1.1 a None is left out (JarryShaw/DictDumper#623).
+
+        """
+        raw = ('Frame 6', 'ethernet', 'ipv4', 'udp', 'raw')
+        json_raw, toml_raw = self.report('jsonl'), self.report('toml')
+        for key in raw:
+            json_raw, toml_raw = json_raw[key], toml_raw[key]
+        self.assertIsNone(json_raw['error'])
+        # NOTE: as JSON text with its keys sorted: TOML tables carry no order (#4472), and ``==``
+        # would take 1, 1.0 and True for one another.
+        want = {key: value for key, value in json_raw.items() if value is not None}
+        self.assertEqual(json.dumps(want, sort_keys=True), json.dumps(toml_raw, sort_keys=True))
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')

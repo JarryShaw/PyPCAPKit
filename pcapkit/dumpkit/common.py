@@ -69,18 +69,26 @@ class DumpFormat(RegistryName):
     CAP = 'cap'
     #: PCAP-NG, by :class:`~pcapkit.dumpkit.pcapng.PCAPNGIO`.
     PCAPNG = 'pcapng'
-    #: Property list, by :class:`dictdumper.plist.PLIST`.
+    #: Property list, by :class:`dictdumper.formats.plist.PLIST`.
     PLIST = 'plist'
     #: Property list, as :attr:`PLIST`.
     XML = 'xml'
-    #: JSON, by :class:`dictdumper.json.JSON`.
+    #: JSON, by :class:`dictdumper.formats.json.JSON`.
     JSON = 'json'
-    #: Tree view text, by :class:`dictdumper.tree.Tree`.
+    #: Tree view text, by :class:`dictdumper.formats.tree.Tree`.
     TREE = 'tree'
     #: Tree view text, as :attr:`TREE`.
     TEXT = 'text'
     #: Tree view text, as :attr:`TREE`.
     TXT = 'txt'
+    #: JSON Lines, by :class:`dictdumper.formats.jsonl.JSONL`.
+    JSONL = 'jsonl'
+    #: TOML, by :class:`dictdumper.formats.toml.TOML`. TOML has no null, and as of
+    #: DictDumper 1.1 a :data:`None` value is left out: the one value a report in
+    #: this format does not read back (:issue:`4472`, JarryShaw/DictDumper#623).
+    TOML = 'toml'
+    #: YAML, by :class:`dictdumper.formats.yaml.YAML`.
+    YAML = 'yaml'
 
 
 class DumperBase(dictdumper.dumper.Dumper):  # pylint: disable=abstract-method
@@ -228,9 +236,9 @@ def render_enum(o: 'enum.Enum | aenum.Enum') -> 'str':
     """Render an enumeration member as ``Type::name [value]``.
 
     This is the spelling of every dumped enumeration in the ``json``,
-    ``tree``, ``text``, ``txt``, ``plist`` and ``xml`` output of both
-    :class:`~pcapkit.foundation.extraction.Extractor` and
-    :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow`.
+    ``jsonl``, ``toml``, ``yaml``, ``tree``, ``text``, ``txt``, ``plist`` and
+    ``xml`` output of both :class:`~pcapkit.foundation.extraction.Extractor`
+    and :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlow`.
 
     Args:
         o: Enumeration member to render.

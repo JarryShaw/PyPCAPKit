@@ -40,6 +40,21 @@ Each is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, equal to the
 
    .. versionadded:: 1.7.0
 
+.. data:: JSONL
+   :value: DumpFormat.JSONL
+
+   .. versionadded:: 1.13.0
+
+.. data:: TOML
+   :value: DumpFormat.TOML
+
+   .. versionadded:: 1.13.0
+
+.. data:: YAML
+   :value: DumpFormat.YAML
+
+   .. versionadded:: 1.13.0
+
 .. versionchanged:: 1.13.0
 
    A :class:`~pcapkit.dumpkit.common.DumpFormat` member, where each was the

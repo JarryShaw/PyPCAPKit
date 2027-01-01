@@ -30,7 +30,7 @@ discussions.
 | 🧵 **Flow tracing** | `traceflow` follows [TCP, UDP, IP and SCTP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/traceflow/index.html) flows, after Wireshark's *Follow TCP Stream* and *Follow UDP Stream*. |
 | 🔌 **Engines** | `engine` picks [Scapy, DPKT, PyShark, PyPCAP, pcap-ct or PyPCAPFile](https://jarryshaw.github.io/PyPCAPKit/engines.html) to extract in place of `pcapkit`'s own parser. |
 | 🎭 **Mimic Mode** | [`PCAPKIT_MIMIC`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/index.html#mimic-mode) makes `pcapkit` follow Wireshark, DPKT or Scapy wherever that engine departs from an RFC `pcapkit` honours. |
-| 📝 **Output** | `dump` writes [a tree, JSON or PLIST report, or a PCAP or PCAP-NG file](https://jarryshaw.github.io/PyPCAPKit/pcapkit/interface/core.html#output-file-formats). |
+| 📝 **Output** | `dump` writes [a tree, JSON, JSON Lines, PLIST, TOML or YAML report, or a PCAP or PCAP-NG file](https://jarryshaw.github.io/PyPCAPKit/pcapkit/interface/core.html#output-file-formats). |
 | 💻 **Command line** | [`pcapkit-cli`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/index.html#command-line-tool) extracts a capture into a report from the shell. |
 | 📚 **Constants** | The protocols' registries [as enumerations](https://jarryshaw.github.io/PyPCAPKit/pcapkit/const/index.html), which [`pcapkit-vendor`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/vendor/index.html) regenerates from the upstream registries. |
 | 🧰 **Extensions** | [Your own protocols, engines, dumpers, reassembly and flow tracing](https://jarryshaw.github.io/PyPCAPKit/ext.html) plug in from outside the library. |

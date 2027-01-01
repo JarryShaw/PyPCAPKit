@@ -85,10 +85,11 @@ Command Line Tool
                            of the output format (e.g. ".json") is appended if
                            absent. With `--files`, the directory each frame's
                            report is written to.
-     -f, --format format   The format of the report: "json", "plist" (or "xml"),
-                           "tree" (or "text", "txt"), "pcap" (or "cap") or
-                           "pcapng". Takes precedence over `--json`, `--plist`
-                           and `--tree`. With no format option, "tree" is used.
+     -f, --format format   The format of the report: "json", "jsonl", "plist" (or
+                           "xml"), "toml", "tree" (or "text", "txt"), "yaml",
+                           "pcap" (or "cap") or "pcapng". Takes precedence over
+                           `--json`, `--plist` and `--tree`. With no format
+                           option, "tree" is used.
      -j, --json            Write the report as JSON, as `--format json` does.
                            Ignored if `--format` is given.
      -p, --plist           Write the report as a macOS property list, as

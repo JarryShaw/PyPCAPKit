@@ -6,8 +6,8 @@ verify_ssl = true
 [packages]
 aenum = "*"
 chardet = "*"
-# The cap matches pyproject.toml's dependencies (#3699).
-dictdumper = ">=1"
+# The floor matches pyproject.toml's dependencies (#3699, #4472).
+dictdumper = ">=1.1.0"
 emoji = "*"
 tbtrim = "~=0.3.1"
 

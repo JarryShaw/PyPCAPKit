@@ -205,8 +205,8 @@ IEEE_DESIGNATION = re.compile(r'(?P<number>\d+(?:\.\d+)*[A-Za-z]*)-(?P<year>\d{4
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),
-    # The release ``dictdumper>=1`` admits, whose modules the docs cross-reference (#3699).
-    'dictdumper': ('https://dictdumper.jarryshaw.me/en/v1.0.0/', None),
+    # The release ``dictdumper>=1.1.0`` admits, whose modules the docs cross-reference (#3699, #4472).
+    'dictdumper': ('https://dictdumper.jarryshaw.me/en/v1.1.0/', None),
     'chardet': ('https://chardet.readthedocs.io/en/latest/', None),
     'dpkt': ('https://dpkt.readthedocs.io/en/latest/', None),
     'scapy': ('https://scapy.readthedocs.io/en/latest/', None),

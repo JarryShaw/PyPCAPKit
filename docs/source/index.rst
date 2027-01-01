@@ -123,7 +123,7 @@ Installation
 
 .. note::
 
-   ``requires-python`` is ``>=3.11``, since :mod:`DictDumper <dictdumper>` 1.0 needs it
+   ``requires-python`` is ``>=3.11``, since :mod:`DictDumper <dictdumper>` 1.1 needs it
    (:issue:`3699`), and pip refuses an older interpreter: 3.8 to 3.10 are
    end-of-life and best-effort on the 1.12 releases alone. Individual *engines*
    stop earlier than the library does; see :ref:`engine-prerequisites`.

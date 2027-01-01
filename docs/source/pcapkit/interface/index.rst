@@ -52,6 +52,12 @@ The public interfaces, by category:
 |                  |                     | :data:`pcapkit.interface.core.PCAP`        |
 +                  +                     +--------------------------------------------+
 |                  |                     | :data:`pcapkit.interface.core.PCAP_NG`     |
++                  +                     +--------------------------------------------+
+|                  |                     | :data:`pcapkit.interface.core.JSONL`       |
++                  +                     +--------------------------------------------+
+|                  |                     | :data:`pcapkit.interface.core.TOML`        |
++                  +                     +--------------------------------------------+
+|                  |                     | :data:`pcapkit.interface.core.YAML`        |
 +                  +---------------------+--------------------------------------------+
 | Core Interfaces  |                     | :data:`pcapkit.interface.core.RAW`         |
 +                  +                     +--------------------------------------------+

@@ -2,7 +2,7 @@
 """The docs link DictDumper's documentation of a release that pyproject's pin admits.
 
 :data:`intersphinx_mapping` in :file:`docs/source/conf.py` reads a release
-build's inventory, 1.0's since #3699, rather than ``latest``, which moves
+build's inventory, 1.1's since #4472, rather than ``latest``, which moves
 between majors (#3698). The page links in :file:`docs/source/` name the same
 build.
 

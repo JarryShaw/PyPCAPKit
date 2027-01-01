@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 __all__ = [
     'extract', 'reassemble', 'trace',                       # interface functions
     'TREE', 'JSON', 'PLIST', 'PCAP', 'PCAP_NG',             # format macros
+    'JSONL', 'TOML', 'YAML',                                # format macros
     'LINK', 'INET', 'TRANS', 'APP', 'RAW',                  # layer macros
     'DPKT', 'Scapy', 'PyShark', 'PCAPKit',                  # engine macros
     'PyPCAP', 'PCAP_CT', 'PyPCAPFile',                      # engine macros
@@ -44,6 +45,9 @@ PLIST = DumpFormat.PLIST
 PCAP = DumpFormat.PCAP
 # NOTE: not ``PCAPNG``, which ``pcapkit`` and ``pcapkit.all`` bind to the protocol (#3047).
 PCAP_NG = DumpFormat.PCAPNG
+JSONL = DumpFormat.JSONL
+TOML = DumpFormat.TOML
+YAML = DumpFormat.YAML
 
 # layer thresholds, each a ``Layer`` member but ``RAW``, which sets no limit (#4456)
 RAW = 'none'

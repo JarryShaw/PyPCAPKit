@@ -1,2 +1,2 @@
-dictdumper==1.0.0
+dictdumper==1.1.1
 tbtrim==0.3.1
