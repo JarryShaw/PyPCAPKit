@@ -215,7 +215,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype import AppType as Enum_AppType
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
     from pcapkit.protocols.transport.sctp.schema import Chunk as Schema_Chunk
     from pcapkit.protocols.transport.sctp.schema import ErrorCause as Schema_ErrorCause
     from pcapkit.protocols.transport.sctp.schema import Parameter as Schema_Parameter
@@ -1007,8 +1007,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
     @classmethod
     def analyze(cls, ppid: 'Optional[Enum_PayloadProtocolIdentifier | int]', payload: 'bytes', /, *,  # type: ignore[override] # pylint: disable=arguments-renamed,line-too-long
-                layer: 'Optional[str]' = None,
-                protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                layer: 'Layer | str | None' = None,
+                protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                 ) -> 'ProtocolBase':
         """Analyse packet payload.
@@ -1063,6 +1063,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            member, as a frame's is, so a payload that fails to parse records the
            member and DTLS reads the user message as an SCTP frame's; the
            :obj:`int` was handed on as given (:issue:`3581`).
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`Protocol.analyze
+           <pcapkit.protocols.protocol.Protocol.analyze>` (:issue:`4456`).
 
         """
         # NOTE: A frame hands on its PPID as a member, which is how DTLS knows its carrier (#3581).

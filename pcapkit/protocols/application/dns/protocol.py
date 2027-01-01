@@ -98,7 +98,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.application.dns.data import OptionData as Data_OptionData
     from pcapkit.protocols.application.dns.data import RData as Data_RData
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
     from pcapkit.protocols.schema import Schema
 
     #: Parser of an RDATA, given its type and octets, and the message and offset
@@ -695,8 +695,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                  framed: 'Optional[bool]' = ...,
-                 layer: 'Optional[str]' = ...,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                 layer: 'Layer | str | None' = ...,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                  ) -> 'None': ...
     @overload  # pragma: no cover
@@ -708,8 +708,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
                  length: 'Optional[int]' = None, /, *,
                  framed: 'Optional[bool]' = None,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                 layer: 'Layer | str | None' = None,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  **fields: 'Any') -> 'None':
         """Parse a protocol instance from its octets, or construct one from its fields.
@@ -734,6 +734,11 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
 
            Declares ``framed``, its only parse keyword besides the stops and
            the context (:issue:`2840`).
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+           <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
         """
         if file is NO_VALUE:

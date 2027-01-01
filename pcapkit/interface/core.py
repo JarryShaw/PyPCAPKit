@@ -70,7 +70,7 @@ def extract(fin: 'str | IO[bytes]', *,
             dump: 'Optional[DumpOptions]' = None,
             engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
             layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
-            protocol: 'Optional[Protocols]' = None,
+            protocol: 'Protocols | str | None' = None,
             context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
             reassembly: 'ReassemblyOptions | Iterable[ReassemblyName | str] | None' = None,
             traceflow: 'TraceFlowOptions | Iterable[TraceFlowName | str] | None' = None,
@@ -89,8 +89,9 @@ def extract(fin: 'str | IO[bytes]', *,
         layer: extract til which layer, a :class:`~pcapkit.protocols.protocol.Layer`
             member, or as a protocol class
         protocol: extract til which protocol, a
-            :class:`~pcapkit.protocols.protocol.ProtocolName` member, or a protocol
-            class or instance
+            :class:`~pcapkit.protocols.protocol.ProtocolName` member, a :class:`str`
+            naming a protocol in any case, such as the alias ``'HTTP/2'``, or a
+            protocol class or instance
         context: caller supplied parsing context for protocols that need
             information not carried on the wire, keyed by protocol index ID --
             cf. :mod:`pcapkit.corekit.context`. The motivating case is
@@ -161,9 +162,10 @@ def extract(fin: 'str | IO[bytes]', *,
        <pcapkit.foundation.engines.engine.ExtractorEngine.DEFAULT>`; a
        :class:`str` is still taken and converted (:issue:`4368`).
 
-       ``layer`` is typed as a :class:`~pcapkit.protocols.protocol.Layer` member
-       and ``protocol`` as a :class:`~pcapkit.protocols.protocol.ProtocolName` one;
-       a :class:`str` is still taken and converted (:issue:`4456`).
+       ``layer`` is typed as a :class:`~pcapkit.protocols.protocol.Layer` member,
+       and a :class:`str` is still taken and converted; ``protocol`` as a
+       :class:`~pcapkit.protocols.protocol.ProtocolName` member or a :class:`str`,
+       an alias included (:issue:`4456`).
 
        ``reassembly`` and ``traceflow`` take the names as
        :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` and

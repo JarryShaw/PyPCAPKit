@@ -95,6 +95,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.internet.ah.protocol import AH
     from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
     from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+    from pcapkit.protocols.protocol import Layer, ProtocolName
 
 __all__ = ['IP_Pseudo', 'pseudo_header', 'compute_upper', 'verify_upper']
 
@@ -120,6 +121,11 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
     address, or the length of the octets parsed.
 
     .. versionadded:: 1.6.0
+
+    .. versionchanged:: 1.13.0
+
+       A parse's ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+       <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
     """
 
@@ -333,8 +339,8 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         # shape types it as such (#3081); the ``__init__`` called is the inherited one.
         @overload
         def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     layer: 'Optional[str]' = ...,
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                     layer: 'Layer | str | None' = ...,
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      ) -> 'None': ...
         @overload

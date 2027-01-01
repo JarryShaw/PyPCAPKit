@@ -1802,9 +1802,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         #: File pointer.
         _seekset: 'int'
         #: Parse packet until such layer.
-        _exlayer: 'Optional[str]'
+        _exlayer: 'Layer | str | None'
         #: Parse packet until such protocol.
-        _exproto: 'Optional[str | ProtocolBase | Type[ProtocolBase]]'
+        _exproto: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None'
         #: Whether to stop parsing the next layer of protocol.
         _sigterm: 'bool'
 
@@ -2686,8 +2686,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @classmethod
     def analyze(cls, proto: 'int', payload: 'bytes', /, *,
-                layer: 'Optional[str]' = None,
-                protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                layer: 'Layer | str | None' = None,
+                protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                 ) -> 'ProtocolBase':
         """Analyse packet payload.
@@ -2739,6 +2739,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            ``proto`` and ``payload`` are positional-only, and the keywords are
            those of :meth:`__init__`, ``layer``, ``protocol`` and ``context``,
            so any other is refused (:issue:`2840`).
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`__init__` (:issue:`4456`).
 
         """
         klass = cls._analyze_stop(layer, protocol) or cls._lookup_next_layer(cls.__proto__, proto)
@@ -2913,8 +2917,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @classmethod
     def from_file(cls, file: 'IO[bytes] | bytes', length: 'Optional[int]' = None, /, *,
-                  layer: 'Optional[str]' = None,
-                  protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                  layer: 'Layer | str | None' = None,
+                  protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                   context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                   **keywords: 'Any') -> 'Self':
         """Parse a protocol instance from ``file``, its octets as bytes or a binary stream.
@@ -2945,6 +2949,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             RegistryError: If ``protocol`` is no protocol name, class or instance.
 
         .. versionadded:: 1.8.0
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`__init__` (:issue:`4456`).
 
         """
         # NOTE: Typed as a callable, since mypy finds an abstract class with an overloaded
@@ -3155,8 +3163,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 layer: 'Optional[str]' = ...,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                 layer: 'Layer | str | None' = ...,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                  ) -> 'None': ...
     @overload  # pragma: no cover
@@ -3168,8 +3176,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     # positional parameters, so it finds the construct overload unmet (#3081).
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc]
                  length: 'Optional[int]' = None, /, *,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                 layer: 'Layer | str | None' = None,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  **fields: 'Any') -> 'None':
         """Parse a protocol instance from its octets, or construct one from its fields.
@@ -3182,13 +3190,15 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             length: Length of packet data.
             layer: Parse packet until such layer
                 (:attr:`self._exlayer <pcapkit.protocols.protocol.Protocol._exlayer>`):
-                ``'link'``, ``'internet'``, ``'transport'`` or ``'application'``,
-                in any case; :obj:`None` sets no stop.
+                a :class:`Layer` member, or the :class:`str` naming one in any case,
+                such as ``'internet'``; :obj:`None` sets no stop.
             protocol: Parse packet until such protocol
-                (:attr:`self._exproto <pcapkit.protocols.protocol.Protocol._exproto>`),
-                given as a protocol name (:obj:`str`), a protocol class or a
-                protocol instance; :obj:`None` sets no stop. Given no ``file``,
-                a field where the class takes one of that name, as
+                (:attr:`self._exproto <pcapkit.protocols.protocol.Protocol._exproto>`):
+                a :class:`ProtocolName` member; a :class:`str` naming a protocol in
+                any case, as its registry key or as a name its :meth:`id` gives,
+                such as the alias ``'HTTP/2'``; or a protocol class or instance.
+                :obj:`None` sets no stop. Given no ``file``, a field where the
+                class takes one of that name, as
                 :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4` does.
             context: Caller supplied parsing context (:attr:`self._exctx
                 <pcapkit.protocols.protocol.Protocol._exctx>`; see
@@ -3234,6 +3244,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            ``__packet__`` included, and a construction checks its fields as
            :meth:`from_fields` does. ``'none'`` and ``'null'`` no longer mean no
            stop (:issue:`2840`, :issue:`3081`).
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` is typed as a :class:`Layer` member or a :class:`str`, and
+           ``protocol`` as a :class:`ProtocolName` member or a :class:`str`, so an
+           alias passes a type checker (:issue:`4456`).
 
         """
         if file is NO_VALUE:
@@ -3779,8 +3795,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return cls
 
     @classmethod
-    def _call_fields(cls, length: 'Optional[int]', layer: 'Optional[str]',
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]',
+    def _call_fields(cls, length: 'Optional[int]', layer: 'Layer | str | None',
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None',
                      fields: 'dict[str, Any]') -> 'dict[str, Any]':
         """The fields a call of this class given no file constructs from.
 
@@ -3846,8 +3862,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             self.__post_init__(**fields)
         self._info.__update__(packet=self.packet.payload)
 
-    def _initialise(self, layer: 'Optional[str]' = None,
-                    protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+    def _initialise(self, layer: 'Layer | str | None' = None,
+                    protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                     ) -> 'None':
         """Set the stops, the context and the termination flag of this instance.
@@ -3874,8 +3890,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                        else ContextRegistry.make(context))
         self._sigterm = self._check_term_threshold()
 
-    def _start_parse(self, file: 'Optional[IO[bytes] | bytes]', layer: 'Optional[str]',
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]',
+    def _start_parse(self, file: 'Optional[IO[bytes] | bytes]', layer: 'Layer | str | None',
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None',
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]',  # pylint: disable=line-too-long
                      keywords: 'dict[str, Any]', fields: 'Mapping[str, Any]') -> 'dict[str, Any]':
         """Check what a parse is given and set its stops and context.
@@ -3925,8 +3941,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return keywords
 
     def _parse(self, file: 'IO[bytes] | bytes', length: 'Optional[int]', fields: 'Mapping[str, Any]', /, *,
-               layer: 'Optional[str]' = None,
-               protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+               layer: 'Layer | str | None' = None,
+               protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                **keywords: 'Any') -> 'None':
         """Parse this instance as :meth:`__init__` does, with parse keywords of its class's own.
@@ -5388,8 +5404,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @staticmethod
     def _parse_next_layer(klass: 'Type[ProtocolBase]', file_: 'bytes', length: 'int', /, *,
-                          layer: 'Optional[str]' = None,
-                          protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                          layer: 'Layer | str | None' = None,
+                          protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                           context: 'Optional[ContextRegistry]' = None,
                           **state: 'Any') -> 'ProtocolBase':
         r"""Parse the next layer, or keep it as raw octets if its header was not captured.
@@ -5511,8 +5527,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @classmethod
     def _analyze_from_parent(cls, proto: 'int', payload: 'bytes', /, *,
-                             layer: 'Optional[str]' = None,
-                             protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                             layer: 'Layer | str | None' = None,
+                             protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                              context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                              **state: 'Any') -> 'ProtocolBase':
         """Analyse a payload with the state the layer carrying it would hand on.
@@ -5559,8 +5575,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @staticmethod
     def _analyze_next_layer(klass: 'Type[ProtocolBase]', payload: 'bytes', code: 'Any', /, *,
-                            layer: 'Optional[str]' = None,
-                            protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                            layer: 'Layer | str | None' = None,
+                            protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                             context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                             **state: 'Any') -> 'ProtocolBase':
         """Parse a payload :meth:`analyze` dispatched, or keep it as raw octets if it fails.
@@ -5665,8 +5681,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     @classmethod
     def _from_parent(cls, file: 'IO[bytes] | bytes', length: 'Optional[int]',
                      extra: 'Optional[Mapping[str, Any]]' = None, /, *,
-                     layer: 'Optional[str]' = None,
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                     layer: 'Layer | str | None' = None,
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                      **state: 'Any') -> 'Self':
         """Parse a layer with the state the layer carrying it hands on.
@@ -5741,8 +5757,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return self._meets_term_threshold(self._exlayer, self._exproto)
 
     @classmethod
-    def _meets_term_threshold(cls, layer: 'Optional[str]',
-                              protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]') -> 'bool':
+    def _meets_term_threshold(cls, layer: 'Layer | str | None',
+                              protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None') -> 'bool':
         """Whether a parse stopping at ``layer`` or ``protocol`` stops at this class.
 
         Arguments:
@@ -5796,8 +5812,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return cls._meets_term_threshold(kwargs.get('layer'), kwargs.get('protocol'))
 
     @classmethod
-    def _analyze_stop(cls, layer: 'Optional[str]',
-                      protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]') -> 'Optional[Type[ProtocolBase]]':
+    def _analyze_stop(cls, layer: 'Layer | str | None',
+                      protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None',
+                      ) -> 'Optional[Type[ProtocolBase]]':
         """Check the stops an ``analyze`` is given, and whether its payload is past one.
 
         Arguments:

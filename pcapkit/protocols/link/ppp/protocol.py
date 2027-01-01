@@ -90,7 +90,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.link.ppp.data import OptionType
     from pcapkit.protocols.link.ppp.schema import ControlHeader as Schema_ControlHeader
     from pcapkit.protocols.link.ppp.schema import ControlTest, MultilinkFields
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
     from pcapkit.protocols.schema import Schema
     from pcapkit.utilities.conformance import Verdict
 
@@ -274,6 +274,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
        OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP,
        PPPMuxCP, VSNCP, TNCP, VSAP, CBCP and CDP packets, and the T2 PDUs
        of NTCITS IPI, are read (:issue:`3546`).
+
+       A parse's ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+       <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
     """
 
@@ -704,8 +707,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         # shape types it as such (#3081); the ``__init__`` called is the inherited one.
         @overload
         def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     layer: 'Optional[str]' = ...,
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                     layer: 'Layer | str | None' = ...,
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      ) -> 'None': ...
         @overload

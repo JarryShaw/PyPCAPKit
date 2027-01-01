@@ -64,7 +64,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.context import ContextRegistry
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.link.l2tpv3.schema import FlagsType, SublayerType
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['L2TPv3', 'L2TPv3Context']
@@ -602,8 +602,8 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                  version: 'Optional[Literal[3]]' = ...,
                  udp: 'Optional[bool]' = ...,
-                 layer: 'Optional[str]' = ...,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                 layer: 'Layer | str | None' = ...,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                  ) -> 'None': ...
     @overload  # pragma: no cover
@@ -617,8 +617,8 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
                  length: 'Optional[int]' = None, /, *,
                  version: 'Optional[Literal[3]]' = None,
                  udp: 'Optional[bool]' = None,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                 layer: 'Layer | str | None' = None,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  **fields: 'Any') -> 'None':
         """Parse a protocol instance from its octets, or construct one from its fields.
@@ -642,6 +642,11 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         Raises:
             ProtocolError: If ``version`` is not this class's own, as for
                 :meth:`L2TP.__init__ <pcapkit.protocols.link.l2tp.protocol.L2TP.__init__>`.
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+           <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
         """
         if file is NO_VALUE:

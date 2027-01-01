@@ -82,7 +82,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.application.ripv1.schema import RIPv1 as Schema_RIPv1
     from pcapkit.protocols.application.ripv2.schema import RIPv2 as Schema_RIPv2
-    from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.protocols.protocol import Layer, ProtocolBase, ProtocolName
     from pcapkit.utilities.conformance import Site
 
 __all__ = ['RIP']
@@ -217,8 +217,8 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         @overload  # pragma: no cover
         def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                      version: 'Optional[int]' = ...,
-                     layer: 'Optional[str]' = ...,
-                     protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                     layer: 'Layer | str | None' = ...,
+                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                      context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                      ) -> 'None': ...
         @overload  # pragma: no cover
@@ -229,8 +229,8 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
                  length: 'Optional[int]' = None, /, *,
                  version: 'Optional[int]' = None,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                 layer: 'Layer | str | None' = None,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  **fields: 'Any') -> 'None':
         """Parse a protocol instance from its octets, or construct one from its fields.

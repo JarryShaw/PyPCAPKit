@@ -144,6 +144,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.corekit.sentinels import NoValueType
+    from pcapkit.protocols.protocol import Layer, ProtocolName
 
     class _NextHeaderData(Protocol):
         """The one field every IPv6 extension header's data model carries.
@@ -608,8 +609,8 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     @overload  # pragma: no cover
     def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
                  extension: 'bool' = ...,
-                 layer: 'Optional[str]' = ...,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = ...,
+                 layer: 'Layer | str | None' = ...,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
                  ) -> 'None': ...
     @overload  # pragma: no cover
@@ -621,8 +622,8 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
                  length: 'Optional[int]' = None, /, *,
                  extension: 'bool' = False,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
+                 layer: 'Layer | str | None' = None,
+                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
                  **fields: 'Any') -> 'None':
         """Parse a protocol instance from its octets, or construct one from its fields.
@@ -646,6 +647,11 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
            Declares ``extension``, its only parse keyword besides the stops
            and the context; the enclosing IP version reaches it from the layer
            carrying it alone (:issue:`2840`).
+
+        .. versionchanged:: 1.13.0
+
+           ``layer`` and ``protocol`` are typed as for :meth:`Protocol.__init__
+           <pcapkit.protocols.protocol.Protocol.__init__>` (:issue:`4456`).
 
         """
         if file is NO_VALUE:
