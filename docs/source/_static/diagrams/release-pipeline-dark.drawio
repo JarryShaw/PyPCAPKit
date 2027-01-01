@@ -49,7 +49,7 @@
         <mxCell id="n_RS" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" value="release_status --&lt;br&gt;always runs&lt;br&gt;reports why nothing&lt;br&gt;released, or that it did" vertex="1">
           <mxGeometry height="93" width="210" x="253" y="1300" as="geometry" />
         </mxCell>
-        <mxCell id="e_t2_vu" edge="1" parent="1" source="n_T2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" target="n_VU" value="">
+        <mxCell id="e_t2_vu" edge="1" parent="1" source="n_T2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_VU" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
@@ -70,12 +70,12 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_vc_ut" edge="1" parent="1" source="n_VC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" target="n_UT" value="">
+        <mxCell id="e_vc_ut" edge="1" parent="1" source="n_VC" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_UT" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_ut_gh" edge="1" parent="1" source="n_UT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" target="n_GH" value="">
+        <mxCell id="e_ut_gh" edge="1" parent="1" source="n_UT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_GH" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
@@ -133,7 +133,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_ct_cd" edge="1" parent="1" source="n_CT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" target="n_CD" value="">
+        <mxCell id="e_ct_cd" edge="1" parent="1" source="n_CT" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_CD" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>

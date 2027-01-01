@@ -40,7 +40,7 @@
         <mxCell id="BASES" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="bases: the layer base first,&lt;br&gt;then the family, e.g.&lt;br&gt;FTP_DATA(Application, Raw)" vertex="1">
           <mxGeometry height="80" width="420" x="158" y="1045" as="geometry" />
         </mxCell>
-        <mxCell id="e0" edge="1" parent="1" source="NEW" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;" target="WIRE" value="">
+        <mxCell id="e0" edge="1" parent="1" source="NEW" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="WIRE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e1" edge="1" parent="1" source="WIRE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="MISC" value="no: a file format,&lt;br&gt;a layerless sentinel or&lt;br&gt;a checksum pseudo-header">

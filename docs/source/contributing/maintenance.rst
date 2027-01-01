@@ -460,17 +460,25 @@ The Pull Request Lifecycle
 From the cross-review to the merge:
 
 .. image:: /_static/diagrams/maintenance-review-to-merge.svg
-   :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
-      back to its original worker for another round, good to go waits for the required
-      checks before the owner merges and the post-merge routine runs, and either verdict
-      on a stack the pushed patch does not match returns it to review: pending
+   :alt: Flowchart from the cross-review's verdict: needs changes on the pushed patch sends
+      the pull request back to its original worker for another round, whose delta verdict
+      landing before the push is held for it. The push takes a held verdict matching its
+      patch, or review: running while the delta review runs, or review: pending. Good to go
+      on the pushed patch waits for the required checks before the owner merges and the
+      post-merge routine runs. Either verdict landing on a pushed head, on a stack the
+      pushed patch does not match, or a review lost without a verdict returns it to
+      review: pending
    :class: only-light
 
 .. image:: /_static/diagrams/maintenance-review-to-merge-dark.svg
-   :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
-      back to its original worker for another round, good to go waits for the required
-      checks before the owner merges and the post-merge routine runs, and either verdict
-      on a stack the pushed patch does not match returns it to review: pending
+   :alt: Flowchart from the cross-review's verdict: needs changes on the pushed patch sends
+      the pull request back to its original worker for another round, whose delta verdict
+      landing before the push is held for it. The push takes a held verdict matching its
+      patch, or review: running while the delta review runs, or review: pending. Good to go
+      on the pushed patch waits for the required checks before the owner merges and the
+      post-merge routine runs. Either verdict landing on a pushed head, on a stack the
+      pushed patch does not match, or a review lost without a verdict returns it to
+      review: pending
    :class: only-dark
 
 The steps that the graphs compress:
