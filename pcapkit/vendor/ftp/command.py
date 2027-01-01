@@ -193,9 +193,10 @@ class FEATCode(EnumRegistry, StrEnum):
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
         with the check :meth:`_missing_` makes, and the message it raises, so
-        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses exactly the
-        values :meth:`get` refuses, in the same words (:issue:`1816`). Any
-        :class:`str` passes, since :meth:`_missing_` resolves every one.
+        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and :meth:`get`
+        refuse a value failing it in the same words (:issue:`1816`). Any
+        :class:`str` passes, since :meth:`_missing_` resolves every one;
+        ``register`` may still mint one :meth:`get` cannot find.
 
         Args:
             value: Value about to be looked up or minted.

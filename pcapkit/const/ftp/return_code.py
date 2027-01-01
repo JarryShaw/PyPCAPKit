@@ -51,9 +51,9 @@ class ResponseKind(EnumRegistry, IntEnum):
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
         with the range :meth:`_missing_` resolves, and the message the
         constructor raises outside it, so
-        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses exactly the
-        values :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuses, in the
-        same words (:issue:`1816`).
+        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and
+        :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuse a value outside it
+        in the same words (:issue:`1816`).
 
         Args:
             value: Value about to be looked up or minted.
@@ -98,9 +98,9 @@ class GroupingInformation(EnumRegistry, IntEnum):
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
         with the range :meth:`_missing_` resolves, and the message the
         constructor raises outside it, so
-        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses exactly the
-        values :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuses, in the
-        same words (:issue:`1816`).
+        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and
+        :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuse a value outside it
+        in the same words (:issue:`1816`).
 
         Args:
             value: Value about to be looked up or minted.
@@ -370,9 +370,9 @@ class ReturnCode(EnumRegistry, IntEnum):
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
         with the range check :meth:`_missing_` makes, and the message it
-        raises, so :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses
-        exactly the values :meth:`~pcapkit.corekit.enum.EnumLookup.get`
-        refuses, in the same words (:issue:`1816`). That range is ``0``-``999``
+        raises, so :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and
+        :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuse a value failing it
+        in the same words (:issue:`1816`). That range is ``0``-``999``
         rather than the registry's own, since :meth:`_missing_` resolves a code
         outside the registry to ``Unknown`` rather than refusing it.
 

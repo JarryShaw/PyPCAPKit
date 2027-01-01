@@ -389,9 +389,9 @@ class OptionType(EnumRegistry, StrEnum):
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
-        with that check and the message it raises, so :meth:`register`
-        refuses exactly the option codes the constructor refuses, in the same
-        words (:issue:`1816`). :meth:`get` never calls it: that override
+        with that check and the message it raises, so :meth:`register` and
+        the constructor refuse a value failing it in the same words
+        (:issue:`1816`). :meth:`get` never calls it: that override
         answers every :class:`int` code, out of range or not, with an
         unregistered member.
 

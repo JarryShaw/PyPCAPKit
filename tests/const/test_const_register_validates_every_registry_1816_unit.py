@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Every registry's ``register`` refuses what its ``get`` refuses.
+"""Every registry's ``register`` refuses what its range check refuses, as ``get`` does.
 
 GitHub issue #1816. :meth:`~pcapkit.corekit.enum.EnumRegistry.register` routes a
 new value through :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`. It
