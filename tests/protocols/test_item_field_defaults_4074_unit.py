@@ -18,7 +18,6 @@ This module is unit tier: it constructs its own octets and reads no capture.
 from __future__ import annotations
 
 import importlib.util
-import inspect
 import unittest
 import warnings
 from typing import TYPE_CHECKING
@@ -26,6 +25,7 @@ from typing import TYPE_CHECKING
 from tests._support import (ISOLATED_PREFIXES, load_source, purge_modules, restore_modules,
                             snapshot_modules, time_limit)
 from tests._tiers import ROOT
+from tests.protocols._model_items import find_item, item_at, replace_item
 
 if TYPE_CHECKING:
     from typing import Any, Callable
@@ -56,62 +56,6 @@ def _outcome(build: 'Callable[[], Any]') -> 'tuple[str, Any]':
         return 'built', bytes(build())
     except Exception as exc:  # pylint: disable=broad-except
         return 'raised', type(exc).__name__
-
-
-def _find(value: 'Any', code: 'Any', path: 'tuple[Any, ...]' = ()) -> 'Any':
-    """The path to the item of ``code`` in the innermost parsed collection holding one, or :obj:`None`."""
-    from pcapkit.corekit.infoclass import Info
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    if isinstance(value, OrderedMultiDict):
-        entries = list(value.items(multi=True))  # type: list[tuple[Any, Any]]
-    elif isinstance(value, Info):
-        entries = list(value.items())
-    elif isinstance(value, (list, tuple)):
-        entries = list(enumerate(value))
-    else:
-        return None
-    for index, (_, inner) in enumerate(entries):
-        found = _find(inner, code, (*path, index))
-        if found is not None:
-            return found
-    if isinstance(value, OrderedMultiDict):
-        return next(((*path, index) for index, (key, _) in enumerate(entries) if key == code), None)
-    return None
-
-
-def _at(value: 'Any', path: 'tuple[Any, ...]') -> 'Any':
-    """What ``path``, as :func:`_find` gives it, leads to in ``value``."""
-    from pcapkit.corekit.infoclass import Info
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    for index in path:
-        if isinstance(value, OrderedMultiDict):
-            value = list(value.items(multi=True))[index][1]
-        elif isinstance(value, Info):
-            value = list(value.items())[index][1]
-        else:
-            value = value[index]
-    return value
-
-
-def _replace(value: 'Any', path: 'tuple[Any, ...]', item: 'Any') -> 'Any':
-    """``value`` with ``item`` in place of what ``path`` leads to, each data model along it remade."""
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    if not path:
-        return item
-    head, *rest = path
-    if isinstance(value, OrderedMultiDict):
-        return OrderedMultiDict([(key, _replace(inner, tuple(rest), item) if index == head else inner)
-                                 for index, (key, inner) in enumerate(value.items(multi=True))])
-    if isinstance(value, (list, tuple)):
-        return type(value)(_replace(inner, tuple(rest), item) if index == head else inner
-                           for index, inner in enumerate(value))
-    # NOTE: A PCAP-NG block holds its packet as no field its constructor takes.
-    taken = inspect.signature(type(value)).parameters
-    return type(value)(**{name: _replace(inner, tuple(rest), item) if index == head else inner
-                          for index, (name, inner) in enumerate(value.items()) if name in taken})
 
 
 def _without(info: 'Any', field: 'str') -> 'Any':
@@ -166,10 +110,10 @@ class ItemFieldDefaultsTests(unittest.TestCase):
                 code = case.code[-1] if isinstance(case.code, tuple) else case.code
                 octets = bytes(family.build(case.code, case.kwargs))
                 collection = family.extract(family.parse(octets))
-                path = _find(collection, code)
+                path = find_item(collection, code)
                 if path is None:  # a TLS extension, whose builder is handed its ``data``
                     path = (0, list(collection[0]).index('data'))
-                item = _at(collection, path)
+                item = item_at(collection, path)
                 self.assertIn(field, item)
                 self.assertEqual(_outcome(lambda: family.rebuild(collection)), ('built', octets))
 
@@ -177,7 +121,7 @@ class ItemFieldDefaultsTests(unittest.TestCase):
                 listed = _outcome(lambda: family.build(case.code, dict(short)))
                 self.assertNotEqual(listed[1], 'AttributeError')
                 for value in (short, dict(short)):
-                    self.assertEqual(_outcome(lambda: family.rebuild(_replace(collection, path, value))), listed)
+                    self.assertEqual(_outcome(lambda: family.rebuild(replace_item(collection, path, value))), listed)
 
     def test_ack_vector_run_length(self) -> None:
         """A DCCP Ack Vector run short of its Run Length takes 0."""

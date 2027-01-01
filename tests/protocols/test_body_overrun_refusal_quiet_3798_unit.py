@@ -11,22 +11,18 @@ its read with it, as an option does (#3791). The refusals are unchanged.
 
 A message that is kept still warns, as a field running past its length does (#2749).
 
-Each site is parsed in a fresh interpreter per ``PCAPKIT_MIMIC`` value, since the value
-is read at import; the rest import :mod:`pcapkit` inside each test.
+Each site is parsed on its own under every ``PCAPKIT_MIMIC`` value, set through
+:func:`~tests._support.mimic`, since each site reads the value as it parses; the rest import
+:mod:`pcapkit` inside each test.
 
 """
 
 import json
-import os
-import pathlib
-import subprocess
-import sys
-import textwrap
 import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import VALUES, scale_timeout
+from tests._support import VALUES, mimic
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -34,8 +30,6 @@ if TYPE_CHECKING:
 #: Test tier (#1958): exercises the warning machinery, which free-threaded builds make
 #: context-aware.
 __tier__ = 'ALL'
-
-ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: What an overrun warns before the fix.
 NEGATIVE = 'packet length < 0'
@@ -92,57 +86,43 @@ KEPT = {
                                                [f'{NEGATIVE}: -8']),
 }
 
-CHILD = '''
-import importlib, json, sys, warnings
-import pcapkit
-assert pcapkit.__file__.startswith({root!r}), pcapkit.__file__
-from pcapkit.protocols.application.dtls.protocol import DTLSContext
-from pcapkit.utilities import config
-from pcapkit.utilities.warnings import SchemaWarning
-results = {{}}
-for label, (path, name, octets, cid) in json.loads(sys.argv[1]).items():
-    cls = getattr(importlib.import_module('pcapkit.protocols.' + path), name)
-    data = bytes.fromhex(octets)
-    keywords = {{}} if cid is None else {{'context': DTLSContext(cid_length=cid)}}
-    record = rebuilt = None
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
-        try:
-            layer = cls(data, len(data), **keywords)
-            error = None
-        except Exception as exc:
-            error = str(exc)
-    if error is None:
-        record = layer.info.get('__short_read__')
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore')
-            rebuilt = [cls.from_data(layer.info).data == data, cls.from_data(layer.info.to_dict()).data == data]
-    results[label] = [error, [str(item.message) for item in caught if issubclass(item.category, SchemaWarning)],
-                      record, rebuilt]
-print(json.dumps({{'mimic': config.MIMIC, 'results': results}}))
-'''
-
-
 def parse_under(value: 'Optional[str]', sites: 'dict[str, tuple[str, str, str, Optional[int]]]') -> 'dict[str, Any]':
-    """Parse each of ``sites`` on its own in a fresh interpreter under ``PCAPKIT_MIMIC`` ``value``.
+    """Parse each of ``sites`` on its own under ``PCAPKIT_MIMIC`` ``value``.
 
     Each result is the refusal, the ``SchemaWarning`` messages, and of a layer kept, its
-    short read and whether it rebuilds as captured from its ``info`` and from a mapping.
+    short read and whether it rebuilds as captured from its ``info`` and from a mapping,
+    as JSON gives them.
 
     """
-    environ = dict(os.environ)
-    environ.pop('PYTHONSAFEPATH', None)
-    environ.pop('PCAPKIT_MIMIC', None)
-    if value is not None:
-        environ['PCAPKIT_MIMIC'] = value
-    environ['PYTHONPATH'] = os.pathsep.join(
-        [str(ROOT), environ['PYTHONPATH']] if environ.get('PYTHONPATH') else [str(ROOT)])
-    result = subprocess.run([sys.executable, '-c', textwrap.dedent(CHILD.format(root=str(ROOT))),  # nosec: B603
-                             json.dumps(sites)], cwd=str(ROOT), env=environ, capture_output=True, text=True,
-                            timeout=scale_timeout(300), check=False)
-    if result.returncode != 0:
-        raise AssertionError(f'child exited {result.returncode}:\n{result.stderr}')
-    return json.loads(result.stdout.splitlines()[-1])
+    import importlib
+
+    from pcapkit.protocols.application.dtls.protocol import DTLSContext
+    from pcapkit.utilities import config
+    from pcapkit.utilities.warnings import SchemaWarning
+
+    results = {}  # type: dict[str, Any]
+    with mimic(value):
+        for label, (path, name, octets, cid) in sites.items():
+            cls = getattr(importlib.import_module('pcapkit.protocols.' + path), name)
+            data = bytes.fromhex(octets)
+            keywords = {} if cid is None else {'context': DTLSContext(cid_length=cid)}
+            record = rebuilt = None
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                try:
+                    layer = cls(data, len(data), **keywords)
+                    error = None
+                except Exception as exc:  # pylint: disable=broad-except
+                    error = str(exc)
+            if error is None:
+                record = layer.info.get('__short_read__')
+                with warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    rebuilt = [cls.from_data(layer.info).data == data, cls.from_data(layer.info.to_dict()).data == data]
+            results[label] = [error, [str(item.message) for item in caught if issubclass(item.category, SchemaWarning)],
+                              record, rebuilt]
+        engine = config.MIMIC
+    return json.loads(json.dumps({'mimic': engine, 'results': results}))
 
 
 def parse(path: 'str', name: 'str', octets: 'str', cid: 'Optional[int]' = None,
@@ -167,7 +147,7 @@ def parse(path: 'str', name: 'str', octets: 'str', cid: 'Optional[int]' = None,
     return error, [str(item.message) for item in caught if issubclass(item.category, SchemaWarning)]
 
 
-class MimicProcessTests(unittest.TestCase):
+class MimicTests(unittest.TestCase):
     """Each site, parsed on its own under every ``PCAPKIT_MIMIC`` value."""
 
     @classmethod

@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import builtins
 import importlib.util
-import inspect
 import re
 import unittest
 import warnings
@@ -44,6 +43,7 @@ from unittest import mock
 from tests._support import (ISOLATED_PREFIXES, load_source, purge_modules, restore_modules,
                             snapshot_modules, time_limit)
 from tests._tiers import ROOT
+from tests.protocols._model_items import find_item, item_at, parsed_model, replace_item
 
 if TYPE_CHECKING:
     from typing import Any, Callable
@@ -202,24 +202,6 @@ KEPT = tuple(sorted({(label, built) for label, _, built in MODELS}))
 KEPT_PLAIN = tuple(sorted({(label, built) for label, _, built in PLAIN}))
 
 
-def _item(collection: 'Any', code: 'Any') -> 'Any':
-    """The data model of the item of ``code`` in a parsed collection, or its value's where it holds one."""
-    from pcapkit.corekit.infoclass import Info
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    if isinstance(collection, OrderedMultiDict):
-        found = next(value for key, value in collection.items(multi=True) if key == code)
-    elif isinstance(collection, (list, tuple)):
-        found = next(value[1] if isinstance(value, tuple) else value for value in collection
-                     if isinstance(value, Info) or (isinstance(value, tuple) and isinstance(value[-1], Info)))
-    else:
-        found = collection
-    for key in ('data', 'value', 'rdata'):
-        if isinstance(found.get(key), Info):
-            return found[key]
-    return found
-
-
 def _hand_on(*args: 'Any', **kwargs: 'Any') -> 'Any':
     """``dict``, but handing a lone ``Info`` on as it is, as a caller giving one does."""
     from pcapkit.corekit.infoclass import Info
@@ -232,62 +214,6 @@ def _hand_on(*args: 'Any', **kwargs: 'Any') -> 'Any':
 def _code(case: 'Any') -> 'Any':
     """The code a case's item is keyed by in its parsed collection, as a PCAP-NG option's after its block's name."""
     return case.code[-1] if isinstance(case.code, tuple) else case.code
-
-
-def _find(value: 'Any', code: 'Any', path: 'tuple[Any, ...]' = ()) -> 'Any':
-    """The path to the item of ``code`` in the innermost parsed collection holding one, or :obj:`None`."""
-    from pcapkit.corekit.infoclass import Info
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    if isinstance(value, OrderedMultiDict):
-        entries = list(value.items(multi=True))  # type: list[tuple[Any, Any]]
-    elif isinstance(value, Info):
-        entries = list(value.items())
-    elif isinstance(value, (list, tuple)):
-        entries = list(enumerate(value))
-    else:
-        return None
-    for index, (_, inner) in enumerate(entries):
-        found = _find(inner, code, (*path, index))
-        if found is not None:
-            return found
-    if isinstance(value, OrderedMultiDict):
-        return next(((*path, index) for index, (key, _) in enumerate(entries) if key == code), None)
-    return None
-
-
-def _at(value: 'Any', path: 'tuple[Any, ...]') -> 'Any':
-    """What ``path``, as :func:`_find` gives it, leads to in ``value``."""
-    from pcapkit.corekit.infoclass import Info
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    for index in path:
-        if isinstance(value, OrderedMultiDict):
-            value = list(value.items(multi=True))[index][1]
-        elif isinstance(value, Info):
-            value = list(value.items())[index][1]
-        else:
-            value = value[index]
-    return value
-
-
-def _replace(value: 'Any', path: 'tuple[Any, ...]', item: 'Any') -> 'Any':
-    """``value`` with ``item`` in place of what ``path`` leads to, each data model along it remade."""
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    if not path:
-        return item
-    head, *rest = path
-    if isinstance(value, OrderedMultiDict):
-        return OrderedMultiDict([(key, _replace(inner, tuple(rest), item) if index == head else inner)
-                                 for index, (key, inner) in enumerate(value.items(multi=True))])
-    if isinstance(value, (list, tuple)):
-        return type(value)(_replace(inner, tuple(rest), item) if index == head else inner
-                           for index, inner in enumerate(value))
-    # NOTE: A PCAP-NG block holds its packet as no field its constructor takes.
-    taken = inspect.signature(type(value)).parameters
-    return type(value)(**{name: _replace(inner, tuple(rest), item) if index == head else inner
-                          for index, (name, inner) in enumerate(value.items()) if name in taken})
 
 
 def _raised(build: 'Callable[[], Any]') -> 'Any':
@@ -328,7 +254,7 @@ class BuilderModelTypeTests(unittest.TestCase):
         cases = {case.name: case for case in self.options.cases((family,))}
         source = cases[given]
         octets = bytes(family.build(source.code, source.kwargs))
-        return family, cases[built], octets, _item(family.extract(family.parse(octets)), source.code)
+        return family, cases[built], octets, parsed_model(family.extract(family.parse(octets)), source.code)
 
     def test_model_of_another_type(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError, UnexpectedKeyword
@@ -452,10 +378,10 @@ class BuilderModelTypeTests(unittest.TestCase):
                 where = self.options.FAMILY_MAP[origin] if origin else family
                 source = {case.name: case for case in self.options.cases((where,))}[given]
                 parsed = where.extract(where.parse(bytes(where.build(source.code, source.kwargs))))
-                model = _at(parsed, _find(parsed, _code(source)))
+                model = item_at(parsed, find_item(parsed, _code(source)))
 
                 self.assertEqual(_outcome(lambda: family.rebuild(collection)), ('built', octets))
-                raised = _raised(lambda: family.rebuild(_replace(collection, _find(collection, _code(target)),
+                raised = _raised(lambda: family.rebuild(replace_item(collection, find_item(collection, _code(target)),
                                                                  model)))
                 self.assertIsInstance(raised, ProtocolError)
                 self.assertRegex(str(raised), f'invalid data model of another layout: '
@@ -483,7 +409,7 @@ class BuilderModelTypeTests(unittest.TestCase):
 
                 self.assertEqual(_outcome(lambda: family.rebuild(collection)), ('built', octets))
                 given = type(option)(**{**dict(option), field: swapped})
-                raised = _raised(lambda: family.rebuild(_replace(collection, (index,), given)))
+                raised = _raised(lambda: family.rebuild(replace_item(collection, (index,), given)))
                 self.assertIsInstance(raised, ProtocolError)
                 self.assertRegex(str(raised), f'invalid data model of another layout: '
                                               f'{re.escape(type(model).__name__)}$')

@@ -35,6 +35,7 @@ from unittest import mock
 from tests._support import (ISOLATED_PREFIXES, load_source, purge_modules, restore_modules,
                             snapshot_modules, time_limit)
 from tests._tiers import ROOT
+from tests.protocols._model_items import parsed_model
 
 if TYPE_CHECKING:
     from typing import Any, Callable
@@ -81,24 +82,6 @@ KEPT = (
 )
 
 
-def _item(collection: 'Any', code: 'Any') -> 'Any':
-    """The data model of the item of ``code`` in a parsed collection, or its value's where it holds one."""
-    from pcapkit.corekit.infoclass import Info
-    from pcapkit.corekit.multidict import OrderedMultiDict
-
-    if isinstance(collection, OrderedMultiDict):
-        found = next(value for key, value in collection.items(multi=True) if key == code)
-    elif isinstance(collection, (list, tuple)):
-        found = next(value[1] if isinstance(value, tuple) else value for value in collection
-                     if isinstance(value, Info) or (isinstance(value, tuple) and isinstance(value[-1], Info)))
-    else:
-        found = collection
-    for key in ('data', 'value', 'rdata'):
-        if isinstance(found.get(key), Info):
-            return found[key]
-    return found
-
-
 def _hand_on(*args: 'Any', **kwargs: 'Any') -> 'Any':
     """``dict``, but handing a lone data model on as it is, as a caller giving one does."""
     from pcapkit.corekit.infoclass import Info
@@ -137,7 +120,7 @@ class ModelOfAnotherTypeTests(unittest.TestCase):
         cases = {case.name: case for case in self.options.cases((family,))}
         source, target = cases[given], cases[built]
         octets = bytes(family.build(source.code, source.kwargs))
-        return family, source, target, octets, _item(family.extract(family.parse(octets)), source.code)
+        return family, source, target, octets, parsed_model(family.extract(family.parse(octets)), source.code)
 
     def test_every_family(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError, UnexpectedKeyword

@@ -8,9 +8,14 @@ rebuild "from the model" hands it the parsed item's data model, and one "from
 each reaches the item's builder as its keywords under the model's names.
 :data:`ITEMS` says where in the carrier's parse each family's item is.
 
+:func:`parsed_model`, :func:`find_item`, :func:`item_at` and :func:`replace_item` walk a
+parsed collection to an item's data model and swap one in, for the #4046, #4056 and #4074
+tests.
+
 """
 from __future__ import annotations
 
+import inspect
 from typing import TYPE_CHECKING
 
 from tests._support import load_source
@@ -97,3 +102,77 @@ def rebuilds(family: 'Any', code: 'Any', octets: bytes) -> 'tuple[bytes, bytes]'
     """``octets`` rebuilt by ``family`` from its item's data model, and from that model's dictionary."""
     model = item(family, code, octets)
     return bytes(family.build(code, model)), bytes(family.build(code, model.to_dict()))
+
+
+def parsed_model(collection: 'Any', code: 'Any') -> 'Any':
+    """The data model of the item of ``code`` in a parsed collection, or its value's where it holds one."""
+    from pcapkit.corekit.infoclass import Info
+    from pcapkit.corekit.multidict import OrderedMultiDict
+
+    if isinstance(collection, OrderedMultiDict):
+        found = next(value for key, value in collection.items(multi=True) if key == code)
+    elif isinstance(collection, (list, tuple)):
+        found = next(value[1] if isinstance(value, tuple) else value for value in collection
+                     if isinstance(value, Info) or (isinstance(value, tuple) and isinstance(value[-1], Info)))
+    else:
+        found = collection
+    for key in ('data', 'value', 'rdata'):
+        if isinstance(found.get(key), Info):
+            return found[key]
+    return found
+
+
+def find_item(value: 'Any', code: 'Any', path: 'tuple[Any, ...]' = ()) -> 'Any':
+    """The path to the item of ``code`` in the innermost parsed collection holding one, or :obj:`None`."""
+    from pcapkit.corekit.infoclass import Info
+    from pcapkit.corekit.multidict import OrderedMultiDict
+
+    if isinstance(value, OrderedMultiDict):
+        entries = list(value.items(multi=True))  # type: list[tuple[Any, Any]]
+    elif isinstance(value, Info):
+        entries = list(value.items())
+    elif isinstance(value, (list, tuple)):
+        entries = list(enumerate(value))
+    else:
+        return None
+    for index, (_, inner) in enumerate(entries):
+        found = find_item(inner, code, (*path, index))
+        if found is not None:
+            return found
+    if isinstance(value, OrderedMultiDict):
+        return next(((*path, index) for index, (key, _) in enumerate(entries) if key == code), None)
+    return None
+
+
+def item_at(value: 'Any', path: 'tuple[Any, ...]') -> 'Any':
+    """What ``path``, as :func:`find_item` gives it, leads to in ``value``."""
+    from pcapkit.corekit.infoclass import Info
+    from pcapkit.corekit.multidict import OrderedMultiDict
+
+    for index in path:
+        if isinstance(value, OrderedMultiDict):
+            value = list(value.items(multi=True))[index][1]
+        elif isinstance(value, Info):
+            value = list(value.items())[index][1]
+        else:
+            value = value[index]
+    return value
+
+
+def replace_item(value: 'Any', path: 'tuple[Any, ...]', item: 'Any') -> 'Any':
+    """``value`` with ``item`` in place of what ``path`` leads to, each data model along it remade."""
+    from pcapkit.corekit.multidict import OrderedMultiDict
+
+    if not path:
+        return item
+    head, *rest = path
+    if isinstance(value, OrderedMultiDict):
+        return OrderedMultiDict([(key, replace_item(inner, tuple(rest), item) if index == head else inner)
+                                 for index, (key, inner) in enumerate(value.items(multi=True))])
+    if isinstance(value, (list, tuple)):
+        return type(value)(replace_item(inner, tuple(rest), item) if index == head else inner
+                           for index, inner in enumerate(value))
+    # NOTE: A PCAP-NG block holds its packet as no field its constructor takes.
+    taken = inspect.signature(type(value)).parameters
+    return type(value)(**{name: replace_item(inner, tuple(rest), item) if index == head else inner
+                          for index, (name, inner) in enumerate(value.items()) if name in taken})

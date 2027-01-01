@@ -12,8 +12,8 @@ tag whose captured header declares a length past the packet's Length was read th
 a ``SchemaWarning``. It is refused, as when nothing is cut; tags falling short of the Length
 only as the capture cuts them still read short.
 
-Each site is parsed in a fresh interpreter per ``PCAPKIT_MIMIC`` value, since the value is
-read at import; the rest import :mod:`pcapkit` inside each test.
+Each site is parsed on its own under every ``PCAPKIT_MIMIC`` value, set through
+:func:`~tests._support.mimic`; the rest import :mod:`pcapkit` inside each test.
 
 """
 
@@ -67,7 +67,7 @@ REFUSED = {
 SWEEP = {f'PPPoE overrun cut at {keep}': ('link.pppoe', 'PPPoE', OVERRUN[:keep * 2]) for keep in range(6, 24)}
 
 
-class MimicProcessTests(unittest.TestCase):
+class MimicTests(unittest.TestCase):
     """Each site, parsed on its own under every ``PCAPKIT_MIMIC`` value."""
 
     @classmethod
