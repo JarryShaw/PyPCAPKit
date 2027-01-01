@@ -43,8 +43,14 @@ Library Index
 
 :mod:`pcapkit.all` gathers the public names of the :mod:`pcapkit` subpackages in
 one namespace -- :mod:`pcapkit.const` as a module, and :mod:`pcapkit.vendor` not
-at all -- with the third-party engines' :mod:`pcapkit.toolkit` helpers prefixed
-by engine, such as ``scapy_packet2dict``.
+at all -- with the ``packet2chain``, ``packet2dict``, header, reassembly and flow
+tracing helpers of each third-party engine's :mod:`pcapkit.toolkit` module prefixed
+by the module's name, such as ``scapy_packet2dict`` and ``pcap_ct_tcp_traceflow``.
+
+.. versionchanged:: 1.13.0
+
+   Gathers the PyPCAP, pcap-ct and PyPCAPFile helpers, and DPKT's and Scapy's
+   ``sctp_reassembly`` (:issue:`4485`, :issue:`4489`).
 
 Command Line Tool
 =================

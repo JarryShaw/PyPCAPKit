@@ -7,7 +7,8 @@ the packages it aggregates is silently left out of ``from pcapkit.all import *``
 statements in the source with :mod:`ast`, so a package added there is covered
 without editing this module. The third-party engine toolkits are imported name by
 name instead, so each reassembly and flow-tracing helper in their ``__all__`` is
-checked for under its engine prefix (#4485).
+checked for under its engine prefix (#4485), every toolkit module of a third-party
+engine included (#4489).
 
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ import ast
 import importlib
 import importlib.util
 import os
+import pkgutil
 import unittest
 
 #: Test tier (#1958): checks the names ``pcapkit.all`` exports, a question about the
@@ -25,7 +27,9 @@ __tier__ = 'LATEST'
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
-ALL_PY = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, 'pcapkit', 'all.py')
+PCAPKIT_DIR = os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, 'pcapkit')
+ALL_PY = os.path.join(PCAPKIT_DIR, 'all.py')
+TOOLKIT_DIR = os.path.join(PCAPKIT_DIR, 'toolkit')
 
 #: Names an aggregated package exports and :mod:`pcapkit.all` deliberately does
 #: not list, keyed by the package. :mod:`pcapkit.utilities` has been unlisted
@@ -38,10 +42,10 @@ DELIBERATE_NON_EXPORTS = {
                           'warn', 'stacklevel', 'detect'),
 }
 
-#: Third-party engine toolkits whose helpers ``pcapkit/all.py`` imports one by one,
-#: each under the toolkit's module name as a prefix, rather than with ``import *``,
-#: so the star-import check above cannot see a helper it leaves out (#4485).
-ENGINE_TOOLKITS = ('pcapkit.toolkit.dpkt', 'pcapkit.toolkit.pyshark', 'pcapkit.toolkit.scapy')
+#: Toolkit modules that belong to no third-party engine: the default engine's, whose
+#: helpers ``from pcapkit.toolkit import *`` gathers, and the mimic-mode tables.
+#: ``engine_toolkits`` leaves exactly these out.
+NOT_ENGINE_TOOLKITS = ('pcapkit.toolkit.mimic', 'pcapkit.toolkit.pcap', 'pcapkit.toolkit.pcapng')
 
 #: Suffixes of the toolkit helpers that feed reassembly and flow tracing.
 FEED_SUFFIXES = ('_reassembly', '_traceflow')
@@ -54,6 +58,36 @@ def star_imported() -> 'list[str]':
     return [node.module for node in tree.body
             if isinstance(node, ast.ImportFrom) and node.module is not None
             and any(alias.name == '*' for alias in node.names)]
+
+
+def toolkit_modules() -> 'list[str]':
+    """Return the modules of :mod:`pcapkit.toolkit`, read from its directory."""
+    return sorted(f'pcapkit.toolkit.{info.name}' for info in pkgutil.iter_modules([TOOLKIT_DIR]))
+
+
+def engine_toolkits() -> 'list[str]':
+    """Return the toolkit modules whose helpers ``pcapkit/all.py`` imports one by one.
+
+    Each is named after an engine module of :mod:`pcapkit.foundation.engines` whose
+    engine reads a package outside :mod:`pcapkit`, and its helpers take the toolkit
+    module's name as a prefix rather than coming in with ``import *``, so the
+    star-import check cannot see one it leaves out (#4485).
+
+    """
+    from pcapkit.foundation.engines.engine import EngineBase
+
+    toolkits = []
+    for name in toolkit_modules():
+        engine_module = 'pcapkit.foundation.engines.' + name.rsplit('.', 1)[1]
+        if importlib.util.find_spec(engine_module) is None:
+            continue
+        module = importlib.import_module(engine_module)
+        engines = [value for value in vars(module).values()
+                   if isinstance(value, type) and issubclass(value, EngineBase)
+                   and value.__module__ == engine_module]
+        if any(engine.module.split('.', 1)[0] != 'pcapkit' for engine in engines):
+            toolkits.append(name)
+    return toolkits
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
@@ -86,11 +120,15 @@ class AllExportsTests(unittest.TestCase):
                 self.assertEqual(sorted(set(names) - exported), [])
                 self.assertEqual(sorted(set(names) & set(pcapkit.all.__all__)), [])
 
+    def test_engine_toolkits_are_every_other_toolkit_module(self) -> None:
+        self.assertEqual(sorted(set(toolkit_modules()) - set(engine_toolkits())),
+                         list(NOT_ENGINE_TOOLKITS))
+
     def test_every_engine_feed_is_exported_under_its_prefix(self) -> None:
         import pcapkit.all
 
         listed = set(pcapkit.all.__all__)
-        for package in ENGINE_TOOLKITS:
+        for package in engine_toolkits():
             with self.subTest(package=package):
                 toolkit = importlib.import_module(package)
                 prefix = package.rsplit('.', 1)[1]
