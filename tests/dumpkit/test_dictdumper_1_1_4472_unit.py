@@ -27,8 +27,12 @@ import tempfile
 import tomllib
 import unittest
 import warnings
+from typing import TYPE_CHECKING
 
 from tests._support import sample_path
+
+if TYPE_CHECKING:
+    from typing import Any
 
 #: Test tier (#1958): the hand-picked round trips, which run on every leg.
 __tier__ = 'ALL'
@@ -92,6 +96,13 @@ def without_nulls(value: 'object') -> 'object':
     return value
 
 
+def writer_class(entry: 'Any') -> 'type':
+    """Return the writer an output registry entry names, whether or not a dump has resolved it yet."""
+    from pcapkit.corekit.module import ModuleDescriptor
+
+    return entry.klass if isinstance(entry, ModuleDescriptor) else entry
+
+
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class RegistryTests(unittest.TestCase):
     """Each format is a member keying its writer in both output registries, and a format macro."""
@@ -113,8 +124,12 @@ class RegistryTests(unittest.TestCase):
                 self.assertEqual((member.name, member.value), (fmt.upper(), fmt))
                 self.assertIs(getattr(core, member.name), member)
                 for registry in (Extractor.__output__, TraceFlow.__output__):
-                    self.assertEqual(registry[member], (ModuleDescriptor('dictdumper', writer), ext))
-                    self.assertIs(registry[member][0].klass, getattr(dictdumper, writer))
+                    # NOTE: the first dump in a format swaps its descriptor for the class it names, so a
+                    # test run earlier in the same process may already have done it.
+                    entry, suffix = registry[member]
+                    self.assertIn(entry, (ModuleDescriptor('dictdumper', writer), getattr(dictdumper, writer)))
+                    self.assertIs(writer_class(entry), getattr(dictdumper, writer))
+                    self.assertEqual(suffix, ext)
                 with tempfile.TemporaryDirectory() as root:
                     names = Extractor.make_name(sample_path('in.pcap'), DumpOptions(fout=os.path.join(root, 'out'),
                                                                                     format=fmt))
@@ -145,7 +160,7 @@ class WriterTextTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root, warnings.catch_warnings(record=True):
             warnings.simplefilter('always')
             path = os.path.join(root, 'out')
-            dumper = make_dumper(output.klass)(path)
+            dumper = make_dumper(writer_class(output))(path)
             dumper(value, name='Frame 1')
             dumper({'number': 2}, name='Frame 2')
             with open(path, encoding='utf-8', newline='') as file:
