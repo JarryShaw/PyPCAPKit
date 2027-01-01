@@ -41,7 +41,6 @@ import collections.abc
 import copy
 import ipaddress
 import threading
-from enum import StrEnum
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.snmpv1.error_status import ErrorStatus as Enum_ErrorStatus
@@ -60,6 +59,7 @@ from pcapkit.protocols.application.snmpv1.data import Value as Data_Value
 from pcapkit.protocols.application.snmpv1.data import VarBind as Data_VarBind
 from pcapkit.protocols.application.snmpv1.mimic import MIMIC_RULES, _range_site
 from pcapkit.protocols.application.snmpv1.schema import SNMPv1 as Schema_SNMPv1
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 

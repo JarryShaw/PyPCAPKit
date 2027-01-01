@@ -14,7 +14,7 @@ non-synchronizing literals [:rfc:`7888`].
 
 """
 from collections.abc import Mapping
-from enum import StrEnum, auto
+from enum import auto
 from typing import TYPE_CHECKING
 
 from pcapkit.const.imap.command import Command as Enum_Command
@@ -37,6 +37,7 @@ from pcapkit.protocols.application.imap.data import StringLiteral as Data_String
 from pcapkit.protocols.application.imap.mimic import MIMIC_RULES
 from pcapkit.protocols.application.imap.schema import IMAP as Schema_IMAP
 from pcapkit.protocols.application.imap.schema import imap_kind, imap_split
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.lines import join_lines

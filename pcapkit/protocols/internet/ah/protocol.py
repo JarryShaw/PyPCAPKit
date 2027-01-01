@@ -43,7 +43,6 @@ the SA's salt and that IV (§3.2).
 .. [*] https://en.wikipedia.org/wiki/IPsec
 
 """
-import enum
 import hmac
 import ipaddress
 from typing import TYPE_CHECKING, cast, overload
@@ -61,6 +60,7 @@ from pcapkit.protocols.internet.ipsec.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
+from pcapkit.utilities.compat import IntEnum
 from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
@@ -83,7 +83,7 @@ __all__ = ['AH', 'AHStatus', 'AHAssociation', 'AHContext']
 ##############################################################################
 
 
-class AHStatus(EnumLookup, enum.IntEnum):
+class AHStatus(EnumLookup, IntEnum):
     """Outcome of verifying the ICV of an Authentication Header.
 
     ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;

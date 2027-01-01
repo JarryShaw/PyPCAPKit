@@ -34,8 +34,9 @@ validates them the same way: :mod:`pcapkit.vendor.default` reads the crawlers'
 variables with them, and documents those variables itself.
 
 Besides the standard library, this module imports
-:mod:`pcapkit.utilities.warnings` and nothing else from :mod:`pcapkit`, which is
-what lets :mod:`pcapkit.utilities.logging` load before it. The flags that
+:mod:`pcapkit.utilities.warnings`, and ``StrEnum`` from ``pcapkit.utilities.compat``,
+which imports nothing from :mod:`pcapkit`; that is what lets
+:mod:`pcapkit.utilities.logging` load before it. The flags that
 :mod:`pcapkit.utilities.logging` needs while it is loading,
 :envvar:`PCAPKIT_DEVMODE`, :envvar:`PCAPKIT_VERBOSE` and
 :envvar:`PCAPKIT_SPHINX`, are therefore read there instead.
@@ -43,10 +44,10 @@ what lets :mod:`pcapkit.utilities.logging` load before it. The flags that
 .. versionadded:: 1.5.0
 
 """
-import enum
 import os
 from typing import TYPE_CHECKING
 
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.warnings import ConfigWarning, _importer_stacklevel, warn
 
 if TYPE_CHECKING:
@@ -525,14 +526,14 @@ OSPFV3_EXPECT_AT = read_flag('OSPFV3_EXPECT_AT', False)
 # Choices
 ###############################################################################
 
-class MimicEngine(enum.StrEnum):
+class MimicEngine(StrEnum):
     """An engine :envvar:`PCAPKIT_MIMIC` names, whose behaviour :data:`MIMIC` follows.
 
     A member is the :class:`str` the variable takes, so it equals and hashes as
     that string, and a table keyed by one is read by the other (:issue:`4368`).
     It is a plain :class:`enum.StrEnum` rather than a
     :class:`~pcapkit.corekit.enum.EnumLookup`, as this module imports nothing from
-    :mod:`pcapkit` but :mod:`pcapkit.utilities.warnings`.
+    :mod:`pcapkit` but :mod:`pcapkit.utilities.warnings` and ``compat``.
 
     .. versionadded:: 1.13.0
 

@@ -11,11 +11,12 @@
 
 """
 
-from enum import StrEnum, auto
+from enum import auto
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.infoclass import Info, info_final
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.pickle import ReduceAsProtocol2
 
 __all__ = ['ReassemblyData', 'Completion', 'Deferred']

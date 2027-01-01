@@ -27,10 +27,10 @@ fields (:issue:`3945`).
 """
 import collections.abc
 import dataclasses
-import enum
 from typing import TYPE_CHECKING, NamedTuple, Union
 
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
@@ -55,7 +55,7 @@ _ENGINES = tuple(config.MimicEngine)
 _ENGINE_MEMBERS = {str(engine): engine for engine in _ENGINES}
 
 
-class Verdict(enum.StrEnum):
+class Verdict(StrEnum):
     """What an engine does at a site, as a :class:`Rule` holds it and :func:`engine_verdict` returns it.
 
     :func:`report` reads :attr:`ACCEPT`, :attr:`FLAG` and :attr:`REFUSE` as the
@@ -151,7 +151,7 @@ class Verdict(enum.StrEnum):
     ZEROED = 'zeroed'
 
 
-class ReportVerdict(enum.StrEnum):
+class ReportVerdict(StrEnum):
     """What the engine mimicked does with a value, as :func:`report` takes it.
 
     A :class:`str` given, a :class:`Verdict` among them, is read as the member it
@@ -171,7 +171,7 @@ class ReportVerdict(enum.StrEnum):
     REFUSE = 'refuse'
 
 
-class MimicVerdict(enum.StrEnum):
+class MimicVerdict(StrEnum):
     """What the engine mimicked does with a value, as :func:`nonconforming` and :func:`anomalous` take it.
 
     A :class:`str` given, a :class:`Verdict` among them, is read as the member it

@@ -17,6 +17,7 @@ import aenum
 
 from pcapkit.corekit.fields.field import Field
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.utilities.compat import IntEnum
 from pcapkit.utilities.exceptions import BaseError, FieldValueError, IntError, ProtocolError
 from pcapkit.utilities.pickle import reduce_to
 
@@ -652,7 +653,7 @@ class UInt8Field(NumberField):
     __signed__ = False
 
 
-class EnumField(NumberField[Union[enum.IntEnum, aenum.IntEnum]]):
+class EnumField(NumberField[Union[IntEnum, aenum.IntEnum]]):
     """Enumerated value for protocol fields.
 
     Args:
@@ -815,7 +816,7 @@ class EnumField(NumberField[Union[enum.IntEnum, aenum.IntEnum]]):
             ``self._namespace``, per this method's own docstring above.
 
         """
-        unknown = enum.IntEnum('<unknown>', {
+        unknown = IntEnum('<unknown>', {
             '<unassigned>': value,
         }, module='pcapkit.const', qualname='pcapkit.const.<unknown>')
         return getattr(unknown, '<unassigned>')

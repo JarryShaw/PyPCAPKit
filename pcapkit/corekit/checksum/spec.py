@@ -21,13 +21,14 @@ nothing from :mod:`pcapkit.protocols`, which builds on it (:issue:`2580`).
 """
 import dataclasses
 import types
-from enum import StrEnum, auto
+from enum import auto
 from typing import TYPE_CHECKING, NamedTuple
 
 from pcapkit.corekit.checksum.internet import (ChecksumStatus, compute_checksum, partial_checksum,
                                                verify_checksum, verify_message)
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import Verdict
 
 if TYPE_CHECKING:

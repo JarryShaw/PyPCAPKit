@@ -54,7 +54,6 @@ import collections.abc
 import ipaddress
 import sys
 import threading
-from enum import StrEnum
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.snmpv2.error_status import ErrorStatus as Enum_ErrorStatus
@@ -77,6 +76,7 @@ from pcapkit.protocols.application.snmp.data import VarBind as Data_VarBind
 from pcapkit.protocols.application.snmp.mimic import _integer_site, _range_site
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import RuleSet, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import warn_missing_extra

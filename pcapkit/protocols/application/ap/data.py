@@ -11,11 +11,11 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from enum import StrEnum
     from typing import Any, Optional
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.application.ap.protocol import Criticality
+    from pcapkit.utilities.compat import StrEnum
 
 __all__ = [
     'AP',

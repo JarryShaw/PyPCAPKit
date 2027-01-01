@@ -26,12 +26,11 @@ layer it is parsed from is a fragment, see :func:`verify_message`.
 
 """
 import contextlib
-import enum
 import struct
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.enum import EnumLookup
-from pcapkit.utilities.compat import scoped_set
+from pcapkit.utilities.compat import IntEnum, scoped_set
 from pcapkit.utilities.contextvars import frame_length, in_fragment, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, warn
@@ -46,7 +45,7 @@ __all__ = [
 ]
 
 
-class ChecksumStatus(EnumLookup, enum.IntEnum):
+class ChecksumStatus(EnumLookup, IntEnum):
     """Outcome of verifying a checksum, as recorded in ``checksum_status``.
 
     ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;
