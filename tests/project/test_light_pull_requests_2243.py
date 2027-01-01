@@ -8,8 +8,9 @@ step's ``if:`` and each matrix expression, rather than reading their text:
 
 * :file:`.github/workflows/unit-tests.yml`: ``test`` and ``integration`` run
   their ``latest`` leg alone on a test-only diff and skip a docs-only one; the
-  KTLO jobs, ``engine-tests`` and ``pypcap-parity`` skip both; ``project-tests``
-  runs on every diff, in parts of its leg on a docs-only one alone (#2916).
+  KTLO jobs, ``engine-tests``, ``pypcap-parity`` and ``installed-package``
+  (#3921) skip both; ``project-tests`` runs on every diff, in parts of its leg
+  on a docs-only one alone (#2916).
 * :file:`.github/workflows/experimental.yml`: its legs skip both.
 * :file:`.github/workflows/python-compatibility.yml`: its required legs still
   run, under their required names, on either light diff, and skip every step
@@ -60,7 +61,7 @@ CLASSES = {
 #: unit-tests.yml's jobs that run on a test-only diff, on their ``latest`` leg alone.
 LATEST_ONLY = ('test', 'integration')
 #: unit-tests.yml's jobs that skip both light diffs.
-HEAVY = ('test-ktlo', 'integration-ktlo', 'engine-tests', 'pypcap-parity', 'pypcap-parity-ktlo')
+HEAVY = ('test-ktlo', 'integration-ktlo', 'engine-tests', 'pypcap-parity', 'pypcap-parity-ktlo', 'installed-package')
 
 #: The workflows emitting a required context of ruleset 23497679, and the job that does.
 REQUIRED_WORKFLOWS = {'lint.yml': 'lint', UNIT: 'required-checks', COMPAT: 'compatibility'}

@@ -22,6 +22,9 @@
         <mxCell id="n_IEP" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" value="integration&lt;br&gt;engine-tests&lt;br&gt;pypcap-parity" vertex="1">
           <mxGeometry height="74" width="125" x="405" y="150" as="geometry" />
         </mxCell>
+        <mxCell id="n_IP" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" value="installed-package" vertex="1">
+          <mxGeometry height="40" width="160" x="600" y="150" as="geometry" />
+        </mxCell>
         <mxCell id="n_UO" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;dashed=1;dashPattern=4 2;fixDash=1;" value="unittest-ordering&lt;br&gt;not on a pull request" vertex="1">
           <mxGeometry height="56" width="190" x="90" y="260" as="geometry" />
         </mxCell>
@@ -111,6 +114,24 @@
             </Array>
           </mxGeometry>
         </mxCell>
+        <mxCell id="e_ch_ip" edge="1" parent="1" source="n_CH" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_IP" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="155" y="110" />
+              <mxPoint x="680" y="110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pv_ip" edge="1" parent="1" source="n_PV" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_IP" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="495" y="110" />
+              <mxPoint x="680" y="110" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
         <mxCell id="e_t_cov" edge="1" parent="1" source="n_T" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.14;entryY=0;entryDx=0;entryDy=0;" target="n_COV" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
@@ -148,6 +169,14 @@
             <mxPoint as="offset" />
             <Array as="points">
               <mxPoint x="467.5" y="398" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_ip_rc" edge="1" parent="1" source="n_IP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.75;entryDx=0;entryDy=0;" target="n_RC" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="720" y="412" />
             </Array>
           </mxGeometry>
         </mxCell>

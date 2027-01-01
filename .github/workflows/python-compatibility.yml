@@ -234,7 +234,7 @@ jobs:
               util/changelog_md.py util/check_suite_report.py util/ci_timing.py \
               util/classify_changes.py util/codeql_report.py util/conda-build.py \
               util/conda_vendor.py util/coverage_report.py util/discussion_report.py \
-              util/index_listed.py util/issue_pr_kinds.py util/leg_summary.py \
+              util/index_listed.py util/installed_package.py util/issue_pr_kinds.py util/leg_summary.py \
               util/member_sections.py util/milestone.py util/pages_versions.py \
               util/pip_install.py util/project_status.py util/pyshark_encap_map.py \
               util/pytest_shards.py util/python_floor.py util/python_versions.py \

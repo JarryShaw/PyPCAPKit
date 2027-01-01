@@ -98,7 +98,7 @@ class Workflow(NamedTuple):
 WORKFLOWS = {
     'Unit Tests': Workflow(
         'unit-tests', re.compile(r'(?:Python |Integration Python |Engines \(|PyPCAP/PyPCAPFile parity Python '
-                                 r'|Coverage$)'),
+                                 r'|Coverage$|Installed package$)'),
         {}),
     'Experimental Tests': Workflow('experimental', re.compile(r'Python .* \(experimental\)$'), {}),
     'Python Compatibility': Workflow('python-compatibility', re.compile(r'Compat Python '), {}),

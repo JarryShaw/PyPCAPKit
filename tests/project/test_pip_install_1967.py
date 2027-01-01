@@ -65,14 +65,17 @@ LATEST_SITES = {
     ('gate', 'Install package, test and generator dependencies'): 'test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark',
 }
 #: The ``pip install`` steps that keep their shell: the ``latest`` leg's addition, which
-#: upgrades nothing and annotates nothing, coverage, which is not the package, and
-#: ``engine-tests``' cells, whose installs run in a venv and may fail by design.
+#: upgrades nothing and annotates nothing, coverage, which is not the package,
+#: ``engine-tests``' cells, whose installs run in a venv and may fail by design, and
+#: ``installed-package``'s, which install the built distributions, not the tree (#3921).
 LEFT_INLINE = frozenset({
     ('test', "Install the whole suite's dependencies on latest"),
     ('integration', "Install the whole suite's dependencies on latest"),
     ('test', 'Install coverage'),
     ('coverage', 'Install coverage'),
     ('engine-tests', 'Write the per-cell script'),
+    ('installed-package', 'Build the sdist and the wheel'),
+    ('installed-package', 'Install each into a venv of its own'),
 })
 #: The KTLO jobs, which run their twin's steps by alias (#1738), and #2751's
 #: ``test-latest-tier``, which runs ``test``'s.

@@ -476,6 +476,7 @@ source entry) and ``python-versions``, which reads ``gate``'s version (see
 own ``push`` trigger (and, all but ``unittest-ordering``, which runs on pushes
 only, from its ``pull_request`` trigger), so a caller would only retest the
 commit; ``gate``'s full suite runs the project pins too (see `Project Pins`_ below).
+It skips ``installed-package``, which is not a matrix job, for the same reason.
 It also skips ``changes``, ``coverage``, which combines what ``test`` and
 ``test-latest-tier`` measured, and ``required-checks`` (see `Required Status
 Checks`_ below), which are gated out by their own ``if:`` rather than by having
@@ -1064,7 +1065,7 @@ one runs everything:
      - ❌ skipped
      - ✅
    * - ``unit-tests.yml``: ``test-ktlo``, ``integration-ktlo``, ``engine-tests``,
-       ``pypcap-parity``, ``pypcap-parity-ktlo``
+       ``pypcap-parity``, ``pypcap-parity-ktlo``, ``installed-package``
      - ❌ skipped
      - ❌ skipped
    * - ``unit-tests.yml``: ``project-tests``
@@ -1096,11 +1097,12 @@ which GitHub counts against the commit. ``test`` and ``integration`` pick their 
 with ``fromJSON``, from :file:`util/python_versions.py`'s ``test-latest`` and
 ``integration-latest`` outputs on a test-only diff. ``Required checks passed``
 accepts ``skipped`` from ``test``, ``test-latest-tier``, ``coverage``,
-``integration``, ``engine-tests`` and ``pypcap-parity`` only where ``changes``
-succeeded and said docs-only, and from ``engine-tests`` and ``pypcap-parity`` only
-where it said test-only; a skipped ``test``, ``test-latest-tier``, ``coverage`` or
-``integration`` fails a test-only diff, and ``project-tests`` must succeed on every
-diff (see `Required Status Checks`_).
+``integration``, ``engine-tests``, ``pypcap-parity`` and ``installed-package`` only
+where ``changes`` succeeded and said docs-only, and from ``engine-tests``,
+``pypcap-parity`` and ``installed-package`` only where it said test-only; a skipped
+``test``, ``test-latest-tier``, ``coverage`` or ``integration`` fails a test-only
+diff, and ``project-tests`` must succeed on every diff (see `Required Status
+Checks`_).
 
 The ``Compat Python`` legs are required contexts, so they cannot be skipped the same
 way. A conditionally skipped job reports ``Success`` (docs.github.com,
@@ -1188,17 +1190,18 @@ without defining it.
 ``Required checks passed`` is an aggregate, not a single check run. Each ruleset
 requires it and the ``Compat Python 3.11``-``3.15`` legs, with ``Lint``, and
 nothing else. It ``needs:`` the gating jobs of ``unit-tests.yml`` --
-``test``, ``test-latest-tier``, ``coverage``, ``integration``, ``engine-tests``
-and ``pypcap-parity``, plus ``project-tests``, which runs the project pins each leg
-leaves out, and ``changes`` for the docs-only path -- and checks each result
+``test``, ``test-latest-tier``, ``coverage``, ``integration``, ``engine-tests``,
+``pypcap-parity`` and ``installed-package`` (see `Installed Package (#3921)`_),
+plus ``project-tests``, which runs the project pins each leg leaves out, and
+``changes`` for the docs-only path -- and checks each result
 explicitly, in its "Check every required job succeeded" step. Rulesets match check
 names literally, with no wildcard, so requiring the matrix cells one by one would
 mean editing both rulesets whenever a matrix changes; the aggregate keeps the
 required list fixed.
 It accepts the gating jobs as ``skipped`` only on a docs-only pull request, where
 ``project-tests`` runs every test that reads ``docs/`` or Markdown as well, and
-``engine-tests`` and ``pypcap-parity`` only on a test-only one (see `Light Pull
-Requests (#2243)`_); ``project-tests`` must pass on every diff. The ``Compat`` legs stay required separately because they come from
+``engine-tests``, ``pypcap-parity`` and ``installed-package`` only on a test-only
+one (see `Light Pull Requests (#2243)`_); ``project-tests`` must pass on every diff. The ``Compat`` legs stay required separately because they come from
 ``python-compatibility.yml``, and a job cannot ``needs:`` a job in another
 workflow file. This job runs on Unit Tests' own ``push``/``pull_request``
 triggers; the ``gate-only: true`` reusable calls documented above skip it via
@@ -1211,16 +1214,16 @@ required context:
 
 .. image:: /_static/diagrams/unit-tests-needs.svg
    :alt: The needs: graph of unit-tests.yml: changes and python-versions feed the test
-      jobs, test and test-latest-tier feed coverage, project-tests, coverage and the
-      integration jobs feed required-checks, and unittest-ordering and the KTLO jobs are
-      dashed
+      jobs and installed-package, test and test-latest-tier feed coverage, project-tests,
+      coverage, the integration jobs and installed-package feed required-checks, and
+      unittest-ordering and the KTLO jobs are dashed
    :class: only-light
 
 .. image:: /_static/diagrams/unit-tests-needs-dark.svg
    :alt: The needs: graph of unit-tests.yml: changes and python-versions feed the test
-      jobs, test and test-latest-tier feed coverage, project-tests, coverage and the
-      integration jobs feed required-checks, and unittest-ordering and the KTLO jobs are
-      dashed
+      jobs and installed-package, test and test-latest-tier feed coverage, project-tests,
+      coverage, the integration jobs and installed-package feed required-checks, and
+      unittest-ordering and the KTLO jobs are dashed
    :class: only-dark
 
 .. _ktlo-tier:
@@ -2329,6 +2332,23 @@ A pin's skip where ``tomllib`` is missing, before 3.11, runs on no leg: the scri
 those pins drive read the tier file on the runner's own ``python3``, and
 :file:`tests/project/test_python_versions_1660.py` checks those skips in a child
 interpreter that cannot import ``tomllib``.
+
+Installed Package (:issue:`3921`)
+---------------------------------
+
+Unit Tests' ``installed-package`` job checks the package as pip installs it, ported
+from JarryShaw/DictDumper@acc41d2. Unit Tests' other jobs import the checkout, so only
+this one sees what the wheel, the sdist, or pip's install from either leaves out. It
+builds the sdist and a wheel from it, as Create Release's ``pypi`` job does, installs
+each into a venv of its own, and runs :file:`util/installed_package.py` on both. Each
+venv's interpreter imports from a temporary directory under ``-I``, and the job fails
+unless ``pcapkit`` imports from the install, every module of the tree's
+:file:`pcapkit/` but ``pcapkit._extern``, which only the conda recipe's build creates,
+imports from the same path there, and ``py.typed`` is in it. A module that fails, as
+one importing an extra the venv lacks does, passes only where the same interpreter,
+importing the tree, fails it with the same error, and its file is in the install. It
+runs once, on ``latest``, skipped on a docs-only or test-only diff, neither of which
+reaches the installed package.
 
 File Size Caps (:issue:`1969`)
 -------------------------------------------------------------------------------

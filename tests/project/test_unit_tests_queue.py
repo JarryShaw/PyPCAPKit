@@ -4,12 +4,13 @@
 These fail silently if they drift, so they are pinned here:
 
 * ``required-checks`` may accept a ``skipped`` leg **only** when ``changes``
-  classified the diff as docs-only, or a skipped ``engine-tests`` and
-  ``pypcap-parity`` only when it classified it as test-only (#2243). Its shell
-  step is executed below against every combination that matters, rather than
-  read, because the one way it goes wrong -- a skip accepted on a code change --
-  is a green gate over untested code. It needs ``project-tests`` on every diff,
-  as it runs the project pins each leg leaves out (#1954).
+  classified the diff as docs-only, or a skipped ``engine-tests``,
+  ``pypcap-parity`` and ``installed-package`` only when it classified it as
+  test-only (#2243, #3921). Its shell step is executed below against every
+  combination that matters, rather than read, because the one way it goes
+  wrong -- a skip accepted on a code change -- is a green gate over untested
+  code. It needs ``project-tests`` on every diff, as it runs the project pins
+  each leg leaves out (#1954).
 * The ``changes`` classifier must call anything outside ``docs/`` and ``*.md``
   not docs, and a Markdown file under a code directory not docs either. A diff of
   ``tests/`` and docs alone is test-only, and any other file makes it code (#2243).
@@ -64,12 +65,13 @@ CLASSIFY_RUN = '        run: python3 util/classify_changes.py\n'
 
 #: The legs a docs-only pull request may skip; #2751 split the ``LATEST`` tier and
 #: the coverage report out of ``test``.
-LEGS = ('test', 'test-latest-tier', 'coverage', 'integration', 'engine-tests', 'pypcap-parity')
+LEGS = ('test', 'test-latest-tier', 'coverage', 'integration', 'engine-tests', 'pypcap-parity', 'installed-package')
 #: The legs a test-only pull request may skip (#2243); the others run ``latest`` alone.
-TEST_ONLY_SKIPS = ('engine-tests', 'pypcap-parity')
+TEST_ONLY_SKIPS = ('engine-tests', 'pypcap-parity', 'installed-package')
 #: The variable each leg's result reaches the gate's step in.
 LEG_ENV = {'test': 'TEST', 'test-latest-tier': 'TEST_LATEST_TIER', 'coverage': 'COVERAGE',
-           'integration': 'INTEGRATION', 'engine-tests': 'ENGINE_TESTS', 'pypcap-parity': 'PYPCAP_PARITY'}
+           'integration': 'INTEGRATION', 'engine-tests': 'ENGINE_TESTS', 'pypcap-parity': 'PYPCAP_PARITY',
+           'installed-package': 'INSTALLED_PACKAGE'}
 
 
 def job(name: 'str') -> 'str':
@@ -182,7 +184,8 @@ class TestRequiredChecksSkips(unittest.TestCase):
                 self.assertNotEqual(self.gate(code, 'success', 'success', changes, test_only, **skips), 0)
 
     def test_test_only_accepts_skipped_engine_and_parity_legs(self) -> None:
-        """#2243: a test-only diff may skip ``engine-tests`` and ``pypcap-parity``, or pass them."""
+        """#2243: a test-only diff may skip ``engine-tests``, ``pypcap-parity`` and ``installed-package`` (#3921),
+        or pass them."""
         skips = {LEG_ENV[name]: 'skipped' for name in TEST_ONLY_SKIPS}
         self.assertEqual(self.gate('true', 'success', 'success', test_only='true', **skips), 0)
         self.assertEqual(self.gate('true', 'success', 'success', test_only='true'), 0)
@@ -212,7 +215,8 @@ class TestRequiredChecksSkips(unittest.TestCase):
                 self.assertNotEqual(self.gate('true', 'success', result, test_only='true', **skips), 0)
 
     def test_a_code_change_skips_nothing_the_test_only_path_may(self) -> None:
-        """#2243: without ``test-only``, a skipped ``engine-tests`` or ``pypcap-parity`` fails."""
+        """#2243: without ``test-only``, a skipped ``engine-tests``, ``pypcap-parity`` or ``installed-package``
+        fails."""
         for name in TEST_ONLY_SKIPS:
             with self.subTest(leg=name):
                 self.assertNotEqual(self.gate('true', 'success', 'success', test_only='false',
