@@ -28,6 +28,7 @@ from pcapkit.toolkit.scapy import packet2dict as scapy_packet2dict  # isort: ski
 from pcapkit.toolkit.scapy import ipv4_reassembly as scapy_ipv4_reassembly  # isort: skip
 from pcapkit.toolkit.scapy import ipv6_reassembly as scapy_ipv6_reassembly  # isort: skip
 from pcapkit.toolkit.scapy import tcp_reassembly as scapy_tcp_reassembly  # isort: skip
+from pcapkit.toolkit.scapy import sctp_reassembly as scapy_sctp_reassembly  # isort: skip
 from pcapkit.toolkit.scapy import tls_reassembly as scapy_tls_reassembly  # isort: skip
 from pcapkit.toolkit.scapy import tcp_traceflow as scapy_tcp_traceflow  # isort: skip
 from pcapkit.toolkit.scapy import udp_traceflow as scapy_udp_traceflow  # isort: skip
@@ -41,6 +42,7 @@ from pcapkit.toolkit.dpkt import packet2dict as dpkt_packet2dict  # isort: skip
 from pcapkit.toolkit.dpkt import ipv4_reassembly as dpkt_ipv4_reassembly  # isort: skip
 from pcapkit.toolkit.dpkt import ipv6_reassembly as dpkt_ipv6_reassembly  # isort: skip
 from pcapkit.toolkit.dpkt import tcp_reassembly as dpkt_tcp_reassembly  # isort: skip
+from pcapkit.toolkit.dpkt import sctp_reassembly as dpkt_sctp_reassembly  # isort: skip
 from pcapkit.toolkit.dpkt import tls_reassembly as dpkt_tls_reassembly  # isort: skip
 from pcapkit.toolkit.dpkt import tcp_traceflow as dpkt_tcp_traceflow  # isort: skip
 from pcapkit.toolkit.dpkt import udp_traceflow as dpkt_udp_traceflow  # isort: skip
@@ -188,13 +190,15 @@ __all__ = [
     'pcapng_ip_traceflow', 'pcapng_sctp_traceflow',
     'pcapng_block2frame',                                   # default engine
     'dpkt_ipv6_hdr_len', 'dpkt_packet2chain', 'dpkt_packet2dict',
-    'dpkt_ipv4_reassembly', 'dpkt_ipv6_reassembly', 'dpkt_tcp_reassembly', 'dpkt_tls_reassembly',
+    'dpkt_ipv4_reassembly', 'dpkt_ipv6_reassembly', 'dpkt_tcp_reassembly', 'dpkt_sctp_reassembly',
+    'dpkt_tls_reassembly',
     'dpkt_tcp_traceflow', 'dpkt_udp_traceflow', 'dpkt_ip_traceflow', 'dpkt_sctp_traceflow',
                                                             # DPKT engine
     'pyshark_packet2dict', 'pyshark_tcp_traceflow',         # PyShark engine
     'pyshark_udp_traceflow', 'pyshark_ip_traceflow', 'pyshark_sctp_traceflow',
     'scapy_packet2chain', 'scapy_packet2dict',
-    'scapy_ipv4_reassembly', 'scapy_ipv6_reassembly', 'scapy_tcp_reassembly', 'scapy_tls_reassembly',
+    'scapy_ipv4_reassembly', 'scapy_ipv6_reassembly', 'scapy_tcp_reassembly', 'scapy_sctp_reassembly',
+    'scapy_tls_reassembly',
     'scapy_tcp_traceflow', 'scapy_udp_traceflow', 'scapy_ip_traceflow', 'scapy_sctp_traceflow',
                                                             # Scapy engine
 
