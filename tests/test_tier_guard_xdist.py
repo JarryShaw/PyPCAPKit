@@ -396,7 +396,15 @@ class ProbeWriteLockTests(unittest.TestCase):
     :mod:`fcntl`, so this is the case that exercises the mutex on the
     interpreter without ``xdist`` installed.
 
+    It runs on a lock file of its own, so no other worker's writer can take the
+    lock between this test's writer and its reader.
+
     """
+
+    def setUp(self) -> None:
+        # #4508: on the checkout's lock, another worker's probe writer queued
+        # behind this writer and held the reader out past its 5 s waits.
+        _redirect_tier_guard_lock(self, 'pcapkit-4508-')
 
     @unittest.skipUnless(_conftest.fcntl is not None,
                           'fcntl unavailable on this platform')
