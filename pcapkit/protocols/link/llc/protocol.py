@@ -32,7 +32,6 @@ control field. The PDU's structure is described as below:
 """
 import collections
 import types
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
@@ -46,6 +45,7 @@ from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.llc.data import LLC as Data_LLC
 from pcapkit.protocols.link.llc.data import Control as Data_Control
 from pcapkit.protocols.link.llc.schema import LLC as Schema_LLC
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 

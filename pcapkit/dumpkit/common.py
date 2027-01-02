@@ -32,6 +32,7 @@ from pcapkit.corekit.sentinels import NO_VALUE, NULL
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import add_note
 from pcapkit.utilities.exceptions import UnsupportedCall
 from pcapkit.utilities.logging import get_logger
 
@@ -529,7 +530,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
                             self._append('', file)
                             file.flush()
                         except OSError as err:
-                            exc.add_note(f'{self._file} was not restored ({err})')
+                            add_note(exc, f'{self._file} was not restored ({err})')
                     raise
                 return self
 

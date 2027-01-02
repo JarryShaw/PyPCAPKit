@@ -48,7 +48,6 @@ agent and a server is laid out as below (:rfc:`9915#section-9`):
 import collections
 import collections.abc
 import copy
-import enum
 import hmac
 import ipaddress
 import itertools
@@ -203,7 +202,7 @@ from pcapkit.protocols.application.dhcpv6.schema import dhcpv6_failover
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _fields_of
 from pcapkit.utilities import config
-from pcapkit.utilities.compat import scoped_set
+from pcapkit.utilities.compat import IntEnum, scoped_set
 from pcapkit.utilities.conformance import check_length, engine_verdict, report
 from pcapkit.utilities.contextvars import beholding, frame_depth
 from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, RegistryError,
@@ -337,7 +336,7 @@ def _sztp_uri_conforms(uri: 'str') -> 'bool':
 ##############################################################################
 
 
-class DHCPv6AuthStatus(EnumLookup, enum.IntEnum):
+class DHCPv6AuthStatus(EnumLookup, IntEnum):
     """Outcome of verifying the Authentication option of a DHCPv6 message.
 
     ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;

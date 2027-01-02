@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar, cast, final
 
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict, iter_multi_items
+from pcapkit.utilities.compat import IntEnum
 from pcapkit.utilities.exceptions import InfoError, UnsupportedCall, stacklevel
 from pcapkit.utilities.importlib import import_lock
 from pcapkit.utilities.pickle import ReduceAsProtocol2, ReduceToItems
@@ -47,7 +48,7 @@ ST = TypeVar('ST', bound='Type[Info]')
 _BOOKKEEPING = ('__map__', '__map_reverse__', '__multi__', '__keys__')
 
 
-class FinalisedState(EnumLookup, enum.IntEnum):
+class FinalisedState(EnumLookup, IntEnum):
     """Finalised state.
 
     Built on :class:`~pcapkit.corekit.enum.EnumLookup` per

@@ -232,7 +232,6 @@ Known Limitations
    (:issue:`2965`).
 
 """
-import enum
 import hmac
 import ipaddress
 import os
@@ -253,6 +252,7 @@ from pcapkit.protocols.internet.ipsec.mimic import MIMIC_RULES as IPSEC_RULES
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities.compat import IntEnum
 from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError, ProtocolUnbound, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
@@ -752,7 +752,7 @@ CIPHER_SUITES = {
 ##############################################################################
 
 
-class ESPStatus(EnumLookup, enum.IntEnum):
+class ESPStatus(EnumLookup, IntEnum):
     """Outcome of ESP payload processing.
 
     ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;

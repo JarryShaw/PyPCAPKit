@@ -26,7 +26,6 @@ Octets      Bits        Name                    Description
 """
 import collections
 import collections.abc
-import enum
 import functools
 import hmac
 import itertools
@@ -76,6 +75,7 @@ from pcapkit.protocols.internet.ipv6_route.schema import (ipv6_route_data_length
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities.compat import IntEnum
 from pcapkit.utilities.conformance import Verdict, anomalous, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
@@ -165,7 +165,7 @@ def _rpl_last(route: 'Data_RPL', pad: 'int', padding: 'bytes') -> 'Optional[int]
 ##############################################################################
 
 
-class SRHAuthStatus(EnumLookup, enum.IntEnum):
+class SRHAuthStatus(EnumLookup, IntEnum):
     """Outcome of verifying a Segment Routing Header's HMAC TLV, recorded as its ``hmac_status``.
 
     ``get`` / ``get_all`` come from :class:`~pcapkit.corekit.enum.EnumLookup`;

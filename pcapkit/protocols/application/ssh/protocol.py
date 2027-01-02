@@ -12,7 +12,7 @@ at TCP port 22 (:rfc:`4253#section-4.1`).
 .. versionadded:: 1.11.0
 
 """
-from enum import StrEnum, auto
+from enum import auto
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ssh.message_number import MessageNumber as Enum_MessageNumber
@@ -29,6 +29,7 @@ from pcapkit.protocols.application.ssh.data import VersionExchange as Data_Versi
 from pcapkit.protocols.application.ssh.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ssh.schema import SSH as Schema_SSH
 from pcapkit.protocols.application.ssh.schema import ssh_exchange_length, ssh_packet_length
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 

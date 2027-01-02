@@ -248,6 +248,7 @@ from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities.compat import IntEnum
 from pcapkit.utilities.conformance import Verdict, anomalous, engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
@@ -341,7 +342,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
 ##############################################################################
 
 
-class HIPAuthStatus(EnumLookup, enum.IntEnum):
+class HIPAuthStatus(EnumLookup, IntEnum):
     """Outcome of verifying a HIP HMAC or signature parameter.
 
     Recorded as the ``hmac_status`` of a ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC``

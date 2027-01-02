@@ -15,13 +15,13 @@ built-in can be undone (:issue:`1363`, :issue:`1364`).
    (:issue:`2838`).
 
 """
-import enum
 import sys
 from typing import TYPE_CHECKING
 
 import aenum
 
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 __all__ = ['same_entry', 'restore_shipped', 'restore_shipped_dumper', 'RegistryName']
 
 
-class RegistryName(enum.StrEnum):
+class RegistryName(StrEnum):
     """Base of the enumerations naming the keys of an open registry (:issue:`4456`).
 
     A member is the :class:`str` its registry is keyed by, so it equals and hashes as

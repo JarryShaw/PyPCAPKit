@@ -44,7 +44,6 @@ import collections
 import collections.abc
 import datetime
 import decimal
-import enum
 import functools
 import io
 import math
@@ -52,8 +51,6 @@ import platform
 import struct
 import sys
 import time
-from decimal import localcontext
-from enum import StrEnum
 from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.pcapng.block_type import BlockType as Enum_BlockType
@@ -218,7 +215,7 @@ from pcapkit.protocols.misc.pcapng.schema import ZigBeeNWKKey as Schema_ZigBeeNW
 from pcapkit.protocols.misc.pcapng.schema import declared_option, zigbee_key_held
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.compat import scoped_set
+from pcapkit.utilities.compat import IntEnum, StrEnum, localcontext, scoped_set
 from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
@@ -373,7 +370,7 @@ def _block_type_name(block_type: 'Enum_BlockType | int') -> 'str':
         return f'Block {int(block_type)}'
 
 
-class PacketDirection(EnumLookup, enum.IntEnum):
+class PacketDirection(EnumLookup, IntEnum):
     """Packet direction for ``epb_flags`` options.
 
     Shares the :class:`~pcapkit.corekit.enum.EnumLookup` lookup contract that
@@ -410,7 +407,7 @@ class PacketDirection(EnumLookup, enum.IntEnum):
         return _unassigned_member(cls, value)
 
 
-class PacketReception(EnumLookup, enum.IntEnum):
+class PacketReception(EnumLookup, IntEnum):
     """Reception type for ``epb_flags`` options.
 
     Shares the :class:`~pcapkit.corekit.enum.EnumLookup` lookup contract that

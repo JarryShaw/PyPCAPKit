@@ -11,7 +11,6 @@
 """
 
 import collections
-import enum
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.http.error_code import ErrorCode as Enum_ErrorCode
@@ -27,6 +26,7 @@ from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.http.const import _HTTP2_FRAME_SIZE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities.compat import IntFlag
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -197,7 +197,7 @@ class FrameType(EnumSchema[Enum_Frame]):
 
     __enum__ = collections.defaultdict(lambda: UnassignedFrame)
 
-    class Flags(EnumLookup, enum.IntFlag):
+    class Flags(EnumLookup, IntFlag):
         """Flags enumeration for HTTP/2 frames.
 
         Built on :class:`~pcapkit.corekit.enum.EnumLookup`, the lookup contract

@@ -147,7 +147,6 @@ Known Limitations
 """
 import importlib
 import threading
-from enum import StrEnum
 from typing import TYPE_CHECKING, Generic, cast
 
 from aenum import IntEnum
@@ -160,6 +159,7 @@ from pcapkit.protocols.application.ap.data import Choice as Data_Choice
 from pcapkit.protocols.application.ap.data import Sequence as Data_Sequence
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.protocol import _PT, _ST
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import warn_missing_extra
 

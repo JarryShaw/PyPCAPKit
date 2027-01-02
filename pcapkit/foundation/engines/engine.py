@@ -9,7 +9,6 @@ all engine support functionality.
 
 """
 import abc
-import enum
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 import aenum
@@ -19,6 +18,7 @@ from pcapkit.foundation.reassembly import ReassemblyManager
 from pcapkit.foundation.reassembly.reassembly import ReassemblyName
 from pcapkit.foundation.traceflow import TraceFlowManager
 from pcapkit.foundation.traceflow.traceflow import TraceFlowName
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.exceptions import RegistryError, UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import AttributeWarning, RegistryWarning, warn
 
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 _T = TypeVar('_T')
 
 
-class ExtractorEngine(enum.StrEnum):
+class ExtractorEngine(StrEnum):
     """An engine :class:`~pcapkit.foundation.extraction.Extractor` extracts frames with, as
     ``engine`` names it.
 

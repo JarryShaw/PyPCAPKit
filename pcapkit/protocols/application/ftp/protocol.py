@@ -27,7 +27,7 @@ control channel of the File Transfer Protocol (FTP) [*]_; the data channel is
    modules (:issue:`2285`).
 
 """
-from enum import StrEnum, auto
+from enum import auto
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ftp.command import Command as Enum_Command
@@ -40,6 +40,7 @@ from pcapkit.protocols.application.ftp.data import FTP as Data_FTP
 from pcapkit.protocols.application.ftp.data import Request as Data_Request
 from pcapkit.protocols.application.ftp.data import Response as Data_Response
 from pcapkit.protocols.application.ftp.schema import FTP as Schema_FTP
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import closes_reply, decode_text, split_lines
 

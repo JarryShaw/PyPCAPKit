@@ -356,8 +356,11 @@ class LayoutTests(unittest.TestCase):
                 found.update(alias.name for alias in node.names if alias.name.startswith('pcapkit'))
         return found
 
-    def test_config_imports_only_warnings(self) -> None:
-        self.assertEqual(self.imports(PACKAGE / 'utilities' / 'config.py'), {'pcapkit.utilities.warnings'})
+    def test_config_imports_only_warnings_and_compat(self) -> None:
+        # compat imports nothing from pcapkit, so it keeps config loadable
+        # before pcapkit.utilities.logging (#4493).
+        self.assertEqual(self.imports(PACKAGE / 'utilities' / 'config.py'),
+                         {'pcapkit.utilities.warnings', 'pcapkit.utilities.compat'})
 
     def test_logging_does_not_import_config(self) -> None:
         self.assertNotIn('pcapkit.utilities.config', self.imports(PACKAGE / 'utilities' / 'logging.py'))

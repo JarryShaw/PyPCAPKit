@@ -77,7 +77,6 @@ versions 2 and 3 are reserved.
 """
 import collections
 import collections.abc
-from enum import StrEnum
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ieee802_11.control_subtype import ControlSubtype as Enum_ControlSubtype
@@ -132,6 +131,7 @@ from pcapkit.protocols.link.ieee802_11.schema import IEEE802_11 as Schema_IEEE80
 from pcapkit.protocols.link.ieee802_11.schema import Layout, layout
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.protocol import _replayed_cut
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import check_length
 from pcapkit.utilities.contextvars import frame_length
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError

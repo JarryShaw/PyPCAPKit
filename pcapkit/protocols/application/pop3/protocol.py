@@ -12,7 +12,7 @@ Post Office Protocol - Version 3 (POP3) [:rfc:`1939`] at TCP port 110
 .. versionadded:: 1.10.0
 
 """
-from enum import StrEnum, auto
+from enum import auto
 from typing import TYPE_CHECKING
 
 from pcapkit.const.pop3.command import Command as Enum_Command
@@ -30,6 +30,7 @@ from pcapkit.protocols.application.pop3.data import Response as Data_Response
 from pcapkit.protocols.application.pop3.data import Tail as Data_Tail
 from pcapkit.protocols.application.pop3.mimic import MIMIC_RULES
 from pcapkit.protocols.application.pop3.schema import POP3 as Schema_POP3
+from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import block_end, join_lines, split_lines, unstuff
