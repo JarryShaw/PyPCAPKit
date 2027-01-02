@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING
 
 import aenum
 
-from tests._support import purge_modules
+from tests._support import isolate_modules, purge_modules
 
 if TYPE_CHECKING:
     from typing import Any
@@ -49,10 +49,33 @@ CASES = (
     ('pcapkit.const.tcp.flags', 'Flags', 0x3, 'synfin_4502'),
 )
 
+#: The modules of the registries the tests grow. Their classes hold all the state
+#: a ``get`` or a ``register`` writes, and :func:`~tests._support.purge_modules`
+#: takes only a name and its submodules, which these have none of, so a purge of
+#: these re-imports two modules. Purging the whole package re-imported all of it
+#: for each test, mint and subtest, and the generations left behind exhausted
+#: GraalPy's heap (#4514).
+REGISTRIES = tuple(module for module, *_ in CASES)
+
 
 def _load(module: 'str', name: 'str') -> 'Any':
     """Import ``module`` afresh and return its registry ``name``."""
     return getattr(importlib.import_module(module), name)
+
+
+def _isolate_registries(test: 'unittest.TestCase') -> None:
+    """Purge :data:`REGISTRIES` for ``test``, and put back the modules it found.
+
+    Each is imported first, so what goes back is the module the rest of
+    :mod:`pcapkit` took its class from, and a class ``test`` grows is reachable
+    from ``test`` alone, under :mod:`unittest` as well as :program:`pytest`.
+    A purge left in place split each later module of a plain-unittest run
+    between the import it loaded with and a fresh one (#4514).
+
+    """
+    for module in REGISTRIES:
+        importlib.import_module(module)
+    isolate_modules(test, REGISTRIES)
 
 
 def _mint(module: 'str', name: 'str', value: 'int', member: 'str',
@@ -63,7 +86,7 @@ def _mint(module: 'str', name: 'str', value: 'int', member: 'str',
     after ``get`` compare equal exactly when they give the same answer.
 
     """
-    purge_modules(['pcapkit'])
+    purge_modules(REGISTRIES)
     registry = _load(module, name)
     if lookup_first:
         registry.get(value)
@@ -78,11 +101,7 @@ class RegisterAfterGetTests(unittest.TestCase):
     def setUp(self) -> None:
         # Per test, not per class (``reimport_once_per_class``): each test grows the
         # registries, and a ``get`` in one caches the composite the next one reads.
-        purge_modules(['pcapkit'])
-
-    def tearDown(self) -> None:
-        # Every test here registers members on module-global classes.
-        purge_modules(['pcapkit'])
+        _isolate_registries(self)
 
     def test_register_after_get_matches_a_fresh_register(self) -> None:
         for module, name, value, member in CASES:
@@ -152,16 +171,13 @@ class RegisterAliasAfterGetTests(unittest.TestCase):
 
     def setUp(self) -> None:
         # Per test, not per class: as :class:`RegisterAfterGetTests`.
-        purge_modules(['pcapkit'])
-
-    def tearDown(self) -> None:
-        purge_modules(['pcapkit'])
+        _isolate_registries(self)
 
     def test_register_alias_refuses_a_composite(self) -> None:
         for module, name, value, _ in CASES:
             for lookup_first in (False, True):
                 with self.subTest(registry=name, value=hex(value), lookup_first=lookup_first):
-                    purge_modules(['pcapkit'])
+                    purge_modules(REGISTRIES)
                     registry = _load(module, name)
                     if lookup_first:
                         registry.get(value)
