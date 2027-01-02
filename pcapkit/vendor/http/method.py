@@ -188,8 +188,8 @@ class {NAME}(EnumRegistry, StrEnum):
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
         with the check :meth:`_missing_` makes, and the message it raises, so
-        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses exactly the
-        values :meth:`get` refuses, in the same words (:issue:`1816`). Any
+        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and :meth:`get`
+        refuse a value failing it in the same words (:issue:`1816`). Any
         :class:`str` passes, since :meth:`get` and :meth:`_missing_` resolve
         every one.
 

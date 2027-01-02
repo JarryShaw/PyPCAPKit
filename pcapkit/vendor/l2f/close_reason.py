@@ -79,9 +79,9 @@ class {NAME}(EnumRegistry, IntFlag):
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
         with that check and the message it raises, so
-        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses exactly the
-        values :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuses, in the
-        same words (:issue:`1816`).
+        :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and
+        :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuse a value failing it
+        in the same words (:issue:`1816`).
 
         Args:
             value: Value about to be looked up or minted.

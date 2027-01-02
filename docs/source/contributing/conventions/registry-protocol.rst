@@ -69,8 +69,10 @@ range, in the shape the generated registries spell by hand in ``_missing_``:
        if not (isinstance(value, int) and 0 <= value <= 0xFF):
            raise EnumValueError(f'{value!r} is not a valid {cls.__name__}')
 
-**Every registry overrides it**, so that ``register`` refuses what ``get`` refuses
-(:issue:`1816`). Each vendor generator emits the override from the check at the top of
+**Every registry overrides it**, so that ``register`` and ``get`` refuse a value failing
+its range check in the same words (:issue:`1816`), the constructor standing in for the
+``get`` of :class:`~pcapkit.const.pcapng.option_type.OptionType`, which answers every
+code. Each vendor generator emits the override from the check at the top of
 its ``_missing_``, with the same message: the ``FLAG`` of most crawlers, or a bespoke
 template's own range where its ``_missing_`` checks something else:
 ``0``-``999`` for :class:`~pcapkit.const.http.status_code.StatusCode` and
@@ -91,7 +93,7 @@ sent in. The :class:`~pcapkit.const.reg.apptype.apptype.AppType` transports inhe
 
 The check is the *range*, not everything ``_missing_`` decides. A value inside the range
 that matches neither a member nor an unassigned range -- ``CauseCode(0)``, say -- still
-fails to resolve through ``get``, and ``register`` may mint it.
+fails to resolve through ``get``, and ``register`` may still mint it.
 
 Easy to get wrong:
 

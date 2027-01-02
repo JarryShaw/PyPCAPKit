@@ -69,12 +69,12 @@ class TLSKeyLabel(EnumRegistry, StrEnum):
         """Reject ``value`` unless it is a :class:`str`, this registry's member type.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value` so
-        that :meth:`~pcapkit.corekit.enum.EnumRegistry.register` refuses a
-        value :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuses, in the
-        same words (:issue:`1816`). There is no ``_missing_`` here to take a
-        range from -- the constructor refuses every value no member carries --
-        so the member type is the whole check, and any :class:`str` label may
-        still be minted.
+        that :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and
+        :meth:`~pcapkit.corekit.enum.EnumLookup.get` refuse a value failing it
+        in the same words (:issue:`1816`). There is no ``_missing_`` here to
+        take a range from -- the constructor refuses every value no member
+        carries -- so the member type is the whole check, and any :class:`str`
+        label may still be minted.
 
         Args:
             value: Value about to be looked up or minted.

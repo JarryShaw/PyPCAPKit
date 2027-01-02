@@ -675,8 +675,8 @@ class {NAME}(EnumRegistry, StrEnum):
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
         with the check :meth:`_missing_` makes, and the message it raises, so
-        :meth:`register` refuses exactly the ports :meth:`get` refuses, in the
-        same words (:issue:`1792`).
+        :meth:`register` and :meth:`get` refuse a value failing it in the same
+        words (:issue:`1792`).
 
         Args:
             value: Port number about to be minted.
