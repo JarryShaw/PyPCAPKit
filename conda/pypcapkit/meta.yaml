@@ -52,7 +52,7 @@ about:
   # #3893: home, doc_url and dev_url spell pyproject.toml's homepage,
   # documentation and repository URLs, as a GitHub Pages path is case-sensitive.
   home: https://jarryshaw.github.io/PyPCAPKit/
-  license: BSD 3-Clause License
+  license: BSD-3-Clause
   license_family: BSD
   license_file:
     - LICENSE
