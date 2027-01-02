@@ -1187,8 +1187,8 @@ change, as :issue:`1633` did for 3.15 and 3.10.
 ``required-checks`` job in ``unit-tests.yml``. ``Compat Python`` is defined by
 one, the ``name:`` of the ``compatibility`` job in ``python-compatibility.yml``, whose
 ``matrix`` comes from :file:`.github/python-versions.toml`: the required legs
-are its supported tier (keys ``"3.11"`` to ``"3.15"``), and its KTLO legs
-(keys ``"3.8"`` to ``"3.10"``) have names ending in ``(KTLO)``, so no required
+are its supported tier (keys ``"3.11"`` to ``"3.15"``), and its KTLO legs,
+the KTLO tier's keys, have names ending in ``(KTLO)``, so no required
 context matches one. The comment above ``required-checks`` mentions the string
 without defining it.
 
@@ -1239,7 +1239,7 @@ Python versions are tiered -- supported and KTLO
 :file:`.github/python-versions.toml` (see `Python Versions`_).
 The **supported** tier, 3.11-3.15, blocks: a failed leg fails ``Required checks passed`` or its own
 required ``Compat`` context. The **KTLO** (*keep the lights on*) tier -- end-of-life
-3.8-3.10, still built and tested, but only where the checked-out tree's
+versions, still built and tested, but only where the checked-out tree's
 ``requires-python`` admits them, and skipped by name below it (:issue:`3699`), as on ``develop`` --
 never blocks, is never a required context, and never shows a commit or a
 pull request red (:issue:`1672`). In ``unit-tests.yml`` the KTLO legs are jobs of their own
@@ -1340,6 +1340,17 @@ Every job holding KTLO legs works the same way:
   143964192637, 146785337665 and, with :file:`tests/` compiled too, 164787024251 of run
   53212700232), and the rest 0.73 of the slowest leg's 1.05 (job 146785337665). A
   supported leg's caps are its job's.
+* A job holding CPython's KTLO legs alone, ``unit-tests.yml``'s
+  ``pypcap-parity-ktlo`` and each ``conda-test-ktlo``, skips by its job-level
+  ``if:`` while the list its matrix reads is empty, as ``join(fromJSON(...))``
+  of it, rather than expand a matrix with no leg, and runs again once a version
+  joins (:issue:`4492`). ``release_status`` and Conda Update's ``discussion``
+  read ``conda-test-ktlo``'s ``skipped`` as no leg only while that list is empty,
+  and otherwise as a leg that never got a runner. Python Versions asks for none
+  of them to be retired when its tiers empty the list.
+  :file:`tests/project/test_ktlo_jobs_skip_when_empty_4492.py` checks each job on
+  an empty tier and on one holding a version, and fails on a job such a tier
+  empties that is not guarded.
 
 Errors remain on a failed KTLO step, though none changes a conclusion: the
 runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
@@ -3141,7 +3152,8 @@ when the tiers leave
 a matrix job with no leg, as 3.11 reaching end of life leaves
 ``pypcap-parity``, it writes them as computed, warns, and puts the job first in
 the body as a manual step: retire or remove it, and the ``needs:`` that list it,
-such as the one in ``required-checks``, before merging. A proposal is still
+such as the one in ``required-checks``, before merging. A KTLO job that skips
+while its list is empty (:issue:`4492`) is not one. A proposal is still
 identified by its tiers alone, so retiring the job on ``main`` does not propose
 them again. The
 experimental entries are hand-maintained: no source it reads rates them, so

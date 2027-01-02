@@ -335,7 +335,8 @@ jobs:
           STEPS: ${{ toJSON(steps) }}
         run: '"$(command -v python || command -v python3)" util/leg_summary.py ktlo'
 
-  # Create Release's: ``conda-test``'s KTLO legs, which no job needs.
+  # Create Release's: ``conda-test``'s KTLO legs, which no job needs, skipped
+  # while the KTLO tier holds no CPython (#4492).
   conda-test-ktlo:
     name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
     runs-on: ${{ matrix.os }}
@@ -343,7 +344,7 @@ jobs:
     permissions:
       contents: read
     needs: [ conda-build, version_check ]
-    if: ${{ !cancelled() && needs.conda-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.conda-build.result == 'success' && join(fromJSON(needs.version_check.outputs.PYTHON_CONDA_KTLO)) != '' }}
     strategy:
       fail-fast: false
       matrix:

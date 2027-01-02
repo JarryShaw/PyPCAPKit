@@ -475,29 +475,30 @@ class TestTheTiers(unittest.TestCase):
         self.assertIn('Python 3.7 (KTLO)', plan['removed'])
         self.assertNotIn('"3.7"', texts['.github/python-versions.toml'])
 
-    def test_a_version_dropped_from_the_middle_leaves_the_ranges_for_a_hand_edit(self) -> None:
-        """3.7's image retires and 3.9 has no build left: "3.8 to 3.10" would say 3.9 is still tested."""
+    def test_a_version_dropped_from_the_middle_of_the_ktlo_tier_needs_no_hand_edit(self) -> None:
+        """3.7's image retires and 3.9 has no build left: the prose names the KTLO tier, so it stays true (#4492)."""
         sources = drop_image(as_of_the_file(snapshot()), 'ubuntu-22.04')
         for image in ('22.04', '24.04', '26.04'):
             drop_build(sources, '3.9', image)
         root, plan, texts = plan_for(self, sources)
         self.assertEqual(changes(plan), {'3.7': ({'tier': 'ktlo', 'runner': 'ubuntu-22.04'}, None),
                                          '3.9': ({'tier': 'ktlo', 'runner': 'ubuntu-24.04'}, None)})
-        self.assertIn('README.md: `tests the end-of-life (3\\.\\d+) to (3\\.\\d+)` cannot state a tier that is empty '
-                      'or has a gap', notes(plan, 'manual'))
-        for path, text in texts.items():
-            with self.subTest(path=path):
-                self.assertNotRegex(text, r'3\.8 (?:to|through) 3\.10|3\.8-3\.10')
-        # Spanned anyway, the prose reads true to the audit's ends; the gap is what fails it.
-        with mock.patch.object(updater(), 'span', lambda tier: (tier[0], tier[-1]) if tier else None):
-            root, _, texts = plan_for(self, sources)
-        self.assertIn('3.8 to 3.10', texts['README.md'])
+        self.assertFalse([text for text in notes(plan, 'manual') if 'cannot state a tier' in text], plan['notes'])
+        self.assertEqual(sorted(texts), ['.github/python-versions.toml'])
         for path, text in texts.items():
             (root / path).write_text(text, encoding='utf-8')
         result = run_prose_audit(root)
-        failed = {getattr(test, 'test_case', test)._testMethodName  # pylint: disable=protected-access
-                  for test, _ in result.failures + result.errors}
-        self.assertEqual(failed, {'test_each_tier_range_names_the_files_tier'})
+        self.assertEqual(result.failures + result.errors, [])
+
+    def test_a_supported_tier_with_a_gap_is_left_for_a_hand_edit(self) -> None:
+        """A span such as "3.11 to 3.15" says 3.13 is in the tier, so a tier without it is reported, not spanned."""
+        module = updater()
+        self.assertIsNone(module.span(['3.11', '3.12', '3.14', '3.15']))
+        text = (ROOT / 'README.md').read_text(encoding='utf-8')
+        facts = {'supported': ['3.11', '3.12', '3.14', '3.15']}
+        rewritten, problems = module.apply_claims(text, module.CLAIMS['README.md'], facts)
+        self.assertEqual(rewritten, text)
+        self.assertEqual(problems, ['`CI supports (3\\.\\d+) to (3\\.\\d+)` cannot state a tier that is empty or has a gap'])
 
     def test_a_runner_is_the_newest_image_with_a_build(self) -> None:
         sources = drop_build(as_of_the_file(snapshot()), '3.10', '26.04')

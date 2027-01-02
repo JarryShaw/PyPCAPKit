@@ -13,8 +13,8 @@ one is in pre-release. Older lines are not patched; upgrade instead.
 
 Supported interpreters are the test matrix's blocking tier: CPython 3.11 through 3.15,
 and PyPy 3.12. `pyproject.toml` declares `requires-python = ">=3.11"`, the floor. The
-1.12 releases declare `">=3.8"`, but 3.8 to 3.10 are best-effort there (tested, never
-blocking). A report that only reproduces outside the tested range is still welcome; it
+1.12 releases declare `">=3.8"`, but the KTLO (keep the lights on) tier is best-effort
+there (tested, never blocking). A report that only reproduces outside the tested range is still welcome; it
 may be fixed by raising the floor rather than by patching.
 
 ## Reporting a Vulnerability

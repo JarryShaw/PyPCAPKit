@@ -66,7 +66,8 @@ is regenerated with it (:data:`CLAIMS`, :data:`REWRITERS`), but nothing under
 permission to push a change there, and the job's token has contents and pull
 requests only. Workflow comments name the tiers instead of restating them. Nor
 does it retire a job whose matrix the new tiers leave empty: the proposal names
-the job as a manual step, for the owner to retire or remove first (#1747).
+the job as a manual step, for the owner to retire or remove first (#1747),
+unless its ``if:`` skips it while that matrix is empty (#4492).
 
 Its commands:
 
@@ -564,6 +565,29 @@ def needed_by(workflow: 'dict[str, Any]', job_id: 'str') -> 'list[str]':
     return found
 
 
+#: #4492: the clause of a job's ``if:`` by which it skips while the list its
+#: matrix reads is empty: the list's items joined, or its ``python-version`` axis's.
+SKIPS_WHEN_EMPTY = re.compile(r"join\(fromJSON\((?P<ref>needs\.[\w-]+\.outputs\.[\w-]+)\)"
+                              r"(?P<axis>\.python-version)?\) != ''")
+
+
+def skips_when_empty(job: 'dict[str, Any]') -> 'bool':
+    """#4492: whether ``job``'s ``if:`` skips it while the list its matrix reads is empty.
+
+    An ``if:`` holding ``||`` is not read as one, since another operand can run the job all the same.
+
+    """
+    matrix = (job.get('strategy') or {}).get('matrix')
+    condition = str(job.get('if', ''))
+    if '||' in condition:
+        return False
+    for match in SKIPS_WHEN_EMPTY.finditer(condition):
+        read = matrix if match['axis'] else matrix.get('python-version') if isinstance(matrix, dict) else None
+        if read == f"${{{{ fromJSON({match['ref']}) }}}}":
+            return True
+    return False
+
+
 def emptied_jobs(workflows: 'dict[str, Any]', before: 'dict[str, str]', after: 'dict[str, str]',
                  why: 'dict[str, str]') -> 'list[str]':
     """A manual step for each job whose matrix the tiers ``after`` leave with no leg (#1747).
@@ -573,12 +597,15 @@ def emptied_jobs(workflows: 'dict[str, Any]', before: 'dict[str, str]', after: '
     edit, which ``pr``'s token cannot push, and the owner's call. So the tiers are
     written as computed, and the job is named here, with each version ``why``
     says leaves it and the jobs that need it, for the owner to retire first.
-    A matrix that was empty already is not one this update empties.
+    A matrix that was empty already is not one this update empties, nor is the
+    matrix of a job that skips while it is empty (:func:`skips_when_empty`), which
+    the owner keeps for a version joining it (#4492).
 
     """
     old, new = matrix_legs(workflows, before), matrix_legs(workflows, after)
     found = []
-    for name, job_id in sorted(job for job, legs in old.items() if legs and not new.get(job)):
+    for name, job_id in sorted(job for job, legs in old.items() if legs and not new.get(job)
+                               and not skips_when_empty(workflows[job[0]]['jobs'][job[1]])):
         versions = dict.fromkeys(str(leg.get('python-version')) for leg in old[(name, job_id)])
         reasons = ' and '.join(why.get(version, f'{version} leaves it') for version in versions)
         needs = needed_by(workflows[name], job_id)
@@ -1011,7 +1038,7 @@ def consecutive(numbers: 'list[int]') -> 'bool':
 def span(tier: 'list[str]') -> 'Optional[tuple[str, str]]':
     """A tier's first and last version, if it is every minor version between them.
 
-    "3.8 to 3.10" says 3.9 is in the tier, so a tier with a version dropped from
+    "3.11 to 3.15" says 3.13 is in the tier, so a tier with a version dropped from
     its middle is not a span; the sentence is then left for a hand edit.
 
     """
@@ -1027,31 +1054,25 @@ def listed(tier: 'list[str]') -> 'Optional[tuple[str]]':
 
 
 #: The sentences restating the tiers, by file. Never a workflow (see the module docstring).
+#: No claim spans the KTLO tier, which the prose names instead (#4492), so a version
+#: leaving it, from either end or the middle, leaves the prose true.
 CLAIMS = {
     'pyproject.toml': (
         Claim(r'\*\*(3\.\d+) through (3\.\d+)\*\* are supported', lambda f: span(f['supported'])),
-        Claim(r'\*\*(3\.\d+) through (3\.\d+)\*\* are KTLO', lambda f: span(f['ktlo'])),
-        Claim(r'the KTLO tier \((3\.\d+)-(3\.\d+)\)', lambda f: span(f['ktlo'])),
     ),
     'README.md': (
         Claim(r'CI supports (3\.\d+) to (3\.\d+)', lambda f: span(f['supported'])),
-        Claim(r'tests the end-of-life (3\.\d+) to (3\.\d+)', lambda f: span(f['ktlo'])),
     ),
     'docs/source/index.rst': (
         Claim(r'CI supports (3\.\d+) to (3\.\d+)', lambda f: span(f['supported'])),
-        Claim(r'tests the end-of-life (3\.\d+) to (3\.\d+)', lambda f: span(f['ktlo'])),
-        Claim(r'(3\.\d+) to (3\.\d+) are end-of-life and best-effort', lambda f: span(f['ktlo'])),
     ),
     'docs/source/contributing/pep.rst': (
         Claim(r'in CI against Python (3\.\d+) through (3\.\d+)', lambda f: span(f['supported'])),
-        Claim(r'against the end-of-life (3\.\d+) through (3\.\d+)', lambda f: span(f['ktlo'])),
     ),
     'docs/source/contributing/workflows.rst': (
         Claim(r'The \*\*supported\*\* tier, (3\.\d+)-(3\.\d+),', lambda f: span(f['supported'])),
-        Claim(r'end-of-life (3\.\d+)-(3\.\d+), still built', lambda f: span(f['ktlo'])),
         Claim(r'the required legs are its supported tier \(keys ``"(3\.\d+)"`` to ``"(3\.\d+)"``\)',
               lambda f: span(f['supported'])),
-        Claim(r'its KTLO legs \(keys ``"(3\.\d+)"`` to ``"(3\.\d+)"``\)', lambda f: span(f['ktlo'])),
         Claim(r'and the ``Compat Python (3\.\d+)``-``(3\.\d+)`` legs', lambda f: span(f['supported'])),
         Claim(r'the ``Python (3\.\d+)`` leg of ``test`` \(matrix key ``coverage: true``\)',
               lambda f: (f['latest'],)),
@@ -1060,7 +1081,6 @@ CLAIMS = {
         Claim(r'blocking tier: CPython (3\.\d+) through (3\.\d+)', lambda f: span(f['supported'])),
         Claim(r'blocking tier: CPython 3\.\d+ through 3\.\d+, and PyPy (3\.\d+(?:(?:, | and )3\.\d+)*)\.',
               lambda f: listed(f['pypy-supported'])),
-        Claim(r'but (3\.\d+) to (3\.\d+) are best-effort', lambda f: span(f['ktlo'])),
     ),
     '.github/coverage.toml': (
         Claim(r'\(`test`, Python (\d+\.\d+)\)', lambda f: (f['latest'],)),
@@ -1135,7 +1155,6 @@ def make_facts(data: 'dict[str, Any]', values: 'dict[str, str]', workflows: 'dic
     return {
         'latest': data['latest'],
         'supported': pv.tier(data, 'cpython', 'supported'),
-        'ktlo': pv.tier(data, 'cpython', 'ktlo'),
         'pypy-supported': pv.tier(data, 'pypy', 'supported'),
         'experimental': [version for impl in data['versions'] for version in pv.tier(data, impl, 'experimental')],
         'required': required_contexts(workflows, values),

@@ -77,6 +77,10 @@ LEFT_OUT = {
 }
 #: The one ``if:`` a dry-run job may carry, on the ``conda-test`` jobs, as Create Release has it.
 KEPT_IF = "${{ !cancelled() && needs.conda-build.result == 'success' }}"
+#: ``conda-test-ktlo``'s, which also skips while the KTLO tier holds no CPython,
+#: so while its matrix would have no leg to skip (#4492).
+KTLO_IF = "${{ !cancelled() && needs.conda-build.result == 'success' && " \
+          "join(fromJSON(needs.version_check.outputs.PYTHON_CONDA_KTLO)) != '' }}"
 #: The ``if:``\ s the ``conda-test`` jobs' steps carry, by step and in order, as Create
 #: Release has them: each runs once an earlier step succeeded, the install also waits
 #: for a leg at or above the tree's Python floor (#3699), and the summary on a KTLO leg.
@@ -279,7 +283,8 @@ class TestTheJobsAreCreateReleases(unittest.TestCase):
                 retry = [RETRY_IF] if any(step.get('name') == RETRY_IF[0]
                                           for step in jobs[job_id]['steps']) else []
                 with self.subTest(workflow=name, job=job_id):
-                    self.assertEqual(jobs[job_id].get('if'), KEPT_IF if tests else None)
+                    self.assertEqual(jobs[job_id].get('if'),
+                                     KTLO_IF if job_id == 'conda-test-ktlo' else KEPT_IF if tests else None)
                     self.assertEqual(found, [*retry, *(KEPT_STEP_IFS if tests else [])])
 
     def test_only_what_reads_the_release_is_left_out(self) -> 'None':

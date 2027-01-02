@@ -12,7 +12,8 @@ analysis.
 .. important::
 
    The whole project requires **Python 3.11** or later. CI supports 3.11 to 3.15, and
-   never tests the end-of-life 3.8 to 3.10, which pip refuses to install on.
+   never tests the end-of-life CPythons of its :ref:`KTLO <ktlo-tier>` tier, which pip
+   refuses to install on.
    Warnings and failures are reported in the
    `CI reports <https://github.com/JarryShaw/PyPCAPKit/discussions/categories/ci-reports>`__
    discussions.
@@ -124,8 +125,8 @@ Installation
 .. note::
 
    ``requires-python`` is ``>=3.11``, since :mod:`DictDumper <dictdumper>` 1.1 needs it
-   (:issue:`3699`), and pip refuses an older interpreter: 3.8 to 3.10 are
-   end-of-life and best-effort on the 1.12 releases alone. Individual *engines*
+   (:issue:`3699`), and pip refuses an older interpreter: the KTLO tier's end-of-life
+   versions are best-effort on the 1.12 releases alone. Individual *engines*
    stop earlier than the library does; see :ref:`engine-prerequisites`.
 
 Install the current version from PyPI:

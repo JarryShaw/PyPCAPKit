@@ -1125,7 +1125,6 @@ class TestTheProseFollowsTheFile(unittest.TestCase):
         data = script().load()
         cls.latest = data['latest']
         cls.supported = script().tier(data, 'cpython', 'supported')
-        cls.ktlo = script().tier(data, 'cpython', 'ktlo')
         cls.pypy = script().tier(data, 'pypy', 'supported')
 
     def test_the_classifiers_name_the_supported_tier_and_both_implementations(self) -> None:
@@ -1134,35 +1133,47 @@ class TestTheProseFollowsTheFile(unittest.TestCase):
         self.assertEqual(re.findall(r'"Programming Language :: Python :: Implementation :: (\w+)"', text),
                          ['CPython', 'PyPy'])
 
-    #: (file, claim with the first and last version of a tier captured, which tier).
+    #: (file, claim with the first and last version of the supported tier captured).
     RANGES = (
-        ('README.md', r'CI supports (3\.\d+) to (3\.\d+)', 'supported'),
-        ('README.md', r'tests the end-of-life (3\.\d+) to (3\.\d+)', 'ktlo'),
-        ('docs/source/index.rst', r'CI supports (3\.\d+) to (3\.\d+)', 'supported'),
-        ('docs/source/index.rst', r'tests the end-of-life (3\.\d+) to (3\.\d+)', 'ktlo'),
-        ('docs/source/index.rst', r'(3\.\d+) to (3\.\d+) are end-of-life and best-effort', 'ktlo'),
-        ('docs/source/contributing/pep.rst', r'in CI against Python (3\.\d+) through (3\.\d+)', 'supported'),
-        ('docs/source/contributing/pep.rst', r'against the end-of-life (3\.\d+) through (3\.\d+)', 'ktlo'),
-        ('docs/source/contributing/workflows.rst', r'The \*\*supported\*\* tier, (3\.\d+)-(3\.\d+),', 'supported'),
-        ('docs/source/contributing/workflows.rst', r'end-of-life (3\.\d+)-(3\.\d+), still built', 'ktlo'),
-        ('SECURITY.md', r'blocking tier: CPython (3\.\d+) through (3\.\d+)', 'supported'),
-        ('SECURITY.md', r'but (3\.\d+) to (3\.\d+) are best-effort', 'ktlo'),
-        ('pyproject.toml', r'\*\*(3\.\d+) through (3\.\d+)\*\* are supported', 'supported'),
-        ('pyproject.toml', r'\*\*(3\.\d+) through (3\.\d+)\*\* are KTLO', 'ktlo'),
-        ('pyproject.toml', r'the KTLO tier \((3\.\d+)-(3\.\d+)\)', 'ktlo'),
+        ('README.md', r'CI supports (3\.\d+) to (3\.\d+)'),
+        ('docs/source/index.rst', r'CI supports (3\.\d+) to (3\.\d+)'),
+        ('docs/source/contributing/pep.rst', r'in CI against Python (3\.\d+) through (3\.\d+)'),
+        ('docs/source/contributing/workflows.rst', r'The \*\*supported\*\* tier, (3\.\d+)-(3\.\d+),'),
+        ('SECURITY.md', r'blocking tier: CPython (3\.\d+) through (3\.\d+)'),
+        ('pyproject.toml', r'\*\*(3\.\d+) through (3\.\d+)\*\* are supported'),
     )
 
     def test_each_tier_range_names_the_files_tier(self) -> None:
-        """Its first and last version, and so every one between: "3.8 to 3.10" says 3.9 is in it."""
-        for path, pattern, name in self.RANGES:
-            versions = self.supported if name == 'supported' else self.ktlo
+        """Its first and last version, and so every one between: "3.11 to 3.15" says 3.13 is in it."""
+        for path, pattern in self.RANGES:
             with self.subTest(path=path, claim=pattern):
-                self.assertEqual(re.findall(pattern, prose(ROOT / path)), [(versions[0], versions[-1])])
-        for name, versions in (('supported', self.supported), ('ktlo', self.ktlo)):
-            minors = [int(version.split('.')[1]) for version in versions]
-            with self.subTest(tier=name):
-                self.assertEqual(minors, list(range(minors[0], minors[0] + len(minors))),
-                                 f'a range cannot state the {name} tier {versions}; reword the claims by hand')
+                self.assertEqual(re.findall(pattern, prose(ROOT / path)), [(self.supported[0], self.supported[-1])])
+        minors = [int(version.split('.')[1]) for version in self.supported]
+        self.assertEqual(minors, list(range(minors[0], minors[0] + len(minors))),
+                         f'a range cannot state the supported tier {self.supported}; reword the claims by hand')
+
+    #: #4492: (file, the sentence naming the KTLO tier where it once stated the tier's first and last version).
+    KTLO_NAMED = (
+        ('README.md', r'never tests the end-of-life CPythons of its KTLO \(keep the lights on\) tier,'),
+        ('docs/source/index.rst', r'never tests the end-of-life CPythons of its :ref:`KTLO <ktlo-tier>` tier,'),
+        ('docs/source/index.rst', r"the KTLO tier's end-of-life versions are best-effort"),
+        ('docs/source/contributing/pep.rst', r'against the end-of-life :ref:`KTLO <ktlo-tier>` tier on legs'),
+        ('docs/source/contributing/workflows.rst', r'tier -- end-of-life versions, still built'),
+        ('docs/source/contributing/workflows.rst', r"its KTLO legs, the KTLO tier's keys, have names ending"),
+        ('SECURITY.md', r'but the KTLO \(keep the lights on\) tier is best-effort there'),
+        ('pyproject.toml', r'so the KTLO tier is tested only where a line\'s floor admits it'),
+        ('pyproject.toml', r'which the KTLO tier, below the floor, is not'),
+    )
+
+    def test_the_ktlo_tier_is_named_not_spanned(self) -> None:
+        """#4492: a KTLO version can leave from the middle of the tier, so no sentence states its ends."""
+        for path, pattern in self.KTLO_NAMED:
+            with self.subTest(path=path, claim=pattern):
+                self.assertEqual(len(re.findall(pattern, prose(ROOT / path))), 1)
+        spans = re.compile(r'(3\.\d+)(?: to | through |-|"`` to ``")(3\.\d+)')
+        for path in dict.fromkeys(path for path, _ in self.KTLO_NAMED):
+            with self.subTest(path=path, spans='only the supported tier'):
+                self.assertLessEqual(set(spans.findall(prose(ROOT / path))), {(self.supported[0], self.supported[-1])})
 
     def test_the_security_policy_names_each_blocking_pypy_version(self) -> None:
         """PyPy's supported legs block through ``required-checks`` too (#1633, #3048)."""
@@ -1177,7 +1188,7 @@ class TestTheProseFollowsTheFile(unittest.TestCase):
         self.assertEqual(re.findall(r'\* - ``Compat Python (3\.\d+)``', page), self.supported)
 
     def test_the_workflows_page_cites_each_version_by_its_key(self) -> None:
-        """The required contexts' rows, and the supported and KTLO spans under them, cite the file's keys (#2165).
+        """The required contexts' rows, and the supported span under them, cite the file's keys (#2165).
 
         A key names its entry; a line number has to be looked up, so none is cited.
 
@@ -1190,10 +1201,8 @@ class TestTheProseFollowsTheFile(unittest.TestCase):
         for version, key in rows:
             with self.subTest(version=version):
                 self.assertEqual(key, version)
-        for label, versions in (('supported tier', self.supported), ('KTLO legs', self.ktlo)):
-            spans = re.findall(rf'its {label} \(keys ``"(3\.\d+)"`` to ``"(3\.\d+)"``\)', page)
-            with self.subTest(tier=label):
-                self.assertEqual(spans, [(versions[0], versions[-1])])
+        spans = re.findall(r'its supported tier \(keys ``"(3\.\d+)"`` to ``"(3\.\d+)"``\)', page)
+        self.assertEqual(spans, [(self.supported[0], self.supported[-1])])
 
     def test_the_bug_report_template_offers_supported_versions(self) -> None:
         text = (ROOT / '.github' / 'ISSUE_TEMPLATE' / 'bug_report.md').read_text(encoding='utf-8')

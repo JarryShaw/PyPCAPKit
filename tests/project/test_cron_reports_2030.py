@@ -69,6 +69,8 @@ ARGS = {
         'TEST_RESULT': '${{ needs.conda-test.result }}',
         # #3691: the KTLO legs, which hold no upload back but warn the report.
         'KTLO_RESULT': '${{ needs.conda-test-ktlo.result }}',
+        # #4492: the KTLO list, so a skip for an empty tier does not warn.
+        'CONDA_KTLO': '${{ needs.conda-update.outputs.PYTHON_CONDA_KTLO }}',
         'DIST_RESULT': '${{ needs.conda-dist.result }}',
         # #2458: tells "skipped, nothing pushed" apart from "skipped, a
         # dev-release build was pushed on purpose".
@@ -549,6 +551,19 @@ class TestThePostSteps(unittest.TestCase):
                                                UPDATE_RESULT=update, UPDATE_STATUS=status, TAG_RESULT=tag,
                                                BUILD_RESULT=build, TEST_RESULT=test, KTLO_RESULT=ktlo,
                                                DIST_RESULT=dist), (expected, 'the run\n' + added))
+
+    def test_a_ktlo_skip_warns_unless_the_tier_is_empty(self) -> None:
+        """#4492: ``conda-test-ktlo`` skipped for an empty KTLO tier is no leg's; skipped beside one is."""
+        done = '- Tag: success\n- Build: success\n- Test: success\n- Test (KTLO): {}\n- Upload: success\n'
+        for ktlo, legs, expected in (('skipped', '[]', 'success'), ('skipped', ' [ ] ', 'success'),
+                                     ('skipped', '["3.10"]', 'warning'), ('skipped', '', 'warning'),
+                                     ('failure', '[]', 'warning'), ('success', '[]', 'success')):
+            with self.subTest(ktlo=ktlo, legs=legs):
+                self.assertEqual(self.run_step(CONDA, 'the run\n', MODE='scheduled', HEAD_RESULT='success',
+                                               UPDATE_RESULT='success', UPDATE_STATUS='success',
+                                               TAG_RESULT='success', BUILD_RESULT='success', TEST_RESULT='success',
+                                               KTLO_RESULT=ktlo, CONDA_KTLO=legs, DIST_RESULT='success'),
+                                 (expected, 'the run\n' + done.format(ktlo)))
 
     def test_a_pushed_dev_release_skips_tag_and_upload_with_an_explanation(self) -> None:
         """#2458: a pushed dev-release build leaves Tag/Upload skipped, but says why, not silently."""

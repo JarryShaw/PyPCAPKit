@@ -99,8 +99,11 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     fi
 
     # #3689: conda does not need conda-test-ktlo, so a KTLO install leg that
-    # failed outside its steps or never started is only reported here.
-    if [ "$PCAPKIT_CONDA_BUILD_JOB" = "success" ] && [ "$PCAPKIT_CONDA_KTLO_JOB" != "success" ]; then
+    # failed outside its steps or never started is only reported here; #4492:
+    # a skip for an empty KTLO tier is no leg's.
+    conda_ktlo="$(printf '%s' "${PCAPKIT_CONDA_KTLO:-}" | tr -d '[:space:]')"
+    if [ "$PCAPKIT_CONDA_BUILD_JOB" = "success" ] && [ "$PCAPKIT_CONDA_KTLO_JOB" != "success" ] \
+       && ! { [ "$PCAPKIT_CONDA_KTLO_JOB" = "skipped" ] && [ "$conda_ktlo" = "[]" ]; }; then
       echo "::warning title=Conda KTLO install legs did not pass::conda-test-ktlo concluded '${PCAPKIT_CONDA_KTLO_JOB}', so a leg failed outside its steps, was cancelled or never got a runner. End-of-life Python, which conda does not wait on (#1633, #3689); no result changes this run's verdict."
     fi
 
@@ -308,7 +311,7 @@ STATUS_BASE = {
     'PCAPKIT_RUN_SHA': RUN, 'PCAPKIT_UNIT_TESTS': 'success', 'PCAPKIT_VERSION_CHECK': 'success',
     'PCAPKIT_GITHUB_JOB': 'success', 'PCAPKIT_TAG_JOB': 'success', 'PCAPKIT_PYPI_JOB': 'success',
     'PCAPKIT_PYPI_KTLO_JOB': 'success', 'PCAPKIT_CONDA_BUILD_JOB': 'success', 'PCAPKIT_CONDA_TEST_JOB': 'success', 'PCAPKIT_CONDA_KTLO_JOB': 'success',
-    'PCAPKIT_CONDA_JOB': 'success', 'PCAPKIT_VERSION': '1.5.0', 'PCAPKIT_TAG_EXISTS': 'false',
+    'PCAPKIT_CONDA_KTLO': '["3.10"]', 'PCAPKIT_CONDA_JOB': 'success', 'PCAPKIT_VERSION': '1.5.0', 'PCAPKIT_TAG_EXISTS': 'false',
     'PCAPKIT_CONDA_TAG_EXISTS': 'false', 'PCAPKIT_PYPI_COMPLETE': 'false', 'PCAPKIT_CONDA_COMPLETE': 'false',
     'PCAPKIT_RELEASED_AT': RUN, 'PCAPKIT_RELEASED_ELSEWHERE': 'false', 'PCAPKIT_DEV_RELEASE': 'false',
     'PCAPKIT_PYPI_KTLO_310': '', 'PCAPKIT_PYPI_KTLO_PYPY310': '', 'PCAPKIT_PYPI_KTLO_PYPY311': '',
@@ -434,6 +437,10 @@ STATUS_CASES = (
     ('a dev release whose conda build was cancelled', {**ALL_SKIPPED, 'PCAPKIT_DEV_RELEASE': 'true',
                                                        'PCAPKIT_CONDA_BUILD_JOB': 'cancelled'}),
     ('a ktlo install leg never started', {'PCAPKIT_CONDA_KTLO_JOB': 'skipped'}),
+    # #4492: skipped by its own `if:` for an empty KTLO tier, which is no leg's.
+    ('a ktlo install job skipped for an empty tier', {'PCAPKIT_CONDA_KTLO_JOB': 'skipped', 'PCAPKIT_CONDA_KTLO': '[]'}),
+    ('a ktlo install job failed with an empty tier', {'PCAPKIT_CONDA_KTLO_JOB': 'failure', 'PCAPKIT_CONDA_KTLO': '[]'}),
+    ('the ktlo tier unset', {'PCAPKIT_CONDA_KTLO_JOB': 'skipped', 'PCAPKIT_CONDA_KTLO': UNSET}),
     ('a ktlo install leg on a steady state', {**ALL_SKIPPED, **ALL_DONE, 'PCAPKIT_CONDA_KTLO_JOB': 'failure'}),
     ('the conda build result unset', {'PCAPKIT_CONDA_BUILD_JOB': UNSET}),
     ('the ktlo install result unset', {'PCAPKIT_CONDA_KTLO_JOB': UNSET}),
@@ -638,6 +645,8 @@ def sampled_status_cases(count: 'int' = 150) -> 'list[tuple[str, dict[str, Optio
         'PCAPKIT_PYPI_KTLO_310': (['', 'success', 'failure'], [4, 1, 1]),
         'PCAPKIT_PYPI_KTLO_PYPY310': (['', 'success', 'failure'], [4, 1, 1]),
         'PCAPKIT_PYPI_KTLO_PYPY311': (['', 'success', 'failure'], [4, 1, 1]),
+        # #4492: the list conda-test-ktlo reads, empty where its if: skipped it.
+        'PCAPKIT_CONDA_KTLO': (['["3.10"]', '[]', ' [ ] ', ''], [3, 2, 1, 1]),
         'PCAPKIT_VERSION': (['1.5.0', '1.5.0b12'], [1, 1]),
         'PCAPKIT_RELEASED_AT': ([RUN, OTHER, ''], [1, 2, 1]),
     }
@@ -783,7 +792,7 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         authoritative check (#2206).
 
         """
-        allowed = {'__future__', 'argparse', 'os', 'subprocess', 'sys', 'typing', '_actions', 'util'}
+        allowed = {'__future__', 'argparse', 'json', 'os', 'subprocess', 'sys', 'typing', '_actions', 'util'}
         for name in ('release_status.py',):
             with self.subTest(script=name):
                 tree = ast.parse((UTIL / name).read_text(encoding='utf-8'), feature_version=util_floor(f'util/{name}'))

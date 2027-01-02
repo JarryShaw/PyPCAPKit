@@ -16,8 +16,8 @@ Compared with [Scapy](https://scapy.net), [DPKT](https://dpkt.readthedocs.io) an
 packet through a more *Pythonic* interface.
 
 Requires **Python 3.11** or later. CI supports 3.11 to 3.15, and never tests the
-end-of-life 3.8 to 3.10, which pip refuses to install on. Warnings and failures are
-reported in the [CI reports](https://github.com/JarryShaw/PyPCAPKit/discussions/categories/ci-reports)
+end-of-life CPythons of its KTLO (keep the lights on) tier, which pip refuses to install
+on. Warnings and failures are reported in the [CI reports](https://github.com/JarryShaw/PyPCAPKit/discussions/categories/ci-reports)
 discussions.
 
 ## Features

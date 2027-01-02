@@ -984,6 +984,7 @@ jobs:
   # #3691: `conda-test`'s KTLO legs (#1633), which `conda-dist` does not need,
   # so not even a leg that never starts holds the upload back; `discussion`
   # reports its result. No job-level `continue-on-error`, as in create-release.yml.
+  # #4492: it skips while the KTLO tier holds no CPython, as there.
   conda-test-ktlo:
     name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
     runs-on: ${{ matrix.os }}
@@ -991,7 +992,7 @@ jobs:
     permissions:
       contents: read
     needs: [ conda-build, conda-update ]
-    if: ${{ !cancelled() && needs.conda-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.conda-build.result == 'success' && join(fromJSON(needs.conda-update.outputs.PYTHON_CONDA_KTLO)) != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1229,6 +1230,9 @@ jobs:
           BUILD_RESULT: ${{ needs.conda-build.result }}
           TEST_RESULT: ${{ needs.conda-test.result }}
           KTLO_RESULT: ${{ needs.conda-test-ktlo.result }}
+          # #4492: the list `conda-test-ktlo`'s matrix and `if:` read, so a skip
+          # for an empty KTLO tier is not warned of.
+          CONDA_KTLO: ${{ needs.conda-update.outputs.PYTHON_CONDA_KTLO }}
           DIST_RESULT: ${{ needs.conda-dist.result }}
           # #2458: needed to tell "skipped, nothing was pushed" apart from
           # "skipped, a build was pushed but it is a dev release" below.
@@ -1262,7 +1266,9 @@ jobs:
             else
               status="${UPDATE_STATUS:-success}"
             fi
-            if [ "$status" = success ] && [ "$BUILD_RESULT" = success ] && [ "$KTLO_RESULT" != success ]; then
+            conda_ktlo="$(printf '%s' "${CONDA_KTLO:-}" | tr -d '[:space:]')"
+            if [ "$status" = success ] && [ "$BUILD_RESULT" = success ] && [ "$KTLO_RESULT" != success ] &&
+               ! { [ "$KTLO_RESULT" = skipped ] && [ "$conda_ktlo" = '[]' ]; }; then
               status=warning
             fi
             # a pushed dev-release build (`DEV_RELEASE` = 'true') skips Tag and

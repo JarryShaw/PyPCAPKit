@@ -18,9 +18,9 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests.project.test_python_versions_update_1660 import (FROZEN, ROOT, as_of_the_file, changes, drop_build,
-                                                            drop_image, notes, plan_for, set_status, snapshot,
-                                                            three_eleven_ends_and_three_sixteen_ships, updater,
-                                                            with_experimental)
+                                                            drop_image, notes, plan_for, scratch, set_status,
+                                                            snapshot, three_eleven_ends_and_three_sixteen_ships,
+                                                            updater, with_experimental)
 
 if TYPE_CHECKING:
     from typing import Any
@@ -28,7 +28,8 @@ if TYPE_CHECKING:
 #: What 3.11 reaching end of life asks of the owner.
 PARITY = ('unit-tests.yml: `pypcap-parity` would have no leg left once 3.11 moves to KTLO; retire or remove the '
           'job (and its `needs:` in `required-checks`) before merging this update')
-#: What 3.10 losing its ubuntu-26.04 build asks: no job needs a KTLO twin (#1738).
+#: What 3.10 losing its ubuntu-26.04 build would ask of a ``pypcap-parity-ktlo`` with
+#: no #4492 ``if:``: no job needs a KTLO twin (#1738).
 PARITY_KTLO = ('unit-tests.yml: `pypcap-parity-ktlo` would have no leg left once 3.10 runs on ubuntu-24.04; '
                'retire or remove the job before merging this update')
 
@@ -71,9 +72,25 @@ class TestAnEmptiedJobIsAManualStep(unittest.TestCase):
                 self.assertFalse([text for text in notes(plan, 'manual') if 'no leg left' in text])
                 self.assertNotIn('retire or remove', describe(plan))
 
-    def test_a_ktlo_twin_emptying_is_flagged(self) -> None:
-        """3.10, ``pypcap-parity-ktlo``'s one leg, needs ubuntu-24.04, which that job does not run on."""
-        _, plan, _ = plan_for(self, drop_build(as_of_the_file(snapshot()), '3.10', '26.04'))
+    def test_a_ktlo_twin_that_skips_while_empty_is_not_flagged(self) -> None:
+        """3.10, ``pypcap-parity-ktlo``'s one leg, needs ubuntu-24.04, which that job does not run on.
+
+        The job skips while its list is empty, kept for a version joining it
+        (#4492), so there is nothing to retire; without that ``if:`` it is flagged.
+
+        """
+        sources = drop_build(as_of_the_file(snapshot()), '3.10', '26.04')
+        _, plan, _ = plan_for(self, sources)
+        self.assertEqual(plan['retire'], [])
+        self.assertFalse([text for text in notes(plan, 'manual') if 'no leg left' in text])
+        self.assertNotIn('retire or remove', describe(plan))
+        root = scratch(self)
+        path = root / '.github' / 'workflows' / 'unit-tests.yml'
+        text = path.read_text(encoding='utf-8')
+        guard = " && join(fromJSON(needs.python-versions.outputs.pypcap-parity-ktlo).python-version) != ''"
+        self.assertEqual(text.count(guard), 1)
+        path.write_text(text.replace(guard, ''), encoding='utf-8')
+        plan, _ = updater().compute_plan(root, sources)
         self.assertEqual(plan['retire'], [PARITY_KTLO])
         self.assertIn(PARITY_KTLO, notes(plan, 'manual'))
         self.assertIn(f'- {PARITY_KTLO}', describe(plan))
