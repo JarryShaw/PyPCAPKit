@@ -2065,6 +2065,46 @@ class DependencyGateScanTests(DependencyGateScanCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
+    def test_an_inlined_lambda_keeps_the_defaults_it_is_made_with(self) -> None:
+        """A ``lambda`` made where it is called, in place, as a display item or through ``functools.partial``, is
+        inlined, and each default its body does not read, given another value, positional-only or keyword-only too,
+        is kept, so a patch, ``patch.object``, ``sys.modules`` write or bare ``mock.patch`` held in one patches its
+        name; a ``lambda`` or ``def`` bound to a name keeps its defaults where it is made (#4520)."""
+        probe = ('import builtins\nimport functools\nimport sys\nfrom unittest import mock\n'
+                 'from importlib.util import find_spec\n')
+        patched = "mock.patch(__name__ + '.N', 'yaml').start()"
+        refused = {
+            'an unused default': f'x = (lambda d={patched}: 1)()',
+            'a default given positionally': f'x = (lambda d={patched}: 1)(2)',
+            'a default given by keyword': f'x = (lambda d={patched}: 1)(d=2)',
+            'a keyword-only default': f'x = (lambda *, d={patched}: 1)()',
+            'a positional-only default': f'x = (lambda d={patched}, /: 1)()',
+            'a display item': f'x = [lambda d={patched}: 1][0]()',
+            'a partial': f'x = functools.partial(lambda d={patched}: 1)()',
+            'a partial of a getattr wrapper': ("x = functools.partial(lambda o, d="
+                                               f"{patched}: getattr(o, 'len'), builtins)()"),
+            'a patch.object default': ("x = (lambda d=mock.patch.object(sys.modules[__name__], 'N', 'yaml')"
+                                       '.start(): 1)()'),
+            'a sys.modules.__setitem__ default': ("x = (lambda d=sys.modules.__setitem__('zz', sys.modules[__name__])"
+                                                  ": 1)()\nmock.patch('zz.N', 'yaml').start()"),
+            'a bare mock.patch default': 'x = (lambda d=mock.patch: 1)()',
+            'a bound lambda': f"g = lambda o, d={patched}: getattr(o, 'len')\nx = g(builtins)",
+            'a def': f"def g(o, d={patched}):\n    return getattr(o, 'len')\n\n\nx = g(builtins)",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'a literal default': 'x = (lambda d=1: 1)()',
+            'a name default': 'x = (lambda d=len: 1)()',
+            'a getattr wrapper': "x = (lambda o, d=None: getattr(o, 'len'))(builtins)",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
     def test_a_setattr_through_a_rewritten_call_and_the_audit_rows_are_read(self) -> None:
         """A ``setattr`` of the module through a display item, ``functools.partial``, ``map``, a ``lambda`` called
         in place or a ``def`` returning it, a class's ``__setattr__`` given the module, a ``getattr`` off

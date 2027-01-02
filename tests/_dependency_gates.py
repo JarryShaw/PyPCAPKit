@@ -4313,10 +4313,11 @@ def _owner(node: 'ast.AST') -> 'list[ast.expr]':
 
 class _Keeping(ast.NodeTransformer):
     """A rewrite that keeps what it drops: each expression a rewritten node no longer holds, a literal aside, as
-    the other items of a display an item is read as, an argument an inlined ``lambda`` never reads, or what a call
-    it reads as another is an attribute of, stands as a statement of its own just ahead of the statement it sat in,
-    so the scan still reads it, a patch through it too (#4511). Each such statement is marked ``kept``, so that
-    :meth:`_Getattrs.wrapper` still reads a ``def`` it sits in as the one ``return`` it was (#4516)."""
+    the other items of a display an item is read as, an argument an inlined ``lambda`` never reads or a default of
+    one made in place (#4520), or what a call it reads as another is an attribute of, stands as a statement of its
+    own just ahead of the statement it sat in, so the scan still reads it, a patch through it too (#4511). Each such
+    statement is marked ``kept``, so that :meth:`_Getattrs.wrapper` still reads a ``def`` it sits in as the one
+    ``return`` it was (#4516)."""
 
     def __init__(self) -> 'None':
         self.dropped = []  # type: list[ast.expr]
@@ -4370,7 +4371,8 @@ def _call_given(spec: 'ast.arguments',
             return None
         given[keyword.arg] = keyword.value  # type: ignore[index]
     defaults = dict(zip(positional[len(positional) - len(spec.defaults):], spec.defaults))
-    defaults.update((arg.arg, default) for arg, default in zip(spec.kwonlyargs, spec.kw_defaults) if default)
+    defaults.update((arg.arg, default) for arg, default in zip(spec.kwonlyargs, spec.kw_defaults)
+                    if default is not None)
     missing = [name for name in (*positional, *(arg.arg for arg in spec.kwonlyargs)) if name not in given]
     if any(name not in defaults for name in missing):
         return None
@@ -4506,6 +4508,10 @@ class _Getattrs(_Keeping):
             substituted = _Substituted({**given, **defaulted})
             found = substituted.visit(copy.deepcopy(maker.body))
             self.drop(arg for name, arg in given.items() if name not in substituted.used)
+            if maker is node.func:  # made in place, so each default is read here, or nowhere (#4520)
+                used = {id(value) for name, value in defaulted.items() if name in substituted.used}
+                self.drop(value for value in (*maker.args.defaults, *maker.args.kw_defaults)
+                          if value is not None and id(value) not in used)
             return found
         made = self.made(maker) if isinstance(maker, ast.Call) else ''
         owner = _owner(maker.func) if made and maker is node.func else []  # type: ignore[attr-defined]
