@@ -8,6 +8,8 @@ This module contains the vendor crawler for **Address Registration Option Status
 Values**, which is automatically generating
 :class:`pcapkit.const.icmpv6.aro_status.AROStatus`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

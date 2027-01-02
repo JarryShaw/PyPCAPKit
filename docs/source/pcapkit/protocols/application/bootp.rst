@@ -11,8 +11,6 @@ Bootstrap Protocol (BOOTP) messages [:rfc:`951`, :rfc:`1542`], laid out as
 ``vend``, holds the vendor extensions of :rfc:`1497` and :rfc:`2132` sections 3
 to 8 where the magic cookie opens it, and is vendor-specific octets otherwise.
 
-.. versionadded:: 1.10.0
-
 .. autoclass:: pcapkit.protocols.application.bootp.protocol.BOOTP
    :no-members:
    :show-inheritance:

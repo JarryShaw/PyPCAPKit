@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Names, Class Numbers, a
 Class Types**, which is automatically generating
 :class:`pcapkit.const.rsvp.class_num.ClassNum`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

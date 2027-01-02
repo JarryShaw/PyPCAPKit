@@ -14,6 +14,8 @@ crawlers inherit this one, and with it the fallback resolving an Error Value its
 registry does not list as ``Unassigned``. The registries of Error Codes 12 and 36 list
 none, and have no crawler.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

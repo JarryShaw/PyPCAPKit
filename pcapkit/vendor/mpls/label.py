@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **Base Special-Purpose MPLS Label Values**,
 which is automatically generating :class:`pcapkit.const.mpls.label.Label`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.corekit.module import ModuleDescriptor

@@ -11,8 +11,6 @@ extractor for the NTP control messages of Mode 6 [:rfc:`9327`], a member of the
 :envvar:`PCAPKIT_MIMIC` are in the family's :ref:`Mimic Mode <mimic-mode-ntp>`
 table.
 
-.. versionadded:: 1.11.0
-
 .. autoclass:: pcapkit.protocols.application.ntp_control.protocol.NTPControl
    :no-members:
    :show-inheritance:

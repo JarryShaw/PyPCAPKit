@@ -19,6 +19,8 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/mpls-label-values/mpls-label-values.xhtml#special-purpose
 .. [*] https://www.iana.org/assignments/mpls-label-values/mpls-label-values.xhtml#extended
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.mpls.extended_label import ExtendedLabel as MPLS_ExtendedLabel

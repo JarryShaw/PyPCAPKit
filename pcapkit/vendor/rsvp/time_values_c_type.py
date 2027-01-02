@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 5
 TIME_VALUES**, which is automatically generating
 :class:`pcapkit.const.rsvp.time_values_c_type.TimeValuesCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

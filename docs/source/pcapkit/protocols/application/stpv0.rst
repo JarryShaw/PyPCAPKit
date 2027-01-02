@@ -43,8 +43,6 @@ after its BPDU Type.
 :ieee:`802.1Q-2022` clause 14.4 decodes either BPDU by its type, whatever its Protocol
 Version Identifier, so the version is kept as captured and checked against none.
 
-.. versionadded:: 1.9.0
-
 .. autoclass:: pcapkit.protocols.application.stpv0.protocol.STPv0
    :no-members:
    :show-inheritance:

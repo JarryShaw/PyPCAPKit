@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 24 Routing Proble
 which is automatically generating
 :class:`pcapkit.const.rsvp.routing_problem_sub_code.RoutingProblemSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

@@ -47,8 +47,6 @@ BPDU does; such a BPDU of 35 octets ends before its Version 1 Length. Its
 flags carry the Port Role and the Proposal, Learning, Forwarding and Agreement
 flags beside the Topology Change ones.
 
-.. versionadded:: 1.9.0
-
 .. autoclass:: pcapkit.protocols.application.rstp.protocol.RSTP
    :no-members:
    :show-inheritance:

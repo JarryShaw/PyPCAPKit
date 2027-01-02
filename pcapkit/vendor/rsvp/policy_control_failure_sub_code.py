@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 2 Policy Control
 Failure**, which is automatically generating
 :class:`pcapkit.const.rsvp.policy_control_failure_sub_code.PolicyControlFailureSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

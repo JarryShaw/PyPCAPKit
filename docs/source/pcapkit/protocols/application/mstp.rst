@@ -64,8 +64,6 @@ of Shortest Path Bridging, version 4, which extends the MST BPDU past its messag
 and which :mod:`pcapkit` does not dissect. Octets past the messages of an MST BPDU
 are kept undissected.
 
-.. versionadded:: 1.9.0
-
 .. autoclass:: pcapkit.protocols.application.mstp.protocol.MSTP
    :no-members:
    :show-inheritance:

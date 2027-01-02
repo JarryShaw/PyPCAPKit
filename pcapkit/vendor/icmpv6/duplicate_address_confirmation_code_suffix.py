@@ -8,6 +8,8 @@ This module contains the vendor crawler for **ICMPv6 Duplicate Address
 Confirmation Code Suffixes**, which is automatically generating
 :class:`pcapkit.const.icmpv6.duplicate_address_confirmation_code_suffix.DuplicateAddressConfirmationCodeSuffix`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

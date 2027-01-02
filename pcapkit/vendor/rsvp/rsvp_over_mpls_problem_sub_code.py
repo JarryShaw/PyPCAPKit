@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 37 RSVP over MPLS
 Problem**, which is automatically generating
 :class:`pcapkit.const.rsvp.rsvp_over_mpls_problem_sub_code.RSVPOverMPLSProblemSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

@@ -11,6 +11,8 @@ The crawler reads :data:`DATA` rather than a URL: the values are fixed by
 :rfc:`4271#section-4.3`, which requests no IANA registry for them. A value is
 the one octet of an ORIGIN path attribute.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

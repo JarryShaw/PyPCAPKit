@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP Cease NOTIFICATION Message Subcodes**,
 which is automatically generating :class:`pcapkit.const.bgp.cease.Cease`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

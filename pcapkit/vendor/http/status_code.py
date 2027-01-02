@@ -213,6 +213,13 @@ class StatusCode(Vendor):
     def context(self, data: 'list[str]') -> 'str':
         """Generate constant context.
 
+        .. versionchanged:: 1.13.0
+
+           Renders the ``_missing_`` body with
+           :func:`~pcapkit.vendor.default.render_missing`, so a wrapped comment's
+           continuation keeps its comment's indent there rather than a member's
+           (:issue:`3741`).
+
         Args:
             data: CSV data.
 

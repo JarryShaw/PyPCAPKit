@@ -36,8 +36,6 @@ by the data model; fields through it are refused, so each member builds itself, 
 :class:`~pcapkit.corekit.ntp_timestamp.NTPTimestamp`, which the Mobility Header
 reads too.
 
-.. versionadded:: 1.11.0
-
 .. autoclass:: pcapkit.protocols.application.ntp.protocol.NTP
    :no-members:
    :show-inheritance:

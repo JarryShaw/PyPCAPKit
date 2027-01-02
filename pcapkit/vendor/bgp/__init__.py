@@ -59,6 +59,8 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/address-family-numbers/address-family-numbers.xhtml#address-family-numbers-2
 .. [*] https://www.iana.org/assignments/safi-namespace/safi-namespace.xhtml#safi-namespace-2
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.bgp.afi import AFI as BGP_AFI

@@ -33,11 +33,6 @@ header (:rfc:`2328#appendix-A.3.1`), with the Instance ID of :rfc:`6549#section-
    16       128 ``ospf.auth``        Authentication
    ====== ===== ==================== ===============================
 
-.. versionadded:: 1.8.1
-
-   Takes over the parsing that :class:`~pcapkit.protocols.application.ospf.protocol.OSPF`
-   carried, with its header schema and data model (:issue:`3105`).
-
 .. autoclass:: pcapkit.protocols.application.ospfv2.protocol.OSPFv2
    :no-members:
    :show-inheritance:

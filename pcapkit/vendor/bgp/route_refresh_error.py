@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP ROUTE-REFRESH Message Error Subcodes**,
 which is automatically generating :class:`pcapkit.const.bgp.route_refresh_error.RouteRefreshError`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

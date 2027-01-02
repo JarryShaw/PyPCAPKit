@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 28 Diff-Serv-awar
 Error**, which is automatically generating
 :class:`pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code.DiffServAwareTEErrorSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

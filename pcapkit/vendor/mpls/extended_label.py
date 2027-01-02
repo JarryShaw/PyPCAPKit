@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **Extended Special-Purpose MPLS Label Values**,
 which is automatically generating :class:`pcapkit.const.mpls.extended_label.ExtendedLabel`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

@@ -12,8 +12,6 @@ an extractor for version 1.0 of the Transport Adapter Layer Interface (TALI)
 against the LENGTH values of Table 3 (:rfc:`3094#section-3.1`), which hold no
 ``mgmt``, ``xsrv`` or ``spcl`` OPCODE.
 
-.. versionadded:: 1.12.0
-
 .. autoclass:: pcapkit.protocols.application.taliv1.protocol.TALIv1
    :no-members:
    :show-inheritance:

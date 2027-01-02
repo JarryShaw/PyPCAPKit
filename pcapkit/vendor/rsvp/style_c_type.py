@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 8
 STYLE**, which is automatically generating
 :class:`pcapkit.const.rsvp.style_c_type.StyleCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

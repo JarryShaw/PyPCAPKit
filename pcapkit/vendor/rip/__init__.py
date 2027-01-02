@@ -28,6 +28,8 @@ include:
 .. [*] https://www.iana.org/assignments/rip-types/rip-types.xhtml#rip-types-4
 .. [*] https://www.iana.org/assignments/rip-types/rip-types.xhtml#rip-types-5
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rip.address_family import AddressFamily as RIP_AddressFamily

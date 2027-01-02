@@ -12,6 +12,8 @@ defines Error Subcodes 1 to 10, and 0 where none applies, which BGP-3 keeps
 (:rfc:`1267#section-4.5`); the IANA registry
 :class:`~pcapkit.const.bgp.update_message_error.UpdateMessageError` is BGP-4's.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

@@ -126,6 +126,8 @@ This module contains all vendor crawlers of the Resource ReSerVation Protocol
 .. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-4
 .. [*] https://www.iana.org/assignments/cops-parameters/cops-parameters.xhtml#cops-parameters-19
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import \

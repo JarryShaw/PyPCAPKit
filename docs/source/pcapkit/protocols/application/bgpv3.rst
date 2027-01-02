@@ -27,8 +27,6 @@ and builds the messages but the OPEN. The message header is:
 Under :envvar:`PCAPKIT_MIMIC`, a message is read as :ref:`mimic-mode-bgp` has
 it.
 
-.. versionadded:: 1.13.0
-
 .. raw:: html
 
    <br />

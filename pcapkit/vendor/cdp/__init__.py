@@ -19,6 +19,8 @@ a URL, the shape :mod:`pcapkit.vendor.linux.arphrd` takes
 (:ref:`const-vendor-pairing`). No registry publishes the types; they are those
 of the CDP Packet Format section of Cisco's *LAN Products Frame Formats*.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.cdp.tlv_type import TLVType as CDP_TLVType

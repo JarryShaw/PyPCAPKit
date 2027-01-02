@@ -10,6 +10,8 @@ which is automatically generating :class:`pcapkit.const.ppp.bcp_option.BCPOption
 A value is the Type of a Configuration Option of the Bridging Control Protocol
 (:rfc:`3518#section-5`).
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption

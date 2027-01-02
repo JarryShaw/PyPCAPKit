@@ -15,6 +15,8 @@ which Microsoft's Internet-Draft of the protocol has too
 option of :rfc:`2153#section-2.1`, as CBCP has no vendor-extensible fields
 ([MS-CBCP] section 1.8).
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

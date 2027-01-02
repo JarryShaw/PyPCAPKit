@@ -21,6 +21,8 @@ include:
 .. [*] https://datatracker.ietf.org/doc/html/rfc1105#section-3.5
 .. [*] https://datatracker.ietf.org/doc/html/rfc1105#section-3.5
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.bgpv1.message_type import MessageType as BGPv1_MessageType

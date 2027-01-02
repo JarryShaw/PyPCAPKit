@@ -13,6 +13,8 @@ defines Attribute Type Codes 1 to 5 alone, which BGP-3 keeps
 :class:`~pcapkit.const.bgp.path_attribute.PathAttribute` is BGP-4's, where 4 and
 5 are MULTI_EXIT_DISC and LOCAL_PREF.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

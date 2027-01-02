@@ -8,6 +8,8 @@ This module contains the vendor crawler for **Integrated Services Service
 Names**, which is automatically generating
 :class:`pcapkit.const.rsvp.intserv_service.IntServService`.
 
+.. versionadded:: 1.13.0
+
 """
 
 import re

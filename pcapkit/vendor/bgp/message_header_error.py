@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP Message Header Error Subcodes**,
 which is automatically generating :class:`pcapkit.const.bgp.message_header_error.MessageHeaderError`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

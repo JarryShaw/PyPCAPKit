@@ -31,8 +31,6 @@ its Version and a Hold Time. The message header is:
 Its codes are in :mod:`pcapkit.const.bgpv1`. Under :envvar:`PCAPKIT_MIMIC`, a
 message is read as :ref:`mimic-mode-bgp` has it.
 
-.. versionadded:: 1.13.0
-
 .. raw:: html
 
    <br />

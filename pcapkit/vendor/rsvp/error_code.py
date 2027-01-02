@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Error Codes and Globally-Defi
 Error Value Sub-Codes**, which is automatically generating
 :class:`pcapkit.const.rsvp.error_code.ErrorCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

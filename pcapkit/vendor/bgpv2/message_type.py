@@ -11,6 +11,8 @@ The crawler reads :data:`DATA` rather than a URL: :rfc:`1163#section-4.1`
 defines Types 1 to 4 alone, which BGP-3 keeps (:rfc:`1267#section-4.1`); the
 IANA registry :class:`~pcapkit.const.bgp.message_type.MessageType` is BGP-4's.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

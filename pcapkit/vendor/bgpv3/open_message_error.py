@@ -12,6 +12,8 @@ defines Error Subcodes 1 to 5, and 0 where none applies; BGP-2's are
 :class:`~pcapkit.const.bgpv2.open_message_error.OpenMessageError`, and the IANA
 registry :class:`~pcapkit.const.bgp.open_message_error.OpenMessageError` is BGP-4's.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

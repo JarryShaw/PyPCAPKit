@@ -13,6 +13,8 @@ as Microsoft's Open Specification [MS-CBCP] defines it (section 2.2.4). Code 0
 is not the Vendor Specific packet of :rfc:`2153#section-1.1`, as CBCP has no
 vendor-extensible fields ([MS-CBCP] section 1.8).
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

@@ -32,8 +32,6 @@ CDP rides it under Cisco's OUI ``00-00-0C`` as PID ``0x2000``, read as
 :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as Wireshark's
 ``packet-cdp.c`` and Scapy's :file:`scapy/contrib/cdp.py` bind it.
 
-.. versionadded:: 1.9.0
-
 .. autoclass:: pcapkit.protocols.link.snap.protocol.SNAP
    :no-members:
    :show-inheritance:

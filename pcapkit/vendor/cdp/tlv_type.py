@@ -11,6 +11,8 @@ The crawler reads :data:`DATA` rather than a URL, for the reason
 :mod:`pcapkit.vendor.cdp` gives. A value is the Type of a type/length/value
 field.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

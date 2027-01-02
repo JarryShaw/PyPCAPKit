@@ -10,6 +10,8 @@ which is automatically generating :class:`pcapkit.const.ppp.bvcp_option.BVCPOpti
 A value is the Type of a Configuration Option of the Banyan VINES Control
 Protocol (:rfc:`1763#section-3`).
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption

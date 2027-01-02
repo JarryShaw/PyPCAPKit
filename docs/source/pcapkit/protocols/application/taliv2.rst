@@ -13,8 +13,6 @@ against the LENGTH values of Table 11 (:rfc:`3094#section-4.5`), which add the
 ``mgmt``, ``xsrv`` and ``spcl`` OPCODEs and change those of ``sccp``, ``mtp3`` and
 ``saal``.
 
-.. versionadded:: 1.12.0
-
 .. autoclass:: pcapkit.protocols.application.taliv2.protocol.TALIv2
    :no-members:
    :show-inheritance:

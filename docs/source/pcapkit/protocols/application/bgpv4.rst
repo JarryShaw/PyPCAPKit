@@ -26,8 +26,6 @@ header is:
    19       152 ``bgp.message``            Message, by Type
    ====== ===== ========================== ====================================
 
-.. versionadded:: 1.13.0
-
 .. raw:: html
 
    <br />

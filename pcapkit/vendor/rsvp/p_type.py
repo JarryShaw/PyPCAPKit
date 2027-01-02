@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Policy Elements
 (P-Types)**, which is automatically generating
 :class:`pcapkit.const.rsvp.p_type.PType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 import re

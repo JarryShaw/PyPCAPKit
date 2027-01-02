@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 40 OAM Problem**,
 which is automatically generating
 :class:`pcapkit.const.rsvp.oam_problem_sub_code.OAMProblemSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

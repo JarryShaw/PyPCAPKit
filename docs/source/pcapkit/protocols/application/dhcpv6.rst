@@ -68,8 +68,6 @@ KDC option, whose realm name alone does, and a
 :exc:`~pcapkit.utilities.warnings.MissingExtraWarning` names the command
 (:issue:`3659`).
 
-.. versionadded:: 1.11.0
-
 .. autoclass:: pcapkit.protocols.application.dhcpv6.protocol.DHCPv6
    :no-members:
    :show-inheritance:

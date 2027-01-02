@@ -15,6 +15,8 @@ crawler reads that convention's ``SYNTAX INTEGER`` enumeration, each ``name (val
 a member, and the blocks of values its description and comments reserve, as
 ``Reserved``.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

@@ -106,8 +106,6 @@ A fragment both beginning and ending its packet holds the whole of it, PPP
 without the Address and Control fields, which is read as the next layer. Any
 other fragment is kept raw, as no fragment is reassembled.
 
-.. versionadded:: 1.7.0
-
 .. versionchanged:: 1.12.0
 
    ECP, CCP, MPLSCP, BACP, BAP and Link-Quality-Report packets, Multilink

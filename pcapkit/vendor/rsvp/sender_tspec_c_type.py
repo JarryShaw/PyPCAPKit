@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 12
 SENDER_TSPEC**, which is automatically generating
 :class:`pcapkit.const.rsvp.sender_tspec_c_type.SenderTspecCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

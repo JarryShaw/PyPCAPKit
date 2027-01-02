@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 38 LSP Hierarchy
 Issue**, which is automatically generating
 :class:`pcapkit.const.rsvp.lsp_hierarchy_issue_sub_code.LSPHierarchyIssueSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

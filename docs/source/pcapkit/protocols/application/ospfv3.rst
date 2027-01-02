@@ -33,8 +33,6 @@ reserved octet in place of OSPFv2's AuType, and no Authentication:
    15       120 ``ospf.reserved``    Reserved
    ====== ===== ==================== ===============================
 
-.. versionadded:: 1.8.1
-
 .. autoclass:: pcapkit.protocols.application.ospfv3.protocol.OSPFv3
    :no-members:
    :show-inheritance:

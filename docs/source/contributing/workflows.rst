@@ -2039,8 +2039,7 @@ read it as requiring nothing:
   ``resolve_name`` and ``locate`` are too (:issue:`4292`), ``functools.partial``,
   ``__setattr__`` or a method such as ``update`` too, or by a store into its own
   namespace, unless each is by a constant key into ``globals()``,
-  ``vars()`` or ``locals()`` naming no part of that chain, as
-  JarryShaw/DictDumper@ff85eb6 reads it (:issue:`4241`); a
+  ``vars()`` or ``locals()`` naming no part of that chain (:issue:`4241`); a
   namespace of :mod:`sys` or :mod:`importlib`, a value out of it or out of
   ``sys.modules`` or what an import searches, a copy of the namespace, and either module
   are trusted only where each use is a read the scan lists: a key or count of the
@@ -2053,8 +2052,9 @@ read it as requiring nothing:
   or with constants only, a bare expression, a test, given to a reader such as ``vars``
   or ``getattr``, or patched as above; and a name bound once to any, outside a class
   body, never augmented nor spelt as an attribute or a string, and to a value or a copy
-  by an unpacked assignment or ``:=`` too, as JarryShaw/DictDumper@9ce9f50 reads them
-  (:issue:`4251`). A reader refuses where the module binds its name in any scope, and
+  by an unpacked assignment or ``:=`` too (:issue:`4251`); any other use refuses, as an
+  argument, a return value, a container's item or a ``with`` item. A reader refuses
+  where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
   chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
   bound, or used other than read as below, or :mod:`gc` is imported, a call is
@@ -2078,8 +2078,8 @@ read it as requiring nothing:
   namespace of its own nor a frame's, as through ``globals()``, ``f_locals``,
   ``__globals__``, ``sys.modules``, ``import __main__``, ``pkgutil.resolve_name`` or
   ``pydoc.locate`` (:issue:`4290`), and never spells the name as a string or an
-  attribute, whose every use is one of these. Such an owner counts as
-  :mod:`builtins` where its chain starts at a name the module never binds, or binds by a
+  attribute, whose every use is one of these. Such an owner is one whose chain starts
+  at a name the module never binds, or binds by a
   loop, an unpacked assignment, a parameter or more than once, but not off a method's
   ``self``, its first positional parameter with no default outside a ``staticmethod``,
   so a method called unbound by any route, with a non-instance as ``self``, as
@@ -2093,9 +2093,8 @@ read it as requiring nothing:
   name is the module itself. An item, ``get`` or ``__getitem__`` of a namespace or a
   copy of one by a key the scan cannot spell, and a name a loop or a comprehension over
   its ``values()`` or ``items()`` binds, may be :mod:`sys`, as ``getattr`` by such a key
-  may, and an item ``__builtins__`` of anything is :mod:`builtins` (:issue:`4292`). Any
-  other use refuses, as an argument, a return value, a
-  container's item or a ``with`` item. Code ``exec`` or ``eval`` called by name with a
+  may, and an item ``__builtins__`` of anything is :mod:`builtins` (:issue:`4292`). Code
+  ``exec`` or ``eval`` called by name with a
   namespace of its own is given, or ``compile`` is, is read beside the module's
   statements, :mod:`sys` reached by ``__import__`` too, where it is a string the scan
   spells or bytes decoding to one, through names bound once to such strings, ``str()``,
@@ -2113,18 +2112,12 @@ read it as requiring nothing:
   ``isinstance`` refuses where the module may give a class a hook, by naming
   ``__instancecheck__``, ``__subclasscheck__`` or ``__subclasshook__`` anywhere, storing
   what the scan cannot spell, ``type()`` of a namespace of computed keys or
-  ``new_class`` given a body, and ``count``, ``index``, ``get`` or ``__contains__``
-  where given anything but constants,
-  displays of them or a name bound once to a string, as JarryShaw/DictDumper@e975208
-  reads them (:issue:`4287`). Not read are a ``def`` run without its name, a ``setattr``
-  passed on, what an imported decorator runs, the namespace of a module reached
-  through a call's result, a ``from sys import`` changed, code a runner is given that
-  the scan cannot resolve so, as a parameter or a name bound twice, and another module's
-  writes. The scan reads a test module as written, as JarryShaw/DictDumper#550 bounds
-  its own, so a reach routed through other code is not read either: another module's
-  attribute other than those named here, as ``timeit.gc``, a frame's ``f_builtins``, and
-  a string another module runs, as ``timeit.timeit`` does. ``patch.multiple`` given a
-  string target, or a name bound once to one as for ``patch.dict``, reads as setting a
+  ``new_class`` given a body; and ``count``, ``index``, ``get`` or ``__contains__`` of
+  ``sys.modules`` or what an import searches, as ``sys.meta_path.count(E())``, refuses
+  where given anything but constants, displays of them or a name bound once to a string
+  (:issue:`4287`). ``patch.multiple``
+  given a string target, or a name bound once to one as for ``patch.dict``, reads as
+  setting a
   member of :mod:`sys` or of the import machinery only where it is a part of the probe's
   chain, ``__import__``, what ``**`` gives or, on a string naming :mod:`sys`,
   ``'os.sys'`` too, ``modules``, and a builtin the import machinery loads only where the
@@ -2147,9 +2140,9 @@ read it as requiring nothing:
   augments or deletes on anything but a name only ``import`` statements bind to a
   top-level module, as ``json`` and not ``xml.dom``, or patches on itself, refuses
   where it would be read so, as ``S`` beside ``M.S = 'site'`` or
-  ``L[0].S = 'site'`` (:issue:`4317`). An import under any
-  ``if``, as ``if TYPE_CHECKING:``, refuses too, as the scan reads every arm as run
-  (:issue:`4312`);
+  ``L[0].S = 'site'`` (:issue:`4317`). An import under any ``if``, as
+  ``if TYPE_CHECKING:``, is read as run, as every arm is, so one of :mod:`site` there
+  refuses too (:issue:`4312`);
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;
 * a flag or name bound more than once, or one, or the module a flag is read through,
@@ -2195,31 +2188,8 @@ read it as requiring nothing:
   returning it, and a class's or ``super``'s ``__setattr__`` bound to the module, by
   any name, rebind its names; a ``__setattr__`` reached but as a call, unless off a
   literal or a ``super`` bound elsewhere, and ``super`` held, as in a tuple or
-  ``s = super(type(M), M)``, rebind any (:issue:`4239`). Read nowhere are a
-  ``setattr`` passed on, a default, an item, a ``staticmethod``, or chosen by a
-  ternary or ``or``; a
-  zero-argument ``super().__setattr__`` in a class the module is made an instance of;
-  a class's ``__setattr__`` storing the module on another object ahead of a string
-  target; a ``getattr`` or ``setattr`` a repository module binds for the test module
-  to import, and a patcher a repository module binds, unless the test module hands it
-  itself; a module another repository module runs by ``pkgutil.resolve_name`` or
-  ``runpy.run_module``, which is not followed as an import is; a ``sys.modules`` entry
-  another module sets, reached other than as a string target or an imported module,
-  or set by a module imported relatively, by a name not spelt, as an f-string, a
-  concatenation or a variable is, by ``spec.loader.exec_module``, ``runpy.run_path``,
-  ``run_module`` imported by another name or an ``exec`` not of a constant; an entry
-  whose key never spells the test module's name, as one computed from a listing, from
-  ``sys.modules.items()`` or by a prefix or suffix filter, and the name spelt in three
-  or more concatenated pieces or held as a constant in another helper, or given as
-  ``__spec__.name`` or ``globals()['__name__']``; a writer reached through
-  ``import_module(...).reg(...)``; a
-  ``setattr`` whose target is ``sys.modules['tests.other']``, or one held in a
-  container, a loop or comprehension variable, a ternary, a return value, a method's
-  parameter, a default or a class attribute; a patcher reached through
-  ``import_module(...).q``, a loop variable or a ``def`` or ``staticmethod`` wrapping
-  it; a repository class whose ``__setattr__`` writes the test module; and a ``%``
-  target, which is not read per conversion. A repository module the test module
-  imports, by ``import``, or by ``importlib.import_module``, ``__import__`` (its
+  ``s = super(type(M), M)``, rebind any (:issue:`4239`). A repository module the test
+  module imports, by ``import``, or by ``importlib.import_module``, ``__import__`` (its
   ``fromlist`` too) or ``runpy.run_module`` given a string, may set an entry of
   ``sys.modules`` to the test module only where it, or a module it imports, sets one
   at import and spells the test module's name, through a star import of a star import
@@ -2231,9 +2201,7 @@ read it as requiring nothing:
   ``import_module`` call holding one read as it for ``setattr``, ``delattr`` and
   ``__setattr__`` (:issue:`4239`).
 
-  The module handed to a parameter, as one a repository module's patcher is passed as
-  or a default of, to a method of a class or to an attribute of a parameter is not
-  read. The module anywhere in a call's arguments, or in what a name there is bound
+  The module anywhere in a call's arguments, or in what a name there is bound
   to, given to what reaches a repository module's binding by any name, container or
   ``getattr``, patches any name (:issue:`4239`). A patcher
   :func:`pkgutil.resolve_name` or :func:`pydoc.locate` gets by a name the scan spells
@@ -2248,14 +2216,9 @@ read it as requiring nothing:
 
   Where the module replaces :func:`importlib.import_module`, by a store, ``setattr`` or
   a patch, a string target and a ``patch.object`` or ``patch.multiple`` of an
-  ``import_module`` call may name the module. Read nowhere
-  are a ``resolve_name`` or ``locate`` of a name not spelt whose result is returned or
-  passed on, a ``setattr`` of an ``import_module`` call a replaced one answers, and a
-  module a package's extended ``__path__`` finds in place of the file the scan reads
-  (:issue:`4242`). :mod:`sys`
-  reached as another
-  module's attribute, as ``os.sys``, or given by name to ``importlib.import_module``,
-  is :mod:`sys`. A
+  ``import_module`` call may name the module (:issue:`4242`). :mod:`sys` reached as
+  another module's attribute, as ``os.sys``, or given by name to
+  ``importlib.import_module``, is :mod:`sys`. A
   ``patch.dict`` target bound once to a string reads as it, and one the scan cannot
   spell that is no dict, call of one or attribute chain may be ``sys.modules``, as may
   a chain is a mapping only off an import, ``self`` or a ``class`` of no bases binding
@@ -2273,12 +2236,7 @@ read it as requiring nothing:
   imports in turn, hides it; beyond DictDumper, an import by a name the scan cannot
   spell runs any module of its package, and a ``del`` or a loop sets no entry there.
   To tell a submodule from a name its package binds, a star import counts only the
-  strings of an ``__all__`` display touched nowhere else. Not read are a ``getattr``
-  off a local, a parameter, ``self`` or a call, a ``sys.modules`` key the scan cannot
-  spell, a patcher another module stores on an attribute of a repository module or
-  class, as ``pkg.sub = m`` and ``pkg.helper.C.p = m`` do, and any other owner. A
-  package that runs ``exec`` or ``eval``, or calls ``getattr(builtins, ...)`` or an
-  importer, with a string the scan cannot spell is still read as binding none;
+  strings of an ``__all__`` display touched nowhere else;
 * an inline gate whose source text another gate of the module reads differently;
 * a flag read through its module that the gating module also defines, whose
   ``(module, flag)`` key would hold both;
@@ -2291,8 +2249,11 @@ read it as requiring nothing:
   else, the refusal naming its line (:issue:`4237`), or as the getattr rewrite reads
   a getter, by another name, through ``functools.partial`` or
   ``operator.attrgetter``, or an item of ``vars()`` or ``__dict__`` (:issue:`4239`).
-  Read nowhere are one in a module pytest does not collect, as on a base class, and a
-  ``getattr`` of it by a name the scan cannot spell.
+
+The scan reads a test module as written, as JarryShaw/DictDumper#550 bounds its own,
+so a reach routed through other code is not read. The docstrings of
+:file:`tests/_dependency_gates.py` state each reading in more detail, and the shapes the
+scan does not read; :file:`tests/project/test_dependency_gates_745_b_scan.py` pins them.
 
 A flag whose condition is not a distribution, as a ``shutil.which`` or ``os.name`` one,
 is named in ``NON_DISTRIBUTION_FLAGS`` instead (:issue:`4224`).

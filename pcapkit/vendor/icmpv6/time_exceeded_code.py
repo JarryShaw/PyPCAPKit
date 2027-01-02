@@ -8,6 +8,11 @@ This module contains the vendor crawler for **ICMPv6 Time Exceeded
 Codes**, which is automatically generating
 :class:`pcapkit.const.icmpv6.time_exceeded_code.TimeExceededCode`.
 
+.. versionchanged:: 1.13.0
+
+   Subclasses :class:`~pcapkit.vendor.icmpv6.type.Type`, so the Unassigned fill
+   is generated after IANA's ranges rather than ahead of them (:issue:`3778`).
+
 """
 
 from pcapkit.vendor.icmpv6.type import Type

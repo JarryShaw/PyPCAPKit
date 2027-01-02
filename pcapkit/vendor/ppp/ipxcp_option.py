@@ -10,6 +10,8 @@ which is automatically generating :class:`pcapkit.const.ppp.ipxcp_option.IPXCPOp
 A value is the Type of a Configuration Option of the IPX Control Protocol
 (:rfc:`1552#section-3`).
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption

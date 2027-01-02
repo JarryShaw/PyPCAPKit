@@ -10,6 +10,8 @@ which is automatically generating :class:`pcapkit.const.bgpv1.opcode.Opcode`.
 The crawler reads :data:`DATA` rather than a URL: :rfc:`1105#section-3.5`
 defines Opcodes 1 to 10, a 16-bit field; IANA's BGP registries are BGP-4's.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections
