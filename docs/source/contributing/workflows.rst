@@ -2050,10 +2050,18 @@ read it as requiring nothing:
   attribute, a reading method, ``pop`` of ``sys.modules`` too, ``getattr`` or a loop; a
   module as an attribute, compared by ``is`` or ``is not``
   or with constants only, a bare expression, a test, given to a reader such as ``vars``
-  or ``getattr``, or patched as above; and a name bound once to any, outside a class
-  body, never augmented nor spelt as an attribute or a string, and to a value or a copy
-  by an unpacked assignment or ``:=`` too (:issue:`4251`); any other use refuses, as an
-  argument, a return value, a container's item or a ``with`` item. A reader refuses
+  or ``getattr``, or patched as above; and a name bound to any outside a class body,
+  never augmented nor spelt as an attribute or a string, once for a namespace or a
+  module, and for a value or a copy by any bindings, an unpacked assignment or ``:=``
+  among them (:issue:`4251`); any other use refuses, as an argument, a return value, a
+  container's item or a ``with`` item. ``sys.modules`` itself, by any spelling the scan
+  reads, as ``getattr(sys, 'modules')`` or ``vars(sys).get('modules')``, is read by an
+  item load or ``pop`` by any key, by ``get``, ``__getitem__`` or ``__contains__`` as
+  below, by ``in`` or ``not in`` with a constant key, or bound to a name; given to any
+  call, ``isinstance`` or ``len`` too, returned, yielded or unpacked in an assignment, it
+  refuses (:issue:`4325`, :issue:`4333`, :issue:`4334`, :issue:`4337`), though not in a
+  ``def`` whose name nothing run as the module is imported reads (:issue:`4252`). A
+  reader refuses
   where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
   chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
@@ -2112,7 +2120,8 @@ read it as requiring nothing:
   ``isinstance`` refuses where the module may give a class a hook, by naming
   ``__instancecheck__``, ``__subclasscheck__`` or ``__subclasshook__`` anywhere, storing
   what the scan cannot spell, ``type()`` of a namespace of computed keys or
-  ``new_class`` given a body; and ``count``, ``index``, ``get`` or ``__contains__`` of
+  ``new_class`` given a body; and ``count``, ``index``, ``get``, ``__getitem__`` or
+  ``__contains__`` of
   ``sys.modules`` or what an import searches, as ``sys.meta_path.count(E())``, refuses
   where given anything but constants, displays of them or a name bound once to a string
   (:issue:`4287`). ``patch.multiple``
@@ -2178,7 +2187,15 @@ read it as requiring nothing:
   ``__dict__`` or ``__builtins__``. One, ``operator.attrgetter`` or ``methodcaller``
   reached any way but as such a call, as a default, an argument, an element or a
   ``class`` attribute, by a name bound otherwise too or passed on, given through ``*``,
-  or ``__builtins__`` by a key not spelt, patches any name (:issue:`4237`).
+  or ``__builtins__`` by a key not spelt, patches any name (:issue:`4237`), in a module
+  that never spells ``patch`` too. A name bound to an item of a list or tuple display
+  holding no ``*``, taken by a non-negative integer constant, reads as bound to that
+  item; in ``(len, getattr)[-1]``, ``[*[], getattr][0]`` or ``[getattr][i]`` it stays an
+  element. An inlined ``lambda`` or ``def`` and an item read so keep what they drop, an
+  argument the body never reads or the other items, a literal aside, as a statement
+  ahead of the one it sat in (:issue:`4511`), as a call read as ``getattr`` keeps what
+  its callable is an attribute of, and ``map`` over an empty display its callable; a
+  ``def`` holding such a statement still reads as its one ``return`` (:issue:`4516`).
   ``inspect.getattr_static`` and ``reduce`` given ``initial=`` read as ``getattr``; a
   ``getattr`` of a getter, a ``:=`` binding one, an item keyed by one's name, as
   ``globals()['getattr']``, and a patcher held but by a name bound to it, a
@@ -2199,7 +2216,13 @@ read it as requiring nothing:
   and a name bound to one read as it for ``patch.object``, ``patch.multiple`` and
   ``patch.dict`` of its ``__dict__``; and those, a ``def`` parameter and an
   ``import_module`` call holding one read as it for ``setattr``, ``delattr`` and
-  ``__setattr__`` (:issue:`4239`).
+  ``__setattr__`` (:issue:`4239`). What such a module, reached by an import, a string
+  target or a name an importer, ``runpy.run_module`` or ``__import__``'s ``fromlist``
+  is given, spelt in place too, may set on the test module as it is imported reads as
+  set there, and one the scan cannot read may set any name (:issue:`4319`,
+  :issue:`4342`, :issue:`4360`). A ``patch.object`` of what such a module binds to the
+  test module, through a relative re-export or an attribute of an import too, patches
+  it (:issue:`4345`).
 
   The module anywhere in a call's arguments, or in what a name there is bound
   to, given to what reaches a repository module's binding by any name, container or
@@ -2234,7 +2257,8 @@ read it as requiring nothing:
   are read across scopes, nor is a ``getattr`` reached through any other callable
   (:issue:`4238`). A module along the import that writes ``sys.modules``, or one it
   imports in turn, hides it; beyond DictDumper, an import by a name the scan cannot
-  spell runs any module of its package, and a ``del`` or a loop sets no entry there.
+  spell runs any module of its package, and a ``del`` or a loop sets no entry there
+  (:issue:`4376`).
   To tell a submodule from a name its package binds, a star import counts only the
   strings of an ``__all__`` display touched nowhere else;
 * an inline gate whose source text another gate of the module reads differently;
