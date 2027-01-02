@@ -607,6 +607,9 @@ class TimeLimitTests(unittest.TestCase):
                 self.assertIs(raised, expected)
                 self.assert_nothing_left_behind(own_handler)
 
+    @unittest.skipIf(sys.implementation.name == 'graalpy',
+                     "GraalPy's signal dispatcher thread picks the handler after os.kill returns, "
+                     'so the signal can reach the handler restored after the block (#4522, #2084)')
     def test_a_repeat_due_as_the_block_is_left_does_nothing(self) -> None:
         """A deadline landing while the way out runs neither raises nor re-arms.
 
@@ -614,6 +617,11 @@ class TimeLimitTests(unittest.TestCase):
         handler is still installed: the point a repeat already due would land.
         Raised there, it would escape the ``with`` and leave that handler and a
         fresh repeat behind it.
+
+        That needs the signal delivered before the handler is put back, as CPython
+        and PyPy deliver it. GraalPy picks the handler later, on its VM's
+        dispatcher thread, so the signal can reach this class's handler once it is
+        back (#4522).
 
         """
         own_handler = signal.getsignal(signal.SIGALRM)

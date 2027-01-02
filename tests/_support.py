@@ -115,6 +115,15 @@ def time_limit(seconds: int = 30) -> Iterator[None]:
     then keeps firing until that exception is released, since its traceback holds
     the generator whose ``finally`` would stop it.
 
+    GraalPy leaves a second window open (#4522). Its VM takes a signal from the
+    kernel at once but picks the Python handler later, on a dispatcher thread, so
+    a deadline taken just before the way out can reach the handler put back after
+    it. A restored ``SIG_DFL`` drops it, but a restored Python handler receives
+    it: an enclosing ``time_limit`` then raises early. GraalPy has no call that
+    waits for that thread: no :func:`signal.sigpending` or
+    :func:`signal.pthread_sigmask`, and a :func:`signal.set_wakeup_fd` that does
+    nothing.
+
     There is only ever one pending alarm per process, so arming this one cancels
     whatever was already scheduled -- an enclosing ``time_limit``, or a deadline the
     test runner set for itself. Both the handler and that pending alarm are put back
@@ -203,7 +212,9 @@ def time_limit(seconds: int = 30) -> Iterator[None]:
         # Cancelling does not withdraw an alarm that has fired but is not yet
         # delivered, which on GraalPy it can still be: delivered once the previous
         # handler is back -- ``SIG_DFL``, under pytest -- it ends the worker
-        # (#2084). Ignoring the signal discards a pending one, so nothing is left.
+        # (#2084). Ignoring the signal discards one the kernel still holds, but
+        # one GraalPy's VM has already taken can outlast both calls (#4522): see
+        # the docstring.
         signal.signal(signal.SIGALRM, signal.SIG_IGN)
         signal.signal(signal.SIGALRM, previous_handler)
         if pending:
