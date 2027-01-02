@@ -26,6 +26,8 @@ is described as below:
 .. [*] https://en.wikipedia.org/wiki/Multiprotocol_Label_Switching
 
 """
+from __future__ import annotations
+
 import collections
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
@@ -162,29 +164,29 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     #: Width in bits of the Label a bare :class:`int` key of :attr:`__proto__` is
     #: read from (:rfc:`3032#section-2.1`), against which a registrar checks one
     #: (:issue:`3788`).
-    __proto_bits__: 'ClassVar[int]' = 20
+    __proto_bits__: ClassVar[int] = 20
 
     #: What :attr:`__proto__` is keyed by, declared as
     #: :attr:`Link.__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>`
     #: is. A bare :class:`int` is a valid key too, for a label no registry names.
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_Label, True)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_Label, True)
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Multiprotocol Label Switching"]':
+    def name(self) -> Literal["Multiprotocol Label Switching"]:
         """Name of current protocol."""
         return 'Multiprotocol Label Switching'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, four octets per label stack entry."""
         return 4 * len(self._info.stack)
 
     @property
-    def protocol(self) -> 'Optional[Enum_Label | int]':  # type: ignore[override]
+    def protocol(self) -> Optional[Enum_Label | int]:  # type: ignore[override]
         """Label the payload is dispatched on, the one at the bottom of the stack;
         :data:`None` where that is an extended special-purpose label, an Entropy
         Label or an entry of a network action sub-stack, or the data ends before
@@ -195,7 +197,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_MPLS':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_MPLS:  # pylint: disable=unused-argument
         """Read the MPLS label stack.
 
         Structure of an MPLS label stack entry [:rfc:`3032#section-2.1`], whose
@@ -350,9 +352,9 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         return self._decode_next_layer(mpls, bottom, length - 4 * len(stack))  # type: ignore[arg-type]
 
     def make(self, *,
-             stack: 'Optional[Sequence[Data_LabelEntry | Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData | Mapping[str, Any]]]' = None,  # pylint: disable=line-too-long
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_MPLS':
+             stack: Optional[Sequence[Data_LabelEntry | Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData | Mapping[str, Any]]] = None,  # pylint: disable=line-too-long
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_MPLS:
         """Make (construct) packet data.
 
         Args:
@@ -428,8 +430,8 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         )
 
     @classmethod
-    def register(cls, code: 'Enum_Label | int',
-                 protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: Enum_Label | int,
+                 protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         r"""Register a new protocol class for a label at the bottom of the stack.
 
         Notes:
@@ -469,7 +471,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         cls.__proto__[code] = entry
 
     @classmethod
-    def index_member(cls) -> 'Enum_EtherType':
+    def index_member(cls) -> Enum_EtherType:
         """Registry member of the protocol.
 
         Returns:
@@ -492,7 +494,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         'stack': ('stack', list),
     }
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
@@ -501,7 +503,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
     ##########################################################################
 
     @staticmethod
-    def _read_label(value: 'int', *, extended: 'bool') -> 'Enum_Label | Enum_ExtendedLabel | int':
+    def _read_label(value: int, *, extended: bool) -> Enum_Label | Enum_ExtendedLabel | int:
         """Resolve a label value.
 
         Args:
@@ -520,7 +522,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         return value
 
     @staticmethod
-    def _read_action(kind: 'str', fields: 'Mapping[str, Any]') -> 'Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData':  # pylint: disable=line-too-long
+    def _read_action(kind: str, fields: Mapping[str, Any]) -> Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData:  # pylint: disable=line-too-long
         """Read an entry of a network action sub-stack after its first.
 
         Args:
@@ -542,7 +544,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                                          s=bottom, u=bool(ttl & 0x8), nal=ttl & 0x7)
         return Data_AdditionalData(msb=bool(label >> 19), data=(label & 0x7FFFF) << 11 | tc << 8 | ttl, s=bottom)
 
-    def _make_action(self, kind: 'str', entry: 'Mapping[str, Any]') -> 'tuple[int, int, int]':
+    def _make_action(self, kind: str, entry: Mapping[str, Any]) -> tuple[int, int, int]:
         """Pack an entry of a network action sub-stack after its first.
 
         Args:
@@ -574,7 +576,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         return opcode << 13 | data >> 7, data >> 4 & 0x7, (data & 0xF) << 4 | unknown << 3 | nal
 
     @staticmethod
-    def _next_slot(slot: 'tuple[str, int, int]', label: 'int', ttl: 'int') -> 'tuple[str, int, int]':
+    def _next_slot(slot: tuple[str, int, int], label: int, ttl: int) -> tuple[str, int, int]:
         """Tell what the entry after one is, from that one's.
 
         Args:
@@ -613,7 +615,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
         return ('additional' if owed else 'subsequent', left, owed)
 
     @staticmethod
-    def _read_bottom(stack: 'Sequence[Data_LabelEntry | Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData]') -> 'Optional[Enum_Label | int]':  # pylint: disable=line-too-long
+    def _read_bottom(stack: Sequence[Data_LabelEntry | Data_InitialOpcode | Data_SubsequentOpcode | Data_AdditionalData]) -> Optional[Enum_Label | int]:  # pylint: disable=line-too-long
         """Find the label the payload is dispatched on.
 
         Args:

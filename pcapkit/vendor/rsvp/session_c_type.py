@@ -16,6 +16,7 @@ C-Type its registry does not list as ``Unassigned``.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -30,7 +31,7 @@ class SessionCType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters-6.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

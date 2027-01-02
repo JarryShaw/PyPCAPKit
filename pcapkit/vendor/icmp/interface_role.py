@@ -14,6 +14,7 @@ A value is the two-bit Interface Role field at the top of the C-Type
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

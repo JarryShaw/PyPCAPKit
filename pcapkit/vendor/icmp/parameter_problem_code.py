@@ -14,6 +14,7 @@ Codes**, which is automatically generating
    is generated after IANA's ranges rather than ahead of them (:issue:`3778`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.icmp.type import Type
 

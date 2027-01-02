@@ -13,6 +13,7 @@ object of that class parses with a nameless Class-Num (:issue:`701`).
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

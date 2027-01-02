@@ -8,6 +8,8 @@
 macros, which wrap the classes of :mod:`pcapkit.foundation`.
 
 """
+from __future__ import annotations
+
 import sys
 from typing import TYPE_CHECKING, cast
 
@@ -70,17 +72,17 @@ PCAP_CT = ExtractorEngine.PCAP_CT
 PyPCAPFile = ExtractorEngine.PYPCAPFILE
 
 
-def extract(fin: 'str | IO[bytes]', *,
-            dump: 'Optional[DumpOptions]' = None,
-            engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
-            layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
-            protocol: 'Protocols | str | None' = None,
-            context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-            reassembly: 'ReassemblyOptions | Iterable[ReassemblyName | str] | None' = None,
-            traceflow: 'TraceFlowOptions | Iterable[TraceFlowName | str] | None' = None,
-            stream: 'Optional[StreamOptions]' = None,
-            auto: 'bool' = True, store: 'bool' = True,
-            verbose: 'bool | VerboseHandler' = False) -> 'Extractor':
+def extract(fin: str | IO[bytes], *,
+            dump: Optional[DumpOptions] = None,
+            engine: ExtractorEngine = ExtractorEngine.DEFAULT,
+            layer: Optional[Layer | Type[ProtocolBase]] = None,
+            protocol: Protocols | str | None = None,
+            context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+            reassembly: ReassemblyOptions | Iterable[ReassemblyName | str] | None = None,
+            traceflow: TraceFlowOptions | Iterable[TraceFlowName | str] | None = None,
+            stream: Optional[StreamOptions] = None,
+            auto: bool = True, store: bool = True,
+            verbose: bool | VerboseHandler = False) -> Extractor:
     """Extract a PCAP file.
 
     Arguments:
@@ -182,8 +184,8 @@ def extract(fin: 'str | IO[bytes]', *,
                      verbose=verbose)
 
 
-def reassemble(protocol: 'ReassemblyName | str | type[ProtocolBase]', *, strict: 'bool' = True,
-               store: 'bool' = True, timeout: 'Optional[float]' = None) -> 'ReassemblyBase':
+def reassemble(protocol: ReassemblyName | str | type[ProtocolBase], *, strict: bool = True,
+               store: bool = True, timeout: Optional[float] = None) -> ReassemblyBase:
     """Reassemble fragmented datagrams.
 
     Arguments:
@@ -236,7 +238,7 @@ def reassemble(protocol: 'ReassemblyName | str | type[ProtocolBase]', *, strict:
     return Extractor.make_reassembly(protocol, strict=strict, store=store, timeout=timeout)
 
 
-def _traceflow_name(protocol: 'Type[ProtocolBase]') -> 'TraceFlowName | str':
+def _traceflow_name(protocol: Type[ProtocolBase]) -> TraceFlowName | str:
     """Name the flow tracer :func:`trace` makes for a protocol class.
 
     Args:
@@ -265,11 +267,11 @@ def _traceflow_name(protocol: 'Type[ProtocolBase]') -> 'TraceFlowName | str':
     return name
 
 
-def trace(protocol: 'TraceFlowName | str | type[ProtocolBase]', *, fout: 'str' = './tmp',
-          format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
-          byteorder: 'Literal["little", "big"]' = sys.byteorder,
-          nanosecond: 'bool' = False, bidirectional: 'bool' = True,
-          analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'TraceFlowBase':
+def trace(protocol: TraceFlowName | str | type[ProtocolBase], *, fout: str = './tmp',
+          format: DumpFormat = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+          byteorder: Literal["little", "big"] = sys.byteorder,
+          nanosecond: bool = False, bidirectional: bool = True,
+          analyze: bool = False, timeout: Optional[float] = None) -> TraceFlowBase:
     """Trace flows.
 
     Arguments:

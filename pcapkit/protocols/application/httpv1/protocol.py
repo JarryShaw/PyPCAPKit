@@ -40,6 +40,8 @@ HTTP/1.* message is:
    after its module (:issue:`2529`).
 
 """
+from __future__ import annotations
+
 import re
 from enum import auto
 from typing import TYPE_CHECKING, cast
@@ -115,7 +117,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     ##########################################################################
 
     #: Type: Type of HTTP receipt.
-    _receipt: 'Type'
+    _receipt: Type
 
     #: :data:`~pcapkit.protocols.application.httpv1.mimic.MIMIC_RULES`, as
     #: :attr:`HTTP._mimic <pcapkit.protocols.application.http.protocol.HTTP._mimic>`
@@ -127,7 +129,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     ##########################################################################
 
     @property
-    def alias(self) -> 'Literal["HTTP/1.x", "HTTP/0.9", "HTTP/1.0", "HTTP/1.1"]':
+    def alias(self) -> Literal["HTTP/1.x", "HTTP/0.9", "HTTP/1.0", "HTTP/1.1"]:
         """Acronym of current protocol, by the version read; before, ``'HTTP/1.x'``,
         as :rfc:`9112#section-2.3` names the family.
 
@@ -143,7 +145,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         return f'HTTP/{version}'  # type: ignore[return-value]
 
     @property
-    def version(self) -> 'Literal["0.9", "1.0", "1.1"]':
+    def version(self) -> Literal["0.9", "1.0", "1.1"]:
         """Version of current protocol."""
         return self._info.receipt.version  # type: ignore[attr-defined]
 
@@ -151,7 +153,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_HTTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_HTTP:  # pylint: disable=unused-argument
         """Read Hypertext Transfer Protocol (HTTP/1.*).
 
         Structure of HTTP/1.* packet [:rfc:`7230`]:
@@ -210,17 +212,17 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         return http
 
     def make(self, *,  # type: ignore[override]
-             http_version: 'Literal["0.9", "1.0", "1.1", b"0.9", b"1.0", b"1.1"]' = '1.1',
-             method: 'Optional[Enum_Method | str | bytes]' = None,
-             uri: 'Optional[str | bytes]' = None,
-             status: 'Optional[Enum_StatusCode | int]' = None,
-             message: 'Optional[str | bytes]' = None,
-             headers: 'Optional[OrderedMultiDict[str, str]]' = None,
-             body: 'bytes' = b'',
-             charset: 'Optional[str]' = None,
-             raw_line: 'Optional[bytes]' = None,
-             raw_header: 'Sequence[bytes]' = (),
-             **kwargs: 'Any') -> 'Schema_HTTP':
+             http_version: Literal["0.9", "1.0", "1.1", b"0.9", b"1.0", b"1.1"] = '1.1',
+             method: Optional[Enum_Method | str | bytes] = None,
+             uri: Optional[str | bytes] = None,
+             status: Optional[Enum_StatusCode | int] = None,
+             message: Optional[str | bytes] = None,
+             headers: Optional[OrderedMultiDict[str, str]] = None,
+             body: bytes = b'',
+             charset: Optional[str] = None,
+             raw_line: Optional[bytes] = None,
+             raw_header: Sequence[bytes] = (),
+             **kwargs: Any) -> Schema_HTTP:
         """Make (construct) packet data.
 
         The start line and the field lines are built from the parsed values
@@ -314,7 +316,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HTTP/1"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["HTTP/1"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         :rfc:`9112` names the protocol ``HTTP/1.1``. This class also reads
@@ -357,7 +359,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     # Utilities.
     ##########################################################################
 
-    def _read_http_header(self, header: 'bytes') -> 'tuple[Data_Header, OrderedMultiDict[str, str]]':
+    def _read_http_header(self, header: bytes) -> tuple[Data_Header, OrderedMultiDict[str, str]]:
         """Read HTTP/1.* header.
 
         Structure of HTTP/1.* header [:rfc:`7230`]:
@@ -410,8 +412,8 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
 
         return header_line, header_fields
 
-    def _read_http_body(self, body: 'bytes', *,
-                        headers: 'OrderedMultiDict[str, str]') -> 'Any':
+    def _read_http_body(self, body: bytes, *,
+                        headers: OrderedMultiDict[str, str]) -> Any:
         """Read HTTP/1.* body.
 
         Args:
@@ -425,7 +427,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         return body
 
     @staticmethod
-    def _split_field_lines(headerfield: 'bytes') -> 'tuple[bytes, ...]':
+    def _split_field_lines(headerfield: bytes) -> tuple[bytes, ...]:
         """Split the field lines of an HTTP/1.* header.
 
         Args:
@@ -452,7 +454,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             raw_fields.append(line)
         return tuple(raw_fields)
 
-    def _read_start_line(self, startline: 'bytes') -> 'Data_Header':
+    def _read_start_line(self, startline: bytes) -> Data_Header:
         """Read an HTTP/1.* start line.
 
         Args:
@@ -474,7 +476,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             raise ProtocolError('HTTP: invalid format') from error
 
         if TYPE_CHECKING:
-            header_line: 'Data_Header'
+            header_line: Data_Header
 
         match1 = re.match(_RE_METHOD, para1)
         match2 = re.match(_RE_VERSION, para3)
@@ -504,12 +506,12 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             raise ProtocolError('HTTP: invalid format')
         return header_line
 
-    def _make_start_line(self, http_version: 'str | bytes', *,
-                         method: 'Optional[Enum_Method | str | bytes]' = None,
-                         uri: 'Optional[str | bytes]' = None,
-                         status: 'Optional[Enum_StatusCode | int]' = None,
-                         message: 'Optional[str | bytes]' = None,
-                         charset: 'Optional[str]' = None) -> 'bytes':
+    def _make_start_line(self, http_version: str | bytes, *,
+                         method: Optional[Enum_Method | str | bytes] = None,
+                         uri: Optional[str | bytes] = None,
+                         status: Optional[Enum_StatusCode | int] = None,
+                         message: Optional[str | bytes] = None,
+                         charset: Optional[str] = None) -> bytes:
         """Make an HTTP/1.* start line from its values.
 
         Args:
@@ -570,7 +572,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         return header_line
 
     @staticmethod
-    def _check_raw(raw: 'bytes', *values: 'str', fold: 'bool') -> 'None':
+    def _check_raw(raw: bytes, *values: str, fold: bool) -> None:
         """Refuse a raw line that would write a line break its values lack.
 
         Reading a line back strips the whitespace around its tokens, and that
@@ -593,7 +595,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
             if raw.count(char.encode()) != sum(value.count(char) for value in values):
                 raise ProtocolError('HTTP: raw line carries a CR or LF its values do not')
 
-    def _read_field_line(self, line: 'bytes') -> 'Optional[tuple[str, str]]':
+    def _read_field_line(self, line: bytes) -> Optional[tuple[str, str]]:
         """Read one HTTP/1.* field line.
 
         Args:
@@ -620,7 +622,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         return self.decode(name.strip(b' \t')), self.decode(value.strip(b' \t'))
 
     @staticmethod
-    def _kept_line(raw: 'bytes', *, lead: 'bool' = False) -> 'bool':
+    def _kept_line(raw: bytes, *, lead: bool = False) -> bool:
         """Whether :meth:`make` writes back a line that is no field line.
 
         Args:
@@ -635,7 +637,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         """
         return bool(raw) and raw.startswith((b' ', b'\t')) is lead and not re.search(rb'\r\n(?![ \t])', raw)
 
-    def _check_field_line(self, line: 'bytes') -> 'bool':
+    def _check_field_line(self, line: bytes) -> bool:
         """Report a line of the field section that breaks a rule of :rfc:`9112` or
         :rfc:`9110`, and tell whether it is a field line.
 
@@ -678,7 +680,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         return True
 
     @staticmethod
-    def _split_field_line(line: 'bytes') -> 'Optional[tuple[bytes, bytes]]':
+    def _split_field_line(line: bytes) -> Optional[tuple[bytes, bytes]]:
         """Split one HTTP/1.* field line at its colon.
 
         Args:
@@ -706,7 +708,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         name, colon, value = field.partition(b':')
         return (name, value) if colon else None
 
-    def _decode_text(self, text: 'bytes') -> 'tuple[str, Optional[str]]':
+    def _decode_text(self, text: bytes) -> tuple[str, Optional[str]]:
         """Decode start-line text, recording how to encode it back.
 
         The text is decoded by :meth:`self.decode

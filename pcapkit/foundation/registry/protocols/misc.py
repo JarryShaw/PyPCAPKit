@@ -16,6 +16,8 @@ registries.
    this module's functions (:issue:`2578`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.pcapng.block_type import BlockType as PCAPNG_BlockType
@@ -69,7 +71,7 @@ logger = get_logger(__name__)
 ###############################################################################
 
 
-def register_linktype(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_linktype(code: LinkType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -120,7 +122,7 @@ def register_linktype(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase
 
 
 # NOTE: pcapkit.protocols.misc.pcap.frame.protocol.Frame.__proto__
-def register_pcap(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_pcap(code: LinkType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -157,7 +159,7 @@ def register_pcap(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | 
 
 
 # NOTE: pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__proto__
-def register_pcapng(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_pcapng(code: LinkType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -199,8 +201,8 @@ def register_pcapng(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] 
 
 
 # NOTE: pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__block__
-def register_pcapng_block(code: 'PCAPNG_BlockType', meth: 'str | tuple[PCAPNG_BlockParser, PCAPNG_BlockConstructor]', *,
-                          schema: 'Optional[Type[Schema_PCAPNG_BlockType]]' = None) -> 'None':
+def register_pcapng_block(code: PCAPNG_BlockType, meth: str | tuple[PCAPNG_BlockParser, PCAPNG_BlockConstructor], *,
+                          schema: Optional[Type[Schema_PCAPNG_BlockType]] = None) -> None:
     """Register a block parser.
 
     The function will register the given block parser to the
@@ -242,8 +244,8 @@ def register_pcapng_block(code: 'PCAPNG_BlockType', meth: 'str | tuple[PCAPNG_Bl
 
 
 # NOTE: pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__option__
-def register_pcapng_option(code: 'PCAPNG_OptionType', meth: 'str | tuple[PCAPNG_OptionParser, PCAPNG_OptionConstructor]', *,
-                           schema: 'Optional[Type[Schema_PCAPNG_Option]]' = None) -> 'None':
+def register_pcapng_option(code: PCAPNG_OptionType, meth: str | tuple[PCAPNG_OptionParser, PCAPNG_OptionConstructor], *,
+                           schema: Optional[Type[Schema_PCAPNG_Option]] = None) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -286,8 +288,8 @@ def register_pcapng_option(code: 'PCAPNG_OptionType', meth: 'str | tuple[PCAPNG_
 
 
 # NOTE: pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__record__
-def register_pcapng_record(code: 'PCAPNG_RecordType', meth: 'str | tuple[PCAPNG_RecordParser, PCAPNG_RecordConstructor]', *,
-                           schema: 'Optional[Type[Schema_PCAPNG_NameResolutionRecord]]' = None) -> 'None':
+def register_pcapng_record(code: PCAPNG_RecordType, meth: str | tuple[PCAPNG_RecordParser, PCAPNG_RecordConstructor], *,
+                           schema: Optional[Type[Schema_PCAPNG_NameResolutionRecord]] = None) -> None:
     """Register a name resolution record parser.
 
     The function will register the given name resolution record parser to the
@@ -329,8 +331,8 @@ def register_pcapng_record(code: 'PCAPNG_RecordType', meth: 'str | tuple[PCAPNG_
 
 
 # NOTE: pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__secrets__
-def register_pcapng_secrets(code: 'PCAPNG_SecretsType', meth: 'str | tuple[PCAPNG_SecretsParser, PCAPNG_SecretsConstructor]', *,
-                            schema: 'Optional[Type[Schema_PCAPNG_DSBSecrets]]' = None) -> 'None':
+def register_pcapng_secrets(code: PCAPNG_SecretsType, meth: str | tuple[PCAPNG_SecretsParser, PCAPNG_SecretsConstructor], *,
+                            schema: Optional[Type[Schema_PCAPNG_DSBSecrets]] = None) -> None:
     """Register a decryption secrets parser.
 
     The function will register the given decryption secrets parser to the

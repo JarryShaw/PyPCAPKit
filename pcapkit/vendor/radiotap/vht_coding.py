@@ -12,6 +12,7 @@ The registry is the bits of the VHT field's ``coding``, as radiotap.org tables t
 its name comes from.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radiotap.flags import Flags
 

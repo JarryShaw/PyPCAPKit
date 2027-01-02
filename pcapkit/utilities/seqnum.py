@@ -11,6 +11,7 @@ line, as :rfc:`9293#section-3.4` compares TCP sequence numbers, so a stream cros
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
 
 __all__ = ['unwrap']
 
@@ -20,7 +21,7 @@ _HALF = 1 << 31
 _SPACE = 1 << 32
 
 
-def unwrap(seq: 'int', ref: 'int') -> 'int':
+def unwrap(seq: int, ref: int) -> int:
     """Place a 32-bit sequence number on the unwrapped line near ``ref``.
 
     Arguments:

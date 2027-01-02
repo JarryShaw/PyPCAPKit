@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 __all__ = [
     'FORCES_VERSION', 'FORCES_HEADER_LENGTH', 'FORCES_TLV_LENGTH', 'FORCES_ALIGN', 'FORCES_TYPES',

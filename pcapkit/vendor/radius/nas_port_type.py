@@ -9,6 +9,7 @@ NAS-Port-Type**, which is automatically generating
 :class:`pcapkit.const.radius.nas_port_type.NASPortType`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

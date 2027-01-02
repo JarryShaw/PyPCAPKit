@@ -8,6 +8,7 @@ This module contains the vendor crawler for **IPv4 Router Alert Option Values**,
 which is automatically generating :class:`pcapkit.const.ipv4.router_alert.RouterAlert`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class RouterAlert(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ip-parameters/ipv4-router-alert-option-values.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

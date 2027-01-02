@@ -4,6 +4,7 @@
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -29,7 +30,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: :data:`TCP's <pcapkit.foundation.traceflow.tcp.data.BufferID>` is, for the same
 #: reason; see :meth:`TraceFlow.make_bufid
 #: <pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid>`.
-BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
+BufferID: TypeAlias = tuple[_AT, int, _AT, int]
 
 
 class Deferred:
@@ -51,12 +52,12 @@ class Deferred:
 
     __slots__ = ('analyze', 'datagrams')
 
-    def __init__(self, analyze: 'Callable[[tuple[int, int], bytes], ProtocolBase]',
-                 datagrams: 'tuple[tuple[tuple[int, int], bytes], ...]') -> 'None':
+    def __init__(self, analyze: Callable[[tuple[int, int], bytes], ProtocolBase],
+                 datagrams: tuple[tuple[tuple[int, int], bytes], ...]) -> None:
         self.analyze = analyze
         self.datagrams = datagrams
 
-    def __call__(self) -> 'tuple[ProtocolBase, ...]':
+    def __call__(self) -> tuple[ProtocolBase, ...]:
         """Run the postponed parse.
 
         Returns:
@@ -79,29 +80,29 @@ class Packet(Info, Generic[_AT]):
 
     #: Data link type -- the PCAP global header's, or that of the PCAP-NG
     #: interface the packet was captured on.
-    protocol: 'Enum_LinkType'
+    protocol: Enum_LinkType
     #: Frame number.
-    index: 'int'
+    index: int
     #: Extracted frame info -- the default engine's frame, a third-party
     #: engine's :class:`~pcapkit.foundation.traceflow.data.FrameRecord`, or
     #: the :obj:`dict` PyShark's adapter reports, which carries no frame record.
-    frame: 'Data_Frame | FrameRecord | dict[str, Any]'
+    frame: Data_Frame | FrameRecord | dict[str, Any]
     #: Source IP.
-    src: '_AT'
+    src: _AT
     #: Destination IP.
-    dst: '_AT'
+    dst: _AT
     #: UDP source port.
-    srcport: 'int'
+    srcport: int
     #: UDP destination port.
-    dstport: 'int'
+    dstport: int
     #: Frame timestamp.
-    timestamp: 'float'
+    timestamp: float
     #: Raw :obj:`bytes` type UDP payload, i.e. the application-layer octets the
     #: datagram carries, as captured.
-    payload: 'bytes'
+    payload: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, protocol: 'Enum_LinkType', index: 'int', frame: 'Data_Frame | FrameRecord | dict[str, Any]', src: '_AT', dst: '_AT', srcport: 'int', dstport: 'int', timestamp: 'float', payload: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, protocol: Enum_LinkType, index: int, frame: Data_Frame | FrameRecord | dict[str, Any], src: _AT, dst: _AT, srcport: int, dstport: int, timestamp: float, payload: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -115,30 +116,30 @@ class Buffer(Info, Generic[_AT]):
     """
 
     #: Output dumper object.
-    fpout: 'Dumper'
+    fpout: Dumper
     #: List of frame index, **both directions**, in capture order. This is the
     #: authoritative ordering; :attr:`forward` and :attr:`reverse` are
     #: subsequences of it.
-    index: 'list[int]'
+    index: list[int]
     #: Flow label, built from the packet that opened the flow, cf.
     #: :meth:`TraceFlow._make_label
     #: <pcapkit.foundation.traceflow.traceflow.TraceFlow._make_label>`.
-    label: 'str'
+    label: str
     #: ``(address, port)`` of the endpoint whose packet opened this flow, which
     #: defines what "forward" means for it and which the :attr:`label` names first.
-    origin: 'tuple[_AT, int]'
+    origin: tuple[_AT, int]
     #: List of frame index sent **by** :attr:`origin`, in capture order.
-    forward: 'list[int]'
+    forward: list[int]
     #: List of frame index sent **to** :attr:`origin`, in capture order. Always
     #: empty when tracing unidirectionally.
-    reverse: 'list[int]'
+    reverse: list[int]
     #: Each datagram's ``(source, destination)`` port pair and payload, in
     #: capture order, or :data:`None` when the tracer was not asked to analyse
     #: the application layer.
-    payload: 'Optional[list[tuple[tuple[int, int], bytes]]]'
+    payload: Optional[list[tuple[tuple[int, int], bytes]]]
 
     if TYPE_CHECKING:
-        def __init__(self, fpout: 'Dumper', index: 'list[int]', label: 'str', origin: 'tuple[_AT, int]', forward: 'list[int]', reverse: 'list[int]', payload: 'Optional[list[tuple[tuple[int, int], bytes]]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, fpout: Dumper, index: list[int], label: str, origin: tuple[_AT, int], forward: list[int], reverse: list[int], payload: Optional[list[tuple[tuple[int, int], bytes]]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -161,22 +162,22 @@ class Index(DeferredPacket, Info):
 
     #: Path of the flow's output file, or :data:`None` when the output format
     #: writes no file. Open and finalised flows report the same path.
-    fpout: 'Optional[str]'
+    fpout: Optional[str]
     #: Tuple of frame index, **both directions**, in capture order.
-    index: 'tuple[int, ...]'
+    index: tuple[int, ...]
     #: Flow label, built from the packet that opened the flow.
-    label: 'str'
+    label: str
     #: Frame index of the packets travelling in the direction that opened the
     #: flow, in capture order.
-    forward: 'tuple[int, ...]'
+    forward: tuple[int, ...]
     #: Frame index of the packets travelling the other way, in capture order.
     #: Empty when tracing unidirectionally.
-    reverse: 'tuple[int, ...]'
+    reverse: tuple[int, ...]
     #: Each datagram's payload parsed as its **application layer**, one per
     #: frame of :attr:`index` and in its order, or :data:`None` when the tracer
     #: was not asked for it (``analyze=False``, the default). Parsed on the
     #: first read.
-    packet: 'Optional[tuple[ProtocolBase, ...]]'
+    packet: Optional[tuple[ProtocolBase, ...]]
 
     if TYPE_CHECKING:
-        def __init__(self, fpout: 'Optional[str]', index: 'tuple[int, ...]', label: 'str', forward: 'tuple[int, ...]', reverse: 'tuple[int, ...]', packet: 'Optional[tuple[ProtocolBase, ...] | Deferred]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, fpout: Optional[str], index: tuple[int, ...], label: str, forward: tuple[int, ...], reverse: tuple[int, ...], packet: Optional[tuple[ProtocolBase, ...] | Deferred]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

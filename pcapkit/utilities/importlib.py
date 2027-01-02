@@ -16,6 +16,8 @@ those imports write are copied or walked.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import importlib
 import threading
 import types
@@ -39,9 +41,9 @@ __all__ = ['lazy_exports', 'import_lock']
 import_lock = threading.RLock()
 
 
-def lazy_exports(package: 'str', namespace: 'dict[str, Any]',
-                 exports: 'Optional[Mapping[str, tuple[str, str]]]' = None, *,
-                 packages: 'Iterable[str]' = ()) -> 'tuple[Callable[[str], Any], Callable[[], list[str]]]':
+def lazy_exports(package: str, namespace: dict[str, Any],
+                 exports: Optional[Mapping[str, tuple[str, str]]] = None, *,
+                 packages: Iterable[str] = ()) -> tuple[Callable[[str], Any], Callable[[], list[str]]]:
     """Return the ``__getattr__`` and ``__dir__`` of a package that imports its exports on first use.
 
     A package binds both at module level, after its ``__all__``, and imports the
@@ -101,7 +103,7 @@ def lazy_exports(package: 'str', namespace: 'dict[str, Any]',
         table.update((export, (name, export)) for export in module.__all__)
     submodules = {module for module, _ in table.values()}
 
-    def __getattr__(name: 'str') -> 'Any':
+    def __getattr__(name: str) -> Any:
         if name in table:
             with import_lock:
                 # NOTE: another thread may have bound it while this one waited.
@@ -116,7 +118,7 @@ def lazy_exports(package: 'str', namespace: 'dict[str, Any]',
                 return importlib.import_module(f'{package}.{name}')
         raise AttributeError(f'module {package!r} has no attribute {name!r}')
 
-    def __dir__() -> 'list[str]':
+    def __dir__() -> list[str]:
         names = {name for name in namespace if name.startswith('__') and name.endswith('__')}
         names -= {'__getattr__', '__dir__'}
         names.update(namespace.get('__all__', ()), table, submodules)

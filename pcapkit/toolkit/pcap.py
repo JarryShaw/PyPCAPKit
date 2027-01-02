@@ -21,6 +21,8 @@ adapters of every engine keep the TCP ones' records of a TLS stream with
 stop reading a packet's chunks where :func:`~pcapkit.toolkit.pcap._sctp_stops` says.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
@@ -86,28 +88,28 @@ class TCPSegment(NamedTuple):
     """
 
     #: Info of the IP layer carrying the segment, the innermost one in a tunnel.
-    ip: 'Data_IPv4 | Data_IPv6'
+    ip: Data_IPv4 | Data_IPv6
     #: TCP source port.
-    srcport: 'int'
+    srcport: int
     #: TCP destination port.
-    dstport: 'int'
+    dstport: int
     #: TCP sequence number.
-    seq: 'int'
+    seq: int
     #: TCP acknowledgement number.
-    ack: 'int'
+    ack: int
     #: TCP synchronise (SYN) flag.
-    syn: 'bool'
+    syn: bool
     #: TCP finish (FIN) flag.
-    fin: 'bool'
+    fin: bool
     #: TCP reset (RST) flag.
-    rst: 'bool'
+    rst: bool
     #: Raw TCP header, as captured.
-    header: 'bytes'
+    header: bytes
     #: Raw TCP payload, as captured.
-    payload: 'bytes'
+    payload: bytes
 
 
-def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP | SCTP]' = TCP) -> 'tuple[Optional[IPv4 | IPv6], Optional[TCP | UDP | SCTP]]':  # pylint: disable=line-too-long
+def _carrier(frame: ProtocolBase, transport: type[TCP | UDP | SCTP] = TCP) -> tuple[Optional[IPv4 | IPv6], Optional[TCP | UDP | SCTP]]:  # pylint: disable=line-too-long
     """Fetch the TCP, UDP or SCTP layer of a frame and the IP layer that carries it.
 
     Args:
@@ -153,7 +155,7 @@ def _carrier(frame: 'ProtocolBase', transport: 'type[TCP | UDP | SCTP]' = TCP) -
     return ip, (cast('TCP | UDP | SCTP', frame[name]) if name in frame else None)
 
 
-def tcp_segment(frame: 'ProtocolBase') -> 'Optional[TCPSegment]':
+def tcp_segment(frame: ProtocolBase) -> Optional[TCPSegment]:
     """The TCP segment ``frame`` carries, or :data:`None` if it carries none.
 
     The TCP reassembly and flow tracing adapters of this module and of
@@ -241,7 +243,7 @@ def tcp_segment(frame: 'ProtocolBase') -> 'Optional[TCPSegment]':
     )
 
 
-def _fragment(frame: 'ProtocolBase', version: 'type[IPv4 | IPv6]') -> 'Optional[IPv4 | IPv6]':
+def _fragment(frame: ProtocolBase, version: type[IPv4 | IPv6]) -> Optional[IPv4 | IPv6]:
     """Fetch the IPv4 or IPv6 layer of a frame that IP reassembly reads.
 
     Args:
@@ -278,7 +280,7 @@ def _fragment(frame: 'ProtocolBase', version: 'type[IPv4 | IPv6]') -> 'Optional[
     return outermost
 
 
-def _ipv4_datagram(frame: 'ProtocolBase') -> 'Optional[IPv4]':
+def _ipv4_datagram(frame: ProtocolBase) -> Optional[IPv4]:
     """Fetch the IPv4 datagram of a frame that IPv4 reassembly reads.
 
     The IPv4 adapters of this module and of :mod:`pcapkit.toolkit.pcapng` read
@@ -305,7 +307,7 @@ def _ipv4_datagram(frame: 'ProtocolBase') -> 'Optional[IPv4]':
     return ipv4
 
 
-def ipv4_reassembly(frame: 'Frame') -> 'IP_Packet[IPv4Address] | None':
+def ipv4_reassembly(frame: Frame) -> IP_Packet[IPv4Address] | None:
     """Make data for IPv4 reassembly.
 
     A frame can be reassembled if it contains an IPv4 layer
@@ -354,7 +356,7 @@ def ipv4_reassembly(frame: 'Frame') -> 'IP_Packet[IPv4Address] | None':
     return None
 
 
-def ipv6_reassembly(frame: 'Frame') -> 'IP_Packet[IPv6Address] | None':
+def ipv6_reassembly(frame: Frame) -> IP_Packet[IPv6Address] | None:
     """Make data for IPv6 reassembly.
 
     A frame can be reassembled if it contains an IPv6 layer
@@ -409,7 +411,7 @@ def ipv6_reassembly(frame: 'Frame') -> 'IP_Packet[IPv6Address] | None':
     return None
 
 
-def tcp_reassembly(frame: 'Frame') -> 'TCP_Packet | None':
+def tcp_reassembly(frame: Frame) -> TCP_Packet | None:
     """Make data for TCP reassembly.
 
     A frame can be reassembled if it contains a TCP layer
@@ -453,8 +455,8 @@ def tcp_reassembly(frame: 'Frame') -> 'TCP_Packet | None':
     return None
 
 
-def _dtls_fragments(frame: 'ProtocolBase', *, num: 'int',
-                    timestamp: 'float') -> 'Optional[tuple[DTLS_Packet, ...]]':
+def _dtls_fragments(frame: ProtocolBase, *, num: int,
+                    timestamp: float) -> Optional[tuple[DTLS_Packet, ...]]:
     """Make data for DTLS handshake-message reassembly from a frame's DTLS record.
 
     The DTLS adapters of this module and of :mod:`pcapkit.toolkit.pcapng` read
@@ -517,7 +519,7 @@ def _dtls_fragments(frame: 'ProtocolBase', *, num: 'int',
     return packets or None
 
 
-def dtls_reassembly(frame: 'Frame') -> 'Optional[tuple[DTLS_Packet, ...]]':
+def dtls_reassembly(frame: Frame) -> Optional[tuple[DTLS_Packet, ...]]:
     """Make data for DTLS handshake-message reassembly.
 
     A frame can be reassembled if UDP carries a DTLS layer
@@ -543,7 +545,7 @@ def dtls_reassembly(frame: 'Frame') -> 'Optional[tuple[DTLS_Packet, ...]]':
     return _dtls_fragments(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
 
 
-def _sctp_stops(kind: 'int') -> 'bool':
+def _sctp_stops(kind: int) -> bool:
     """Tell whether an SCTP chunk's type stops the reading of its packet's chunks.
 
     The SCTP adapters of every engine read no chunk from such a one on.
@@ -588,8 +590,8 @@ def _sctp_stops(kind: 'int') -> 'bool':
     return Enum_Chunk.get(kind).name.startswith(('Unassigned', 'Reserved'))
 
 
-def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int', timestamp: 'float',
-                    whole: 'bool' = False) -> 'Optional[tuple[SCTP_Packet, ...]]':
+def _sctp_fragments(frame: ProtocolBase, *, num: int, timestamp: float,
+                    whole: bool = False) -> Optional[tuple[SCTP_Packet, ...]]:
     """Make data for SCTP user-message reassembly from a frame's SCTP packet.
 
     The SCTP adapters of this module and of :mod:`pcapkit.toolkit.pcapng` read
@@ -673,7 +675,7 @@ def _sctp_fragments(frame: 'ProtocolBase', *, num: 'int', timestamp: 'float',
     return tuple(packets) or None
 
 
-def sctp_reassembly(frame: 'Frame') -> 'Optional[tuple[SCTP_Packet, ...]]':
+def sctp_reassembly(frame: Frame) -> Optional[tuple[SCTP_Packet, ...]]:
     """Make data for SCTP user-message reassembly.
 
     A frame can be reassembled if it contains an SCTP layer
@@ -697,7 +699,7 @@ def sctp_reassembly(frame: 'Frame') -> 'Optional[tuple[SCTP_Packet, ...]]':
     return _sctp_fragments(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
 
 
-def _udp_fragment(frame: 'ProtocolBase', *, num: 'int', timestamp: 'float') -> 'Optional[UDP_Packet]':
+def _udp_fragment(frame: ProtocolBase, *, num: int, timestamp: float) -> Optional[UDP_Packet]:
     """Make data for UDP FRAG reassembly from a frame's UDP datagram.
 
     The UDP FRAG adapters of this module and of :mod:`pcapkit.toolkit.pcapng`
@@ -737,7 +739,7 @@ def _udp_fragment(frame: 'ProtocolBase', *, num: 'int', timestamp: 'float') -> '
     )
 
 
-def udp_reassembly(frame: 'Frame') -> 'Optional[UDP_Packet]':
+def udp_reassembly(frame: Frame) -> Optional[UDP_Packet]:
     """Make data for UDP FRAG reassembly.
 
     A frame can be reassembled if its first UDP layer
@@ -760,7 +762,7 @@ def udp_reassembly(frame: 'Frame') -> 'Optional[UDP_Packet]':
     return _udp_fragment(frame, num=frame.info.number, timestamp=float(frame.info.time_epoch))
 
 
-def _tls_segment(packet: 'Optional[TCP_Packet]') -> 'Optional[TCP_Packet]':
+def _tls_segment(packet: Optional[TCP_Packet]) -> Optional[TCP_Packet]:
     """Keep a segment's TCP reassembly record if its stream carries TLS.
 
     The TLS adapters of this module and of the other :mod:`pcapkit.toolkit` modules
@@ -786,7 +788,7 @@ def _tls_segment(packet: 'Optional[TCP_Packet]') -> 'Optional[TCP_Packet]':
     return packet
 
 
-def tls_reassembly(frame: 'Frame') -> 'TCP_Packet | None':
+def tls_reassembly(frame: Frame) -> TCP_Packet | None:
     """Make data for TLS record reassembly.
 
     A frame can be reassembled if it can be for TCP reassembly (see
@@ -810,7 +812,7 @@ def tls_reassembly(frame: 'Frame') -> 'TCP_Packet | None':
     return _tls_segment(tcp_reassembly(frame))
 
 
-def tcp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_TCP_Packet | None':
+def tcp_traceflow(frame: Frame, *, data_link: LinkType) -> TF_TCP_Packet | None:
     """Trace packet flow for TCP.
 
     A frame can be traced if it contains a TCP layer
@@ -851,7 +853,7 @@ def tcp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_TCP_Packet | 
     return None
 
 
-def udp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_UDP_Packet | None':
+def udp_traceflow(frame: Frame, *, data_link: LinkType) -> TF_UDP_Packet | None:
     """Trace packet flow for UDP.
 
     A frame can be traced if it contains a UDP layer
@@ -890,7 +892,7 @@ def udp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_UDP_Packet | 
     )
 
 
-def ip_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_IP_Packet | None':
+def ip_traceflow(frame: Frame, *, data_link: LinkType) -> TF_IP_Packet | None:
     """Trace packet flow for IP conversations.
 
     A frame can be traced if it contains an IPv4 or IPv6 layer
@@ -925,8 +927,8 @@ def ip_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_IP_Packet | No
     )
 
 
-def _sctp_flow(frame: 'ProtocolBase', *, protocol: 'LinkType', record: 'Any', num: 'int',
-               timestamp: 'float') -> 'Optional[TF_SCTP_Packet]':
+def _sctp_flow(frame: ProtocolBase, *, protocol: LinkType, record: Any, num: int,
+               timestamp: float) -> Optional[TF_SCTP_Packet]:
     """Make data for SCTP flow tracing from a frame's SCTP packet.
 
     The SCTP flow tracing adapters of this module and of
@@ -987,7 +989,7 @@ def _sctp_flow(frame: 'ProtocolBase', *, protocol: 'LinkType', record: 'Any', nu
     )
 
 
-def sctp_traceflow(frame: 'Frame', *, data_link: 'LinkType') -> 'TF_SCTP_Packet | None':
+def sctp_traceflow(frame: Frame, *, data_link: LinkType) -> TF_SCTP_Packet | None:
     """Trace packet flow for SCTP associations.
 
     A frame can be traced if it contains an SCTP layer

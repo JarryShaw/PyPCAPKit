@@ -9,6 +9,7 @@ on its answer. Every multi-octet numeric field is little-endian, as
 :ieee:`802.11-2020` §9.2.2, *Conventions*, has it.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -31,20 +32,20 @@ class Layout(NamedTuple):
     """Fields a MAC header carries after Frame Control, Duration/ID and Address 1."""
 
     #: Address 2.
-    addr2: 'bool'
+    addr2: bool
     #: Address 3.
-    addr3: 'bool'
+    addr3: bool
     #: Sequence Control.
-    seq_ctrl: 'bool'
+    seq_ctrl: bool
     #: Address 4.
-    addr4: 'bool'
+    addr4: bool
     #: QoS Control.
-    qos_control: 'bool'
+    qos_control: bool
     #: HT Control.
-    ht_control: 'bool'
+    ht_control: bool
 
 
-def layout(frame_control: 'int') -> 'Layout':
+def layout(frame_control: int) -> Layout:
     """Decide which fields a protocol version 0 MAC header carries.
 
     * A Management frame carries Address 2, Address 3 and Sequence Control
@@ -92,7 +93,7 @@ def layout(frame_control: 'int') -> 'Layout':
     return Layout(False, False, False, False, False, False)
 
 
-def ieee802_11_payload_length(pkt: 'dict[str, Any]') -> 'int':
+def ieee802_11_payload_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`IEEE802_11.payload`.
 
     Args:
@@ -122,54 +123,54 @@ class IEEE802_11(Schema):
     """
 
     #: Frame Control.
-    frame_control: 'int' = UInt16Field(byteorder='little')
+    frame_control: int = UInt16Field(byteorder='little')
     #: Duration/ID.
-    duration_id: 'int' = UInt16Field(byteorder='little')
+    duration_id: int = UInt16Field(byteorder='little')
     #: Address 1.
-    addr1: 'bytes' = BytesField(length=6)
+    addr1: bytes = BytesField(length=6)
     #: Address 2, where :func:`layout` says so.
-    addr2: 'Optional[bytes]' = ConditionalField(
+    addr2: Optional[bytes] = ConditionalField(
         BytesField(length=6),
         lambda packet: layout(packet['frame_control']).addr2,
     )
     #: Address 3, where :func:`layout` says so.
-    addr3: 'Optional[bytes]' = ConditionalField(
+    addr3: Optional[bytes] = ConditionalField(
         BytesField(length=6),
         lambda packet: layout(packet['frame_control']).addr3,
     )
     #: Sequence Control, where :func:`layout` says so.
-    seq_ctrl: 'Optional[int]' = ConditionalField(
+    seq_ctrl: Optional[int] = ConditionalField(
         UInt16Field(byteorder='little'),
         lambda packet: layout(packet['frame_control']).seq_ctrl,
     )
     #: Address 4, where :func:`layout` says so.
-    addr4: 'Optional[bytes]' = ConditionalField(
+    addr4: Optional[bytes] = ConditionalField(
         BytesField(length=6),
         lambda packet: layout(packet['frame_control']).addr4,
     )
     #: QoS Control, where :func:`layout` says so.
-    qos_control: 'Optional[int]' = ConditionalField(
+    qos_control: Optional[int] = ConditionalField(
         UInt16Field(byteorder='little'),
         lambda packet: layout(packet['frame_control']).qos_control,
     )
     #: HT Control, where :func:`layout` says so.
-    ht_control: 'Optional[int]' = ConditionalField(
+    ht_control: Optional[int] = ConditionalField(
         UInt32Field(byteorder='little'),
         lambda packet: layout(packet['frame_control']).ht_control,
     )
     #: Frame body.
-    payload: 'bytes' = PayloadField(length=ieee802_11_payload_length)
+    payload: bytes = PayloadField(length=ieee802_11_payload_length)
     #: FCS, where the frame ends with one.
-    fcs: 'Optional[int]' = ConditionalField(
+    fcs: Optional[int] = ConditionalField(
         UInt32Field(byteorder='little'),
         lambda pkt: pkt['__fcs__'],
     )
     # NOTE: Not an Extent: no Length bounds a frame, and this is an FCS the capture cut short (#4323).
     #: Octets of the FCS a capture cut short inside it holds.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: bytes = PayloadField(default=b'')
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -179,7 +180,7 @@ class IEEE802_11(Schema):
         packet.setdefault('__fcs__', False)
         packet.setdefault('__trailer__', 0)
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process.
 
         Args:
@@ -190,14 +191,14 @@ class IEEE802_11(Schema):
         packet['__trailer__'] = len(packet.get('trailer') or b'')
 
     if TYPE_CHECKING:
-        def __init__(self, frame_control: 'int', duration_id: 'int', addr1: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     addr2: 'Optional[bytes]', addr3: 'Optional[bytes]',  # pylint: disable=unused-argument
-                     seq_ctrl: 'Optional[int]', addr4: 'Optional[bytes]',  # pylint: disable=unused-argument
-                     qos_control: 'Optional[int]', ht_control: 'Optional[int]',  # pylint: disable=unused-argument
-                     payload: 'bytes | ProtocolBase | Schema | dict[str, Any]',  # pylint: disable=unused-argument
-                     fcs: 'Optional[int]' = None, trailer: 'bytes' = b'') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, frame_control: int, duration_id: int, addr1: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     addr2: Optional[bytes], addr3: Optional[bytes],  # pylint: disable=unused-argument
+                     seq_ctrl: Optional[int], addr4: Optional[bytes],  # pylint: disable=unused-argument
+                     qos_control: Optional[int], ht_control: Optional[int],  # pylint: disable=unused-argument
+                     payload: bytes | ProtocolBase | Schema | dict[str, Any],  # pylint: disable=unused-argument
+                     fcs: Optional[int] = None, trailer: bytes = b'') -> None: ...  # pylint: disable=unused-argument
 
-    def _frame_end_field(self) -> 'Optional[str]':
+    def _frame_end_field(self) -> Optional[str]:
         """The field this header's message runs to the end of its frame in.
 
         Returns:

@@ -15,6 +15,7 @@ submission server send. A code the ``Reply-code`` grammar admits with no member
 is ``Unassigned``.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -64,7 +65,7 @@ class ReplyCode(Vendor):
     #: :rfc:`5321#section-4.2`, a first digit of 2 to 5 and a second of 0 to 5.
     FLAG = 'isinstance(value, int) and 200 <= value <= 599 and value // 10 % 10 <= 5'
 
-    def request(self) -> 'dict[int, tuple[str, tuple[str, ...]]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, tuple[str, ...]]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -73,7 +74,7 @@ class ReplyCode(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, tuple[str, ...]]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, tuple[str, ...]]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -85,8 +86,8 @@ class ReplyCode(Vendor):
         """
         return collections.Counter(f'CODE_{code}' for code in data)
 
-    def process(self, data: 'dict[int, tuple[str, tuple[str, ...]]]',  # type: ignore[override]
-                ) -> 'tuple[list[str], list[str]]':
+    def process(self, data: dict[int, tuple[str, tuple[str, ...]]],  # type: ignore[override]
+                ) -> tuple[list[str], list[str]]:
         """Process registry data.
 
         Args:

@@ -14,6 +14,7 @@ The registry gives each Namespace ID in hexadecimal, beside a Contact column tha
 Reference`` shape it expects.
 
 """
+from __future__ import annotations
 
 import csv
 import io
@@ -31,7 +32,7 @@ class OperatorNamespace(ServiceType):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/radius-types/radius-types-19.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

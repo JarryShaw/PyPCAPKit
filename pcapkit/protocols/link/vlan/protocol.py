@@ -41,6 +41,8 @@ it, so its :meth:`~pcapkit.protocols.protocol.Protocol.__index__` raises.
 .. [*] https://en.wikipedia.org/wiki/IEEE_802.1Q
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -154,12 +156,12 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
     ##########################################################################
 
     @property
-    def length(self) -> 'Literal[4]':
+    def length(self) -> Literal[4]:
         """Header length of current protocol."""
         return 4
 
     @property
-    def protocol(self) -> 'Enum_EtherType':
+    def protocol(self) -> Enum_EtherType:
         """Name of next layer protocol."""
         return self._info.type
 
@@ -168,7 +170,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["VLAN"], Literal["C_Tag"], Literal["S_Tag"]]':
+    def id(cls) -> tuple[Literal["VLAN"], Literal["C_Tag"], Literal["S_Tag"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -181,7 +183,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         """
         return ('VLAN', 'C_Tag', 'S_Tag')
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_VLAN':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_VLAN:
         """Read 802.1Q/802.1ad VLAN tag type.
 
         Structure of 802.1Q/802.1ad VLAN tag type [:ieee:`802.1Q-2018`]:
@@ -243,14 +245,14 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         return self._decode_next_layer(vlan, _type, remaining)
 
     def make(self, *,
-             tci: 'Optional[Schema_TCI | TCIType]' = None,
-             pcp: 'Enum_PriorityLevel | int' = Enum_PriorityLevel.BE,
-             dei: 'bool' = False,
-             vid: 'int' = 0,
-             type: 'Enum_EtherType | int' = Enum_EtherType.Internet_Protocol_version_4,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_VLAN':
+             tci: Optional[Schema_TCI | TCIType] = None,
+             pcp: Enum_PriorityLevel | int = Enum_PriorityLevel.BE,
+             dei: bool = False,
+             vid: int = 0,
+             type: Enum_EtherType | int = Enum_EtherType.Internet_Protocol_version_4,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_VLAN:
         """Make (construct) packet data.
 
         Args:
@@ -311,7 +313,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         )
 
     @classmethod
-    def from_schema(cls, schema: 'Schema_VLAN | dict[str, Any]') -> 'Self':
+    def from_schema(cls, schema: Schema_VLAN | dict[str, Any]) -> Self:
         """Create protocol instance from schema.
 
         Args:
@@ -333,7 +335,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         return super().from_schema(schema)
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -352,12 +354,12 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         'tci': ('tci', lambda tci: None if tci is None else dict(tci)),
     }
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
-    def __post_init__(self, file: 'IO[bytes] | bytes | None' = None,
-                      length: 'int | None' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: IO[bytes] | bytes | None = None,
+                      length: int | None = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -382,8 +384,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
     ##########################################################################
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -410,7 +412,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
 
         """
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
 
         # NOTE: An LLC PDU is handed the pad as an EtherType's payload is, 46 octets, not 42 (#4323, #4424).
         if proto <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length, self) is None:

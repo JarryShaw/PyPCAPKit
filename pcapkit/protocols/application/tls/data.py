@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for TLS protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -21,11 +22,11 @@ class TLS(Protocol):
     """Data model for TLS protocol."""
 
     #: Content type.
-    content_type: 'Enum_ContentType'
+    content_type: Enum_ContentType
     #: Legacy record version (``major << 8 | minor``).
-    version: 'int'
+    version: int
     #: Length of the record fragment.
-    length: 'int'
+    length: int
     #: Decoded record content. For ``handshake``, ``alert``, ``change_cipher_spec`` and
     #: ``heartbeat``, this is a tuple of :class:`~pcapkit.protocols.application.ssl.data.Handshake`, an
     #: :class:`~pcapkit.protocols.application.ssl.data.Alert`, a
@@ -41,7 +42,7 @@ class TLS(Protocol):
     #: .. versionchanged:: 1.11.0
     #:
     #:    A ``heartbeat`` record decodes (:issue:`2969`).
-    content: 'Any'
+    content: Any
 
     if TYPE_CHECKING:
-        def __init__(self, content_type: 'Enum_ContentType', version: 'int', length: 'int', content: 'Any') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, content_type: Enum_ContentType, version: int, length: int, content: Any) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

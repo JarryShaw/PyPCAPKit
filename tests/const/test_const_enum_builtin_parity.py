@@ -1162,7 +1162,7 @@ class ConstEnumGuardTemplateTests(unittest.TestCase):
                         vendor_name,
                     ))
 
-                self.assertIn("def __repr__(self) -> 'str':", rendered)
+                self.assertIn("def __repr__(self) -> str:", rendered)
                 self.assertNotIn('consider-using-f-string', rendered)
                 self.assertEqual(rendered, committed)
 
@@ -1293,7 +1293,7 @@ class ConstEnumGuardTemplateTests(unittest.TestCase):
         for vendor_name, _, _ in ISSUE_818_TRIPLE:
             with self.subTest(vendor=vendor_name):
                 source = inspect.getsource(importlib.import_module(vendor_name))
-                repr_def = source[source.index("def __repr__(self) -> 'str':"):]
+                repr_def = source[source.index("def __repr__(self) -> str:"):]
                 repr_line = next(line for line in repr_def.splitlines()[1:]
                                  if line.strip().startswith('return'))
                 self.assertNotIn('%', repr_line,

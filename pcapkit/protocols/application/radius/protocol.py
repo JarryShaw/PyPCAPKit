@@ -30,6 +30,8 @@ below:
 .. [*] https://en.wikipedia.org/wiki/RADIUS
 
 """
+from __future__ import annotations
+
 import collections
 import datetime
 import ipaddress
@@ -97,11 +99,11 @@ __all__ = ['RADIUS']
 #: resolved there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 #: The EAP packets EAP-Message attributes carry are parsed as, resolved at the
 #: parse, as :data:`_UDP` is.
-_EAP: 'ModuleDescriptor[EAP]' = ModuleDescriptor('pcapkit.protocols.link.eap.protocol', 'EAP')
+_EAP: ModuleDescriptor[EAP] = ModuleDescriptor('pcapkit.protocols.link.eap.protocol', 'EAP')
 
 #: The value registry of each ``enum`` attribute IANA keeps one for, as its title
 #: names the attribute (``radius-types-4`` to ``radius-types-26``), resolved at the
@@ -440,17 +442,17 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Remote Authentication Dial In User Service"]':
+    def name(self) -> Literal["Remote Authentication Dial In User Service"]:
         """Name of current protocol."""
         return 'Remote Authentication Dial In User Service'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the whole packet."""
         return max(self._info.length, RADIUS_HEADER_LENGTH)
 
     @property
-    def code(self) -> 'Enum_Code':
+    def code(self) -> Enum_Code:
         """Code of current packet."""
         return self._info.code
 
@@ -458,7 +460,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RADIUS':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_RADIUS:
         """Read Remote Authentication Dial In User Service.
 
         Structure of RADIUS packet [:rfc:`2865`]:
@@ -550,14 +552,14 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         return self._decode_next_layer(radius, -1, 0)
 
     def make(self, *,
-             code: 'Enum_Code | int' = Enum_Code.Access_Request,
-             identifier: 'int' = 0,
-             total_length: 'Optional[int]' = None,
-             authenticator: 'bytes' = bytes(RADIUS_AUTHENTICATOR_LENGTH),
-             attributes: 'Iterable[Data_Attribute | Mapping[str, Any]]' = (),
-             remainder: 'bytes' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_RADIUS':  # pylint: disable=unused-argument
+             code: Enum_Code | int = Enum_Code.Access_Request,
+             identifier: int = 0,
+             total_length: Optional[int] = None,
+             authenticator: bytes = bytes(RADIUS_AUTHENTICATOR_LENGTH),
+             attributes: Iterable[Data_Attribute | Mapping[str, Any]] = (),
+             remainder: bytes = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_RADIUS:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -638,8 +640,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         )
 
     @classmethod
-    def register_attribute(cls, code: 'Enum_Attribute | Enum_ExtendedAttribute',
-                           meth: 'str | tuple[AttributeParser, AttributeConstructor]') -> 'None':
+    def register_attribute(cls, code: Enum_Attribute | Enum_ExtendedAttribute,
+                           meth: str | tuple[AttributeParser, AttributeConstructor]) -> None:
         """Register an attribute value parser.
 
         Args:
@@ -664,7 +666,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         cls.__attribute__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -690,7 +692,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         'length': 'total_length',
     }
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the header's."""
         return RADIUS_HEADER_LENGTH
 
@@ -698,7 +700,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
     # Utilities.
     ##########################################################################
 
-    def _read_radius_attributes(self, data: 'bytes', end: 'int') -> 'tuple[tuple[Data_Attribute, ...], bytes]':
+    def _read_radius_attributes(self, data: bytes, end: int) -> tuple[tuple[Data_Attribute, ...], bytes]:
         """Read attributes.
 
         Args:
@@ -743,7 +745,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_concat(entries)
         return tuple(attributes), data[offset:]
 
-    def _make_radius_attributes(self, attributes: 'Iterable[Data_Attribute | Mapping[str, Any]]') -> 'bytes':
+    def _make_radius_attributes(self, attributes: Iterable[Data_Attribute | Mapping[str, Any]]) -> bytes:
         """Make attributes.
 
         Args:
@@ -779,7 +781,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             out += bytes((int(type_), size)) + body
         return bytes(out)
 
-    def _make_radius_remainder(self, remainder: 'bytes') -> 'bytes':
+    def _make_radius_remainder(self, remainder: bytes) -> bytes:
         """Make the octets after the last whole attribute.
 
         Args:
@@ -804,7 +806,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
                                 'ends inside')
         return bytes(remainder)
 
-    def _read_attr_unknown(self, code: 'AttributeCode', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_attr_unknown(self, code: AttributeCode, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read a value with no data type registered: its raw octets.
 
         Args:
@@ -817,7 +819,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         """
         return data
 
-    def _read_attr_text(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Text':
+    def _read_attr_text(self, code: AttributeCode, data: bytes) -> Data_Text:
         """Read a value of data type ``text`` (:rfc:`8044#section-3.4`).
 
         Args:
@@ -838,7 +840,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: {self._radius_name(code)} invalid text: {data!r}') from exc
         return Data_Text(text=text)
 
-    def _read_attr_string(self, code: 'AttributeCode', data: 'bytes') -> 'bytes':
+    def _read_attr_string(self, code: AttributeCode, data: bytes) -> bytes:
         """Read a value of data type ``string`` (:rfc:`8044#section-3.5`).
 
         Args:
@@ -855,7 +857,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'string', data)
         return data
 
-    def _read_attr_ipv4addr(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Address':
+    def _read_attr_ipv4addr(self, code: AttributeCode, data: bytes) -> Data_Address:
         """Read a value of data type ``ipv4addr`` (:rfc:`8044#section-3.8`).
 
         Args:
@@ -872,7 +874,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'ipv4addr', data)
         return Data_Address(address=ipaddress.IPv4Address(data))
 
-    def _read_attr_integer(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Integer':
+    def _read_attr_integer(self, code: AttributeCode, data: bytes) -> Data_Integer:
         """Read a value of data type ``integer`` (:rfc:`8044#section-3.1`).
 
         Args:
@@ -889,7 +891,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'integer', data)
         return Data_Integer(value=int.from_bytes(data, 'big'))
 
-    def _read_attr_enum(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Integer':
+    def _read_attr_enum(self, code: AttributeCode, data: bytes) -> Data_Integer:
         """Read a value of data type ``enum`` (:rfc:`8044#section-3.2`).
 
         Args:
@@ -913,7 +915,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             value = registry.klass._value2member_map_.get(value, value)  # pylint: disable=protected-access
         return Data_Integer(value=value)
 
-    def _read_attr_vsa(self, code: 'AttributeCode', data: 'bytes') -> 'Data_VendorSpecific':
+    def _read_attr_vsa(self, code: AttributeCode, data: bytes) -> Data_VendorSpecific:
         """Read a value of data type ``vsa`` (:rfc:`8044#section-3.14`).
 
         Args:
@@ -931,7 +933,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'vsa', data)
         return Data_VendorSpecific(vendor_id=int.from_bytes(data[:4], 'big'), data=data[4:])
 
-    def _read_attr_time(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Time':
+    def _read_attr_time(self, code: AttributeCode, data: bytes) -> Data_Time:
         """Read a value of data type ``time`` (:rfc:`8044#section-3.3`).
 
         Args:
@@ -949,7 +951,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         seconds = int.from_bytes(data, 'big')
         return Data_Time(timestamp=datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc))
 
-    def _read_attr_concat(self, code: 'AttributeCode', data: 'bytes') -> 'bytes':
+    def _read_attr_concat(self, code: AttributeCode, data: bytes) -> bytes:
         """Read a value of data type ``concat`` (:rfc:`8044#section-3.6`).
 
         Args:
@@ -966,7 +968,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'concat', data)
         return data
 
-    def _read_attr_ipv6addr(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Address':
+    def _read_attr_ipv6addr(self, code: AttributeCode, data: bytes) -> Data_Address:
         """Read a value of data type ``ipv6addr`` (:rfc:`8044#section-3.9`).
 
         Args:
@@ -983,7 +985,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'ipv6addr', data)
         return Data_Address(address=ipaddress.IPv6Address(data))
 
-    def _read_attr_ifid(self, code: 'AttributeCode', data: 'bytes') -> 'bytes':
+    def _read_attr_ifid(self, code: AttributeCode, data: bytes) -> bytes:
         """Read a value of data type ``ifid`` (:rfc:`8044#section-3.7`).
 
         Args:
@@ -1000,7 +1002,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'ifid', data)
         return data
 
-    def _read_attr_ipv6prefix(self, code: 'AttributeCode', data: 'bytes') -> 'Data_IPv6Prefix':
+    def _read_attr_ipv6prefix(self, code: AttributeCode, data: bytes) -> Data_IPv6Prefix:
         """Read a value of data type ``ipv6prefix`` (:rfc:`8044#section-3.10`).
 
         Args:
@@ -1031,7 +1033,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         return Data_IPv6Prefix(reserved=reserved, prefix_length=prefix_length, prefix=network,
                                prefix_size=len(prefix))
 
-    def _read_attr_integer64(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Integer':
+    def _read_attr_integer64(self, code: AttributeCode, data: bytes) -> Data_Integer:
         """Read a value of data type ``integer64`` (:rfc:`8044#section-3.12`).
 
         Args:
@@ -1048,7 +1050,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'integer64', data)
         return Data_Integer(value=int.from_bytes(data, 'big'))
 
-    def _read_attr_ipv4prefix(self, code: 'AttributeCode', data: 'bytes') -> 'Data_IPv4Prefix':
+    def _read_attr_ipv4prefix(self, code: AttributeCode, data: bytes) -> Data_IPv4Prefix:
         """Read a value of data type ``ipv4prefix`` (:rfc:`8044#section-3.11`).
 
         Args:
@@ -1080,7 +1082,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
                    verdict=engine_verdict(MIMIC_RULES.rule))
         return Data_IPv4Prefix(reserved=reserved, prefix_length=prefix_length, prefix=network)
 
-    def _read_attr_tlv(self, code: 'AttributeCode', data: 'bytes') -> 'Data_TLVs':
+    def _read_attr_tlv(self, code: AttributeCode, data: bytes) -> Data_TLVs:
         """Read a value of data type ``tlv`` (:rfc:`8044#section-3.13`).
 
         Args:
@@ -1107,7 +1109,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             offset += length
         return Data_TLVs(tlvs=tuple(tlvs))
 
-    def _read_attr_extended(self, code: 'AttributeCode', data: 'bytes') -> 'Data_Extended':
+    def _read_attr_extended(self, code: AttributeCode, data: bytes) -> Data_Extended:
         """Read a value of data type ``extended`` (:rfc:`8044#section-3.15`).
 
         Args:
@@ -1126,7 +1128,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         self._check_radius_size(code, 'extended', data)
         return Data_Extended(extended_type=self._read_extended_type(code, data[0]), data=data[1:])
 
-    def _read_attr_long_extended(self, code: 'AttributeCode', data: 'bytes') -> 'Data_LongExtended':
+    def _read_attr_long_extended(self, code: AttributeCode, data: bytes) -> Data_LongExtended:
         """Read a value of data type ``long-extended`` (:rfc:`8044#section-3.16`).
 
         Args:
@@ -1151,7 +1153,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             data=data[2:],
         )
 
-    def _read_attr_evs(self, code: 'AttributeCode', data: 'bytes') -> 'Data_ExtendedVendorSpecific':
+    def _read_attr_evs(self, code: AttributeCode, data: bytes) -> Data_ExtendedVendorSpecific:
         """Read a value of data type ``evs`` (:rfc:`8044#section-3.17`).
 
         Args:
@@ -1170,7 +1172,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         return Data_ExtendedVendorSpecific(vendor_id=int.from_bytes(data[:4], 'big'), vendor_type=data[4],
                                            data=data[5:])
 
-    def _make_attr_unknown(self, code: 'AttributeCode', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_attr_unknown(self, code: AttributeCode, data: Mapping[str, Any]) -> bytes:
         """Make a value with no data type registered.
 
         Args:
@@ -1188,7 +1190,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: {self._radius_name(code)} no constructor; give its octets')
         return b''
 
-    def _make_attr_text(self, code: 'AttributeCode', data: 'Data_Text | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_text(self, code: AttributeCode, data: Data_Text | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``text``.
 
         Args:
@@ -1207,7 +1209,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: {self._radius_name(code)} invalid text: {text!r}')
         return text.encode('utf-8')
 
-    def _make_attr_string(self, code: 'AttributeCode', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_attr_string(self, code: AttributeCode, data: Mapping[str, Any]) -> bytes:
         """Make a value of data type ``string``, whose octets are given as is.
 
         Args:
@@ -1223,7 +1225,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         """
         return self._make_attr_unknown(code, data)
 
-    def _make_attr_ipv4addr(self, code: 'AttributeCode', data: 'Data_Address | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_ipv4addr(self, code: AttributeCode, data: Data_Address | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``ipv4addr``.
 
         Args:
@@ -1240,7 +1242,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         name = f'{self.alias}: {self._radius_name(code)} address'
         return parse_ip_address(data.get('address', 0), name, version=4).packed
 
-    def _make_attr_integer(self, code: 'AttributeCode', data: 'Data_Integer | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_integer(self, code: AttributeCode, data: Data_Integer | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``integer``.
 
         Args:
@@ -1257,7 +1259,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         value = self._make_uint(data.get('value', 0), bits=32, name=f'{self._radius_name(code)} value')
         return self._make_pack(value, size=4)
 
-    def _make_attr_enum(self, code: 'AttributeCode', data: 'Data_Integer | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_enum(self, code: AttributeCode, data: Data_Integer | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``enum``.
 
         Args:
@@ -1275,7 +1277,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         value = self._make_uint(data.get('value', 0), bits=32, name=f'{self._radius_name(code)} value')
         return self._make_pack(value, size=4)
 
-    def _make_attr_vsa(self, code: 'AttributeCode', data: 'Data_VendorSpecific | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_vsa(self, code: AttributeCode, data: Data_VendorSpecific | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``vsa``.
 
         Args:
@@ -1294,7 +1296,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         vendor_id = self._make_uint(data.get('vendor_id', 0), bits=32, name=f'{name} vendor ID')
         return self._make_pack(vendor_id, size=4) + self._make_radius_octets(code, data.get('data', b''))
 
-    def _make_attr_time(self, code: 'AttributeCode', data: 'Data_Time | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_time(self, code: AttributeCode, data: Data_Time | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``time``.
 
         Args:
@@ -1321,7 +1323,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             timestamp = int(seconds)
         return self._make_pack(self._make_uint(timestamp, bits=32, name=f'{name} timestamp'), size=4)
 
-    def _make_attr_concat(self, code: 'AttributeCode', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_attr_concat(self, code: AttributeCode, data: Mapping[str, Any]) -> bytes:
         """Make a value of data type ``concat``, whose octets are given as is.
 
         Args:
@@ -1337,7 +1339,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         """
         return self._make_attr_unknown(code, data)
 
-    def _make_attr_ipv6addr(self, code: 'AttributeCode', data: 'Data_Address | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_ipv6addr(self, code: AttributeCode, data: Data_Address | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``ipv6addr``.
 
         Args:
@@ -1354,7 +1356,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         name = f'{self.alias}: {self._radius_name(code)} address'
         return parse_ip_address(data.get('address', 0), name, version=6).packed
 
-    def _make_attr_ifid(self, code: 'AttributeCode', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_attr_ifid(self, code: AttributeCode, data: Mapping[str, Any]) -> bytes:
         """Make a value of data type ``ifid``, whose octets are given as is.
 
         Args:
@@ -1370,7 +1372,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         """
         return self._make_attr_unknown(code, data)
 
-    def _make_attr_ipv6prefix(self, code: 'AttributeCode', data: 'Data_IPv6Prefix | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_ipv6prefix(self, code: AttributeCode, data: Data_IPv6Prefix | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``ipv6prefix``.
 
         Args:
@@ -1398,7 +1400,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         reserved = self._make_uint(data.get('reserved', 0), bits=8, name=f'{name} reserved')
         return bytes((reserved, network.prefixlen)) + network.network_address.packed[:size]
 
-    def _make_attr_integer64(self, code: 'AttributeCode', data: 'Data_Integer | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_integer64(self, code: AttributeCode, data: Data_Integer | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``integer64``.
 
         Args:
@@ -1415,7 +1417,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         value = self._make_uint(data.get('value', 0), bits=64, name=f'{self._radius_name(code)} value')
         return self._make_pack(value, size=8)
 
-    def _make_attr_ipv4prefix(self, code: 'AttributeCode', data: 'Data_IPv4Prefix | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_ipv4prefix(self, code: AttributeCode, data: Data_IPv4Prefix | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``ipv4prefix``.
 
         Args:
@@ -1435,7 +1437,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         reserved = self._make_uint(data.get('reserved', 0), bits=8, name=f'{self._radius_name(code)} reserved')
         return bytes((reserved, network.prefixlen)) + network.network_address.packed
 
-    def _make_attr_tlv(self, code: 'AttributeCode', data: 'Data_TLVs | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_tlv(self, code: AttributeCode, data: Data_TLVs | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``tlv``.
 
         Args:
@@ -1470,7 +1472,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             out += bytes((self._make_uint(tlv_type, bits=8, name=f'{name} TLV type'), size)) + body
         return bytes(out)
 
-    def _make_attr_extended(self, code: 'AttributeCode', data: 'Data_Extended | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_extended(self, code: AttributeCode, data: Data_Extended | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``extended``.
 
         Args:
@@ -1491,8 +1493,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         extended_type = self._make_extended_type(code, data.get('extended_type'))
         return bytes((int(extended_type) & 0xFF,)) + self._make_radius_value(extended_type, data.get('data', b''))
 
-    def _make_attr_long_extended(self, code: 'AttributeCode',
-                                 data: 'Data_LongExtended | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_long_extended(self, code: AttributeCode,
+                                 data: Data_LongExtended | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``long-extended``.
 
         Args:
@@ -1517,7 +1519,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         return bytes((int(extended_type) & 0xFF, flags)) + self._make_radius_value(extended_type,
                                                                                    data.get('data', b''))
 
-    def _make_attr_evs(self, code: 'AttributeCode', data: 'Data_ExtendedVendorSpecific | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_evs(self, code: AttributeCode, data: Data_ExtendedVendorSpecific | Mapping[str, Any]) -> bytes:
         """Make a value of data type ``evs``.
 
         Args:
@@ -1539,7 +1541,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         return (self._make_pack(vendor_id, size=4) + bytes((vendor_type,))
                 + self._make_radius_octets(code, data.get('data', b'')))
 
-    def _read_radius_value(self, code: 'AttributeCode', data: 'bytes') -> 'Union[Data_AttributeValue, bytes]':
+    def _read_radius_value(self, code: AttributeCode, data: bytes) -> Union[Data_AttributeValue, bytes]:
         """Read a value by the data type :attr:`__attribute__` registers for its code.
 
         Args:
@@ -1568,7 +1570,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
                                                     self._lookup_registry(self.__attribute__, code), data))
         return data
 
-    def _make_radius_value(self, code: 'AttributeCode', value: 'Any') -> 'bytes':
+    def _make_radius_value(self, code: AttributeCode, value: Any) -> bytes:
         """Make a value by the data type :attr:`__attribute__` registers for its code.
 
         Args:
@@ -1595,8 +1597,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             octets = constructor(code, fields)
         return octets
 
-    def _read_radius_fragment(self, entries: 'list[tuple[Enum_Attribute, int, bytes]]', index: 'int',
-                              value: 'Data_LongExtended') -> 'Data_LongExtended':
+    def _read_radius_fragment(self, entries: list[tuple[Enum_Attribute, int, bytes]], index: int,
+                              value: Data_LongExtended) -> Data_LongExtended:
         """Check a Long Extended Type attribute's fragmentation, and decode its Ext-Data if it is whole.
 
         Args:
@@ -1639,7 +1641,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             data=self._read_radius_value(value.extended_type, octets[2:]),
         )
 
-    def _check_radius_concat(self, entries: 'list[tuple[Enum_Attribute, int, bytes]]') -> 'None':
+    def _check_radius_concat(self, entries: list[tuple[Enum_Attribute, int, bytes]]) -> None:
         """Check that the attributes of data type ``concat`` of each Type are consecutive.
 
         Args:
@@ -1662,7 +1664,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             seen.add(code)
             previous = code
 
-    def _lookup_radius_attribute(self, code: 'AttributeCode') -> 'tuple[AttributeParser, AttributeConstructor]':
+    def _lookup_radius_attribute(self, code: AttributeCode) -> tuple[AttributeParser, AttributeConstructor]:
         """Look up the parser and constructor of an attribute's value.
 
         Args:
@@ -1685,8 +1687,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: no attribute methods named {name!r}')
         return parser, constructor
 
-    def _check_radius_size(self, code: 'AttributeCode', dtype: 'str', data: 'bytes',
-                           rule: 'Optional[LengthRule]' = None) -> 'None':
+    def _check_radius_size(self, code: AttributeCode, dtype: str, data: bytes,
+                           rule: Optional[LengthRule] = None) -> None:
         """Check a value's octets against those its data type takes (:rfc:`8044#section-3`).
 
         Args:
@@ -1713,7 +1715,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
                      message=lambda name, length, wants: f'{name}: {self._radius_name(code)} invalid {dtype}: '
                                                          f'{length} octet(s)')
 
-    def _read_extended_type(self, code: 'AttributeCode', octet: 'int') -> 'Enum_ExtendedAttribute | int':
+    def _read_extended_type(self, code: AttributeCode, octet: int) -> Enum_ExtendedAttribute | int:
         """Read an Extended-Type as its ``Type.Extended-Type``.
 
         Args:
@@ -1738,7 +1740,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         except ValueError:
             return value
 
-    def _make_extended_type(self, code: 'AttributeCode', value: 'Any') -> 'Enum_ExtendedAttribute':
+    def _make_extended_type(self, code: AttributeCode, value: Any) -> Enum_ExtendedAttribute:
         """Make the ``Type.Extended-Type`` of an extended value.
 
         Args:
@@ -1761,7 +1763,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
                                 f'Type {int(code)}')
         return extended_type
 
-    def _make_radius_octets(self, code: 'AttributeCode', value: 'Any') -> 'bytes':
+    def _make_radius_octets(self, code: AttributeCode, value: Any) -> bytes:
         """Make a field of undistinguished octets.
 
         Args:
@@ -1779,8 +1781,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: {self._radius_name(code)} invalid data: {value!r}')
         return bytes(value)
 
-    def _make_radius_network(self, code: 'AttributeCode', data: 'Mapping[str, Any]',
-                             kind: 'type[ipaddress.IPv4Network] | type[ipaddress.IPv6Network]') -> 'Any':
+    def _make_radius_network(self, code: AttributeCode, data: Mapping[str, Any],
+                             kind: type[ipaddress.IPv4Network] | type[ipaddress.IPv6Network]) -> Any:
         """Make the prefix of a value of data type ``ipv4prefix`` or ``ipv6prefix``.
 
         Args:
@@ -1808,7 +1810,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         return network
 
     @staticmethod
-    def _radius_name(code: 'AttributeCode') -> 'str':
+    def _radius_name(code: AttributeCode) -> str:
         """Name an attribute in a message.
 
         Args:

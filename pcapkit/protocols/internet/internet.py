@@ -11,6 +11,8 @@ which is a base class for internet layer protocols, e.g. :class:`~pcapkit.protoc
 :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6` and :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`.
 
 """
+from __future__ import annotations
+
 import collections
 import contextvars
 import io
@@ -51,12 +53,12 @@ _exthdr_rebuilt = contextvars.ContextVar('_exthdr_rebuilt', default=0)
 #: The IGMP base :meth:`Internet._next_layer_class` hands a message to, to pick its
 #: version class. Resolved there rather than imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_IGMP: 'ModuleDescriptor[IGMP]' = \
+_IGMP: ModuleDescriptor[IGMP] = \
     ModuleDescriptor('pcapkit.protocols.internet.igmp.protocol', 'IGMP')
 
 #: The OSPF base :meth:`Internet._next_layer_class` hands a packet to, to pick its
 #: version class, resolved there as ``_IGMP`` is (:issue:`3105`).
-_OSPF: 'ModuleDescriptor[OSPF]' = \
+_OSPF: ModuleDescriptor[OSPF] = \
     ModuleDescriptor('pcapkit.protocols.application.ospf.protocol', 'OSPF')
 
 
@@ -211,7 +213,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
     #: its own (:issue:`2268`).
     #: :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`, which keeps a registry
     #: of its own, declares its own pairing (:issue:`2511`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_TransType, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_TransType, False)
 
     #: int: How many IPv6 extension headers in a row the next layer follows:
     #: this layer's place in such a chain, or how many headers
@@ -225,7 +227,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
 
     # protocol layer
     @property
-    def layer(self) -> 'Layer':
+    def layer(self) -> Layer:
         """Protocol layer.
 
         .. versionchanged:: 1.13.0
@@ -241,7 +243,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
     ##########################################################################
 
     @classmethod
-    def register(cls, code: 'Enum_TransType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # type: ignore[override]
+    def register(cls, code: Enum_TransType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # type: ignore[override]
         r"""Register a new protocol class.
 
         Notes:
@@ -284,7 +286,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         cls.__proto__[code] = entry
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: _PT | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         An IPv6 extension header parsed alone always holds a next layer in its
@@ -317,9 +319,9 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
     # Data models.
     ##########################################################################
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, *,
-                      extension: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, *,
+                      extension: bool = False, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -362,7 +364,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
     # Utilities.
     ##########################################################################
 
-    def _read_protos(self, size: 'int') -> 'Enum_TransType':
+    def _read_protos(self, size: int) -> Enum_TransType:
         """Read next layer protocol type.
 
         Arguments:
@@ -376,7 +378,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         _prot = Enum_TransType.get(_byte)
         return _prot
 
-    def _next_exthdr_depth(self, proto: 'Optional[int]', extension: 'bool' = False) -> 'int':
+    def _next_exthdr_depth(self, proto: Optional[int], extension: bool = False) -> int:
         """Place the next layer in its chain of IPv6 extension headers.
 
         Arguments:
@@ -402,7 +404,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         return self._exthdr_depth + 1
 
     @classmethod
-    def _rebuilt_exthdr_depth(cls) -> 'int':
+    def _rebuilt_exthdr_depth(cls) -> int:
         """Place a layer :meth:`from_data` rebuilds in its chain of IPv6 extension headers.
 
         Returns:
@@ -423,7 +425,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         return _exthdr_rebuilt.get() if issubclass(cls, IPv6_Ext) else 0
 
     @classmethod
-    def _make_payload(cls, data: 'Data') -> 'ProtocolBase':
+    def _make_payload(cls, data: Data) -> ProtocolBase:
         """Create payload from ``data`` for protocol construction.
 
         As :meth:`Protocol._make_payload
@@ -446,8 +448,8 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         with scoped_set(_exthdr_rebuilt, cls._rebuilt_exthdr_depth() + 1):
             return super()._make_payload(data)
 
-    def _next_layer_class(self, proto: 'Optional[int]', file_: 'bytes', length: 'int',
-                          extension: 'bool' = False) -> 'tuple[Type[ProtocolBase], dict[str, Any]]':
+    def _next_layer_class(self, proto: Optional[int], file_: bytes, length: int,
+                          extension: bool = False) -> tuple[Type[ProtocolBase], dict[str, Any]]:
         r"""Pick the class the next layer is parsed with.
 
         Arguments:
@@ -506,10 +508,10 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             return protocol, {'_exthdr_depth': depth}
         return protocol, {}
 
-    def _decode_next_layer(self, dict_: '_PT', proto: 'Optional[int]' = None,  # pylint: disable=arguments-differ
-                           length: 'Optional[int]' = None, *, packet: 'Optional[dict[str, Any]]' = None,
-                           version: 'Literal[4, 6]' = 4, ipv6_exthdr: 'Optional[ProtoChain]' = None,
-                           payload: 'Optional[bytes]' = None, declared: 'bool' = True) -> '_PT':
+    def _decode_next_layer(self, dict_: _PT, proto: Optional[int] = None,  # pylint: disable=arguments-differ
+                           length: Optional[int] = None, *, packet: Optional[dict[str, Any]] = None,
+                           version: Literal[4, 6] = 4, ipv6_exthdr: Optional[ProtoChain] = None,
+                           payload: Optional[bytes] = None, declared: bool = True) -> _PT:
         r"""Decode next layer extractor.
 
         Arguments:
@@ -581,9 +583,9 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         return dict_
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                           packet: 'Optional[dict[str, Any]]' = None, version: 'Literal[4, 6]' = 4,
-                           extension: 'bool' = False, payload: 'Optional[bytes]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                           packet: Optional[dict[str, Any]] = None, version: Literal[4, 6] = 4,
+                           extension: bool = False, payload: Optional[bytes] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:

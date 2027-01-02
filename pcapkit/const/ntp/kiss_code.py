@@ -9,6 +9,7 @@ This module contains the constant enumeration for **NTP Kiss-o'-Death Codes**,
 which is automatically generated from :class:`pcapkit.vendor.ntp.kiss_code.KissCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -76,7 +77,7 @@ class KissCode(EnumRegistry, StrEnum):
     STEP = 'STEP'
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is an identifier, as :meth:`_missing_` does.
 
         Args:
@@ -92,7 +93,7 @@ class KissCode(EnumRegistry, StrEnum):
             raise EnumValueError(f'{value!r} is not a valid {cls.__name__}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> 'KissCode':
+    def _missing_(cls, value: str) -> KissCode:
         """Lookup function used when value is not found.
 
         Args:

@@ -26,6 +26,8 @@ as below:
 .. [*] https://en.wikipedia.org/wiki/IEEE_802.1X
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING
 
@@ -101,24 +103,24 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
     #: The enum the protocol map is keyed by, and that a bare int is no key,
     #: as :attr:`Link.__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>`
     #: describes.
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_PacketType, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_PacketType, False)
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["EAP over LANs"]':
+    def name(self) -> Literal["EAP over LANs"]:
         """Name of current protocol."""
         return 'EAP over LANs'
 
     @property
-    def length(self) -> 'Literal[4]':
+    def length(self) -> Literal[4]:
         """Header length of current protocol."""
         return 4
 
     @property
-    def protocol(self) -> 'Enum_PacketType':
+    def protocol(self) -> Enum_PacketType:
         """Packet Type of next layer protocol."""
         return self._info.type
 
@@ -126,7 +128,7 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_EAPOL':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_EAPOL:
         """Read EAP over LANs.
 
         Structure of EAPOL PDU [:ieee:`802.1X-2020`]:
@@ -173,12 +175,12 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
         return self._decode_next_layer(eapol, schema.type, schema.length)
 
     def make(self, *,
-             version: 'int' = 3,
-             type: 'Enum_PacketType | int' = Enum_PacketType.EAPOL_EAP,  # pylint: disable=redefined-builtin
-             body_length: 'Optional[int]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_EAPOL':  # pylint: disable=unused-argument
+             version: int = 3,
+             type: Enum_PacketType | int = Enum_PacketType.EAPOL_EAP,  # pylint: disable=redefined-builtin
+             body_length: Optional[int] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_EAPOL:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -228,8 +230,8 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
         )
 
     @classmethod
-    def register(cls, code: 'Enum_PacketType',  # type: ignore[override]
-                 protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: Enum_PacketType,  # type: ignore[override]
+                 protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         r"""Register a new protocol class for an EAPOL Packet Type.
 
         Notes:
@@ -269,7 +271,7 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
         cls.__proto__[code] = entry
 
     @classmethod
-    def index_member(cls) -> 'Enum_EtherType':
+    def index_member(cls) -> Enum_EtherType:
         """Registry member of the protocol.
 
         Returns:
@@ -291,6 +293,6 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
         'length': 'body_length',
     }
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4

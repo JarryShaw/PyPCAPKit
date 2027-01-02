@@ -14,6 +14,8 @@ anchor names, and checks such a key's shape (:issue:`4156`). It is one of the
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
@@ -27,7 +29,7 @@ __all__ = ['der_size', 'spki_shaped', 'EMPTY_SPKI']
 EMPTY_SPKI = bytes.fromhex('30083003060100030100')
 
 
-def der_size(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
+def der_size(octets: bytes) -> tuple[Optional[int], Optional[str]]:
     """Octets the BER encoding ``octets`` open with takes (ITU-T X.690 8.1.3, 8.1.5 and 10.1).
 
     Args:
@@ -66,14 +68,14 @@ def der_size(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
             return offset, barred
 
 
-def _tag_size(octets: 'bytes') -> 'Optional[int]':
+def _tag_size(octets: bytes) -> Optional[int]:
     """Identifier octets the encoding ``octets`` open with takes, of a multi-octet tag too (ITU-T X.690 8.1.2.4)."""
     if octets[0] & 0x1F != 0x1F:
         return 1
     return next((index + 1 for index in range(1, len(octets)) if not octets[index] & 0x80), None)
 
 
-def _sized(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
+def _sized(octets: bytes) -> tuple[Optional[int], Optional[str]]:
     """:func:`der_size` of ``octets``, read past a multi-octet tag; two :data:`None` where no length follows it."""
     tag = _tag_size(octets)
     if tag is None or len(octets) <= tag:
@@ -83,14 +85,14 @@ def _sized(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
     return None if size is None else size + tag - 1, barred
 
 
-def _contents(octets: 'bytes') -> 'bytes':
+def _contents(octets: bytes) -> bytes:
     """The contents octets of the one encoding ``octets`` hold, as :func:`_sized` sizes it."""
     tag = cast('int', _tag_size(octets))
     first = octets[tag]
     return octets[tag + 1 + (first & 0x7F if first > 0x80 else 0):len(octets) - (2 if first == 0x80 else 0)]
 
 
-def _items(octets: 'bytes') -> 'Optional[list[bytes]]':
+def _items(octets: bytes) -> Optional[list[bytes]]:
     """The encodings ``octets`` hold one after another, or :data:`None` where they hold no whole ones."""
     offset, items = 0, []  # type: int, list[bytes]
     while offset < len(octets):
@@ -102,14 +104,14 @@ def _items(octets: 'bytes') -> 'Optional[list[bytes]]':
     return items
 
 
-def _oid_shaped(contents: 'bytes') -> 'bool':
+def _oid_shaped(contents: bytes) -> bool:
     """Whether OBJECT IDENTIFIER ``contents`` hold whole subidentifiers, none led by ``0x80`` (ITU-T X.690 8.19.2)."""
     # NOTE: A subidentifier opens the contents, or follows an octet of bit 8 clear, its predecessor's last.
     return bool(contents) and contents[-1] < 0x80 and all(octet != 0x80 or index and contents[index - 1] & 0x80
                                                           for index, octet in enumerate(contents))
 
 
-def _der_encodings(octets: 'bytes') -> 'bool':
+def _der_encodings(octets: bytes) -> bool:
     """Whether ``octets`` are whole encodings of DER tags and lengths, as those a constructed one holds are.
 
     A tag takes the multi-octet form for a number of 31 or more only, its first
@@ -128,7 +130,7 @@ def _der_encodings(octets: 'bytes') -> 'bool':
     return True
 
 
-def spki_shaped(octets: 'bytes', wireshark: 'bool' = False) -> 'bool':
+def spki_shaped(octets: bytes, wireshark: bool = False) -> bool:
     """Whether ``octets`` are shaped as one ``SubjectPublicKeyInfo`` (:rfc:`5280#section-4.1`).
 
     Args:

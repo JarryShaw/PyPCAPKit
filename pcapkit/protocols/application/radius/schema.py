@@ -5,6 +5,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def radius_attributes_length(pkt: 'dict[str, Any]') -> 'int':
+def radius_attributes_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`RADIUS.attributes` field.
 
     Args:
@@ -52,23 +53,23 @@ class RADIUS(Schema):
     """Header schema for RADIUS packets."""
 
     #: Code.
-    code: 'Enum_Code' = EnumField(length=1, namespace=Enum_Code)
+    code: Enum_Code = EnumField(length=1, namespace=Enum_Code)
     #: Identifier.
-    identifier: 'int' = UInt8Field()
+    identifier: int = UInt8Field()
     #: Length of the packet, the header included.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Authenticator.
-    authenticator: 'bytes' = BytesField(length=RADIUS_AUTHENTICATOR_LENGTH)
+    authenticator: bytes = BytesField(length=RADIUS_AUTHENTICATOR_LENGTH)
     #: Attributes.
-    attributes: 'bytes' = BytesField(length=radius_attributes_length)
+    attributes: bytes = BytesField(length=radius_attributes_length)
     #: Payload, which is empty, as the packet ends with its attributes.
-    payload: 'bytes' = PayloadField(length=lambda pkt: 0)
+    payload: bytes = PayloadField(length=lambda pkt: 0)
     #: Octets captured past the Length field, which :rfc:`2865#section-3`
     #: treats as padding.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, RADIUS_HEADER_LENGTH, trailing=(PADDING,))
+    trailer: bytes = Extent('length', Covers.PACKET, RADIUS_HEADER_LENGTH, trailing=(PADDING,))
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -85,6 +86,6 @@ class RADIUS(Schema):
             carry_cut(packet)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int', authenticator: 'bytes',
-                     attributes: 'bytes', payload: 'bytes | ProtocolBase | Schema' = b'',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, code: Enum_Code | int, identifier: int, length: int, authenticator: bytes,
+                     attributes: bytes, payload: bytes | ProtocolBase | Schema = b'',
+                     trailer: bytes = b'') -> None: ...

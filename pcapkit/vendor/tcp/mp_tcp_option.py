@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Multipath TCP options**,
 which is automatically generating :class:`pcapkit.const.tcp.mp_tcp_option.MPTCPOption`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class MPTCPOption(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tcp-parameters/mptcp-option-subtypes.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

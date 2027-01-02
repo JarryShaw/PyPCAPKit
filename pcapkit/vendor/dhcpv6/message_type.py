@@ -15,6 +15,7 @@ Reference`` shape it expects. The other crawlers of :mod:`pcapkit.vendor.dhcpv6`
 built from those registries inherit it.
 
 """
+from __future__ import annotations
 
 import csv
 import io
@@ -32,7 +33,7 @@ class MessageType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/dhcpv6-parameters/dhcpv6-parameters-1.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

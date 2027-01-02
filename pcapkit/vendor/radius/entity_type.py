@@ -9,6 +9,7 @@ Location-Information)**, which is automatically generating
 :class:`pcapkit.const.radius.entity_type.EntityType`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

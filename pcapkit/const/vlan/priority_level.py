@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Priority levels defined in I
 which is automatically generated from :class:`pcapkit.vendor.vlan.priority_level.PriorityLevel`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -51,7 +52,7 @@ class PriorityLevel(EnumRegistry, IntEnum):
     NC = 0b111
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -75,7 +76,7 @@ class PriorityLevel(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'PriorityLevel':
+    def _missing_(cls, value: int) -> PriorityLevel:
         """Lookup function used when value is not found.
 
         Args:

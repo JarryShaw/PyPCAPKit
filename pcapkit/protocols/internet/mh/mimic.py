@@ -8,6 +8,8 @@ tables for MH, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.mh.ani_suboption import ANISuboption as Enum_ANISuboption
@@ -31,7 +33,7 @@ _SCAPY_FIXED_OPTIONS = (
 )
 
 
-def _wireshark_undissected(option: 'Schema', mismatch: 'LengthMismatch') -> 'bool':  # pylint: disable=unused-argument
+def _wireshark_undissected(option: Schema, mismatch: LengthMismatch) -> bool:  # pylint: disable=unused-argument
     """Whether Wireshark marks a mobility option as not dissected.
 
     ``proto_reg_handoff_mip6`` registers a ``mip6.option`` dissector for the

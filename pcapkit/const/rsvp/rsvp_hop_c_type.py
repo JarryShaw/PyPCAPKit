@@ -9,6 +9,7 @@ This module contains the constant enumeration for **RSVP Class Types or C-Types 
 which is automatically generated from :class:`pcapkit.vendor.rsvp.rsvp_hop_c_type.RSVPHopCType`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -45,7 +46,7 @@ class RSVPHopCType(EnumRegistry, IntEnum):
     VPN_IPv6 = 6
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -69,7 +70,7 @@ class RSVPHopCType(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'RSVPHopCType':
+    def _missing_(cls, value: int) -> RSVPHopCType:
         """Lookup function used when value is not found.
 
         Args:

@@ -124,6 +124,7 @@ and these assertions cover that copy too (#1772).
 
 """
 from __future__ import annotations
+import __future__
 
 import functools
 import importlib
@@ -212,7 +213,9 @@ def _unlisted_public_attributes(module: 'types.ModuleType') -> 'list[str]':
     re-export it, so counting them would flag every package that has children. So
     is a protocol package's ``Schema_*`` or ``Data_*`` name bound to the class of that
     name in its ``schema`` or ``data`` module, which the owner ruled in review of
-    #2753 stays out of ``__all__``.
+    #2753 stays out of ``__all__``. So is the ``annotations`` feature that
+    ``from __future__ import annotations`` binds in a package that annotates
+    (#4493), which the package does not define.
 
     """
     declared = getattr(module, '__all__', ())
@@ -220,7 +223,7 @@ def _unlisted_public_attributes(module: 'types.ModuleType') -> 'list[str]':
         attribute for attribute in dir(module)
         if not attribute.startswith('_')
         and attribute not in declared
-        and not isinstance(getattr(module, attribute), types.ModuleType)
+        and not isinstance(getattr(module, attribute), (types.ModuleType, __future__._Feature))
         and not _is_role_alias(module, attribute)
     )
 

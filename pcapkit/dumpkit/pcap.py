@@ -7,6 +7,8 @@
 :mod:`pcapkit.dumpkit.pcap` holds the PCAP file dumper, :class:`PCAPIO`.
 
 """
+from __future__ import annotations
+
 import decimal
 import struct
 import sys
@@ -50,7 +52,7 @@ _UINT32_MASK = 0xFFFF_FFFF
 
 
 
-def _truncates_to(scaled: 'int', den: 'int', fraction: 'int') -> 'bool':
+def _truncates_to(scaled: int, den: int, fraction: int) -> bool:
     """Whether ``fraction`` is ``scaled / den`` truncated to a whole unit.
 
     Args:
@@ -92,13 +94,13 @@ class PCAPIO(DumperBase):
     """
     if TYPE_CHECKING:
         #: PCAP file global header.
-        _ghdr: 'Data_Header'
+        _ghdr: Data_Header
         #: Record header packer, in the global header's byte order.
-        _rechdr: 'struct.Struct'
+        _rechdr: struct.Struct
         #: Units per second of a record's fraction, in this file's resolution.
-        _tsres: 'int'
+        _tsres: int
         #: Units per second of a record's fraction, in the other resolution.
-        _tsalt: 'int'
+        _tsalt: int
 
     #: Output file :meth:`open` keeps open, or :data:`None` while each call
     #: opens it.
@@ -109,7 +111,7 @@ class PCAPIO(DumperBase):
     ##########################################################################
 
     @property
-    def kind(self) -> 'Literal["pcap"]':
+    def kind(self) -> Literal["pcap"]:
         """File format of current dumper."""
         return 'pcap'
 
@@ -117,9 +119,9 @@ class PCAPIO(DumperBase):
     # Data models.
     ##########################################################################
 
-    def __init__(self, fname: 'str', *, protocol: 'Enum_LinkType | StdlibIntEnum | AenumIntEnum | str | int',
-                 byteorder: 'Literal["big", "little"]' = sys.byteorder,
-                 nanosecond: 'bool' = False, **kwargs: 'Any') -> 'None':  # pylint: disable=arguments-differ
+    def __init__(self, fname: str, *, protocol: Enum_LinkType | StdlibIntEnum | AenumIntEnum | str | int,
+                 byteorder: Literal["big", "little"] = sys.byteorder,
+                 nanosecond: bool = False, **kwargs: Any) -> None:  # pylint: disable=arguments-differ
         """Initialise dumper.
 
         Args:
@@ -145,7 +147,7 @@ class PCAPIO(DumperBase):
 
         super().__init__(fname)
 
-    def __call__(self, value: 'Data_Frame', *, name: 'object' = None) -> 'PCAPIO':  # type: ignore[override]
+    def __call__(self, value: Data_Frame, *, name: object = None) -> PCAPIO:  # type: ignore[override]
         """Dump a new frame.
 
         Args:
@@ -174,7 +176,7 @@ class PCAPIO(DumperBase):
     # Methods.
     ##########################################################################
 
-    def open(self) -> 'None':
+    def open(self) -> None:
         """Keep the output file open for the calls that follow, until :meth:`close`.
 
         .. versionadded:: 1.7.0
@@ -183,7 +185,7 @@ class PCAPIO(DumperBase):
         if self._handle is None:
             self._handle = open(self._file, 'ab')  # pylint: disable=consider-using-with
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Close the file :meth:`open` kept open; later calls open it themselves.
 
         .. versionadded:: 1.7.0
@@ -193,7 +195,7 @@ class PCAPIO(DumperBase):
         if file is not None:
             file.close()
 
-    def write_block(self, value: 'Data_Frame', file: 'IO[bytes]', *, name: 'object') -> 'None':  # type: ignore[override] # pylint: disable=unused-argument,arguments-renamed
+    def write_block(self, value: Data_Frame, file: IO[bytes], *, name: object) -> None:  # type: ignore[override] # pylint: disable=unused-argument,arguments-renamed
         """Call this function to write contents.
 
         Args:
@@ -243,7 +245,7 @@ class PCAPIO(DumperBase):
     # Utilities.
     ##########################################################################
 
-    def _dump_header(self) -> 'None':
+    def _dump_header(self) -> None:
         """Initially dump file heads and tails.
 
         The global header is written from the fields :meth:`__init__` took:
@@ -282,8 +284,8 @@ class PCAPIO(DumperBase):
         self._tsres = RESOLUTION[self._ghdr.magic_number.nanosecond]
         self._tsalt = RESOLUTION[not self._ghdr.magic_number.nanosecond]
 
-    def _make_timestamp(self, frame_info: 'Data_FrameInfo',
-                        time_epoch: 'decimal.Decimal | float | int') -> 'tuple[int, int]':
+    def _make_timestamp(self, frame_info: Data_FrameInfo,
+                        time_epoch: decimal.Decimal | float | int) -> tuple[int, int]:
         """Record header seconds and fraction, in this file's resolution.
 
         Args:

@@ -37,6 +37,8 @@ This module imports nothing from :mod:`pcapkit.foundation` or
 creates it, and only the subclass knows which one it holds.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.exceptions import InfoError
@@ -77,12 +79,12 @@ class DeferredPacket:
         #: Placeholder class the ``packet`` field may hold, set by each subclass.
         #: A value of this class is resolved by calling it with no arguments;
         #: an instance of any other class, :data:`None` included, is not.
-        __deferred__: 'ClassVar[Type[Callable[[], Any]]]'
+        __deferred__: ClassVar[Type[Callable[[], Any]]]
 
     # NOTE: The ``super()`` calls below are suppressed for both checkers, as the base arrives
     # with each ``class X(DeferredPacket, Info)``, which neither mypy nor pylint sees from here.
 
-    def __init_subclass__(cls, /, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, *args: Any, **kwargs: Any) -> None:
         """Refuse a subclass that does not keep the contract.
 
         Either omission would otherwise fail silently, and only on a read.
@@ -112,7 +114,7 @@ class DeferredPacket:
             raise InfoError(f"{cls.__name__}: __deferred__ does not name the placeholder class "
                             "that 'packet' may hold")
 
-    def __analyse__(self) -> 'Any':
+    def __analyse__(self) -> Any:
         """Resolve the ``packet`` field, at most once.
 
         A placeholder, i.e. an instance of :attr:`__deferred__`, is called with
@@ -131,7 +133,7 @@ class DeferredPacket:
             self.__dict__[key] = value
         return value
 
-    def __getattr__(self, name: 'str') -> 'Any':
+    def __getattr__(self, name: str) -> Any:
         """Resolve ``packet`` on first access; any other missing name raises.
 
         Args:
@@ -150,25 +152,25 @@ class DeferredPacket:
             raise AttributeError(f'{type(self).__name__!r} object has no attribute {name!r}')
         return self.__analyse__()
 
-    def __getitem__(self, name: 'str') -> 'Any':
+    def __getitem__(self, name: str) -> Any:
         if name == 'packet':
             return self.__analyse__()
         return super().__getitem__(name)  # type: ignore[misc] # pylint: disable=no-member
 
-    def __contains__(self, name: 'object') -> 'bool':
+    def __contains__(self, name: object) -> bool:
         # NOTE: ``Mapping.__contains__`` would fetch, and so resolve, the
         # placeholder; ``packet`` is a declared field, so it is always there.
         return name == 'packet' or super().__contains__(name)  # type: ignore[misc] # pylint: disable=no-member
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         self.__analyse__()
         return super().__str__()
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         self.__analyse__()
         return super().__repr__()
 
-    def to_dict(self) -> 'OrderedMultiDict[str, Any]':
+    def to_dict(self) -> OrderedMultiDict[str, Any]:
         """Convert the instance into :obj:`dict`.
 
         Returns:

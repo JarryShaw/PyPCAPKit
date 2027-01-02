@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for IPv4 protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -56,15 +57,15 @@ class ToSField(Data):
     """
 
     #: Precedence.
-    pre: 'ToSPrecedence'
+    pre: ToSPrecedence
     #: Delay.
     #del: 'ToSDelay'
     #: Throughput.
-    thr: 'ToSThroughput'
+    thr: ToSThroughput
     #: Reliability.
-    rel: 'ToSReliability'
+    rel: ToSReliability
     #: Explicit congestion notification (ECN).
-    ecn: 'ToSECN'
+    ecn: ToSECN
 
 
 # NOTE: ``del`` is a keyword, so info_final's __init__ cannot take it; it is
@@ -83,14 +84,14 @@ class Flags(Data):
     """
 
     #: Reserved flag bit.
-    reserved: 'int'
+    reserved: int
     #: Don't fragment.
-    df: 'bool'
+    df: bool
     #: More fragments.
-    mf: 'bool'
+    mf: bool
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', df: 'bool', mf: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, reserved: int, df: bool, mf: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -106,42 +107,42 @@ class IPv4(Protocol):
     """
 
     #: Version.
-    version: 'Literal[4]'
+    version: Literal[4]
     #: Internet header length, in octets.
-    hdr_len: 'int'
+    hdr_len: int
     #: Type of service.
-    tos: 'ToSField'
+    tos: ToSField
     #: Total length.
-    len: 'int'
+    len: int
     #: Identification.
-    id: 'int'
+    id: int
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Fragment offset, in octets.
-    offset: 'int'
+    offset: int
     #: Time to live.
-    ttl: 'timedelta'
+    ttl: timedelta
     #: Protocol.
-    protocol: 'TransType'
+    protocol: TransType
     #: Header checksum.
-    checksum: 'bytes'
+    checksum: bytes
     #: Source address.
-    src: 'IPv4Address'
+    src: IPv4Address
     #: Destination address.
-    dst: 'IPv4Address'
+    dst: IPv4Address
 
     if TYPE_CHECKING:
         #: Options, present only when the header carries any.
-        options: 'OrderedMultiInfo[OptionNumber, Option]'
+        options: OrderedMultiInfo[OptionNumber, Option]
         #: Octets after the End of Option List, present along with ``options``.
-        padding: 'bytes'
+        padding: bytes
         #: Octets captured past the Total Length, present only when there are any.
-        trailer: 'bytes'
+        trailer: bytes
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, version: 'Literal[4]', hdr_len: 'int', tos: 'ToSField', len: 'int', id: 'int', flags: 'Flags', offset: 'int', ttl: 'timedelta', protocol: 'TransType', checksum: 'bytes', src: 'IPv4Address', dst: 'IPv4Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, version: Literal[4], hdr_len: int, tos: ToSField, len: int, id: int, flags: Flags, offset: int, ttl: timedelta, protocol: TransType, checksum: bytes, src: IPv4Address, dst: IPv4Address) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -149,11 +150,11 @@ class OptionType(Data):
     """Data model for IPv4 option type data."""
 
     #: Copied flag, i.e. whether the option is copied into every fragment.
-    change: 'bool'
+    change: bool
     #: Option class.
     #class: 'int'
     #: Number.
-    number: 'int'
+    number: int
 
 
 # NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is
@@ -165,11 +166,11 @@ class Option(Data):
     """Data model for IPv4 options."""
 
     #: Option code.
-    code: 'OptionNumber'
+    code: OptionNumber
     #: Option length.
-    length: 'int'
+    length: int
     #: Option type.
-    type: 'OptionType'
+    type: OptionType
 
 
 @info_final
@@ -177,10 +178,10 @@ class UnassignedOption(Option):
     """Data model for IPv4 unassigned option."""
 
     #: Option data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -188,7 +189,7 @@ class EOOLOption(Option):
     """Data model for IPv4 End of Option List (``EOOL``) option."""
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -196,7 +197,7 @@ class NOPOption(Option):
     """Data model for IPv4 No Operation (``NOP``) option."""
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -210,15 +211,15 @@ class SECOption(Option):
     """
 
     #: Classification level.
-    level: 'ClassificationLevel'
+    level: ClassificationLevel
     #: Protection authority flags.
-    flags: 'tuple[ProtectionAuthority, ...]'
+    flags: tuple[ProtectionAuthority, ...]
     #: Field termination indicator of each protection authority octet, as on
     #: the wire.
-    termination: 'tuple[bool, ...]'
+    termination: tuple[bool, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', level: 'ClassificationLevel', flags: 'tuple[ProtectionAuthority, ...]', termination: 'tuple[bool, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, level: ClassificationLevel, flags: tuple[ProtectionAuthority, ...], termination: tuple[bool, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -232,14 +233,14 @@ class LSROption(Option):
     """
 
     #: Pointer.
-    pointer: 'int'
+    pointer: int
     #: Route, i.e. the address slots before the pointer.
-    route: 'tuple[IPv4Address, ...]'
+    route: tuple[IPv4Address, ...]
     #: Address slots at or beyond the pointer.
-    remaining: 'tuple[IPv4Address, ...]'
+    remaining: tuple[IPv4Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', pointer: 'int', route: 'tuple[IPv4Address, ...]', remaining: 'tuple[IPv4Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, pointer: int, route: tuple[IPv4Address, ...], remaining: tuple[IPv4Address, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -257,20 +258,20 @@ class TSOption(Option):
     """
 
     #: Pointer.
-    pointer: 'int'
+    pointer: int
     #: Overflow.
-    overflow: 'int'
+    overflow: int
     #: Flag.
-    flag: 'TSFlag'
+    flag: TSFlag
     #: Timestamp data, i.e. the slots before the pointer.
-    timestamp: 'tuple[timedelta | int, ...] | OrderedMultiInfo[IPv4Address, timedelta | int]'
+    timestamp: tuple[timedelta | int, ...] | OrderedMultiInfo[IPv4Address, timedelta | int]
     #: Slots at or beyond the pointer, as raw 32-bit words.
-    remaining: 'tuple[int, ...]'
+    remaining: tuple[int, ...]
     #: Trailing octets that do not make up a whole 32-bit slot.
-    remainder: 'bytes'
+    remainder: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', pointer: 'int', overflow: 'int', flag: 'TSFlag', timestamp: 'tuple[timedelta | int, ...] | OrderedMultiDict[IPv4Address, timedelta | int]', remaining: 'tuple[int, ...]', remainder: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, pointer: int, overflow: int, flag: TSFlag, timestamp: tuple[timedelta | int, ...] | OrderedMultiDict[IPv4Address, timedelta | int], remaining: tuple[int, ...], remainder: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -278,12 +279,12 @@ class ESECOption(Option):
     """Data model for IPv4 Extended Security (``ESEC``) option."""
 
     #: Additional security information format code.
-    format: 'int'
+    format: int
     #: Additional security information.
-    info: 'bytes'
+    info: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', format: 'int', info: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, format: int, info: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -297,14 +298,14 @@ class RROption(Option):
     """
 
     #: Pointer.
-    pointer: 'int'
+    pointer: int
     #: Route, i.e. the address slots before the pointer.
-    route: 'tuple[IPv4Address, ...]'
+    route: tuple[IPv4Address, ...]
     #: Address slots at or beyond the pointer.
-    remaining: 'tuple[IPv4Address, ...]'
+    remaining: tuple[IPv4Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', pointer: 'int', route: 'tuple[IPv4Address, ...]', remaining: 'tuple[IPv4Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, pointer: int, route: tuple[IPv4Address, ...], remaining: tuple[IPv4Address, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -312,10 +313,10 @@ class SIDOption(Option):
     """Data model for IPv4 Stream ID (``SID``) option."""
 
     #: Stream ID.
-    sid: 'int'
+    sid: int
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', sid: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, sid: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -329,14 +330,14 @@ class SSROption(Option):
     """
 
     #: Pointer.
-    pointer: 'int'
+    pointer: int
     #: Route, i.e. the address slots before the pointer.
-    route: 'tuple[IPv4Address, ...]'
+    route: tuple[IPv4Address, ...]
     #: Address slots at or beyond the pointer.
-    remaining: 'tuple[IPv4Address, ...]'
+    remaining: tuple[IPv4Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', pointer: 'int', route: 'tuple[IPv4Address, ...]', remaining: 'tuple[IPv4Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, pointer: int, route: tuple[IPv4Address, ...], remaining: tuple[IPv4Address, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -344,10 +345,10 @@ class MTUPOption(Option):
     """Data model for IPv4 MTU Probe (``MTUP``) option."""
 
     #: MTU.
-    mtu: 'int'
+    mtu: int
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', mtu: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, mtu: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -355,10 +356,10 @@ class MTUROption(Option):
     """Data model for IPv4 MTU Reply (``MTUR``) option."""
 
     #: MTU.
-    mtu: 'int'
+    mtu: int
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', mtu: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, mtu: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -373,13 +374,13 @@ class TROption(Option):
     """
 
     #: ID number.
-    id: 'int'
+    id: int
     #: Outbound hop count.
-    outbound: 'int'
+    outbound: int
     #: Return hop count.
     #return: 'int'
     #: Originator IP address.
-    originator: 'IPv4Address'
+    originator: IPv4Address
 
 
 # NOTE: ``return`` is a keyword, so info_final's __init__ cannot take it; it is
@@ -392,10 +393,10 @@ class RTRALTOption(Option):
     """Data model for IPv4 Router Alert (``RTRALT``) option."""
 
     #: Router alert.
-    alert: 'RouterAlert'
+    alert: RouterAlert
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', alert: 'RouterAlert') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, alert: RouterAlert) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class QSOption(Option):
@@ -408,11 +409,11 @@ class QSOption(Option):
     """
 
     #: QS function.
-    func: 'QSFunction'
+    func: QSFunction
     #: Rate request/report, in kbps -- ``40 * 2 ** N`` for the Rate Request or
     #: Rate Report field ``N``, or ``0`` if ``N`` is ``0`` (:rfc:`4782`
     #: Section 3.1).
-    rate: 'int'
+    rate: int
 
 
 @info_final
@@ -426,14 +427,14 @@ class QuickStartRequestOption(QSOption):
     """
 
     #: TTL.
-    ttl: 'timedelta'
+    ttl: timedelta
     #: Nonce.
-    nonce: 'int'
+    nonce: int
     #: Reserved bits after the nonce.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-         def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', func: 'QSFunction', rate: 'int', ttl: 'timedelta', nonce: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+         def __init__(self, code: OptionNumber, length: int, type: OptionType, func: QSFunction, rate: int, ttl: timedelta, nonce: int, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -447,11 +448,11 @@ class QuickStartReportOption(QSOption):
     """
 
     #: Not-used octet, where a request carries its TTL.
-    unused: 'int'
+    unused: int
     #: Nonce.
-    nonce: 'int'
+    nonce: int
     #: Reserved bits after the nonce.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'OptionNumber', length: 'int', type: 'OptionType', func: 'QSFunction', rate: 'int', unused: 'int', nonce: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: OptionNumber, length: int, type: OptionType, func: QSFunction, rate: int, unused: int, nonce: int, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

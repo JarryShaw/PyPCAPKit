@@ -18,6 +18,7 @@ anyone assigned to that code. OSPFv2's Instance ID has a registry of its own,
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

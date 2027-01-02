@@ -17,6 +17,7 @@ value (:issue:`1739`), and none is configurable. It is one topic of
    Moved here from ``pcapkit.protocols.application.dns.const`` (:issue:`2934`).
 
 """
+from __future__ import annotations
 
 __all__ = ['POINTER_LIMIT', 'NAME_LIMIT']
 

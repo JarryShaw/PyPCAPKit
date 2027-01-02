@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for ethernet protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def callback_payload(self: 'PayloadField', packet: 'dict[str, Any]') -> 'None':
+def callback_payload(self: PayloadField, packet: dict[str, Any]) -> None:
     """Callback function for :attr:`Ethernet.payload`.
 
     Args:
@@ -61,7 +62,7 @@ def callback_payload(self: 'PayloadField', packet: 'dict[str, Any]') -> 'None':
         Ethernet.__proto__, packet['type'])
 
 
-def ethernet_payload_length(pkt: 'dict[str, Any]') -> 'int':
+def ethernet_payload_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`Ethernet.payload` field.
 
     Args:
@@ -88,20 +89,20 @@ class Ethernet(Schema):
     """Header schema for ethernet packet."""
 
     #: Destination MAC address.
-    dst: 'bytes' = BytesField(length=6)
+    dst: bytes = BytesField(length=6)
     #: Source MAC address.
-    src: 'bytes' = BytesField(length=6)
+    src: bytes = BytesField(length=6)
     #: Length/Type, an EtherType or the length of the payload.
-    type: 'Enum_EtherType' = EnumField(length=2, namespace=Enum_EtherType)
+    type: Enum_EtherType = EnumField(length=2, namespace=Enum_EtherType)
     #: Payload.
-    payload: 'bytes' = PayloadField(
+    payload: bytes = PayloadField(
         length=ethernet_payload_length,
         callback=callback_payload,
     )
     #: Octets captured past the length a Length/Type field gives, the pad
     #: among them.
-    trailer: 'bytes' = Extent('type', Covers.PAYLOAD, 0, trailing=(PAD,))
+    trailer: bytes = Extent('type', Covers.PAYLOAD, 0, trailing=(PAD,))
 
     if TYPE_CHECKING:
-        def __init__(self, dst: 'bytes', src: 'bytes', type: 'Enum_EtherType',
-                     payload: 'bytes | ProtocolBase | Schema', trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, dst: bytes, src: bytes, type: Enum_EtherType,
+                     payload: bytes | ProtocolBase | Schema, trailer: bytes = b'') -> None: ...

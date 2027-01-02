@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Option Types**,
 which is automatically generating :class:`pcapkit.const.pcapng.option_type.OptionType`.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -37,6 +38,8 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
+
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -56,14 +59,14 @@ class {NAME}(EnumRegistry, StrEnum):
 
     if TYPE_CHECKING:
         #: Short name of the option type.
-        opt_name: 'str'
+        opt_name: str
         #: Numeric value of the option type.
-        opt_value: 'int'
+        opt_value: int
 
     #: Mapping of members based on namespace.
-    __members_ns__: 'DefaultDict[str, dict[int, {NAME}]]' = defaultdict(dict)
+    __members_ns__: DefaultDict[str, dict[int, {NAME}]] = defaultdict(dict)
 
-    def __new__(cls, value: 'int', name: 'str' = 'opt_unknown') -> 'Type[{NAME}]':
+    def __new__(cls, value: int, name: str = 'opt_unknown') -> Type[{NAME}]:
         """Create a member from a registry row and file it under its namespace.
 
         Args:
@@ -85,40 +88,40 @@ class {NAME}(EnumRegistry, StrEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'<{{self.__class__.__name__}}.{{self.opt_name}}: {{self.opt_value}}>'
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         return '%s [%d]' % (self.opt_name, self.opt_value)
 
-    def __int__(self) -> 'int':
+    def __int__(self) -> int:
         return self.opt_value
 
-    def __lt__(self, other: '{NAME}') -> 'bool':
+    def __lt__(self, other: {NAME}) -> bool:
         return self.opt_value < other
 
-    def __gt__(self, other: '{NAME}') -> 'bool':
+    def __gt__(self, other: {NAME}) -> bool:
         return self.opt_value > other
 
-    def __le__(self, other: '{NAME}') -> 'bool':
+    def __le__(self, other: {NAME}) -> bool:
         return self.opt_value <= other
 
-    def __ge__(self, other: '{NAME}') -> 'bool':
+    def __ge__(self, other: {NAME}) -> bool:
         return self.opt_value >= other
 
-    def __eq__(self, other: 'Any') -> 'bool':
+    def __eq__(self, other: Any) -> bool:
         return self.opt_value == other
 
-    def __ne__(self, other: 'Any') -> 'bool':
+    def __ne__(self, other: Any) -> bool:
         return self.opt_value != other
 
-    def __hash__(self) -> 'int':
+    def __hash__(self) -> int:
         return hash(self.opt_value)
 
     {ENUM}
 
     @classmethod
-    def _unregistered_member(cls, value: 'int', name: 'str') -> '{NAME}':
+    def _unregistered_member(cls, value: int, name: str) -> {NAME}:
         """Build a member absent from this registry's own lookup tables.
 
         Cannot reuse the base's generic construction --
@@ -153,7 +156,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return obj
 
     @classmethod
-    def register(cls, value: 'int', name: 'str') -> '{NAME}':
+    def register(cls, value: int, name: str) -> {NAME}:
         """Register a new option code ``value`` under ``name``.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumRegistry.register` because
@@ -204,7 +207,7 @@ class {NAME}(EnumRegistry, StrEnum):
             raise ValueError(str(error)) from error
 
     @classmethod
-    def register_alias(cls, value: 'int', name: 'str') -> '{NAME}':
+    def register_alias(cls, value: int, name: str) -> {NAME}:
         """Add ``name`` as a further name for the member at option code ``value``.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumRegistry.register_alias`
@@ -252,7 +255,7 @@ class {NAME}(EnumRegistry, StrEnum):
             cls.__members_ns__[member_ns][value] = member
 
     @staticmethod
-    def get(key: 'int | str', default: 'int' = -1, *, namespace: 'str' = 'opt') -> '{NAME}':
+    def get(key: int | str, default: int = -1, *, namespace: str = 'opt') -> {NAME}:
         """Resolve ``key`` to a member, by option code or by name.
 
         An :class:`int` ``key`` is an option code, looked up in ``namespace``
@@ -294,7 +297,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return {NAME}._unregistered_member(default, key)
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -317,7 +320,7 @@ class {NAME}(EnumRegistry, StrEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -342,11 +345,11 @@ class OptionType(Vendor):
     #: is the ``-03`` revision in the immutable I-D archive; see :issue:`518`.
     LINK = 'https://www.ietf.org/archive/id/draft-tuexen-opsawg-pcapng-03.html'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records."""
         return collections.Counter()
 
-    def request(self, text: 'str') -> 'dict[str, list[Tag]]':  # type: ignore[override] # pylint: disable=signature-differs
+    def request(self, text: str) -> dict[str, list[Tag]]:  # type: ignore[override] # pylint: disable=signature-differs
         """Fetch registry table.
 
         Args:
@@ -373,7 +376,7 @@ class OptionType(Vendor):
             'table-10': table_10.select('tr')[1:],
         }
 
-    def process(self, data: 'dict[str, list[Tag]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[str, list[Tag]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:
@@ -395,7 +398,7 @@ class OptionType(Vendor):
             try:
                 code = int(temp)
 
-                pref = f"{name}: 'OptionType' = {code}, {name!r}"
+                pref = f"{name}: OptionType = {code}, {name!r}"
                 sufs = self.wrap_comment(name)
 
                 enum.append(f'#: {sufs}\n    {pref}')
@@ -403,7 +406,7 @@ class OptionType(Vendor):
                 opts = tuple(map(lambda x: int(x), temp.split('/')))
 
                 for code in opts:
-                    pref = f"{name}_{code}: 'OptionType' = {code}, {name!r}"
+                    pref = f"{name}_{code}: OptionType = {code}, {name!r}"
                     sufs = self.wrap_comment(name)
 
                     enum.append(f'#: {sufs}\n    {pref}')
@@ -412,7 +415,7 @@ class OptionType(Vendor):
             name = content.select('td')[0].text.strip()
             code = content.select('td')[1].text.strip()
 
-            pref = f"{name}: 'OptionType' = {int(code)}, {name!r}"
+            pref = f"{name}: OptionType = {int(code)}, {name!r}"
             sufs = self.wrap_comment(name)
 
             enum.append(f'#: {sufs}\n    {pref}')
@@ -421,7 +424,7 @@ class OptionType(Vendor):
             name = content.select('td')[0].text.strip()
             code = content.select('td')[1].text.strip()
 
-            pref = f"{name}: 'OptionType' = {int(code)}, {name!r}"
+            pref = f"{name}: OptionType = {int(code)}, {name!r}"
             sufs = self.wrap_comment(name)
 
             enum.append(f'#: {sufs}\n    {pref}')
@@ -430,7 +433,7 @@ class OptionType(Vendor):
             name = content.select('td')[0].text.strip()
             code = content.select('td')[1].text.strip()
 
-            pref = f"{name}: 'OptionType' = {int(code)}, {name!r}"
+            pref = f"{name}: OptionType = {int(code)}, {name!r}"
             sufs = self.wrap_comment(name)
 
             enum.append(f'#: {sufs}\n    {pref}')
@@ -439,7 +442,7 @@ class OptionType(Vendor):
             name = content.select('td')[0].text.strip()
             code = content.select('td')[1].text.strip()
 
-            pref = f"{name}: 'OptionType' = {int(code)}, {name!r}"
+            pref = f"{name}: OptionType = {int(code)}, {name!r}"
             sufs = self.wrap_comment(name)
 
             enum.append(f'#: {sufs}\n    {pref}')
@@ -448,14 +451,14 @@ class OptionType(Vendor):
             name = content.select('td')[0].text.strip()
             code = content.select('td')[1].text.strip()
 
-            pref = f"{name}: 'OptionType' = {int(code)}, {name!r}"
+            pref = f"{name}: OptionType = {int(code)}, {name!r}"
             sufs = self.wrap_comment(name)
 
             enum.append(f'#: {sufs}\n    {pref}')
 
         return enum, miss
 
-    def context(self, soup: 'dict[str, list[Tag]]') -> 'str':  # type: ignore[override]
+    def context(self, soup: dict[str, list[Tag]]) -> str:  # type: ignore[override]
         """Generate constant context.
 
         Args:

@@ -13,6 +13,8 @@ Message Submission [:rfc:`6409`], the same protocol at TCP port 587
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 from enum import auto
 from typing import TYPE_CHECKING
 
@@ -43,7 +45,7 @@ __all__ = ['SMTP']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
 class Type(EnumLookup, StrEnum):
@@ -95,12 +97,12 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Simple Mail Transfer Protocol"]':
+    def name(self) -> Literal["Simple Mail Transfer Protocol"]:
         """Name of current protocol."""
         return 'Simple Mail Transfer Protocol'
 
     @property
-    def length(self) -> 'NoReturn':
+    def length(self) -> NoReturn:
         """Header length of current protocol.
 
         Raises:
@@ -113,7 +115,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SMTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SMTP:  # pylint: disable=unused-argument
         """Read Simple Mail Transfer Protocol (SMTP).
 
         Args:
@@ -144,15 +146,15 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
         return smtp
 
     def make(self, *,
-             cmmd: 'Optional[Enum_Command | str]' = None,
-             args: 'Optional[str | bytes | bytearray]' = None,
-             raw_cmmd: 'Optional[bytes]' = None,
-             code: 'Optional[Enum_ReplyCode | int]' = None,
-             text: 'Optional[str | bytes | bytearray | Iterable[Optional[str | bytes | bytearray]]]' = None,
-             more: 'bool' = False,
-             lines: 'Optional[Iterable[bytes | bytearray]]' = None,
-             charset: 'Optional[str]' = None,
-             **kwargs: 'Any') -> 'Schema_SMTP':
+             cmmd: Optional[Enum_Command | str] = None,
+             args: Optional[str | bytes | bytearray] = None,
+             raw_cmmd: Optional[bytes] = None,
+             code: Optional[Enum_ReplyCode | int] = None,
+             text: Optional[str | bytes | bytearray | Iterable[Optional[str | bytes | bytearray]]] = None,
+             more: bool = False,
+             lines: Optional[Iterable[bytes | bytearray]] = None,
+             charset: Optional[str] = None,
+             **kwargs: Any) -> Schema_SMTP:
         """Make (construct) packet data.
 
         A command takes ``cmmd``, ``args`` and ``raw_cmmd``, a reply ``code``,
@@ -202,7 +204,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
         return Schema_SMTP(data=data)
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -223,7 +225,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_SMTP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_SMTP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -253,7 +255,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             'lines': getattr(data, 'lines', None),
         }
 
-    def _read_command(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_Command]':
+    def _read_command(self, lines: tuple[bytes, ...]) -> Optional[Data_Command]:
         """Read ``lines`` as a command, one line of a verb and its argument clause.
 
         Args:
@@ -276,8 +278,8 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             raw_cmmd=raw_cmmd,
         )
 
-    def _make_command(self, cmmd: 'Enum_Command | str', args: 'Optional[str | bytes | bytearray]',
-                      raw_cmmd: 'Optional[bytes]', charset: 'Optional[str]') -> 'bytes':
+    def _make_command(self, cmmd: Enum_Command | str, args: Optional[str | bytes | bytearray],
+                      raw_cmmd: Optional[bytes], charset: Optional[str]) -> bytes:
         """Make a command line.
 
         Args:
@@ -305,7 +307,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             raise ProtocolError(f'SMTP: invalid command line: {line!r}')
         return join_lines((line,))
 
-    def _read_reply(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_Reply]':
+    def _read_reply(self, lines: tuple[bytes, ...]) -> Optional[Data_Reply]:
         """Read ``lines`` as a reply, or the start of one that goes on.
 
         Args:
@@ -338,9 +340,9 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             charset=charset,
         )
 
-    def _make_reply(self, code: 'Enum_ReplyCode | int',
-                    text: 'Optional[str | bytes | bytearray | Iterable[Optional[str | bytes | bytearray]]]',
-                    more: 'bool', charset: 'Optional[str]') -> 'bytes':
+    def _make_reply(self, code: Enum_ReplyCode | int,
+                    text: Optional[str | bytes | bytearray | Iterable[Optional[str | bytes | bytearray]]],
+                    more: bool, charset: Optional[str]) -> bytes:
         """Make the lines of a reply.
 
         Args:
@@ -384,7 +386,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             reply.append(line)
         return join_lines(reply)
 
-    def _read_mail_data(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_MailData]':
+    def _read_mail_data(self, lines: tuple[bytes, ...]) -> Optional[Data_MailData]:
         """Read ``lines`` as mail data ending with its end of mail data indication.
 
         Args:
@@ -404,7 +406,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             text=tuple(unstuff(line) for line in sent),
         )
 
-    def _make_mail_data(self, lines: 'Iterable[bytes | bytearray]') -> 'bytes':
+    def _make_mail_data(self, lines: Iterable[bytes | bytearray]) -> bytes:
         """Make mail data and the line ending it.
 
         Args:
@@ -426,7 +428,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
         return join_lines(sent + (b'.',))
 
     @staticmethod
-    def _make_text(text: 'str | bytes | bytearray', charset: 'Optional[str]') -> 'bytes':
+    def _make_text(text: str | bytes | bytearray, charset: Optional[str]) -> bytes:
         """Encode the text of a line; :class:`bytes` and a :class:`bytearray` are written verbatim.
 
         Args:
@@ -451,7 +453,7 @@ class SMTP(Application[Data_SMTP, Schema_SMTP],
             raise ProtocolError(f'SMTP: cannot encode {text!r} as {charset!r}') from error
 
     @staticmethod
-    def _decode_lines(texts: 'tuple[bytes, ...]') -> 'tuple[tuple[str, ...], Optional[str]]':
+    def _decode_lines(texts: tuple[bytes, ...]) -> tuple[tuple[str, ...], Optional[str]]:
         """Decode the text of several lines with one charset.
 
         The lines are decoded together, through

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **RADIUS Packet Type Codes**,
 which is automatically generating :class:`pcapkit.const.radius.code.Code`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -22,7 +23,7 @@ class Code(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/radius-types/radius-types-27.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

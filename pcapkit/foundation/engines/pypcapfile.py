@@ -8,6 +8,8 @@ This module contains the implementation for `PyPCAPFile`_ engine
 support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
 
 """
+from __future__ import annotations
+
 import binascii
 import ctypes
 import struct
@@ -39,19 +41,19 @@ if TYPE_CHECKING:
     class _PCAPFileLinkLayerModule(Protocol):
         """``pcapfile.linklayer``, as :class:`PyPCAPFile` reads it."""
 
-        def clookup(self, ll_type: 'int') -> 'Optional[Type[PCAPFileEthernet]]': ...
+        def clookup(self, ll_type: int) -> Optional[Type[PCAPFileEthernet]]: ...
 
     class _PCAPFileSavefileModule(Protocol):
         """``pcapfile.savefile``, as :class:`PyPCAPFile` reads it."""
 
-        def load_savefile(self, input_file: 'NamedStream', layers: 'int' = ...,
-                          verbose: 'bool' = ..., lazy: 'bool' = ...) -> 'PCAPFileSavefile': ...
+        def load_savefile(self, input_file: NamedStream, layers: int = ...,
+                          verbose: bool = ..., lazy: bool = ...) -> PCAPFileSavefile: ...
 
     class _PCAPFileStructsModule(Protocol):
         """``pcapfile.structs``, as :class:`PyPCAPFile` reads it."""
 
         @property
-        def pcap_packet(self) -> 'Type[PCAPFilePacket]': ...
+        def pcap_packet(self) -> Type[PCAPFilePacket]: ...
 
     class _PCAPFilePackage(Protocol):
         """|pcapfile|_, as :class:`PyPCAPFile` reads it through :attr:`PyPCAPFile._expkg` (:issue:`1878`).
@@ -64,11 +66,11 @@ if TYPE_CHECKING:
         """
 
         @property
-        def linklayer(self) -> '_PCAPFileLinkLayerModule': ...
+        def linklayer(self) -> _PCAPFileLinkLayerModule: ...
         @property
-        def savefile(self) -> '_PCAPFileSavefileModule': ...
+        def savefile(self) -> _PCAPFileSavefileModule: ...
         @property
-        def structs(self) -> '_PCAPFileStructsModule': ...
+        def structs(self) -> _PCAPFileStructsModule: ...
 
 
 class PyPCAPFile(EngineBase['PCAPFilePacket']):
@@ -104,14 +106,14 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     """
     if TYPE_CHECKING:
         #: Engine extraction package, i.e. |pcapfile|_.
-        _expkg: '_PCAPFilePackage'
+        _expkg: _PCAPFilePackage
         #: Engine extraction temporary storage.
-        _extmp: 'Iterator[PCAPFilePacket]'
+        _extmp: Iterator[PCAPFilePacket]
         #: Data link layer protocol, from the savefile header.
-        _dlink: 'Enum_LinkType'
+        _dlink: Enum_LinkType
         #: Link layer decoder for this savefile, or :data:`None` when
         #: |pcapfile|_ has none for its link layer type.
-        _declf: 'Optional[Callable[..., Any]]'
+        _declf: Optional[Callable[..., Any]]
 
     #: Number of layers to descend while decoding, i.e. link plus network. See
     #: the class docstring for why this stops short of the transport layer.
@@ -156,7 +158,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     ##########################################################################
 
     @property
-    def dlink(self) -> 'Enum_LinkType':
+    def dlink(self) -> Enum_LinkType:
         """Data link layer protocol, as reported by the savefile header."""
         return self._dlink
 
@@ -165,7 +167,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     ##########################################################################
 
     @classmethod
-    def unsupported_reason(cls) -> 'Optional[str]':
+    def unsupported_reason(cls) -> Optional[str]:
         """Why this engine cannot run here, or :data:`None` when it can.
 
         Consulted when :class:`~pcapkit.foundation.extraction.Extractor` settles
@@ -193,7 +195,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     # Data models.
     ##########################################################################
 
-    def __init__(self, extractor: 'Extractor') -> 'None':
+    def __init__(self, extractor: Extractor) -> None:
         """Import |pcapfile|_ and the submodules it reads savefiles with.
 
         Args:
@@ -216,7 +218,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     # Methods.
     ##########################################################################
 
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Call ``pcapfile.savefile.load_savefile`` to extract PCAP files.
 
         This method assigns :attr:`self._expkg <PyPCAPFile._expkg>`
@@ -295,7 +297,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
         # extract & analyse file
         self._extmp = self._read_records(stream, sfile.header)
 
-    def read_frame(self) -> 'PCAPFilePacket':
+    def read_frame(self) -> PCAPFilePacket:
         """Read frames with PyPCAPFile engine.
 
         Returns:
@@ -347,7 +349,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
     # Utilities.
     ##########################################################################
 
-    def _get_decoder(self, linktype: 'int') -> 'Optional[Callable[..., Any]]':
+    def _get_decoder(self, linktype: int) -> Optional[Callable[..., Any]]:
         """Return the |pcapfile|_ link layer decoder for a link layer type.
 
         Args:
@@ -374,8 +376,8 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
             return None
         return decoder
 
-    def _read_records(self, file: 'NamedStream',
-                      header: 'PCAPFileHeader') -> 'Iterator[PCAPFilePacket]':
+    def _read_records(self, file: NamedStream,
+                      header: PCAPFileHeader) -> Iterator[PCAPFilePacket]:
         """Read the savefile's records, every one of them.
 
         ``pcapfile.savefile._read_a_packet`` (pypcapfile 0.12.0) drops
@@ -429,7 +431,7 @@ class PyPCAPFile(EngineBase['PCAPFilePacket']):
                 hdrp, timestamp, timestamp_us, capture_len, packet_len, binascii.hexlify(data),
             )
 
-    def _decode(self, packet: 'PCAPFilePacket', frnum: 'int') -> 'PCAPFilePacket':
+    def _decode(self, packet: PCAPFilePacket, frnum: int) -> PCAPFilePacket:
         """Decode a raw savefile packet down to :attr:`LAYERS` depth.
 
         A new ``pcapfile.structs.pcap_packet`` is built rather than the

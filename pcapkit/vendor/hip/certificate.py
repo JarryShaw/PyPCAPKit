@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HIP Certificate Types**,
 which is automatically generating :class:`pcapkit.const.hip.certificate.Certificate`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

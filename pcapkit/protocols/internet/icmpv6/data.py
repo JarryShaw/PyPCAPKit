@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for ICMPv6 protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -71,19 +72,19 @@ class ICMPv6(Protocol):
     """
 
     #: ICMPv6 type.
-    type: 'Enum_Type'
+    type: Enum_Type
     #: ICMPv6 code, a member of the type's Code registry where
     #: :data:`~pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES` names
     #: one, otherwise an :class:`int`.
-    code: 'int'
+    code: int
     #: Checksum.
-    checksum: 'bytes'
+    checksum: bytes
     #: Message length, in octets, header included. ICMPv6 messages carry no
     #: length field of their own -- this is simply how many octets
     #: :meth:`ICMPv6.read <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.read>`
     #: was handed, kept here so the whole message can be told apart from a
     #: truncated capture.
-    length: 'int'
+    length: int
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`checksum`, present only when
@@ -92,7 +93,7 @@ class ICMPv6(Protocol):
         #: :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
         #: behind IPv4 where :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo`
         #: has it (:issue:`4160`).
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
 
 @info_final
@@ -105,10 +106,10 @@ class Unknown(ICMPv6):
     """
 
     #: Message body, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -131,19 +132,19 @@ class DestinationUnreachable(ICMPv6):
     #: Length attribute, in 64-bit words, of the original datagram field
     #: (:rfc:`4884#section-4.4`), as captured; a zero says no extension
     #: structure follows (:rfc:`4884#section-5.4`).
-    datagram_length: 'int'
+    datagram_length: int
     #: Unused, the last three octets of the second word, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Original datagram field, as much of the invoking packet as fits the
     #: minimum IPv6 MTU (:rfc:`4443#section-3.1`), as captured.
-    data: 'bytes'
+    data: bytes
     #: ICMP Extension Structure after the original datagram field.
-    extension: 'Optional[Extension]'
+    extension: Optional[Extension]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     datagram_length: 'int', unused: 'bytes', data: 'bytes',  # pylint: disable=unused-argument
-                     extension: 'Optional[Extension]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     datagram_length: int, unused: bytes, data: bytes,  # pylint: disable=unused-argument
+                     extension: Optional[Extension]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -156,14 +157,14 @@ class PacketTooBig(ICMPv6):
     """
 
     #: MTU of the link that could not forward the invoking packet.
-    mtu: 'int'
+    mtu: int
     #: As much of the invoking packet as fits the minimum IPv6 MTU, per
     #: :rfc:`4443#section-3.2`, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     mtu: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     mtu: int, data: bytes) -> None: ...
 
 
 @info_final
@@ -186,19 +187,19 @@ class TimeExceeded(ICMPv6):
     #: Length attribute, in 64-bit words, of the original datagram field
     #: (:rfc:`4884#section-4.5`), as captured; a zero says no extension
     #: structure follows (:rfc:`4884#section-5.4`).
-    datagram_length: 'int'
+    datagram_length: int
     #: Unused, the last three octets of the second word, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Original datagram field, as much of the invoking packet as fits the
     #: minimum IPv6 MTU (:rfc:`4443#section-3.3`), as captured.
-    data: 'bytes'
+    data: bytes
     #: ICMP Extension Structure after the original datagram field.
-    extension: 'Optional[Extension]'
+    extension: Optional[Extension]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     datagram_length: 'int', unused: 'bytes', data: 'bytes',  # pylint: disable=unused-argument
-                     extension: 'Optional[Extension]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     datagram_length: int, unused: bytes, data: bytes,  # pylint: disable=unused-argument
+                     extension: Optional[Extension]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -213,14 +214,14 @@ class ParameterProblem(ICMPv6):
 
     #: Pointer, identifying the octet offset within the invoking packet
     #: where the error was detected (:rfc:`4443#section-3.4`).
-    pointer: 'int'
+    pointer: int
     #: As much of the invoking packet as fits the minimum IPv6 MTU, per
     #: :rfc:`4443#section-3.4`, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     pointer: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     pointer: int, data: bytes) -> None: ...
 
 
 @info_final
@@ -234,16 +235,16 @@ class Echo(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Data, echoed back verbatim by a reply to the same identifier and
     #: sequence number.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, data: bytes) -> None: ...
 
 
 @info_final
@@ -261,23 +262,23 @@ class MLDv1(ICMPv6):
 
     #: MLD version, always ``1``. It is on no octet; it names the version the
     #: message was read as, which a Query is rebuilt by.
-    version: 'Literal[1]'
+    version: Literal[1]
     #: Maximum Response Delay, in milliseconds (:rfc:`2710#section-3.4`); zero
     #: but in a Query.
-    max_resp_delay: 'int'
+    max_resp_delay: int
     #: Reserved (:rfc:`2710#section-3.5`), as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Multicast address (:rfc:`2710#section-3.6`), ``::`` on a General Query
     #: and else the address queried, reported or left.
-    multicast_address: 'IPv6Address'
+    multicast_address: IPv6Address
     #: Octets past the 24 :rfc:`2710#section-3` defines, as captured; empty for
     #: a conformant sender.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     version: 'Literal[1]', max_resp_delay: 'int', reserved: 'bytes',
-                     multicast_address: 'IPv6Address', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     version: Literal[1], max_resp_delay: int, reserved: bytes,
+                     multicast_address: IPv6Address, data: bytes) -> None: ...
 
 
 @info_final
@@ -292,47 +293,47 @@ class MLDv2Query(ICMPv6):
     """
 
     #: MLD version, always ``2``; see :attr:`MLDv1.version`.
-    version: 'Literal[2]'
+    version: Literal[2]
     #: Maximum Response Code, as on the wire.
-    max_resp_code: 'int'
+    max_resp_code: int
     #: Maximum Response Delay, in milliseconds, decoded from
     #: :attr:`max_resp_code`: literal below 32768, else ``(mant | 0x1000) <<
     #: (exp + 3)`` (:rfc:`9777#section-5.1.3`).
-    max_resp_delay: 'int'
+    max_resp_delay: int
     #: Reserved (:rfc:`9777#section-5.1.4`), as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Multicast address, ``::`` on a General Query and else the address
     #: queried (:rfc:`9777#section-5.1.5`).
-    multicast_address: 'IPv6Address'
+    multicast_address: IPv6Address
     #: Flags, the 4 high-order bits of the octet holding :attr:`s_flag`
     #: (:rfc:`9777#section-5.1.6`), as captured.
-    flags: 'int'
+    flags: int
     #: Suppress Router-Side Processing flag (:rfc:`9777#section-5.1.7`).
-    s_flag: 'bool'
+    s_flag: bool
     #: Querier's Robustness Variable (:rfc:`9777#section-5.1.8`).
-    qrv: 'int'
+    qrv: int
     #: Querier's Query Interval Code, as on the wire.
-    qqic: 'int'
+    qqic: int
     #: Querier's Query Interval, in seconds, decoded from :attr:`qqic`
     #: (:rfc:`9777#section-5.1.9`).
-    qqi: 'int'
+    qqi: int
     #: Number of source addresses, as on the wire (:rfc:`9777#section-5.1.10`);
     #: more than :attr:`sources` holds where the data or the message ends
     #: inside them.
-    num_sources: 'int'
+    num_sources: int
     #: Source addresses (:rfc:`9777#section-5.1.11`).
-    sources: 'tuple[IPv6Address, ...]'
+    sources: tuple[IPv6Address, ...]
     #: Additional data (:rfc:`9777#section-5.1.12`), as captured; empty for a
     #: conformant sender, and the octets of a source the message ends inside
     #: where :attr:`num_sources` runs past it (:issue:`3418`).
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     version: 'Literal[2]', max_resp_code: 'int', max_resp_delay: 'int', reserved: 'bytes',
-                     multicast_address: 'IPv6Address', flags: 'int', s_flag: 'bool', qrv: 'int',
-                     qqic: 'int', qqi: 'int', num_sources: 'int', sources: 'tuple[IPv6Address, ...]',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     version: Literal[2], max_resp_code: int, max_resp_delay: int, reserved: bytes,
+                     multicast_address: IPv6Address, flags: int, s_flag: bool, qrv: int,
+                     qqic: int, qqi: int, num_sources: int, sources: tuple[IPv6Address, ...],
+                     data: bytes) -> None: ...
 
 
 @info_final
@@ -344,29 +345,29 @@ class MulticastAddressRecord(Data):
     """
 
     #: Record type (:rfc:`9777#section-5.2.13`).
-    record_type: 'Enum_RecordType'
+    record_type: Enum_RecordType
     #: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or
     #: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
     #: (:issue:`3435`).
-    aux_data_len: 'int'
+    aux_data_len: int
     #: Number of source addresses, as on the wire (:rfc:`9777#section-5.2.8`);
     #: more than :attr:`sources` holds where the data or the message ends
     #: inside them.
-    num_sources: 'int'
+    num_sources: int
     #: Multicast address the record pertains to.
-    multicast_address: 'IPv6Address'
+    multicast_address: IPv6Address
     #: Source addresses (:rfc:`9777#section-5.2.10`).
-    sources: 'tuple[IPv6Address, ...]'
+    sources: tuple[IPv6Address, ...]
     #: Auxiliary data (:rfc:`9777#section-5.2.11`), as captured; empty for an
     #: MLDv2 sender, and where the message ends inside :attr:`sources`, but
     #: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
     #: (:issue:`3433`).
-    aux_data: 'bytes'
+    aux_data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, record_type: 'Enum_RecordType', aux_data_len: 'int', num_sources: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
-                     multicast_address: 'IPv6Address', sources: 'tuple[IPv6Address, ...]',
-                     aux_data: 'bytes') -> 'None': ...
+        def __init__(self, record_type: Enum_RecordType, aux_data_len: int, num_sources: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+                     multicast_address: IPv6Address, sources: tuple[IPv6Address, ...],
+                     aux_data: bytes) -> None: ...
 
 
 @info_final
@@ -381,14 +382,14 @@ class MLDv2Report(ICMPv6):
     """
 
     #: MLD version, always ``2``; see :attr:`MLDv1.version`.
-    version: 'Literal[2]'
+    version: Literal[2]
     #: Flags (:rfc:`9777#section-5.2.3`), as captured.
-    flags: 'int'
+    flags: int
     #: Number of multicast address records, as on the wire.
-    num_records: 'int'
+    num_records: int
     #: Multicast address records (:rfc:`9777#section-5.2.5`), at most
     #: :attr:`num_records`.
-    records: 'tuple[MulticastAddressRecord, ...]'
+    records: tuple[MulticastAddressRecord, ...]
     #: Additional data (:rfc:`9777#section-5.2.12`), the octets past the
     #: records as captured, empty for a conformant sender. Inside a frame they
     #: hold the octets of a record counted whose first 20 octets the message
@@ -396,12 +397,12 @@ class MLDv2Report(ICMPv6):
     #: where a record's :attr:`~MulticastAddressRecord.num_sources` runs past
     #: it (:issue:`3433`), under :data:`~pcapkit.utilities.config.MIMIC`
     #: ``'scapy'`` past its Auxiliary Data (:issue:`3414`).
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     version: 'Literal[2]', flags: 'int', num_records: 'int',
-                     records: 'tuple[MulticastAddressRecord, ...]', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     version: Literal[2], flags: int, num_records: int,
+                     records: tuple[MulticastAddressRecord, ...], data: bytes) -> None: ...
 
 
 @info_final
@@ -413,13 +414,13 @@ class RouterSolicitation(ICMPv6):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: bytes, options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -434,36 +435,36 @@ class RouterAdvertisement(ICMPv6):
     """
 
     #: Current hop limit, zero for unspecified.
-    cur_hop_limit: 'int'
+    cur_hop_limit: int
     #: Managed Address Configuration flag (:rfc:`4861#section-4.2`).
-    m_flag: 'bool'
+    m_flag: bool
     #: Other Configuration flag (:rfc:`4861#section-4.2`).
-    o_flag: 'bool'
+    o_flag: bool
     #: Mobile IPv6 Home Agent flag (:rfc:`6275#section-7.1`).
-    h_flag: 'bool'
+    h_flag: bool
     #: Default Router Preference (:rfc:`4191#section-2.2`).
-    prf: 'Enum_RouterPreference'
+    prf: Enum_RouterPreference
     #: Neighbor Discovery Proxy flag (:rfc:`4389#section-4.1.3.3`).
-    p_flag: 'bool'
+    p_flag: bool
     #: SNAC Router flag.
-    s_flag: 'bool'
+    s_flag: bool
     #: Reserved, the octet's last bit, as captured.
-    reserved: 'int'
+    reserved: int
     #: Router lifetime, in seconds; zero for no default router.
-    router_lifetime: 'int'
+    router_lifetime: int
     #: Reachable time, in milliseconds; zero for unspecified.
-    reachable_time: 'int'
+    reachable_time: int
     #: Retransmission timer, in milliseconds; zero for unspecified.
-    retrans_timer: 'int'
+    retrans_timer: int
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     cur_hop_limit: 'int', m_flag: 'bool', o_flag: 'bool', h_flag: 'bool',
-                     prf: 'Enum_RouterPreference', p_flag: 'bool', s_flag: 'bool', reserved: 'int',
-                     router_lifetime: 'int', reachable_time: 'int', retrans_timer: 'int',
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     cur_hop_limit: int, m_flag: bool, o_flag: bool, h_flag: bool,
+                     prf: Enum_RouterPreference, p_flag: bool, s_flag: bool, reserved: int,
+                     router_lifetime: int, reachable_time: int, retrans_timer: int,
+                     options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -475,16 +476,16 @@ class NeighborSolicitation(ICMPv6):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Target address.
-    target_address: 'IPv6Address'
+    target_address: IPv6Address
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'bytes', target_address: 'IPv6Address',
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: bytes, target_address: IPv6Address,
+                     options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -496,23 +497,23 @@ class NeighborAdvertisement(ICMPv6):
     """
 
     #: Router flag.
-    r_flag: 'bool'
+    r_flag: bool
     #: Solicited flag.
-    s_flag: 'bool'
+    s_flag: bool
     #: Override flag.
-    o_flag: 'bool'
+    o_flag: bool
     #: Reserved, the 29 bits after the flags, as captured.
-    reserved: 'int'
+    reserved: int
     #: Target address.
-    target_address: 'IPv6Address'
+    target_address: IPv6Address
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     r_flag: 'bool', s_flag: 'bool', o_flag: 'bool', reserved: 'int',
-                     target_address: 'IPv6Address',
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     r_flag: bool, s_flag: bool, o_flag: bool, reserved: int,
+                     target_address: IPv6Address,
+                     options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -524,18 +525,18 @@ class Redirect(ICMPv6):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Target address, the better first hop.
-    target_address: 'IPv6Address'
+    target_address: IPv6Address
     #: Destination address, the one redirected.
-    destination_address: 'IPv6Address'
+    destination_address: IPv6Address
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'bytes', target_address: 'IPv6Address', destination_address: 'IPv6Address',
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: bytes, target_address: IPv6Address, destination_address: IPv6Address,
+                     options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -547,30 +548,30 @@ class UsePrefixPart(Data):
     """
 
     #: UseLen, the initial bits of :attr:`use_prefix` the New Prefix takes.
-    use_len: 'int'
+    use_len: int
     #: KeepLen, the bits of the Matched Prefix it keeps after them.
-    keep_len: 'int'
+    keep_len: int
     #: FlagMask, the Prefix Information flags :attr:`ra_flags` sets.
-    flag_mask: 'int'
+    flag_mask: int
     #: RAFlags, the values it sets them to.
-    ra_flags: 'int'
+    ra_flags: int
     #: Valid Lifetime, in seconds.
-    valid_lifetime: 'int'
+    valid_lifetime: int
     #: Preferred Lifetime, in seconds.
-    preferred_lifetime: 'int'
+    preferred_lifetime: int
     #: V flag, the valid lifetime decremented in real time.
-    v_flag: 'bool'
+    v_flag: bool
     #: P flag, the preferred lifetime decremented in real time.
-    p_flag: 'bool'
+    p_flag: bool
     #: reserved, the 30 bits after the flags, as captured.
-    reserved: 'int'
+    reserved: int
     #: UsePrefix.
-    use_prefix: 'IPv6Address'
+    use_prefix: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, use_len: 'int', keep_len: 'int', flag_mask: 'int', ra_flags: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     valid_lifetime: 'int', preferred_lifetime: 'int', v_flag: 'bool', p_flag: 'bool',  # pylint: disable=unused-argument
-                     reserved: 'int', use_prefix: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, use_len: int, keep_len: int, flag_mask: int, ra_flags: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     valid_lifetime: int, preferred_lifetime: int, v_flag: bool, p_flag: bool,  # pylint: disable=unused-argument
+                     reserved: int, use_prefix: IPv6Address) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -585,32 +586,32 @@ class PrefixControlOperation(Data):
     """
 
     #: OpCode, 1 for ADD, 2 for CHANGE and 3 for SET-GLOBAL.
-    opcode: 'int'
+    opcode: int
     #: OpLength, the operation's length in units of 8 octets.
-    oplength: 'int'
+    oplength: int
     #: Ordinal.
-    ordinal: 'int'
+    ordinal: int
     #: MatchLen, the initial bits of :attr:`match_prefix` significant in
     #: matching.
-    match_len: 'int'
+    match_len: int
     #: MinLen, the shortest configured prefix eligible for matching.
-    min_len: 'int'
+    min_len: int
     #: MaxLen, the longest configured prefix eligible for matching.
-    max_len: 'int'
+    max_len: int
     #: reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: MatchPrefix.
-    match_prefix: 'IPv6Address'
+    match_prefix: IPv6Address
     #: Use-Prefix Parts.
-    use_prefixes: 'tuple[UsePrefixPart, ...]'
+    use_prefixes: tuple[UsePrefixPart, ...]
     #: Octets :attr:`oplength` counts past the whole Use-Prefix Parts, as
     #: captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, opcode: 'int', oplength: 'int', ordinal: 'int', match_len: 'int', min_len: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     max_len: 'int', reserved: 'bytes', match_prefix: 'IPv6Address',  # pylint: disable=unused-argument
-                     use_prefixes: 'tuple[UsePrefixPart, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, opcode: int, oplength: int, ordinal: int, match_len: int, min_len: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     max_len: int, reserved: bytes, match_prefix: IPv6Address,  # pylint: disable=unused-argument
+                     use_prefixes: tuple[UsePrefixPart, ...], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -622,23 +623,23 @@ class MatchReport(Data):
     """
 
     #: reserved, the 14 bits ahead of the flags, as captured.
-    reserved: 'int'
+    reserved: int
     #: B flag, set where a field of the operation was out of bounds.
-    b_flag: 'bool'
+    b_flag: bool
     #: F flag, set where a Use-Prefix Part of the operation was not honored.
-    f_flag: 'bool'
+    f_flag: bool
     #: Ordinal, copied from the operation.
-    ordinal: 'int'
+    ordinal: int
     #: MatchedLen, the length of :attr:`matched_prefix`.
-    matched_len: 'int'
+    matched_len: int
     #: InterfaceIndex, the interface the prefix was configured on.
-    interface_index: 'int'
+    interface_index: int
     #: MatchedPrefix.
-    matched_prefix: 'IPv6Address'
+    matched_prefix: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', b_flag: 'bool', f_flag: 'bool', ordinal: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     matched_len: 'int', interface_index: 'int', matched_prefix: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, reserved: int, b_flag: bool, f_flag: bool, ordinal: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     matched_len: int, interface_index: int, matched_prefix: IPv6Address) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -654,40 +655,40 @@ class RouterRenumbering(ICMPv6):
     """
 
     #: SequenceNumber.
-    seq: 'int'
+    seq: int
     #: SegmentNumber, telling apart the messages of one SequenceNumber.
-    segment: 'int'
+    segment: int
     #: T flag, a Test command.
-    t_flag: 'bool'
+    t_flag: bool
     #: R flag, a Result requested.
-    r_flag: 'bool'
+    r_flag: bool
     #: A flag, for all interfaces.
-    a_flag: 'bool'
+    a_flag: bool
     #: S flag, site-specific.
-    s_flag: 'bool'
+    s_flag: bool
     #: P flag, processed previously.
-    p_flag: 'bool'
+    p_flag: bool
     #: res, the three bits after the flags, as captured.
-    res: 'int'
+    res: int
     #: MaxDelay, in milliseconds.
-    max_delay: 'int'
+    max_delay: int
     #: reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Prefix Control Operations of a Command; none where they are not read,
     #: see
     #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_router_renumbering`.
-    operations: 'tuple[PrefixControlOperation, ...]'
+    operations: tuple[PrefixControlOperation, ...]
     #: Match Reports of a Result; none where they are not read.
-    reports: 'tuple[MatchReport, ...]'
+    reports: tuple[MatchReport, ...]
     #: Octets in place of the entries where they are not read, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     seq: 'int', segment: 'int', t_flag: 'bool', r_flag: 'bool', a_flag: 'bool', s_flag: 'bool',  # pylint: disable=unused-argument
-                     p_flag: 'bool', res: 'int', max_delay: 'int', reserved: 'bytes',  # pylint: disable=unused-argument
-                     operations: 'tuple[PrefixControlOperation, ...]', reports: 'tuple[MatchReport, ...]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     seq: int, segment: int, t_flag: bool, r_flag: bool, a_flag: bool, s_flag: bool,  # pylint: disable=unused-argument
+                     p_flag: bool, res: int, max_delay: int, reserved: bytes,  # pylint: disable=unused-argument
+                     operations: tuple[PrefixControlOperation, ...], reports: tuple[MatchReport, ...],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -702,22 +703,22 @@ class NodeName(Data):
     #: dot where it is single-component; :obj:`None` under
     #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` where its
     #: pointers loop or it is too long.
-    name: 'Optional[str]'
+    name: Optional[str]
     #: Every label of the name, the root's left out.
-    labels: 'tuple[bytes, ...]'
+    labels: tuple[bytes, ...]
     #: How many of :attr:`labels` are written in full.
-    literal: 'int'
+    literal: int
     #: Compression pointer ending the name, an offset from the Data field's
     #: first octet (:rfc:`4620#section-6.2`), or under ``'wireshark'`` from
     #: the name's own; :obj:`None` where the root label ends it.
-    pointer: 'Optional[int]'
+    pointer: Optional[int]
     #: Whether the name is fully qualified, not a single label followed by two
     #: zero-length labels.
-    qualified: 'bool'
+    qualified: bool
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     pointer: 'Optional[int]', qualified: 'bool') -> 'None': ...
+        def __init__(self, name: Optional[str], labels: tuple[bytes, ...], literal: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     pointer: Optional[int], qualified: bool) -> None: ...
 
 
 @info_final
@@ -729,12 +730,12 @@ class NodeAddress(Data):
     """
 
     #: TTL, as captured.
-    ttl: 'int'
+    ttl: int
     #: Address.
-    address: 'IPv6Address | IPv4Address'
+    address: IPv6Address | IPv4Address
 
     if TYPE_CHECKING:
-        def __init__(self, ttl: 'int', address: 'IPv6Address | IPv4Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, ttl: int, address: IPv6Address | IPv4Address) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -750,36 +751,36 @@ class NodeInformationQuery(ICMPv6):
     """
 
     #: Qtype.
-    qtype: 'Enum_Qtype'
+    qtype: Enum_Qtype
     #: G flag (:rfc:`4620#section-6.3`); :obj:`None` where the Qtype defines
     #: none.
-    g_flag: 'Optional[bool]'
+    g_flag: Optional[bool]
     #: S flag (:rfc:`4620#section-6.3`), as :attr:`g_flag`.
-    s_flag: 'Optional[bool]'
+    s_flag: Optional[bool]
     #: L flag (:rfc:`4620#section-6.3`), as :attr:`g_flag`.
-    l_flag: 'Optional[bool]'
+    l_flag: Optional[bool]
     #: C flag (:rfc:`4620#section-6.3`), as :attr:`g_flag`.
-    c_flag: 'Optional[bool]'
+    c_flag: Optional[bool]
     #: A flag (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), as
     #: :attr:`g_flag`.
-    a_flag: 'Optional[bool]'
+    a_flag: Optional[bool]
     #: Flags the Qtype defines none for, in place, as captured.
-    unused: 'int'
+    unused: int
     #: Nonce.
-    nonce: 'bytes'
+    nonce: bytes
     #: Subject, as ``code`` declares it; :obj:`None` where there is none or it
     #: is not decoded.
-    subject: 'Optional[IPv6Address | IPv4Address | NodeName]'
+    subject: Optional[IPv6Address | IPv4Address | NodeName]
     #: Octets past :attr:`subject`, or the Data field where it is
     #: :obj:`None`, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     qtype: 'Enum_Qtype', g_flag: 'Optional[bool]', s_flag: 'Optional[bool]',
-                     l_flag: 'Optional[bool]', c_flag: 'Optional[bool]', a_flag: 'Optional[bool]', unused: 'int',
-                     nonce: 'bytes', subject: 'Optional[IPv6Address | IPv4Address | NodeName]',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     qtype: Enum_Qtype, g_flag: Optional[bool], s_flag: Optional[bool],
+                     l_flag: Optional[bool], c_flag: Optional[bool], a_flag: Optional[bool], unused: int,
+                     nonce: bytes, subject: Optional[IPv6Address | IPv4Address | NodeName],
+                     data: bytes) -> None: ...
 
 
 @info_final
@@ -796,41 +797,41 @@ class NodeInformationResponse(ICMPv6):
     """
 
     #: Qtype, copied from the Query.
-    qtype: 'Enum_Qtype'
+    qtype: Enum_Qtype
     #: G flag, see :attr:`NodeInformationQuery.g_flag`.
-    g_flag: 'Optional[bool]'
+    g_flag: Optional[bool]
     #: S flag, as :attr:`g_flag`.
-    s_flag: 'Optional[bool]'
+    s_flag: Optional[bool]
     #: L flag, as :attr:`g_flag`.
-    l_flag: 'Optional[bool]'
+    l_flag: Optional[bool]
     #: C flag, as :attr:`g_flag`.
-    c_flag: 'Optional[bool]'
+    c_flag: Optional[bool]
     #: A flag, as :attr:`g_flag`.
-    a_flag: 'Optional[bool]'
+    a_flag: Optional[bool]
     #: T flag (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), as
     #: :attr:`g_flag`.
-    t_flag: 'Optional[bool]'
+    t_flag: Optional[bool]
     #: Flags the Qtype defines none for, in place, as captured.
-    unused: 'int'
+    unused: int
     #: Nonce, copied from the Query.
-    nonce: 'bytes'
+    nonce: bytes
     #: TTL of a Node Name Reply (:rfc:`4620#section-6.2`), as captured;
     #: :obj:`None` where there is none.
-    ttl: 'Optional[int]'
+    ttl: Optional[int]
     #: Names of a Node Name Reply.
-    names: 'tuple[NodeName, ...]'
+    names: tuple[NodeName, ...]
     #: Addresses of a Node Addresses or IPv4 Addresses Reply.
-    addresses: 'tuple[NodeAddress, ...]'
+    addresses: tuple[NodeAddress, ...]
     #: Octets past :attr:`names` or :attr:`addresses`, or the Data field where
     #: neither is decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     qtype: 'Enum_Qtype', g_flag: 'Optional[bool]', s_flag: 'Optional[bool]',
-                     l_flag: 'Optional[bool]', c_flag: 'Optional[bool]', a_flag: 'Optional[bool]',
-                     t_flag: 'Optional[bool]', unused: 'int', nonce: 'bytes', ttl: 'Optional[int]',
-                     names: 'tuple[NodeName, ...]', addresses: 'tuple[NodeAddress, ...]', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     qtype: Enum_Qtype, g_flag: Optional[bool], s_flag: Optional[bool],
+                     l_flag: Optional[bool], c_flag: Optional[bool], a_flag: Optional[bool],
+                     t_flag: Optional[bool], unused: int, nonce: bytes, ttl: Optional[int],
+                     names: tuple[NodeName, ...], addresses: tuple[NodeAddress, ...], data: bytes) -> None: ...
 
 
 @info_final
@@ -845,13 +846,13 @@ class InverseNeighborDiscovery(ICMPv6):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: bytes, options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -867,17 +868,17 @@ class HomeAgentAddressDiscoveryRequest(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Mobile Router Support flag (:rfc:`3963#section-7.1`).
-    r_flag: 'bool'
+    r_flag: bool
     #: Reserved, the 15 bits after the flag, as captured.
-    reserved: 'int'
+    reserved: int
     #: Octets past the eight :rfc:`6275#section-6.5` defines, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', r_flag: 'bool', reserved: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, r_flag: bool, reserved: int, data: bytes) -> None: ...
 
 
 @info_final
@@ -893,20 +894,20 @@ class HomeAgentAddressDiscoveryReply(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Mobile Router Support flag (:rfc:`3963#section-7.2`).
-    r_flag: 'bool'
+    r_flag: bool
     #: Reserved, the 15 bits after the flag, as captured.
-    reserved: 'int'
+    reserved: int
     #: Home Agent Addresses.
-    addresses: 'tuple[IPv6Address, ...]'
+    addresses: tuple[IPv6Address, ...]
     #: Octets past the whole addresses, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', r_flag: 'bool', reserved: 'int', addresses: 'tuple[IPv6Address, ...]',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, r_flag: bool, reserved: int, addresses: tuple[IPv6Address, ...],
+                     data: bytes) -> None: ...
 
 
 @info_final
@@ -922,18 +923,18 @@ class MobilePrefixSolicitation(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Options (:rfc:`4861#section-4.6`), :data:`None` under ``wireshark`` and ``scapy``, as neither engine reads them.
-    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    options: Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]
     #: Octets past :attr:`reserved` under ``wireshark`` and ``scapy``, as captured; :data:`None` under another value.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', reserved: 'bytes', options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
-                     data: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, reserved: bytes, options: Optional[OrderedMultiDict[Enum_NDOption, NDOption]],
+                     data: Optional[bytes]) -> None: ...
 
 
 @info_final
@@ -949,20 +950,20 @@ class MobilePrefixAdvertisement(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Managed Address Configuration flag.
-    m_flag: 'bool'
+    m_flag: bool
     #: Other Stateful Configuration flag.
-    o_flag: 'bool'
+    o_flag: bool
     #: Reserved, the 14 bits after the flags, as captured.
-    reserved: 'int'
+    reserved: int
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', m_flag: 'bool', o_flag: 'bool', reserved: 'int',
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, m_flag: bool, o_flag: bool, reserved: int,
+                     options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -974,15 +975,15 @@ class CertificationPathSolicitation(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Component, 65535 for all certificates.
-    component: 'int'
+    component: int
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', component: 'int', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, component: int, options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -994,20 +995,20 @@ class CertificationPathAdvertisement(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: All Components, the certificates in the path.
-    all_components: 'int'
+    all_components: int
     #: Component, the certificate sent; zero for the last.
-    component: 'int'
+    component: int
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', all_components: 'int', component: 'int', reserved: 'bytes',
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, all_components: int, component: int, reserved: bytes,
+                     options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...
 
 
 @info_final
@@ -1019,18 +1020,18 @@ class ExperimentalMobility(ICMPv6):
     """
 
     #: Subtype (:rfc:`4065#section-8`).
-    subtype: 'Enum_MobilitySubtype'
+    subtype: Enum_MobilitySubtype
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Body, as its subtype lays it out; :data:`None` where it is not decoded.
-    body: 'Optional[MobilityMessage]'
+    body: Optional[MobilityMessage]
     #: Octets after the body, or all of it where it is not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     subtype: 'Enum_MobilitySubtype', reserved: 'bytes', body: 'Optional[MobilityMessage]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     subtype: Enum_MobilitySubtype, reserved: bytes, body: Optional[MobilityMessage],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1044,19 +1045,19 @@ class FMIPv6Message(MobilityMessage):
     """
 
     #: Assigned address configuration flag of an HI.
-    s_flag: 'Optional[bool]'
+    s_flag: Optional[bool]
     #: Buffer flag of an HI.
-    u_flag: 'Optional[bool]'
+    u_flag: Optional[bool]
     #: Reserved, the octet after the subtype, or the six bits after an HI's flags, as captured.
-    reserved: 'int'
+    reserved: int
     #: Identifier.
-    id: 'int'
+    id: int
     #: Options (:rfc:`4068#section-6.4`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    options: OrderedMultiInfo[Enum_NDOption, NDOption]
 
     if TYPE_CHECKING:
-        def __init__(self, s_flag: 'Optional[bool]', u_flag: 'Optional[bool]', reserved: 'int', id: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, s_flag: Optional[bool], u_flag: Optional[bool], reserved: int, id: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     options: OrderedMultiDict[Enum_NDOption, NDOption]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1071,17 +1072,17 @@ class MulticastRouterAdvertisement(ICMPv6):
     """
 
     #: Advertisement Interval, in seconds.
-    interval: 'int'
+    interval: int
     #: Query Interval, in seconds.
-    query_interval: 'int'
+    query_interval: int
     #: Robustness Variable.
-    robustness: 'int'
+    robustness: int
     #: Octets past the fixed format, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     interval: 'int', query_interval: 'int', robustness: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     interval: int, query_interval: int, robustness: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1096,11 +1097,11 @@ class MulticastRouterDiscovery(ICMPv6):
     """
 
     #: Octets past the fixed format, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1117,25 +1118,25 @@ class FMIPv6(ICMPv6):
     """
 
     #: Subtype.
-    subtype: 'Enum_FMIPv6MessageType'
+    subtype: Enum_FMIPv6MessageType
     #: Assigned address configuration flag of an HI.
-    s_flag: 'Optional[bool]'
+    s_flag: Optional[bool]
     #: Buffer flag of an HI.
-    u_flag: 'Optional[bool]'
+    u_flag: Optional[bool]
     #: Reserved, the octet after :attr:`subtype`, or the six bits after an HI's flags, as captured.
-    reserved: 'Optional[int]'
+    reserved: Optional[int]
     #: Identifier.
-    id: 'Optional[int]'
+    id: Optional[int]
     #: Options (:rfc:`4861#section-4.6`).
-    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    options: Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]
     #: Octets past :attr:`subtype` where the fields above are absent, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     subtype: 'Enum_FMIPv6MessageType', s_flag: 'Optional[bool]', u_flag: 'Optional[bool]',
-                     reserved: 'Optional[int]', id: 'Optional[int]',
-                     options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     subtype: Enum_FMIPv6MessageType, s_flag: Optional[bool], u_flag: Optional[bool],
+                     reserved: Optional[int], id: Optional[int],
+                     options: Optional[OrderedMultiDict[Enum_NDOption, NDOption]], data: bytes) -> None: ...
 
 
 @info_final
@@ -1147,14 +1148,14 @@ class ILNPLocator(Data):
     """
 
     #: Locator, the 64-bit value.
-    locator: 'int'
+    locator: int
     #: Preference, as an L64 record's (:rfc:`6742#section-2.3.1.1`).
-    preference: 'int'
+    preference: int
     #: Lifetime, in seconds.
-    lifetime: 'int'
+    lifetime: int
 
     if TYPE_CHECKING:
-        def __init__(self, locator: 'int', preference: 'int', lifetime: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+        def __init__(self, locator: int, preference: int, lifetime: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
 
 
 @info_final
@@ -1166,22 +1167,22 @@ class ILNPv6LocatorUpdate(ICMPv6):
     """
 
     #: Num of Locs, the number of locators.
-    num_locs: 'int'
+    num_locs: int
     #: Operation, 1 for a Locator Update Advertisement and 2 for its
     #: Acknowledgement (:rfc:`6743#section-2`).
-    operation: 'int'
+    operation: int
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Locators; none where the capture cut the message.
-    locators: 'tuple[ILNPLocator, ...]'
+    locators: tuple[ILNPLocator, ...]
     #: Octets past the locators, or in their place where the capture cut the
     #: message, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     num_locs: 'int', operation: 'int', reserved: 'bytes', locators: 'tuple[ILNPLocator, ...]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     num_locs: int, operation: int, reserved: bytes, locators: tuple[ILNPLocator, ...],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1203,41 +1204,41 @@ class DuplicateAddressRequest(ICMPv6):
     """
 
     #: Code Suffix, the low-order four bits of ``code``.
-    code_suffix: 'Enum_DuplicateAddressRequestCodeSuffix'
+    code_suffix: Enum_DuplicateAddressRequestCodeSuffix
     #: Status, :data:`None` for an EDAR.
-    status: 'Optional[Enum_AROStatus | int]'
+    status: Optional[Enum_AROStatus | int]
     #: P-Field of an EDAR (:rfc:`9685#section-7.2`).
-    p_field: 'Optional[Enum_PField]'
+    p_field: Optional[Enum_PField]
     #: Reserved bits of the first octet, the two ahead of :attr:`status` (:rfc:`9010#section-8` by inference),
     #: or the six after :attr:`p_field` (:rfc:`9685#section-7.2`).
-    reserved: 'Optional[int]'
+    reserved: Optional[int]
     #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
-    tid: 'Optional[int]'
+    tid: Optional[int]
     #: Registration Lifetime, in units of 60 seconds.
-    lifetime: 'Optional[int]'
+    lifetime: Optional[int]
     #: ROVR, the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`, :rfc:`8505#section-4.2`).
-    rovr: 'Optional[bytes]'
+    rovr: Optional[bytes]
     #: Registered Address, :data:`None` where :attr:`prefix` is read.
-    address: 'Optional[IPv6Address]'
+    address: Optional[IPv6Address]
     #: Prefix of an EDAR whose P-Field is 3, its 15 octets then a zero (:rfc:`9926#section-7.3`).
-    prefix: 'Optional[IPv6Address]'
+    prefix: Optional[IPv6Address]
     #: Reserved, the r bit ahead of :attr:`prefix_length`.
-    prefix_reserved: 'Optional[int]'
+    prefix_reserved: Optional[int]
     #: Prefix Length of :attr:`prefix`, in bits.
-    prefix_length: 'Optional[int]'
+    prefix_length: Optional[int]
     #: Options (:rfc:`6775#section-8.2.1`, :rfc:`8929#section-3.1`).
-    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    options: Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]
     #: Body of a Code Suffix that sizes no ROVR, as captured, or under ``wireshark`` the octets past :attr:`address`.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     code_suffix: 'Enum_DuplicateAddressRequestCodeSuffix', status: 'Optional[Enum_AROStatus | int]',
-                     p_field: 'Optional[Enum_PField]', reserved: 'Optional[int]', tid: 'Optional[int]',
-                     lifetime: 'Optional[int]', rovr: 'Optional[bytes]', address: 'Optional[IPv6Address]',
-                     prefix: 'Optional[IPv6Address]', prefix_reserved: 'Optional[int]',
-                     prefix_length: 'Optional[int]', options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
-                     data: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     code_suffix: Enum_DuplicateAddressRequestCodeSuffix, status: Optional[Enum_AROStatus | int],
+                     p_field: Optional[Enum_PField], reserved: Optional[int], tid: Optional[int],
+                     lifetime: Optional[int], rovr: Optional[bytes], address: Optional[IPv6Address],
+                     prefix: Optional[IPv6Address], prefix_reserved: Optional[int],
+                     prefix_length: Optional[int], options: Optional[OrderedMultiDict[Enum_NDOption, NDOption]],
+                     data: Optional[bytes]) -> None: ...
 
 
 @info_final
@@ -1258,31 +1259,31 @@ class DuplicateAddressConfirmation(ICMPv6):
     """
 
     #: Code Suffix, the low-order four bits of ``code``.
-    code_suffix: 'Enum_DuplicateAddressConfirmationCodeSuffix'
+    code_suffix: Enum_DuplicateAddressConfirmationCodeSuffix
     #: Status.
-    status: 'Optional[Enum_AROStatus | int]'
+    status: Optional[Enum_AROStatus | int]
     #: Reserved, the two bits ahead of :attr:`status` (:rfc:`9010#section-8` by inference).
-    reserved: 'Optional[int]'
+    reserved: Optional[int]
     #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
-    tid: 'Optional[int]'
+    tid: Optional[int]
     #: Registration Lifetime, in units of 60 seconds.
-    lifetime: 'Optional[int]'
+    lifetime: Optional[int]
     #: ROVR, the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`, :rfc:`8505#section-4.2`).
-    rovr: 'Optional[bytes]'
+    rovr: Optional[bytes]
     #: Registered Address.
-    address: 'Optional[IPv6Address]'
+    address: Optional[IPv6Address]
     #: Options (:rfc:`6775#section-8.2.1`, :rfc:`8929#section-3.1`).
-    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    options: Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]
     #: Body of a Code Suffix that sizes no ROVR, as captured, or under ``wireshark`` the octets past :attr:`address`.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     code_suffix: 'Enum_DuplicateAddressConfirmationCodeSuffix',
-                     status: 'Optional[Enum_AROStatus | int]', reserved: 'Optional[int]', tid: 'Optional[int]',
-                     lifetime: 'Optional[int]', rovr: 'Optional[bytes]', address: 'Optional[IPv6Address]',
-                     options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
-                     data: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     code_suffix: Enum_DuplicateAddressConfirmationCodeSuffix,
+                     status: Optional[Enum_AROStatus | int], reserved: Optional[int], tid: Optional[int],
+                     lifetime: Optional[int], rovr: Optional[bytes], address: Optional[IPv6Address],
+                     options: Optional[OrderedMultiDict[Enum_NDOption, NDOption]],
+                     data: Optional[bytes]) -> None: ...
 
 
 @info_final
@@ -1294,19 +1295,19 @@ class MPLSeedInfo(Data):
     """
 
     #: min-seqno, the lower-bound sequence number for the MPL Seed.
-    min_seqno: 'int'
+    min_seqno: int
     #: S, the length of the seed-id.
-    seed_type: 'SeedID'
+    seed_type: SeedID
     #: seed-id; :data:`None` where :attr:`seed_type` names the IPv6 Source
     #: Address, which is then the seed-id.
-    seed_id: 'Optional[int]'
+    seed_id: Optional[int]
     #: buffered-mpl-messages, whose i-th bit is set where the Buffered Message
     #: Set holds sequence number min-seqno + i.
-    buffered: 'bytes'
+    buffered: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, min_seqno: 'int', seed_type: 'SeedID', seed_id: 'Optional[int]',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
-                     buffered: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, min_seqno: int, seed_type: SeedID, seed_id: Optional[int],  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+                     buffered: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1319,13 +1320,13 @@ class MPLControlMessage(ICMPv6):
 
     #: MPL Seed Info entries; none where they are not read, see
     #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mpl_control_message`.
-    seeds: 'tuple[MPLSeedInfo, ...]'
+    seeds: tuple[MPLSeedInfo, ...]
     #: Octets in place of the entries where they are not read, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     seeds: 'tuple[MPLSeedInfo, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     seeds: tuple[MPLSeedInfo, ...], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1340,23 +1341,23 @@ class ExtendedEchoRequest(ICMPv6):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Reserved, the seven bits before :attr:`local`.
-    reserved: 'int'
+    reserved: int
     #: L bit, set when the probed interface resides on the proxy node.
-    local: 'bool'
+    local: bool
     #: ICMP Extension Structure identifying the probed interface; :data:`None`
     #: where it is not decoded.
-    extension: 'Optional[Extension]'
+    extension: Optional[Extension]
     #: Octets of the extension structure where it is not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', reserved: 'int', local: 'bool', extension: 'Optional[Extension]',  # pylint: disable=redefined-builtin,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, reserved: int, local: bool, extension: Optional[Extension],  # pylint: disable=redefined-builtin,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -1371,26 +1372,26 @@ class ExtendedEchoReply(ICMPv6):
     """
 
     #: Identifier, copied from the request.
-    id: 'int'
+    id: int
     #: Sequence number, copied from the request.
-    seq: 'int'
+    seq: int
     #: State of the Neighbor Cache entry for the probed interface.
-    state: 'int'
+    state: int
     #: Reserved, the two bits after :attr:`state`.
-    reserved: 'int'
+    reserved: int
     #: A bit, set when the probed interface is active.
-    active: 'bool'
+    active: bool
     #: 4 bit, set when IPv4 runs on the probed interface.
-    ipv4: 'bool'
+    ipv4: bool
     #: 6 bit, set when IPv6 runs on the probed interface.
-    ipv6: 'bool'
+    ipv6: bool
     #: Octets after the second word, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', state: 'int', reserved: 'int', active: 'bool', ipv4: 'bool',  # pylint: disable=redefined-builtin,unused-argument
-                     ipv6: 'bool', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, state: int, reserved: int, active: bool, ipv4: bool,  # pylint: disable=redefined-builtin,unused-argument
+                     ipv6: bool, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 class NDOption(Data):
@@ -1401,10 +1402,10 @@ class NDOption(Data):
     """
 
     #: Option type.
-    type: 'Enum_NDOption'
+    type: Enum_NDOption
     #: Option length, in octets, type and length included, eight times the
     #: Length on the wire.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -1416,10 +1417,10 @@ class UnknownOption(NDOption):
     """
 
     #: Option data, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin
+        def __init__(self, type: Enum_NDOption, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin
 
 
 @info_final
@@ -1434,10 +1435,10 @@ class LinkLayerAddressOption(NDOption):
     #: specification gives, e.g. six octets on Ethernet (:rfc:`2464#section-6`);
     #: six whatever the Length under :data:`~pcapkit.utilities.config.MIMIC`
     #: ``'scapy'`` (:issue:`3415`).
-    link_layer_address: 'bytes'
+    link_layer_address: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', link_layer_address: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_NDOption, length: int, link_layer_address: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1452,31 +1453,31 @@ class PrefixInformationOption(NDOption):
     """
 
     #: Prefix length, in bits.
-    prefix_length: 'int'
+    prefix_length: int
     #: On-link flag (:rfc:`4861#section-4.6.2`).
-    l_flag: 'bool'
+    l_flag: bool
     #: Autonomous Address Configuration flag (:rfc:`4861#section-4.6.2`).
-    a_flag: 'bool'
+    a_flag: bool
     #: Router Address flag (:rfc:`6275#section-7.2`).
-    r_flag: 'bool'
+    r_flag: bool
     #: DHCPv6-PD Preferred flag (:rfc:`9762#section-5`).
-    p_flag: 'bool'
+    p_flag: bool
     #: Reserved1, the low-order 4 bits of the flags octet, as captured.
-    reserved1: 'int'
+    reserved1: int
     #: Valid lifetime, in seconds; all ones for infinity.
-    valid_lifetime: 'int'
+    valid_lifetime: int
     #: Preferred lifetime, in seconds; all ones for infinity.
-    preferred_lifetime: 'int'
+    preferred_lifetime: int
     #: Reserved2, as captured.
-    reserved2: 'bytes'
+    reserved2: bytes
     #: Prefix.
-    prefix: 'IPv6Address'
+    prefix: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', prefix_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     l_flag: 'bool', a_flag: 'bool', r_flag: 'bool', p_flag: 'bool', reserved1: 'int',
-                     valid_lifetime: 'int', preferred_lifetime: 'int', reserved2: 'bytes',
-                     prefix: 'IPv6Address') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, prefix_length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     l_flag: bool, a_flag: bool, r_flag: bool, p_flag: bool, reserved1: int,
+                     valid_lifetime: int, preferred_lifetime: int, reserved2: bytes,
+                     prefix: IPv6Address) -> None: ...
 
 
 @info_final
@@ -1488,12 +1489,12 @@ class RedirectedHeaderOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: As much of the redirected packet, from its IP header, as fits.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1505,12 +1506,12 @@ class MTUOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Recommended MTU of the link.
-    mtu: 'int'
+    mtu: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', mtu: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, mtu: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1522,12 +1523,12 @@ class AdvertisementIntervalOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Largest time between unsolicited Router Advertisements, in milliseconds.
-    interval: 'int'
+    interval: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', interval: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, interval: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1539,15 +1540,15 @@ class HomeAgentInformationOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Home agent preference; a higher value is more preferable.
-    preference: 'int'
+    preference: int
     #: Home agent lifetime, in seconds.
-    lifetime: 'int'
+    lifetime: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', preference: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     lifetime: 'int') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, preference: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     lifetime: int) -> None: ...
 
 
 @info_final
@@ -1559,14 +1560,14 @@ class AddressListOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: IPv6 addresses of the interface the Source or Target Link-Layer Address
     #: option names.
-    addresses: 'tuple[IPv6Address, ...]'
+    addresses: tuple[IPv6Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     addresses: 'tuple[IPv6Address, ...]') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     addresses: tuple[IPv6Address, ...]) -> None: ...
 
 
 @info_final
@@ -1578,20 +1579,20 @@ class CGAParameters(Data):
     """
 
     #: Modifier.
-    modifier: 'bytes'
+    modifier: bytes
     #: Subnet Prefix.
-    subnet_prefix: 'bytes'
+    subnet_prefix: bytes
     #: Collision Count, 0, 1 or 2.
-    collision_count: 'int'
+    collision_count: int
     #: Public Key, a DER encoded SubjectPublicKeyInfo.
-    public_key: 'bytes'
+    public_key: bytes
     #: Extension Fields, as :func:`~pcapkit.corekit.cga.reader.read_extension_fields`
     #: reads them.
-    extensions: 'tuple[Data_CGAExtension, ...]'
+    extensions: tuple[Data_CGAExtension, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, modifier: 'bytes', subnet_prefix: 'bytes', collision_count: 'int', public_key: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     extensions: 'tuple[Data_CGAExtension, ...]') -> 'None': ...
+        def __init__(self, modifier: bytes, subnet_prefix: bytes, collision_count: int, public_key: bytes,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     extensions: tuple[Data_CGAExtension, ...]) -> None: ...
 
 
 @info_final
@@ -1603,19 +1604,19 @@ class CGAOption(NDOption):
     """
 
     #: Pad Length, as captured.
-    pad_length: 'int'
+    pad_length: int
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: CGA Parameters, or the octets up to the Padding as captured where they
     #: hold no whole fields, or to the end of the option where the Pad Length
     #: runs past it.
-    parameters: 'CGAParameters | bytes'
+    parameters: CGAParameters | bytes
     #: Padding, the last Pad Length octets of the option.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', pad_length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     parameters: 'CGAParameters | bytes', padding: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, pad_length: int, reserved: bytes,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     parameters: CGAParameters | bytes, padding: bytes) -> None: ...
 
 
 @info_final
@@ -1628,16 +1629,16 @@ class SignatureOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Key Hash, the leftmost 128 bits of the SHA-1 hash of the signing public key.
-    key_hash: 'bytes'
+    key_hash: bytes
     #: Digital Signature, then Padding. The signing key's size, which the
     #: option does not carry, tells them apart.
-    signature: 'bytes'
+    signature: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', key_hash: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     signature: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, key_hash: bytes,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     signature: bytes) -> None: ...
 
 
 @info_final
@@ -1649,15 +1650,15 @@ class TimestampOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Seconds since midnight UTC on January 1, 1970, the Timestamp's high 48 bits.
-    seconds: 'int'
+    seconds: int
     #: Fraction of a second, in units of 1/64K, its low 16 bits.
-    fraction: 'int'
+    fraction: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', seconds: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     fraction: 'int') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, seconds: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     fraction: int) -> None: ...
 
 
 @info_final
@@ -1669,10 +1670,10 @@ class NonceOption(NDOption):
     """
 
     #: Nonce, as captured.
-    nonce: 'bytes'
+    nonce: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', nonce: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_NDOption, length: int, nonce: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1687,18 +1688,18 @@ class TrustAnchorOption(NDOption):
     #: for a Subject Key Identifier by the hash
     #: :data:`~pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_SKI_HASHES`
     #: names (:rfc:`6495`).
-    name_type: 'int'
+    name_type: int
     #: Pad Length, as captured.
-    pad_length: 'int'
+    pad_length: int
     #: Name, up to the Padding, or to the end of the option where the Pad
     #: Length runs past it.
-    name: 'bytes'
+    name: bytes
     #: Padding, the last Pad Length octets of the option.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', name_type: 'int', pad_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     name: 'bytes', padding: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, name_type: int, pad_length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     name: bytes, padding: bytes) -> None: ...
 
 
 @info_final
@@ -1710,18 +1711,18 @@ class CertificateOption(NDOption):
     """
 
     #: Cert Type, 1 for an X.509v3 certificate.
-    cert_type: 'int'
+    cert_type: int
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Certificate. Of Cert Type 1, the DER encoding its length gives, and
     #: otherwise the octets up to the end of the option.
-    certificate: 'bytes'
+    certificate: bytes
     #: Padding, from the end of that DER encoding to the end of the option.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', cert_type: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     certificate: 'bytes', padding: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, cert_type: int, reserved: bytes,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     certificate: bytes, padding: bytes) -> None: ...
 
 
 @info_final
@@ -1733,22 +1734,22 @@ class RouteInformationOption(NDOption):
     """
 
     #: Prefix length, in bits.
-    prefix_length: 'int'
+    prefix_length: int
     #: Reserved, the high-order 3 bits of the octet holding :attr:`prf`.
-    reserved1: 'int'
+    reserved1: int
     #: Route Preference.
-    prf: 'Enum_RouterPreference'
+    prf: Enum_RouterPreference
     #: Reserved, the low-order 3 bits of the octet holding :attr:`prf`.
-    reserved2: 'int'
+    reserved2: int
     #: Route lifetime, in seconds; all ones for infinity.
-    lifetime: 'int'
+    lifetime: int
     #: Prefix, the 0, 8 or 16 octets the Length leaves, zero-extended.
-    prefix: 'IPv6Address'
+    prefix: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', prefix_length: 'int', reserved1: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     prf: 'Enum_RouterPreference', reserved2: 'int', lifetime: 'int',
-                     prefix: 'IPv6Address') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, prefix_length: int, reserved1: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     prf: Enum_RouterPreference, reserved2: int, lifetime: int,
+                     prefix: IPv6Address) -> None: ...
 
 
 @info_final
@@ -1760,15 +1761,15 @@ class RDNSSOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Lifetime, in seconds; all ones for infinity.
-    lifetime: 'int'
+    lifetime: int
     #: Addresses of the recursive DNS servers.
-    addresses: 'tuple[IPv6Address, ...]'
+    addresses: tuple[IPv6Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     addresses: 'tuple[IPv6Address, ...]') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, lifetime: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     addresses: tuple[IPv6Address, ...]) -> None: ...
 
 
 @info_final
@@ -1781,10 +1782,10 @@ class RAFlagsExtensionOption(NDOption):
 
     #: Bits 8 onwards of IANA's Router Advertisement Flags, as captured;
     #: none is assigned but to Private Experimentation.
-    bits: 'bytes'
+    bits: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', bits: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_NDOption, length: int, bits: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1804,14 +1805,14 @@ class CompressedName(Data):
     #: :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_dnssl_name`
     #: reads it; :obj:`None` where Wireshark takes its pointers as looping, or
     #: the name as too long.
-    name: 'Optional[str]'
+    name: Optional[str]
     #: Labels written in full before the pointer.
-    labels: 'tuple[bytes, ...]'
+    labels: tuple[bytes, ...]
     #: The pointer's offset, counted from the name's first octet.
-    pointer: 'int'
+    pointer: int
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', pointer: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, name: Optional[str], labels: tuple[bytes, ...], pointer: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1843,14 +1844,14 @@ class RawName(Data):
     #: reads it; :obj:`None` where Wireshark takes its pointers as looping,
     #: the name as too long, or its own labels as holding another extended
     #: label.
-    name: 'Optional[str]'
+    name: Optional[str]
     #: The name's octets in the option, as captured, up to the option's end
     #: where the name runs past it; under ``'scapy'``, from the first of a run
     #: of zero octets ahead of it.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'Optional[str]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, name: Optional[str], data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1868,9 +1869,9 @@ class DNSSLOption(NDOption):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Lifetime, in seconds; all ones for infinity.
-    lifetime: 'int'
+    lifetime: int
     #: Domain names, in presentation form (:rfc:`1035#section-5.1`); under
     #: :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, one ending at a
     #: compression pointer as a :class:`CompressedName`, and one whose own
@@ -1880,16 +1881,16 @@ class DNSSLOption(NDOption):
     #: the option, one of plain labels holding an octet over ``0x7F`` or
     #: ending at a pointer, or one after a run of zero octets, as a
     #: :class:`RawName`.
-    domain_names: 'tuple[str | CompressedName | RawName, ...]'
+    domain_names: tuple[str | CompressedName | RawName, ...]
     #: Octets past the last name, as captured; zeros for a conformant sender,
     #: or from the first name holding a compression pointer on (:issue:`3268`),
     #: which ``'wireshark'`` and ``'scapy'`` read as a name instead. Under
     #: ``'scapy'``, only zeros, as it reads a name after them.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     domain_names: 'tuple[str | CompressedName | RawName, ...]', padding: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, lifetime: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     domain_names: tuple[str | CompressedName | RawName, ...], padding: bytes) -> None: ...
 
 
 @info_final
@@ -1908,42 +1909,42 @@ class AddressRegistrationOption(NDOption):
     """
 
     #: Status (:rfc:`9010#section-8`); :data:`None` where the octet holds :attr:`prefix_length`.
-    status: 'Optional[Enum_AROStatus | int]'
+    status: Optional[Enum_AROStatus | int]
     #: Reserved, the two high-order bits of the octet holding :attr:`status`.
-    reserved1: 'Optional[int]'
+    reserved1: Optional[int]
     #: F flag, set where the Registering Node forwards the Registered Prefix's packets to the outside
     #: (:rfc:`9926#section-7.2`); :data:`None` as :attr:`prefix_length`.
-    f_flag: 'Optional[bool]'
+    f_flag: Optional[bool]
     #: Prefix Length, in bits, in place of :attr:`status` in an NS of P-Field 3 (:rfc:`9926#section-7.2`);
     #: :data:`None` elsewhere.
-    prefix_length: 'Optional[int]'
+    prefix_length: Optional[int]
     #: Opaque.
-    opaque: 'int'
+    opaque: int
     #: Reserved, the high-order bit of the flags (:rfc:`9926#section-7.2`).
-    reserved2: 'int'
+    reserved2: int
     #: C flag, set where the ROVR is a Crypto-ID (:rfc:`8928#section-4.2`).
-    c_flag: 'bool'
+    c_flag: bool
     #: P-Field (:rfc:`9685#section-7.1`).
-    p_field: 'Enum_PField'
+    p_field: Enum_PField
     #: I field, 0 where :attr:`opaque` is a routing topology index, the other values reserved.
-    i_field: 'int'
+    i_field: int
     #: R flag, set where reachability services are requested of a Routing Registrar.
-    r_flag: 'bool'
+    r_flag: bool
     #: T flag, set where :attr:`tid` is a TID.
-    t_flag: 'bool'
+    t_flag: bool
     #: TID, the Reserved octet of an ARO (:rfc:`6775#section-4.1`) where :attr:`t_flag` is unset.
-    tid: 'int'
+    tid: int
     #: Registration Lifetime, in units of 60 seconds.
-    lifetime: 'int'
+    lifetime: int
     #: ROVR, the EUI-64 of an ARO (:rfc:`6775#section-4.1`).
-    rovr: 'bytes'
+    rovr: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', status: 'Optional[Enum_AROStatus | int]',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved1: 'Optional[int]', f_flag: 'Optional[bool]', prefix_length: 'Optional[int]',
-                     opaque: 'int', reserved2: 'int', c_flag: 'bool',
-                     p_field: 'Enum_PField', i_field: 'int', r_flag: 'bool', t_flag: 'bool', tid: 'int',
-                     lifetime: 'int', rovr: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, status: Optional[Enum_AROStatus | int],  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved1: Optional[int], f_flag: Optional[bool], prefix_length: Optional[int],
+                     opaque: int, reserved2: int, c_flag: bool,
+                     p_field: Enum_PField, i_field: int, r_flag: bool, t_flag: bool, tid: int,
+                     lifetime: int, rovr: bytes) -> None: ...
 
 
 @info_final
@@ -1955,24 +1956,24 @@ class SixLoWPANContextOption(NDOption):
     """
 
     #: Context Length, the leading bits of :attr:`prefix` that are valid.
-    context_length: 'int'
+    context_length: int
     #: Res, the high-order 3 bits of the octet holding :attr:`cid`.
-    reserved1: 'int'
+    reserved1: int
     #: Context compression flag.
-    c_flag: 'bool'
+    c_flag: bool
     #: Context Identifier.
-    cid: 'int'
+    cid: int
     #: Reserved, the 2 octets after :attr:`cid`.
-    reserved2: 'bytes'
+    reserved2: bytes
     #: Valid Lifetime, in units of 60 seconds.
-    lifetime: 'int'
+    lifetime: int
     #: Context Prefix, its octets as carried and the rest zero.
-    prefix: 'IPv6Address'
+    prefix: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', context_length: 'int', reserved1: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     c_flag: 'bool', cid: 'int', reserved2: 'bytes', lifetime: 'int',
-                     prefix: 'IPv6Address') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, context_length: int, reserved1: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     c_flag: bool, cid: int, reserved2: bytes, lifetime: int,
+                     prefix: IPv6Address) -> None: ...
 
 
 @info_final
@@ -1984,15 +1985,15 @@ class AuthoritativeBorderRouterOption(NDOption):
     """
 
     #: Version Number, Version High's 16 bits then Version Low's.
-    version: 'int'
+    version: int
     #: Valid Lifetime, in units of 60 seconds, 0 standing for 10,000.
-    lifetime: 'int'
+    lifetime: int
     #: 6LBR Address.
-    address: 'IPv6Address'
+    address: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', version: 'int', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     address: 'IPv6Address') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, version: int, lifetime: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     address: IPv6Address) -> None: ...
 
 
 @info_final
@@ -2006,32 +2007,32 @@ class SixLoWPANCapabilityIndicationOption(NDOption):
     """
 
     #: Capability Bits, as captured, the octets a Length past 1 adds among them.
-    bits: 'bytes'
+    bits: bytes
     #: Flags 0 to 7, reserved for experimental use (:rfc:`7400#section-3.4`).
-    experimental: 'int'
+    experimental: int
     #: X flag (bit 8), registration for unicast, multicast and anycast addresses (:rfc:`9685`).
-    x_flag: 'bool'
+    x_flag: bool
     #: A flag (bit 9), AP-ND enabled (:rfc:`8928`).
-    a_flag: 'bool'
+    a_flag: bool
     #: D flag (bit 10), EDA support (:rfc:`8505#section-4.3`).
-    d_flag: 'bool'
+    d_flag: bool
     #: L flag (bit 11), 6LR capable (:rfc:`8505#section-4.3`).
-    l_flag: 'bool'
+    l_flag: bool
     #: B flag (bit 12), 6LBR capable (:rfc:`8505#section-4.3`).
-    b_flag: 'bool'
+    b_flag: bool
     #: P flag (bit 13), Routing Registrar (:rfc:`8505#section-4.3`).
-    p_flag: 'bool'
+    p_flag: bool
     #: E flag (bit 14), EARO support (:rfc:`8505#section-4.3`).
-    e_flag: 'bool'
+    e_flag: bool
     #: G flag (bit 15), GHC capable (:rfc:`7400#section-3.3`).
-    g_flag: 'bool'
+    g_flag: bool
     #: F flag (bit 16), registration for prefixes supported (:rfc:`9926`).
-    f_flag: 'bool'
+    f_flag: bool
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', bits: 'bytes', experimental: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     x_flag: 'bool', a_flag: 'bool', d_flag: 'bool', l_flag: 'bool', b_flag: 'bool', p_flag: 'bool',
-                     e_flag: 'bool', g_flag: 'bool', f_flag: 'bool') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, bits: bytes, experimental: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     x_flag: bool, a_flag: bool, d_flag: bool, l_flag: bool, b_flag: bool, p_flag: bool,
+                     e_flag: bool, g_flag: bool, f_flag: bool) -> None: ...
 
 
 @info_final
@@ -2043,12 +2044,12 @@ class CaptivePortalOption(NDOption):
     """
 
     #: URI of the captive portal API endpoint, the octets ahead of the first NUL.
-    uri: 'bytes'
+    uri: bytes
     #: NUL padding, from the first NUL on, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', uri: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_NDOption, length: int, uri: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -2060,21 +2061,21 @@ class PREF64Option(NDOption):
     """
 
     #: Scaled Lifetime, in units of 8 seconds, as on the wire.
-    scaled_lifetime: 'int'
+    scaled_lifetime: int
     #: Lifetime, in seconds, decoded from :attr:`scaled_lifetime`
     #: (:rfc:`8781#section-4.1`).
-    lifetime: 'int'
+    lifetime: int
     #: Prefix Length Code, as on the wire.
-    plc: 'int'
+    plc: int
     #: Prefix length, in bits, decoded from :attr:`plc`; :data:`None` for a
     #: code :rfc:`8781#section-4` assigns none.
-    prefix_length: 'Optional[int]'
+    prefix_length: Optional[int]
     #: Prefix, its highest 96 bits as carried and the rest zero.
-    prefix: 'IPv6Address'
+    prefix: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', scaled_lifetime: 'int', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     plc: 'int', prefix_length: 'Optional[int]', prefix: 'IPv6Address') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, scaled_lifetime: int, lifetime: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     plc: int, prefix_length: Optional[int], prefix: IPv6Address) -> None: ...
 
 
 @info_final
@@ -2086,24 +2087,24 @@ class CryptoIDParametersOption(NDOption):
     """
 
     #: Reserved1.
-    reserved1: 'int'
+    reserved1: int
     #: Public Key Length, in octets.
-    key_length: 'int'
+    key_length: int
     #: Crypto-Type, as IANA's Crypto-Types registry numbers it (:rfc:`8928#section-8.2`).
-    crypto_type: 'int'
+    crypto_type: int
     #: Modifier.
-    modifier: 'int'
+    modifier: int
     #: EARO Length, that of the Address Registration option whose ROVR holds the Crypto-ID.
-    earo_length: 'int'
+    earo_length: int
     #: Public Key.
-    public_key: 'bytes'
+    public_key: bytes
     #: Padding.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved1: 'int', key_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
-                     crypto_type: 'int', modifier: 'int', earo_length: 'int', public_key: 'bytes',
-                     padding: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved1: int, key_length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+                     crypto_type: int, modifier: int, earo_length: int, public_key: bytes,
+                     padding: bytes) -> None: ...
 
 
 @info_final
@@ -2115,16 +2116,16 @@ class NDPSignatureOption(NDOption):
     """
 
     #: Reserved1.
-    reserved1: 'int'
+    reserved1: int
     #: Signature Length, in octets.
-    signature_length: 'int'
+    signature_length: int
     #: Reserved2.
-    reserved2: 'bytes'
+    reserved2: bytes
     #: Digital Signature.
-    signature: 'bytes'
+    signature: bytes
     #: Padding.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved1: 'int', signature_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
-                     reserved2: 'bytes', signature: 'bytes', padding: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved1: int, signature_length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+                     reserved2: bytes, signature: bytes, padding: bytes) -> None: ...

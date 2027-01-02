@@ -14,6 +14,8 @@
    `@gousaiyang <https://github.com/gousaiyang>`__.
 
 """
+from __future__ import annotations
+
 # Base Class for TraceFlow
 from pcapkit.foundation.traceflow.traceflow import TraceFlow
 
@@ -68,8 +70,8 @@ class TraceFlowManager(Info):
 
     """
 
-    def __init__(self, dict_: 'Optional[Mapping[str, Optional[TraceFlowBase]] | Iterable[tuple[str, Optional[TraceFlowBase]]]]' = None,  # pylint: disable=line-too-long,super-init-not-called
-                 **kwargs: 'Optional[TraceFlowBase]') -> 'None':
+    def __init__(self, dict_: Optional[Mapping[str, Optional[TraceFlowBase]] | Iterable[tuple[str, Optional[TraceFlowBase]]]] = None,  # pylint: disable=line-too-long,super-init-not-called
+                 **kwargs: Optional[TraceFlowBase]) -> None:
         given = dict(dict_ or (), **kwargs)
         self.__update__({name: trace for (name, trace) in given.items() if trace is not None})
         self.__post_init__()

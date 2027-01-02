@@ -8,6 +8,7 @@ The headers below extend the header of RIPv1 and RIPv2 alike, so
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,14 +24,14 @@ class Trigger(Data):
     adds to the header (:rfc:`1582` Section 3)."""
 
     #: Sequence Number.
-    sequence: 'int'
+    sequence: int
     #: Fragment Number.
-    fragment: 'int'
+    fragment: int
     #: Number of Fragments.
-    fragments: 'int'
+    fragments: int
 
     if TYPE_CHECKING:
-        def __init__(self, sequence: 'int', fragment: 'int', fragments: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, sequence: int, fragment: int, fragments: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -39,12 +40,12 @@ class UpdateRequest(Data):
     (:rfc:`2091` Section 5.1)."""
 
     #: Version of the update header.
-    version: 'int'
+    version: int
     #: Must be zero, three octets.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, version: int, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -53,11 +54,11 @@ class Update(Data):
     the header (:rfc:`2091` Section 5.1)."""
 
     #: Version of the update header.
-    version: 'int'
+    version: int
     #: Flush flag, ``1`` for a full update and ``0`` otherwise.
-    flush: 'int'
+    flush: int
     #: Sequence Number.
-    sequence: 'int'
+    sequence: int
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', flush: 'int', sequence: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, version: int, flush: int, sequence: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

@@ -31,6 +31,7 @@ TLV type field; a bit number past it takes a chain of more than 2048
 presence words.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING, cast
@@ -62,7 +63,7 @@ class FieldType(Vendor):
     #: Link to registry.
     LINK = 'https://www.radiotap.org/fields/defined'
 
-    def request(self, text: 'str') -> 'list[Tag]':  # type: ignore[override] # pylint: disable=signature-differs
+    def request(self, text: str) -> list[Tag]:  # type: ignore[override] # pylint: disable=signature-differs
         """Fetch registry table.
 
         Args:
@@ -75,7 +76,7 @@ class FieldType(Vendor):
         soup = bs4.BeautifulSoup(text, 'html5lib')
         return soup.select('table tr')[1:]
 
-    def count(self, data: 'list[Tag]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: list[Tag]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -87,7 +88,7 @@ class FieldType(Vendor):
         """
         return collections.Counter(self.safe_name(name) for _, name, _ in self._fields(data))
 
-    def process(self, data: 'list[Tag]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: list[Tag]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:
@@ -109,7 +110,7 @@ class FieldType(Vendor):
             enum.append(f'#: {self.wrap_comment(desc)}\n    {renm} = {code}')
         return enum, miss
 
-    def _request(self) -> 'list[Tag]':  # type: ignore[override]
+    def _request(self) -> list[Tag]:  # type: ignore[override]
         """Fetch both tables, :attr:`~FieldType.LINK` then :data:`UNOFFICIAL_LINK`.
 
         Returns:
@@ -124,7 +125,7 @@ class FieldType(Vendor):
             del self.LINK
         return rows
 
-    def _fields(self, data: 'list[Tag]') -> 'list[tuple[int, str, str]]':
+    def _fields(self, data: list[Tag]) -> list[tuple[int, str, str]]:
         """Pick the fields out of the rows.
 
         Args:

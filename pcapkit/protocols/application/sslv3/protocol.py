@@ -18,6 +18,8 @@ with alias ``SSLv3``.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.tls.data import TLS as Data_TLS
@@ -55,6 +57,6 @@ class SSLv3(TLS, schema=Schema_TLS, data=Data_TLS):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SSLv3"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["SSLv3"]]:  # type: ignore[override]
         """Index ID of the protocol."""
         return ('SSLv3',)

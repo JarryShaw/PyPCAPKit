@@ -9,6 +9,7 @@ Termination-Action**, which is automatically generating
 :class:`pcapkit.const.radius.termination_action.TerminationAction`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

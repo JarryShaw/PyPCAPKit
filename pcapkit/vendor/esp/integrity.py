@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Transform Type 3 - Integrity Algor
 which is automatically generating :class:`pcapkit.const.esp.integrity.Integrity`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -29,7 +30,7 @@ class Integrity(Vendor):
     LINK = 'https://www.iana.org/assignments/ikev2-parameters/ikev2-parameters-7.csv'
 
     @staticmethod
-    def rfcs(text: 'str') -> 'str':
+    def rfcs(text: str) -> str:
         """Render the citations of a registry cell as reStructuredText.
 
         Args:
@@ -55,7 +56,7 @@ class Integrity(Vendor):
         return re.sub(r'\[RFC\s*(\d+)\]',
                       lambda match: f'[:rfc:`{match.group(1)}`]', text).replace('_', ' ')
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         The registry's columns are ``Number``, ``Name``, ``Status`` and

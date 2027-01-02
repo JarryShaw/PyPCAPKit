@@ -9,6 +9,8 @@ and the engine facts their records read.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.ntp.const import NTP_EXTENSION_MIN
@@ -48,7 +50,7 @@ NTP_SCAPY_DIGESTS = frozenset({16, 20, 32, 48, 64})
 NTP_SCAPY_MAC = 20
 
 
-def _split_wireshark(alias: 'str', trailer: 'bytes') -> 'Split':  # pylint: disable=unused-argument
+def _split_wireshark(alias: str, trailer: bytes) -> Split:  # pylint: disable=unused-argument
     """Split the octets after the header as ``dissect_ntp_std`` does, in any version.
 
     Extension fields run while a Length of 16 octets or more fits what remains;
@@ -82,7 +84,7 @@ def _split_wireshark(alias: 'str', trailer: 'bytes') -> 'Split':  # pylint: disa
     return spans, trailer[end:]
 
 
-def _scapy_reads_mac(alias: 'str', trailer: 'bytes') -> 'bool':  # pylint: disable=unused-argument
+def _scapy_reads_mac(alias: str, trailer: bytes) -> bool:  # pylint: disable=unused-argument
     """Whether Scapy reads a MAC in the octets after the header, as
     ``NTPHeader.guess_payload_class`` does where its digest is 16, 20, 32, 48 or 64
     octets or more than 20 octets remain; it keeps any other of 20 octets or fewer as a raw
@@ -90,7 +92,7 @@ def _scapy_reads_mac(alias: 'str', trailer: 'bytes') -> 'bool':  # pylint: disab
     return len(trailer) - 4 in NTP_SCAPY_DIGESTS or len(trailer) > NTP_SCAPY_MAC
 
 
-def _split_scapy(alias: 'str', trailer: 'bytes') -> 'Split':
+def _split_scapy(alias: str, trailer: bytes) -> Split:
     """Split the octets after the header as ``NTPHeader.guess_payload_class`` does, in any version.
 
     They are a MAC alone where its digest is 16, 20, 32, 48 or 64 octets; else,

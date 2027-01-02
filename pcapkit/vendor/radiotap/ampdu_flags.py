@@ -12,6 +12,7 @@ The registry is the bits of the A-MPDU status field's ``flags``, as radiotap.org
 its name comes from.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radiotap.flags import Flags
 

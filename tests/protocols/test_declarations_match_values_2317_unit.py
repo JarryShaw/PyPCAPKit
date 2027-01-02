@@ -74,14 +74,21 @@ def declared(module: 'object', name: 'str', field: 'str') -> 'Optional[str]':
     node = next((item for item in ast.walk(body(module, name))
                  if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name)
                  and item.target.id == field), None)
-    return None if node is None else ast.literal_eval(node.annotation)
+    return None if node is None else written(module, node.annotation)
 
 
 def stubbed(module: 'object', name: 'str', arg: 'str') -> 'str':
     """The annotation of ``arg`` in ``name``'s ``__init__`` stub, as written."""
     stub = next(item for item in ast.walk(body(module, name))
                 if isinstance(item, ast.FunctionDef) and item.name == '__init__')
-    return ast.literal_eval(next(item for item in stub.args.args if item.arg == arg).annotation)
+    return written(module, next(item for item in stub.args.args if item.arg == arg).annotation)
+
+
+def written(module: 'object', node: 'ast.expr') -> 'str':
+    """An annotation's text as written, quoted or not (#4493)."""
+    if isinstance(node, ast.Constant):
+        return node.value
+    return ast.get_source_segment(inspect.getsource(module), node)  # type: ignore[arg-type,return-value]
 
 
 class CALIPSOBitmapTests(unittest.TestCase):

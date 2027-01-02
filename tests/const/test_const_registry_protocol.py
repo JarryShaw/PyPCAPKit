@@ -199,7 +199,7 @@ class GeneratedSourceInheritsTests(unittest.TestCase):
             with self.subTest(vendor=relpath):
                 source = (REPO_ROOT / relpath).read_text()
                 self.assertIn('from pcapkit.corekit.enum import EnumRegistry', source)
-                self.assertNotIn("def get(key: 'int | str'", source)
+                self.assertNotIn("def get(key: int | str", source)
 
     def test_each_converted_entry_is_what_converted_means(self) -> None:
         """Each :data:`CONVERTED` entry is a bespoke template whose members carry nothing extra.
@@ -894,7 +894,7 @@ class GeneratedTemplateSourceInheritsTests(unittest.TestCase):
                 with self.subTest(registry=name, method=method):
                     self.assertNotIn(f'def {method}(', source)
             with self.subTest(registry=name, method='_missing_'):
-                self.assertIn("def _missing_(cls, value: 'int')", source)
+                self.assertIn("def _missing_(cls, value: int)", source)
 
     def test_every_generated_const_module_is_accounted_for(self) -> None:
         """The full census, measured rather than assumed: the modules under

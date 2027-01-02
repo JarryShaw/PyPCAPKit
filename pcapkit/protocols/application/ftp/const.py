@@ -4,6 +4,8 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
+
 import re
 
 __all__ = ['FTP_REQUEST', 'FTP_RESPONSE']

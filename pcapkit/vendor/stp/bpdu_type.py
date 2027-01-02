@@ -14,6 +14,7 @@ by the Protocol Version Identifier, as :ieee:`802.1Q-2022` clause 14.4
 validates them.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -43,7 +44,7 @@ class BPDUType(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0x00 <= value <= 0xFF'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -53,7 +54,7 @@ class BPDUType(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -65,7 +66,7 @@ class BPDUType(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

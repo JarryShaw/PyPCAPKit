@@ -10,6 +10,7 @@ This module contains the constant enumeration for **HTTP Status Code**,
 which is automatically generated from :class:`pcapkit.vendor.http.status_code.StatusCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -29,9 +30,9 @@ class StatusCode(EnumRegistry, IntEnum):
 
     if TYPE_CHECKING:
         #: Status message.
-        message: 'str'
+        message: str
 
-    def __new__(cls, value: 'int', message: 'str' = '(Unknown)') -> 'Type[StatusCode]':
+    def __new__(cls, value: int, message: str = '(Unknown)') -> Type[StatusCode]:
         """Create a member from a registry row.
 
         Args:
@@ -46,10 +47,10 @@ class StatusCode(EnumRegistry, IntEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'<{self.__class__.__name__} [{self._value_}]>'
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         """Show the status code with its message, as ``[code] message``."""
         return "[%s] %s" % (self._value_, self.message)
 
@@ -258,7 +259,7 @@ class StatusCode(EnumRegistry, IntEnum):
     CODE_511 = 511, 'Network Authentication Required'
 
     @classmethod
-    def _unregistered_member(cls, value: 'int', name: 'str') -> 'StatusCode':
+    def _unregistered_member(cls, value: int, name: str) -> StatusCode:
         """Build a member absent from this registry's own lookup tables.
 
         Reconstructs :attr:`message` the same way :meth:`__new__` would,
@@ -280,7 +281,7 @@ class StatusCode(EnumRegistry, IntEnum):
         return obj
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a three-digit status code.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -304,7 +305,7 @@ class StatusCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'StatusCode':
+    def _missing_(cls, value: int) -> StatusCode:
         """Lookup function used when value is not found.
 
         A status code is three digits (:rfc:`9112#section-4`), so every value

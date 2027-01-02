@@ -11,6 +11,7 @@ The crawler reads :data:`DATA` rather than a URL, for the reason
 :mod:`pcapkit.vendor.ieee802_11` gives.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -42,7 +43,7 @@ class ExtensionSubtype(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0b0000 <= value <= 0b1111'
 
-    def request(self) -> 'dict[int, str]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, str]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -52,7 +53,7 @@ class ExtensionSubtype(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, str]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, str]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -64,7 +65,7 @@ class ExtensionSubtype(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name in data.values())
 
-    def process(self, data: 'dict[int, str]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, str]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

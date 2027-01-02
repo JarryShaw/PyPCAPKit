@@ -15,6 +15,7 @@ this one, and with it the fallback resolving a value its registry does not list 
 ``Unassigned``.
 
 """
+from __future__ import annotations
 
 import keyword
 
@@ -31,7 +32,7 @@ class ServiceType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/radius-types/radius-types-4.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -46,7 +47,7 @@ class ServiceType(Vendor):
         miss.append("return cls._unregistered_member(value, 'Unassigned')")
         return enum, miss
 
-    def safe_name(self, name: 'str') -> 'str':
+    def safe_name(self, name: str) -> str:
         """Convert enumeration name to :class:`enum.Enum` friendly.
 
         Args:

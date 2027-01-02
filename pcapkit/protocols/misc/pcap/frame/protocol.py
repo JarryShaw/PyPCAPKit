@@ -30,6 +30,8 @@ whose structure is described as below:
    two were swapped (:issue:`618`).
 
 """
+from __future__ import annotations
+
 import collections
 import datetime
 import decimal
@@ -157,24 +159,24 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
     #: :func:`~pcapkit.foundation.registry.protocols.misc.register_pcap` does;
     #: :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG`, whose registry
     #: is keyed by the same enum, declares its own (:issue:`2268`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_LinkType, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_LinkType, False)
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Name of corresponding protocol."""
         return f'Frame {self._fnum}'
 
     @property
-    def length(self) -> 'Literal[16]':
+    def length(self) -> Literal[16]:
         """Header length of corresponding protocol."""
         return RECORD_HEADER_LEN  # type: ignore[return-value]
 
     @property
-    def header(self) -> 'Data_Header':
+    def header(self) -> Data_Header:
         """Global header of the PCAP file."""
         return self._ghdr
 
@@ -183,7 +185,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
     ##########################################################################
 
     @classmethod
-    def register(cls, code: 'Enum_LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # type: ignore[override]
+    def register(cls, code: Enum_LinkType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # type: ignore[override]
         r"""Register a new protocol class.
 
         Notes:
@@ -216,7 +218,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
                  f'{incumbent!r} with {entry!r}', RegistryWarning)
         cls.__proto__[code] = entry
 
-    def index(self, name: 'str | ProtocolBase | Type[ProtocolBase]') -> 'int':
+    def index(self, name: str | ProtocolBase | Type[ProtocolBase]) -> int:
         """Call :meth:`ProtoChain.index <pcapkit.corekit.protochain.ProtoChain.index>`.
 
         Args:
@@ -231,7 +233,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
         """
         return self._protos.index(name)
 
-    def pack(self, **kwargs: 'Any') -> 'bytes':
+    def pack(self, **kwargs: Any) -> bytes:
         """Pack (construct) packet data.
 
         Args:
@@ -258,7 +260,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
         packet['byteorder'] = target._ghdr.magic_number.byteorder
         return target.__header__.pack(packet)
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_Frame':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> Data_Frame:
         r"""Unpack (parse) packet data.
 
         Args:
@@ -287,8 +289,8 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
             self.__header__ = cast('Schema_Frame', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
         return self.read(length, **kwargs)
 
-    def read(self, length: 'Optional[int]' = None, *, _read: 'bool' = True,
-             _seek_set: 'int' = 0, **kwargs: 'Any') -> 'Data_Frame':
+    def read(self, length: Optional[int] = None, *, _read: bool = True,
+             _seek_set: int = 0, **kwargs: Any) -> Data_Frame:
         r"""Read each block after global header.
 
         Args:
@@ -391,14 +393,14 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
             return self._decode_next_layer(frame, self._ghdr.network, frame.cap_len)
 
     def make(self, *,
-             timestamp: 'Optional[float | Decimal | int | dt_type]' = None,
-             ts_sec: 'Optional[int]' = None,
-             ts_usec: 'Optional[int]' = None,
-             incl_len: 'Optional[int]' = None,
-             orig_len: 'Optional[int]' = None,
-             packet: 'bytes | ProtocolBase | Schema' = b'',
-             nanosecond: 'bool' = False,
-             **kwargs: 'Any') -> 'Schema_Frame':
+             timestamp: Optional[float | Decimal | int | dt_type] = None,
+             ts_sec: Optional[int] = None,
+             ts_usec: Optional[int] = None,
+             incl_len: Optional[int] = None,
+             orig_len: Optional[int] = None,
+             packet: bytes | ProtocolBase | Schema = b'',
+             nanosecond: bool = False,
+             **kwargs: Any) -> Schema_Frame:
         """Make frame packet data.
 
         Args:
@@ -438,7 +440,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
         )
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -463,25 +465,25 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
     }
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 num: 'int', header: 'Data_Header',
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 num: int, header: Data_Header,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, num: 'int', header: 'Data_Header',
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, num: int, header: Data_Header,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 num: 'int', header: 'Data_Header',
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 num: int, header: Data_Header,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -520,14 +522,14 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
         self._info.__update__(packet=self.packet.payload)
 
     @overload  # pragma: no cover
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      num: 'int', header: 'Data_Header', **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      num: int, header: Data_Header, **kwargs: Any) -> None: ...
     @overload  # pragma: no cover
-    def __post_init__(self, *, num: 'int', header: 'Data_Header',  # pylint: disable=arguments-differ
-                      **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, *, num: int, header: Data_Header,  # pylint: disable=arguments-differ
+                      **kwargs: Any) -> None: ...
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      num: 'int', header: 'Data_Header', **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      num: int, header: Data_Header, **kwargs: Any) -> None:
         """Initialisation.
 
         Args:
@@ -568,13 +570,13 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
         #: pcapkit.corekit.infoclass.Info: Parsed packet data.
         self._info = self.unpack(length, _read=_read, _seek_set=_seek_set, **kwargs)
 
-    def __length_hint__(self) -> 'Literal[16]':
+    def __length_hint__(self) -> Literal[16]:
         """Return an estimated length for the object."""
         return RECORD_HEADER_LEN  # type: ignore[return-value]
 
     # NOTE: This is a hack to make the ``__index__`` method work both as a
     # class method and an instance method.
-    def __index__(self: 'Optional[Frame]' = None) -> 'int':  # type: ignore[override]
+    def __index__(self: Optional[Frame] = None) -> int:  # type: ignore[override]
         """Index of the frame.
 
         Args:
@@ -598,7 +600,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_Frame') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_Frame) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -629,8 +631,8 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
         # NOTE: ``packet`` is the rebuilt payload, which ProtocolBase gives only as ``payload`` (#4407).
         return {**super()._make_data(data), 'packet': cls._make_payload(data)}
 
-    def _decode_next_layer(self, dict_: 'Data_Frame', proto: 'Optional[int]' = None,
-                           length: 'Optional[int]' = None, *, packet: 'Optional[dict[str, Any]]' = None) -> 'Data_Frame':  # pylint: disable=arguments-differ
+    def _decode_next_layer(self, dict_: Data_Frame, proto: Optional[int] = None,
+                           length: Optional[int] = None, *, packet: Optional[dict[str, Any]] = None) -> Data_Frame:  # pylint: disable=arguments-differ
         r"""Decode next layer protocol.
 
         Arguments:
@@ -672,8 +674,8 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
         self._protos = chain  # pylint: disable=attribute-defined-outside-init
         return dict_
 
-    def _make_timestamp(self, timestamp: 'Optional[float | Decimal | dt_type | int]' = None, ts_sec: 'Optional[int]' = None,
-                        ts_usec: 'Optional[int]' = None, nanosecond: 'bool' = False) -> 'tuple[int, int]':
+    def _make_timestamp(self, timestamp: Optional[float | Decimal | dt_type | int] = None, ts_sec: Optional[int] = None,
+                        ts_usec: Optional[int] = None, nanosecond: bool = False) -> tuple[int, int]:
         """Make timestamp.
 
         Args:
@@ -705,7 +707,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
 
         return ts_sec, ts_usec
 
-    def _check_record_floor(self, length: 'Optional[int]') -> 'None':
+    def _check_record_floor(self, length: Optional[int]) -> None:
         """Refuse a tail too short to hold a record header.
 
         Args:
@@ -735,7 +737,7 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
                                  f'fewer than the {RECORD_HEADER_LEN} a record header needs',
                                  quiet=True)
 
-    def _dispatch_linktype(self, proto: 'Optional[int]', length: 'Optional[int]' = None) -> 'Optional[int]':
+    def _dispatch_linktype(self, proto: Optional[int], length: Optional[int] = None) -> Optional[int]:
         """Link type a frame's data is dispatched under.
 
         Arguments:

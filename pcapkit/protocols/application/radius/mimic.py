@@ -9,6 +9,8 @@ and the engine facts their records read.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
@@ -43,14 +45,14 @@ RADIUS_WIRESHARK_CODES = frozenset((*range(1, 14), *range(21, 28), *range(29, 35
                                     *range(129, 133)))
 
 
-def _wireshark_code(code: 'int') -> 'bool':
+def _wireshark_code(code: int) -> bool:
     """Whether Wireshark reads a packet of ``code``: where
     :data:`RADIUS_WIRESHARK_CODES` lists it, and it refuses one otherwise, as
     ``is_radius`` takes it for no RADIUS packet."""
     return code in RADIUS_WIRESHARK_CODES
 
 
-def _wireshark_value(name: 'object', data: 'bytes') -> 'bool':
+def _wireshark_value(name: object, data: bytes) -> bool:
     """Whether Wireshark reads a value breaking its data type's format silently.
 
     Args:

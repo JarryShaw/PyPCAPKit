@@ -13,6 +13,7 @@ Protocol (:rfc:`1763#section-3`).
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption
 

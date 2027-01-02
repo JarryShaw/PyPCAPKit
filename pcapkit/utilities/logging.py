@@ -43,6 +43,8 @@ and :func:`reset` puts everything back the way importing :mod:`pcapkit` left it.
    :data:`logging.INFO`.
 
 """
+from __future__ import annotations
+
 import logging
 import os
 import sys
@@ -77,7 +79,7 @@ BOOLEAN_STATES = {'1': True, '0': False,
 _BAD_FLAGS = []  # type: list[tuple[str, str]]
 
 
-def _read_flag(variable: 'str') -> 'bool':
+def _read_flag(variable: str) -> bool:
     """Read the boolean environment variable ``variable``, off by default.
 
     The value is read with surrounding whitespace stripped and
@@ -137,7 +139,7 @@ handler = logging.StreamHandler(sys.stderr)
 handler.setFormatter(formatter)
 
 
-def get_logger(name: 'Optional[str]' = None) -> 'logging.Logger':
+def get_logger(name: Optional[str] = None) -> logging.Logger:
     """Retrieve a logger inside :mod:`pcapkit`'s hierarchy.
 
     This is the accessor every module in :mod:`pcapkit` uses, as
@@ -166,7 +168,7 @@ def get_logger(name: 'Optional[str]' = None) -> 'logging.Logger':
     return logger.getChild(name)
 
 
-def _detach(target: 'logging.Logger') -> 'None':
+def _detach(target: logging.Logger) -> None:
     """Remove every handler attached to ``target``.
 
     Handlers are detached but deliberately never closed: a handler reached here
@@ -183,7 +185,7 @@ def _detach(target: 'logging.Logger') -> 'None':
         target.removeHandler(entry)
 
 
-def _has_output(target: 'logging.Logger') -> 'bool':
+def _has_output(target: logging.Logger) -> bool:
     """Whether a record from ``target`` would reach a real handler.
 
     Walks the ancestry the way :meth:`logging.Logger.callHandlers` does,
@@ -208,8 +210,8 @@ def _has_output(target: 'logging.Logger') -> 'bool':
     return False
 
 
-def ensure_output(level: 'Union[int, str]' = logging.DEBUG, *,
-                  stream: 'Optional[IO[str]]' = None) -> 'bool':
+def ensure_output(level: Union[int, str] = logging.DEBUG, *,
+                  stream: Optional[IO[str]] = None) -> bool:
     """Guarantee that :mod:`pcapkit`'s records have somewhere to go.
 
     This is for a caller that has switched something on precisely *because* it
@@ -242,7 +244,7 @@ def ensure_output(level: 'Union[int, str]' = logging.DEBUG, *,
     return True
 
 
-def reset(name: 'Optional[str]' = None) -> 'logging.Logger':
+def reset(name: Optional[str] = None) -> logging.Logger:
     """Restore a :mod:`pcapkit` logger to its pristine, library-neutral state.
 
     That is: no handlers other than the :class:`logging.NullHandler` on the
@@ -279,14 +281,14 @@ def reset(name: 'Optional[str]' = None) -> 'logging.Logger':
     return target
 
 
-def configure(level: 'Optional[Union[int, str]]' = None, *,
-              name: 'Optional[str]' = None,
-              stream: 'Optional[IO[str]]' = None,
-              handler: 'Optional[logging.Handler]' = None,  # pylint: disable=redefined-outer-name
-              fmt: 'Optional[str]' = None,
-              datefmt: 'Optional[str]' = None,
-              propagate: 'Optional[bool]' = None,
-              replace: 'bool' = True) -> 'logging.Logger':
+def configure(level: Optional[Union[int, str]] = None, *,
+              name: Optional[str] = None,
+              stream: Optional[IO[str]] = None,
+              handler: Optional[logging.Handler] = None,  # pylint: disable=redefined-outer-name
+              fmt: Optional[str] = None,
+              datefmt: Optional[str] = None,
+              propagate: Optional[bool] = None,
+              replace: bool = True) -> logging.Logger:
     """Configure :mod:`pcapkit`'s logging at runtime.
 
     Every argument is optional and only the ones supplied take effect, so this
@@ -380,7 +382,7 @@ if not logger.handlers:
     logger.addHandler(logging.NullHandler())
 
 
-def _writes_to(candidate: 'logging.Handler', stream: 'Any') -> 'bool':
+def _writes_to(candidate: logging.Handler, stream: Any) -> bool:
     """Whether ``candidate`` is a stream handler already writing to ``stream``."""
     return (
         isinstance(candidate, logging.StreamHandler) and

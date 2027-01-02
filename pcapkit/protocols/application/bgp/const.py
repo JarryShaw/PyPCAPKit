@@ -11,6 +11,7 @@ BGP-3 a BGP Identifier (:rfc:`1267#section-6.2`).
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 __all__ = [
     'BGP_HEADER_LENGTH', 'BGP_MARKER', 'BGP_MAX_LENGTH',

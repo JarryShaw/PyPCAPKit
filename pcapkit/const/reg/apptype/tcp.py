@@ -9,6 +9,8 @@ This module contains the constant enumeration for **Application Layer Protocol N
 which is automatically generated from :class:`pcapkit.vendor.reg.apptype.tcp.TCP`.
 
 """
+from __future__ import annotations
+
 from pcapkit.const.reg.apptype.apptype import AppType, TransportProtocol
 from pcapkit.corekit.multidict import MultiDict
 
@@ -913,12 +915,12 @@ class TCP(AppType):
     """
 
     #: Transport protocol whose assignments this registry holds.
-    __transport__: 'TransportProtocol' = TransportProtocol.tcp
+    __transport__: TransportProtocol = TransportProtocol.tcp
 
     #: Members of this registry, keyed on port number. Declared per registry
     #: rather than inherited, since one mapping shared by every registry would put
     #: every transport's ports in the same key space.
-    __registry__: 'MultiDict[int, TCP]' = MultiDict()
+    __registry__: MultiDict[int, TCP] = MultiDict()
 
     #: The canonical service for each port IANA assigns more than one to, i.e.
     #: what :meth:`AppType.get() <pcapkit.const.reg.apptype.apptype.AppType.get>` answers with.
@@ -927,7 +929,7 @@ class TCP(AppType):
     #: services it registers on one port, and registry row order does not supply
     #: one either. The rest stay reachable through
     #: :meth:`~pcapkit.const.reg.apptype.apptype.AppType.get_all`.
-    __canonical__: 'dict[int, str]' = {
+    __canonical__: dict[int, str] = {
         42: 'nameserver',
         63: 'whois++',
         80: 'http',

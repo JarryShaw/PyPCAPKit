@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -30,50 +31,50 @@ class DDP(Protocol):
     """
 
     #: DDP Source Sequence Number (DDP-SSN).
-    ssn: 'int'
+    ssn: int
 
     if TYPE_CHECKING:
         #: Function Code, of a DDP Stream Session Control message.
-        function: 'int'
+        function: int
 
         #: T, Tagged flag, of a DDP Segment Chunk.
-        tagged: 'bool'
+        tagged: bool
         #: L, Last flag, of a DDP Segment Chunk.
-        last: 'bool'
+        last: bool
         #: Rsvd, the four bits after the Last flag, of a DDP Segment Chunk.
-        reserved: 'int'
+        reserved: int
         #: DV, Direct Data Placement Protocol Version, of a DDP Segment Chunk.
-        version: 'int'
+        version: int
         #: RsvdULP, its octets, of a DDP Segment Chunk without RDMAP.
-        rsvdulp: 'bytes'
+        rsvdulp: bytes
         #: RV, RDMA Version, of a DDP Segment Chunk under RDMAP.
-        rdmap_version: 'int'
+        rdmap_version: int
         #: Rsv, the two bits after the RDMA Version, of a DDP Segment Chunk under
         #: RDMAP.
-        rdmap_reserved: 'int'
+        rdmap_reserved: int
         #: RDMA Message OpCode, of a DDP Segment Chunk under RDMAP.
-        opcode: 'int'
+        opcode: int
         #: STag, Steering Tag, of a segment to a Tagged Buffer.
-        stag: 'int'
+        stag: int
         #: Invalidate STag, of a segment to an Untagged Buffer under RDMAP.
-        invalidate: 'int'
+        invalidate: int
         #: QN, Queue Number, of a segment to an Untagged Buffer.
-        queue: 'int'
+        queue: int
         #: MSN, Message Sequence Number, of a segment to an Untagged Buffer.
-        msn: 'int'
+        msn: int
         #: TO, Tagged Offset, of a segment to a Tagged Buffer, and MO, Message
         #: Offset, of one to an Untagged Buffer.
-        offset: 'int'
+        offset: int
         #: RDMA Read Request Header, of an RDMA Read Request under RDMAP.
-        read_request: 'ReadRequest'
+        read_request: ReadRequest
         #: Terminate Header, of a Terminate under RDMAP.
-        terminate: 'Terminate'
+        terminate: Terminate
 
         #: Private Data of a DDP Stream Session Control message, and ULP Payload of
         #: a DDP Segment Chunk.
-        data: 'bytes'
+        data: bytes
 
-        def __init__(self, ssn: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, ssn: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -85,18 +86,18 @@ class ReadRequest(Data):
     """
 
     #: Data Sink STag (SinkSTag).
-    sink_stag: 'int'
+    sink_stag: int
     #: Data Sink Tagged Offset (SinkTO).
-    sink_offset: 'int'
+    sink_offset: int
     #: RDMA Read Message Size (RDMARDSZ).
-    size: 'int'
+    size: int
     #: Data Source STag (SrcSTag).
-    source_stag: 'int'
+    source_stag: int
     #: Data Source Tagged Offset (SrcTO).
-    source_offset: 'int'
+    source_offset: int
 
     if TYPE_CHECKING:
-        def __init__(self, sink_stag: 'int', sink_offset: 'int', size: 'int', source_stag: 'int', source_offset: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, sink_stag: int, sink_offset: int, size: int, source_stag: int, source_offset: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -108,26 +109,26 @@ class Terminate(Data):
     """
 
     #: Layer.
-    layer: 'int'
+    layer: int
     #: EType, RDMA Error Type.
-    etype: 'int'
+    etype: int
     #: Error Code.
-    code: 'int'
+    code: int
     #: M, DDP Segment Length valid.
-    segment_length_valid: 'bool'
+    segment_length_valid: bool
     #: D, DDP Header Included.
-    ddp_header_included: 'bool'
+    ddp_header_included: bool
     #: R, RDMAP Header Included.
-    rdma_header_included: 'bool'
+    rdma_header_included: bool
     #: Reserved, the last 13 bits.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
         #: DDP Segment Length, where the DDP header is included.
-        segment_length: 'int'
+        segment_length: int
         #: Terminated DDP Header, its octets, where it is included.
-        ddp_header: 'bytes'
+        ddp_header: bytes
         #: Terminated RDMA Header, its octets, where it is included.
-        rdma_header: 'bytes'
+        rdma_header: bytes
 
-        def __init__(self, layer: 'int', etype: 'int', code: 'int', segment_length_valid: 'bool', ddp_header_included: 'bool', rdma_header_included: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, layer: int, etype: int, code: int, segment_length_valid: bool, ddp_header_included: bool, rdma_header_included: bool, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

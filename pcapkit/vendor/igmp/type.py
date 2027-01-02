@@ -8,6 +8,7 @@ This module contains the vendor crawler for **IGMP Type Numbers**,
 which is automatically generating :class:`pcapkit.const.igmp.type.Type`.
 
 """
+from __future__ import annotations
 
 import csv
 
@@ -24,7 +25,7 @@ class Type(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/igmp-type-numbers/igmp-type-numbers-1.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         The registry's ``Type`` column is hexadecimal (``0x11``, or a range

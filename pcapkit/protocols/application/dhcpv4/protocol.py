@@ -15,6 +15,8 @@ hold options too where the Option Overload option says so
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 from typing import TYPE_CHECKING
@@ -66,12 +68,12 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Dynamic Host Configuration Protocol"]':
+    def name(self) -> Literal["Dynamic Host Configuration Protocol"]:
         """Name of current protocol."""
         return 'Dynamic Host Configuration Protocol'
 
     @property
-    def alias(self) -> 'Literal["DHCPv4"]':
+    def alias(self) -> Literal["DHCPv4"]:
         """Acronym of current protocol, as :rfc:`8415#section-4.2` names it.
 
         .. versionchanged:: 1.12.0
@@ -82,7 +84,7 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
         return 'DHCPv4'
 
     @property
-    def message_type(self) -> 'Optional[Enum_MessageType]':
+    def message_type(self) -> Optional[Enum_MessageType]:
         """DHCP message type, or :obj:`None` where its option keeps its octets."""
         areas = [self._info.options]  # type: list[Iterable[Data_Option | Data_SplitOption]]
         areas.extend(field.options for field in (self._info.file, self._info.sname)
@@ -99,7 +101,7 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DHCP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["DHCP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -109,7 +111,7 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
         """
         return ('DHCP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DHCPv4':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_DHCPv4:  # pylint: disable=unused-argument
         """Read Dynamic Host Configuration Protocol.
 
         Structure of a DHCP message [:rfc:`2131#section-2`]:
@@ -215,25 +217,25 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
         return self._decode_next_layer(dhcp, -1, max(rest, 0))
 
     def make(self, *,
-             op: 'Enum_Opcode | int' = Enum_Opcode.BOOTREQUEST,
-             htype: 'Enum_Hardware | int' = Enum_Hardware.Ethernet,
-             hlen: 'Optional[int]' = None,
-             hops: 'int' = 0,
-             xid: 'int' = 0,
-             secs: 'int' = 0,
-             flags: 'Mapping[str, Any] | int' = 0,
-             ciaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             yiaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             siaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             giaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             chaddr: 'str | bytes' = b'',
-             chaddr_padding: 'Optional[bytes]' = None,
-             sname: 'bytes | Mapping[str, Any]' = b'',
-             file: 'bytes | Mapping[str, Any]' = b'',
-             options: 'Iterable[Mapping[str, Any]]' = (),
-             padding: 'bytes' = b'',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_DHCP':
+             op: Enum_Opcode | int = Enum_Opcode.BOOTREQUEST,
+             htype: Enum_Hardware | int = Enum_Hardware.Ethernet,
+             hlen: Optional[int] = None,
+             hops: int = 0,
+             xid: int = 0,
+             secs: int = 0,
+             flags: Mapping[str, Any] | int = 0,
+             ciaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             yiaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             siaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             giaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             chaddr: str | bytes = b'',
+             chaddr_padding: Optional[bytes] = None,
+             sname: bytes | Mapping[str, Any] = b'',
+             file: bytes | Mapping[str, Any] = b'',
+             options: Iterable[Mapping[str, Any]] = (),
+             padding: bytes = b'',
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_DHCP:
         """Make (construct) packet data.
 
         Args:

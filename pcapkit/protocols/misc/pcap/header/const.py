@@ -4,6 +4,7 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
 
 from pcapkit.corekit.const.capture import MAGIC_NUMBER
 

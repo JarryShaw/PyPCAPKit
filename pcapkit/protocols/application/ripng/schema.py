@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def ripng_entries_length(pkt: 'dict[str, Any]') -> 'int':
+def ripng_entries_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`RIPng.entries`.
 
     Args:
@@ -52,17 +53,17 @@ class RTE(Schema):
     """
 
     #: IPv6 prefix, or next hop address.
-    prefix: 'IPv6Address' = IPv6AddressField()
+    prefix: IPv6Address = IPv6AddressField()
     #: Route Tag.
-    route_tag: 'int' = UInt16Field()
+    route_tag: int = UInt16Field()
     #: Prefix Length.
-    prefix_len: 'int' = UInt8Field()
+    prefix_len: int = UInt8Field()
     #: Metric.
-    metric: 'int' = UInt8Field()
+    metric: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, prefix: 'IPv6Address | bytes | str | int', route_tag: 'int', prefix_len: 'int',
-                     metric: 'int') -> 'None': ...
+        def __init__(self, prefix: IPv6Address | bytes | str | int, route_tag: int, prefix_len: int,
+                     metric: int) -> None: ...
 
 
 @schema_final
@@ -70,17 +71,17 @@ class RIPng(Schema):
     """Header schema for a RIPng message (:rfc:`2080#section-2.1`)."""
 
     #: Command.
-    command: 'Enum_RIPngCommand' = EnumField(length=1, namespace=Enum_RIPngCommand)
+    command: Enum_RIPngCommand = EnumField(length=1, namespace=Enum_RIPngCommand)
     #: Version.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Must be zero.
-    reserved: 'int' = UInt16Field()
+    reserved: int = UInt16Field()
     #: Route table entries.
-    entries: 'list[RTE]' = ListField(length=ripng_entries_length,
+    entries: list[RTE] = ListField(length=ripng_entries_length,
                                      item_type=SchemaField(length=RIP_ENTRY_LENGTH, schema=RTE))
     #: Octets past the message its command gives.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, command: 'Enum_RIPngCommand | int', version: 'int', reserved: 'int',
-                     entries: 'list[RTE]', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, command: Enum_RIPngCommand | int, version: int, reserved: int,
+                     entries: list[RTE], payload: bytes | ProtocolBase | Schema) -> None: ...

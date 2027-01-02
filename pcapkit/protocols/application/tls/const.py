@@ -4,6 +4,7 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 

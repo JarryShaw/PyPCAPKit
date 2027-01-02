@@ -9,6 +9,8 @@
 classes with.
 
 """
+from __future__ import annotations
+
 import builtins
 import collections
 import copy
@@ -101,7 +103,7 @@ class DumperBase(dictdumper.dumper.Dumper):  # pylint: disable=abstract-method
 
     """
 
-    def open(self) -> 'None':
+    def open(self) -> None:
         """Keep the output file open for the calls that follow, until :meth:`close`.
 
         A flow tracer calls the pair around a flow's frames, so that a dumper
@@ -112,7 +114,7 @@ class DumperBase(dictdumper.dumper.Dumper):  # pylint: disable=abstract-method
 
         """
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Close the file :meth:`open` kept open; later calls open it themselves.
 
         .. versionadded:: 1.7.0
@@ -164,8 +166,8 @@ class Dumper(DumperBase):
 
     """
 
-    def __init_subclass__(cls, /, fmt: 'Optional[str]' = None,
-                          ext: 'Optional[str]' = None, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, fmt: Optional[str] = None,
+                          ext: Optional[str] = None, *args: Any, **kwargs: Any) -> None:
         """Initialise subclass.
 
         Registers the subclass in the
@@ -233,7 +235,7 @@ class Dumper(DumperBase):
         return super().__init_subclass__()
 
 
-def render_enum(o: 'enum.Enum | aenum.Enum') -> 'str':
+def render_enum(o: enum.Enum | aenum.Enum) -> str:
     """Render an enumeration member as ``Type::name [value]``.
 
     This is the spelling of every dumped enumeration in the ``json``,
@@ -268,7 +270,7 @@ def render_enum(o: 'enum.Enum | aenum.Enum') -> 'str':
     return f'{type(o).__name__}::{name} [{o.value}]'
 
 
-def _iter_slots(value: 'Any') -> 'Iterator[str]':
+def _iter_slots(value: Any) -> Iterator[str]:
     """Yield the names of every slot ``value`` has an assigned value for.
 
     Args:
@@ -302,7 +304,7 @@ def _iter_slots(value: 'Any') -> 'Iterator[str]':
             yield name
 
 
-def _object_name(value: 'Any') -> 'str':
+def _object_name(value: Any) -> str:
     """Name a class, module or routine for dumping, in place of its attributes.
 
     Args:
@@ -322,7 +324,7 @@ def _object_name(value: 'Any') -> 'str':
     return qualname
 
 
-def writer_kwargs(writer: 'Callable[..., Any]', kwargs: 'dict[str, Any]') -> 'dict[str, Any]':
+def writer_kwargs(writer: Callable[..., Any], kwargs: dict[str, Any]) -> dict[str, Any]:
     """Select the keywords a writer takes from the header fields for it.
 
     Args:
@@ -342,7 +344,7 @@ def writer_kwargs(writer: 'Callable[..., Any]', kwargs: 'dict[str, Any]') -> 'di
     return {key: val for key, val in kwargs.items() if key in names}
 
 
-def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
+def make_dumper(output: Type[ABCDumper]) -> Type[ABCDumper]:
     """Create a customised :class:`~dictdumper.dumper.Dumper` class.
 
     Args:
@@ -389,7 +391,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
        wrote it (:issue:`3699`, :issue:`4472`).
 
     """
-    def excluded(info: 'Info | MultiDict[Any, Any]') -> 'Collection[Any]':
+    def excluded(info: Info | MultiDict[Any, Any]) -> Collection[Any]:
         """Return the keys of ``info`` the writer leaves out.
 
         Args:
@@ -413,7 +415,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
             return _dump_excluded(info)
         return getattr(info, '__excluded__', ())
 
-    def fields(info: 'Info | MultiDict[Any, Any] | ProtocolBase') -> 'dict[Any, Any]':
+    def fields(info: Info | MultiDict[Any, Any] | ProtocolBase) -> dict[Any, Any]:
         """Return the fields of ``info`` as the :class:`dict` the writer is handed.
 
         Args:
@@ -475,7 +477,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
         """Customised :class:`~dictdumper.dumper.Dumper` object."""
 
         if takes_fields:
-            def __call__(self, value: 'Any', *, name: 'object' = None) -> 'Any':
+            def __call__(self, value: Any, *, name: object = None) -> Any:
                 """Dump a new block.
 
                 Args:
@@ -539,7 +541,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
             #: call opens it.
             _handle = None  # type: Optional[TextIO]
 
-            def open(self) -> 'None':
+            def open(self) -> None:
                 """Keep the output file open for the calls that follow, until :meth:`close`.
 
                 Args:
@@ -551,7 +553,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
                     # opens with, so the octets written are the same.
                     self._handle = builtins.open(self._file, 'r+', encoding='utf-8', newline='')  # pylint: disable=consider-using-with
 
-            def close(self) -> 'None':
+            def close(self) -> None:
                 """Close the file :meth:`open` kept open; later calls open it themselves.
 
                 Args:
@@ -574,7 +576,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
         #: Objects expanded so far for the current top-level fallback object.
         _fallback_count = 0
 
-        def object_hook(self, o: 'Any') -> 'Any':
+        def object_hook(self, o: Any) -> Any:
             """Convert content for function call.
 
             Args:
@@ -656,7 +658,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
                 result = super().object_hook(o)
             return result
 
-        def _append_fallback(self, value: 'Any', file: 'TextIO') -> 'None':
+        def _append_fallback(self, value: Any, file: TextIO) -> None:
             """Fallback function for dumping.
 
             Args:
@@ -719,7 +721,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
             finally:
                 path.discard(key)
 
-        def _append_fallback_value(self, value: 'Any', file: 'TextIO') -> 'None':
+        def _append_fallback_value(self, value: Any, file: TextIO) -> None:
             """Write what :meth:`_append_fallback` made of an object.
 
             Args:

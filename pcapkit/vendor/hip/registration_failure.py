@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Registration Failure Types**,
 which is automatically generating :class:`pcapkit.const.hip.registration_failure.RegistrationFailure`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

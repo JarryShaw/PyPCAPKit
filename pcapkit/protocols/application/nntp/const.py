@@ -4,6 +4,8 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import re
 
 from pcapkit.const.nntp.command import Command

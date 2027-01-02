@@ -7,6 +7,7 @@
    their own (:issue:`2975`).
 
 """
+from __future__ import annotations
 
 # NOTE: ``Optional`` is imported at run time so that ``from_dict`` can resolve the
 # nested annotations below and rebuild them as their own classes.
@@ -51,43 +52,43 @@ class FrameControl(Data):
     """
 
     #: Protocol Version.
-    version: 'int'
+    version: int
     #: Type.
-    type: 'Type'
+    type: Type
     #: Subtype, from the registry :attr:`type` selects.
-    subtype: 'ManagementSubtype | ControlSubtype | DataSubtype | ExtensionSubtype'
+    subtype: ManagementSubtype | ControlSubtype | DataSubtype | ExtensionSubtype
     #: To DS.
-    to_ds: 'Optional[bool]'
+    to_ds: Optional[bool]
     #: From DS.
-    from_ds: 'Optional[bool]'
+    from_ds: Optional[bool]
     #: More Fragments.
-    more_fragments: 'Optional[bool]'
+    more_fragments: Optional[bool]
     #: Retry.
-    retry: 'Optional[bool]'
+    retry: Optional[bool]
     #: Control Frame Extension (B8-B11) of a Control Frame Extension frame;
     #: :obj:`None` in any other frame.
-    control_frame_extension: 'Optional[int]'
+    control_frame_extension: Optional[int]
     #: Power Management.
-    power_management: 'Optional[bool]'
+    power_management: Optional[bool]
     #: More Data.
-    more_data: 'Optional[bool]'
+    more_data: Optional[bool]
     #: Protected Frame.
-    protected: 'Optional[bool]'
+    protected: Optional[bool]
     #: +HTC/Order.
-    order: 'Optional[bool]'
+    order: Optional[bool]
     #: B8-B15 of an S1G Beacon, kept whole -- Next TBTT Present, Compressed SSID
     #: Present, ANO Present, BSS BW, Security and AP PM, as Wireshark's
     #: ``packet-ieee80211.c`` names them; :obj:`None` in any other frame.
-    s1g_beacon_flags: 'Optional[int]'
+    s1g_beacon_flags: Optional[int]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Type',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     subtype: 'ManagementSubtype | ControlSubtype | DataSubtype | ExtensionSubtype',  # pylint: disable=unused-argument
-                     to_ds: 'Optional[bool]', from_ds: 'Optional[bool]',  # pylint: disable=unused-argument
-                     more_fragments: 'Optional[bool]', retry: 'Optional[bool]',  # pylint: disable=unused-argument
-                     control_frame_extension: 'Optional[int]', power_management: 'Optional[bool]',  # pylint: disable=unused-argument
-                     more_data: 'Optional[bool]', protected: 'Optional[bool]',  # pylint: disable=unused-argument
-                     order: 'Optional[bool]', s1g_beacon_flags: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, version: int, type: Type,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     subtype: ManagementSubtype | ControlSubtype | DataSubtype | ExtensionSubtype,  # pylint: disable=unused-argument
+                     to_ds: Optional[bool], from_ds: Optional[bool],  # pylint: disable=unused-argument
+                     more_fragments: Optional[bool], retry: Optional[bool],  # pylint: disable=unused-argument
+                     control_frame_extension: Optional[int], power_management: Optional[bool],  # pylint: disable=unused-argument
+                     more_data: Optional[bool], protected: Optional[bool],  # pylint: disable=unused-argument
+                     order: Optional[bool], s1g_beacon_flags: Optional[int]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -95,12 +96,12 @@ class SequenceControl(Data):
     """Data model for the Sequence Control field (:ieee:`802.11-2020` §9.2.4.4)."""
 
     #: Fragment Number.
-    fragment_number: 'int'
+    fragment_number: int
     #: Sequence Number.
-    sequence_number: 'int'
+    sequence_number: int
 
     if TYPE_CHECKING:
-        def __init__(self, fragment_number: 'int', sequence_number: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, fragment_number: int, sequence_number: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -115,21 +116,21 @@ class QoSControl(Data):
     """
 
     #: TID (bits 0-3).
-    tid: 'int'
+    tid: int
     #: EOSP (bit 4). In a frame a non-AP station sends, the same bit says
     #: whether :attr:`bits_8_15` is TXOP Duration Requested or Queue Size.
-    eosp: 'bool'
+    eosp: bool
     #: Ack Policy Indicator (bits 5-6).
-    ack_policy: 'int'
+    ack_policy: int
     #: A-MSDU Present (bit 7); reserved in the subtypes that carry no data.
-    amsdu_present: 'bool'
+    amsdu_present: bool
     #: Bits 8-15, which are TXOP Limit, TXOP Duration Requested, Queue Size,
     #: AP PS Buffer State, or the mesh subfields, by subtype and sender.
-    bits_8_15: 'int'
+    bits_8_15: int
 
     if TYPE_CHECKING:
-        def __init__(self, tid: 'int', eosp: 'bool', ack_policy: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     amsdu_present: 'bool', bits_8_15: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, tid: int, eosp: bool, ack_policy: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     amsdu_present: bool, bits_8_15: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -148,12 +149,12 @@ class HTControl(Data):
     #:
     #:    A :class:`~pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant`
     #:    member, where it was its name as a :class:`str` (:issue:`4455`).
-    variant: 'HTControlVariant'
+    variant: HTControlVariant
     #: The whole field, as the little-endian integer read off the wire.
-    value: 'int'
+    value: int
 
     if TYPE_CHECKING:
-        def __init__(self, variant: 'HTControlVariant', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, variant: HTControlVariant, value: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -166,42 +167,42 @@ class IEEE802_11(Protocol):
     """
 
     #: Frame Control.
-    frame_control: 'FrameControl'
+    frame_control: FrameControl
     #: Duration/ID; the AID in a PS-Poll frame.
-    duration_id: 'int'
+    duration_id: int
     #: Address 1.
-    addr1: 'str'
+    addr1: str
     #: Address 2.
-    addr2: 'Optional[str]'
+    addr2: Optional[str]
     #: Address 3.
-    addr3: 'Optional[str]'
+    addr3: Optional[str]
     #: Sequence Control.
-    seq_ctrl: 'Optional[SequenceControl]'
+    seq_ctrl: Optional[SequenceControl]
     #: Address 4.
-    addr4: 'Optional[str]'
+    addr4: Optional[str]
     #: QoS Control.
-    qos_control: 'Optional[QoSControl]'
+    qos_control: Optional[QoSControl]
     #: HT Control.
-    ht_control: 'Optional[HTControl]'
+    ht_control: Optional[HTControl]
 
     if TYPE_CHECKING:
         #: Frame body of an unprotected Management frame whose subtype
         #: :attr:`IEEE802_11.__management__ <pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__>`
         #: decodes, present only where the body holds its fixed fields.
-        body: 'ManagementBody'
+        body: ManagementBody
         #: FCS (§9.2.4.8), as a little-endian integer, present only where the
         #: frame was built with one or the radiotap header carrying it says it
         #: ends with one.
-        fcs: 'int'
+        fcs: int
         #: Octets of the FCS a capture cut short inside it holds, which no FCS
         #: is read from, present only when there are any.
-        trailer: 'bytes'
+        trailer: bytes
 
-        def __init__(self, frame_control: 'FrameControl', duration_id: 'int', addr1: 'str',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     addr2: 'Optional[str]', addr3: 'Optional[str]',  # pylint: disable=unused-argument
-                     seq_ctrl: 'Optional[SequenceControl]', addr4: 'Optional[str]',  # pylint: disable=unused-argument
-                     qos_control: 'Optional[QoSControl]',  # pylint: disable=unused-argument
-                     ht_control: 'Optional[HTControl]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, frame_control: FrameControl, duration_id: int, addr1: str,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     addr2: Optional[str], addr3: Optional[str],  # pylint: disable=unused-argument
+                     seq_ctrl: Optional[SequenceControl], addr4: Optional[str],  # pylint: disable=unused-argument
+                     qos_control: Optional[QoSControl],  # pylint: disable=unused-argument
+                     ht_control: Optional[HTControl]) -> None: ...  # pylint: disable=unused-argument
 
 
 class ManagementBody(Data):
@@ -224,15 +225,15 @@ class AssociationRequest(ManagementBody):
     """
 
     #: Capability Information (§9.4.1.4), kept whole.
-    capability: 'int'
+    capability: int
     #: Listen Interval (§9.4.1.6).
-    listen_interval: 'int'
+    listen_interval: int
     #: The elements that follow.
-    elements: 'tuple[Element, ...]'
+    elements: tuple[Element, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, capability: 'int', listen_interval: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     elements: 'tuple[Element, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, capability: int, listen_interval: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     elements: tuple[Element, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -245,17 +246,17 @@ class AssociationResponse(ManagementBody):
     """
 
     #: Capability Information (§9.4.1.4), kept whole.
-    capability: 'int'
+    capability: int
     #: Status Code (§9.4.1.9).
-    status_code: 'int'
+    status_code: int
     #: AID (§9.4.1.8), kept whole.
-    aid: 'int'
+    aid: int
     #: The elements that follow.
-    elements: 'tuple[Element, ...]'
+    elements: tuple[Element, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, capability: 'int', status_code: 'int', aid: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     elements: 'tuple[Element, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, capability: int, status_code: int, aid: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     elements: tuple[Element, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -267,17 +268,17 @@ class ReassociationRequest(ManagementBody):
     """
 
     #: Capability Information (§9.4.1.4), kept whole.
-    capability: 'int'
+    capability: int
     #: Listen Interval (§9.4.1.6).
-    listen_interval: 'int'
+    listen_interval: int
     #: Current AP Address (§9.4.1.5).
-    current_ap: 'str'
+    current_ap: str
     #: The elements that follow.
-    elements: 'tuple[Element, ...]'
+    elements: tuple[Element, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, capability: 'int', listen_interval: 'int', current_ap: 'str',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     elements: 'tuple[Element, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, capability: int, listen_interval: int, current_ap: str,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     elements: tuple[Element, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -289,10 +290,10 @@ class ProbeRequest(ManagementBody):
     """
 
     #: The elements, which are all the body carries.
-    elements: 'tuple[Element, ...]'
+    elements: tuple[Element, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, elements: 'tuple[Element, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, elements: tuple[Element, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -305,17 +306,17 @@ class Beacon(ManagementBody):
     """
 
     #: Timestamp (§9.4.1.10).
-    timestamp: 'int'
+    timestamp: int
     #: Beacon Interval (§9.4.1.3), in TUs.
-    beacon_interval: 'int'
+    beacon_interval: int
     #: Capability Information (§9.4.1.4), kept whole.
-    capability: 'int'
+    capability: int
     #: The elements that follow.
-    elements: 'tuple[Element, ...]'
+    elements: tuple[Element, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, timestamp: 'int', beacon_interval: 'int', capability: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     elements: 'tuple[Element, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, timestamp: int, beacon_interval: int, capability: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     elements: tuple[Element, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -327,7 +328,7 @@ class ATIM(ManagementBody):
     """
 
     if TYPE_CHECKING:
-        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+        def __init__(self) -> None: ...  # pylint: disable=super-init-not-called,multiple-statements
 
 
 @info_final
@@ -340,12 +341,12 @@ class Disassociation(ManagementBody):
     """
 
     #: Reason Code (§9.4.1.7).
-    reason_code: 'int'
+    reason_code: int
     #: The elements that follow.
-    elements: 'tuple[Element, ...]'
+    elements: tuple[Element, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, reason_code: 'int', elements: 'tuple[Element, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, reason_code: int, elements: tuple[Element, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -361,18 +362,18 @@ class Authentication(ManagementBody):
     """
 
     #: Authentication Algorithm Number (§9.4.1.1).
-    algorithm: 'int'
+    algorithm: int
     #: Authentication Transaction Sequence Number (§9.4.1.2).
-    sequence: 'int'
+    sequence: int
     #: Status Code (§9.4.1.9).
-    status_code: 'int'
+    status_code: int
     #: The elements that follow, or :obj:`None` for an algorithm whose fields
     #: are not read.
-    elements: 'Optional[tuple[Element, ...]]'
+    elements: Optional[tuple[Element, ...]]
 
     if TYPE_CHECKING:
-        def __init__(self, algorithm: 'int', sequence: 'int', status_code: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     elements: 'Optional[tuple[Element, ...]]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, algorithm: int, sequence: int, status_code: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     elements: Optional[tuple[Element, ...]]) -> None: ...  # pylint: disable=unused-argument
 
 
 class ElementData(Data):
@@ -396,18 +397,18 @@ class Element(Data):
     """
 
     #: Element ID.
-    id: 'ElementID'
+    id: ElementID
     #: Length, the octets after it, the Element ID Extension included.
-    length: 'int'
+    length: int
     #: Element ID Extension, present only under the Element ID that announces
     #: one, and only where the Length holds it; :obj:`None` otherwise.
-    extension: 'Optional[ElementIDExtension]'
+    extension: Optional[ElementIDExtension]
     #: Data, decoded or as raw octets, the Element ID Extension left out.
-    data: 'ElementData | bytes'
+    data: ElementData | bytes
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'ElementID', length: 'int', extension: 'Optional[ElementIDExtension]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     data: 'ElementData | bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: ElementID, length: int, extension: Optional[ElementIDExtension],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     data: ElementData | bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -419,10 +420,10 @@ class SSID(ElementData):
     """
 
     #: SSID, up to 32 octets; no encoding is assumed.
-    ssid: 'bytes'
+    ssid: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, ssid: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, ssid: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -436,12 +437,12 @@ class Rate(Data):
 
     #: Whether the rate is in the basic rate set, or :attr:`value` is a BSS
     #: membership selector (B7).
-    basic: 'bool'
+    basic: bool
     #: A rate, in units of 500 kb/s, or a BSS membership selector (B0-B6).
-    value: 'int'
+    value: int
 
     if TYPE_CHECKING:
-        def __init__(self, basic: 'bool', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, basic: bool, value: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -456,10 +457,10 @@ class SupportedRates(ElementData):
 
     #: The rates and selectors, one per octet, up to 8 in the first element
     #: and up to 255 in the second.
-    rates: 'tuple[Rate, ...]'
+    rates: tuple[Rate, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, rates: 'tuple[Rate, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, rates: tuple[Rate, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -471,10 +472,10 @@ class DSSSParameterSet(ElementData):
     """
 
     #: Current Channel.
-    current_channel: 'int'
+    current_channel: int
 
     if TYPE_CHECKING:
-        def __init__(self, current_channel: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, current_channel: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -486,19 +487,19 @@ class TIM(ElementData):
     """
 
     #: DTIM Count.
-    dtim_count: 'int'
+    dtim_count: int
     #: DTIM Period.
-    dtim_period: 'int'
+    dtim_period: int
     #: B0 of Bitmap Control, the Traffic Indicator.
-    traffic_indicator: 'bool'
+    traffic_indicator: bool
     #: B1-B7 of Bitmap Control, the Bitmap Offset.
-    bitmap_offset: 'int'
+    bitmap_offset: int
     #: Partial Virtual Bitmap, 1 to 251 octets.
-    partial_virtual_bitmap: 'bytes'
+    partial_virtual_bitmap: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, dtim_count: 'int', dtim_period: 'int', traffic_indicator: 'bool',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     bitmap_offset: 'int', partial_virtual_bitmap: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, dtim_count: int, dtim_period: int, traffic_indicator: bool,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     bitmap_offset: int, partial_virtual_bitmap: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 class CountryTriplet(Data):
@@ -519,15 +520,15 @@ class SubbandTriplet(CountryTriplet):
     """
 
     #: First Channel Number.
-    first_channel: 'int'
+    first_channel: int
     #: Number of Channels.
-    number_of_channels: 'int'
+    number_of_channels: int
     #: Maximum Transmit Power Level, in dBm, signed.
-    max_tx_power: 'int'
+    max_tx_power: int
 
     if TYPE_CHECKING:
-        def __init__(self, first_channel: 'int', number_of_channels: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     max_tx_power: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, first_channel: int, number_of_channels: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     max_tx_power: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -540,15 +541,15 @@ class OperatingTriplet(CountryTriplet):
     """
 
     #: Operating Extension Identifier.
-    operating_extension_id: 'int'
+    operating_extension_id: int
     #: Operating Class.
-    operating_class: 'int'
+    operating_class: int
     #: Coverage Class.
-    coverage_class: 'int'
+    coverage_class: int
 
     if TYPE_CHECKING:
-        def __init__(self, operating_extension_id: 'int', operating_class: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     coverage_class: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, operating_extension_id: int, operating_class: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     coverage_class: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -560,16 +561,16 @@ class Country(ElementData):
     """
 
     #: Country String, the country code and the environment in three octets.
-    country: 'bytes'
+    country: bytes
     #: The triplets, at least one.
-    triplets: 'tuple[CountryTriplet, ...]'
+    triplets: tuple[CountryTriplet, ...]
     #: Pad, the octet that evens the Length after an even number of
     #: triplets; :obj:`None` after an odd number.
-    pad: 'Optional[int]'
+    pad: Optional[int]
 
     if TYPE_CHECKING:
-        def __init__(self, country: 'bytes', triplets: 'tuple[CountryTriplet, ...]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     pad: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, country: bytes, triplets: tuple[CountryTriplet, ...],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     pad: Optional[int]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -583,22 +584,22 @@ class HTCapabilities(ElementData):
     """
 
     #: HT Capability Information, 2 octets.
-    capability_information: 'int'
+    capability_information: int
     #: A-MPDU Parameters, 1 octet.
-    ampdu_parameters: 'int'
+    ampdu_parameters: int
     #: Supported MCS Set, 16 octets.
-    supported_mcs_set: 'bytes'
+    supported_mcs_set: bytes
     #: HT Extended Capabilities, 2 octets.
-    extended_capabilities: 'int'
+    extended_capabilities: int
     #: Transmit Beamforming Capabilities, 4 octets.
-    txbf_capabilities: 'int'
+    txbf_capabilities: int
     #: ASEL Capabilities, 1 octet.
-    asel_capabilities: 'int'
+    asel_capabilities: int
 
     if TYPE_CHECKING:
-        def __init__(self, capability_information: 'int', ampdu_parameters: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     supported_mcs_set: 'bytes', extended_capabilities: 'int',  # pylint: disable=unused-argument
-                     txbf_capabilities: 'int', asel_capabilities: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, capability_information: int, ampdu_parameters: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     supported_mcs_set: bytes, extended_capabilities: int,  # pylint: disable=unused-argument
+                     txbf_capabilities: int, asel_capabilities: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -611,12 +612,12 @@ class Suite(Data):
     """
 
     #: OUI or CID, three octets.
-    oui: 'bytes'
+    oui: bytes
     #: Suite Type.
-    type: 'int'
+    type: int
 
     if TYPE_CHECKING:
-        def __init__(self, oui: 'bytes', type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, oui: bytes, type: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @info_final
@@ -631,26 +632,26 @@ class RSN(ElementData):
     """
 
     #: Version.
-    version: 'int'
+    version: int
     #: Group Data Cipher Suite.
-    group_data_cipher: 'Optional[Suite]'
+    group_data_cipher: Optional[Suite]
     #: Pairwise Cipher Suite List, its count implied.
-    pairwise_ciphers: 'Optional[tuple[Suite, ...]]'
+    pairwise_ciphers: Optional[tuple[Suite, ...]]
     #: AKM Suite List, its count implied.
-    akm_suites: 'Optional[tuple[Suite, ...]]'
+    akm_suites: Optional[tuple[Suite, ...]]
     #: RSN Capabilities, kept whole.
-    rsn_capabilities: 'Optional[int]'
+    rsn_capabilities: Optional[int]
     #: PMKID List, 16 octets each, its count implied.
-    pmkids: 'Optional[tuple[bytes, ...]]'
+    pmkids: Optional[tuple[bytes, ...]]
     #: Group Management Cipher Suite.
-    group_management_cipher: 'Optional[Suite]'
+    group_management_cipher: Optional[Suite]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', group_data_cipher: 'Optional[Suite]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     pairwise_ciphers: 'Optional[tuple[Suite, ...]]',  # pylint: disable=unused-argument
-                     akm_suites: 'Optional[tuple[Suite, ...]]', rsn_capabilities: 'Optional[int]',  # pylint: disable=unused-argument
-                     pmkids: 'Optional[tuple[bytes, ...]]',  # pylint: disable=unused-argument
-                     group_management_cipher: 'Optional[Suite]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, version: int, group_data_cipher: Optional[Suite],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     pairwise_ciphers: Optional[tuple[Suite, ...]],  # pylint: disable=unused-argument
+                     akm_suites: Optional[tuple[Suite, ...]], rsn_capabilities: Optional[int],  # pylint: disable=unused-argument
+                     pmkids: Optional[tuple[bytes, ...]],  # pylint: disable=unused-argument
+                     group_management_cipher: Optional[Suite]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -662,15 +663,15 @@ class HTOperation(ElementData):
     """
 
     #: Primary Channel.
-    primary_channel: 'int'
+    primary_channel: int
     #: HT Operation Information, 5 octets, as a little-endian integer.
-    information: 'int'
+    information: int
     #: Basic HT-MCS Set, 16 octets.
-    basic_mcs_set: 'bytes'
+    basic_mcs_set: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, primary_channel: 'int', information: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     basic_mcs_set: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, primary_channel: int, information: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     basic_mcs_set: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -682,12 +683,12 @@ class VHTCapabilities(ElementData):
     """
 
     #: VHT Capabilities Information, 4 octets, as a little-endian integer.
-    information: 'int'
+    information: int
     #: Supported VHT-MCS and NSS Set, 8 octets, as a little-endian integer.
-    mcs_nss_set: 'int'
+    mcs_nss_set: int
 
     if TYPE_CHECKING:
-        def __init__(self, information: 'int', mcs_nss_set: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, information: int, mcs_nss_set: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -699,17 +700,17 @@ class VHTOperation(ElementData):
     """
 
     #: Channel Width.
-    channel_width: 'int'
+    channel_width: int
     #: Channel Center Frequency Segment 0.
-    ccfs0: 'int'
+    ccfs0: int
     #: Channel Center Frequency Segment 1.
-    ccfs1: 'int'
+    ccfs1: int
     #: Basic VHT-MCS and NSS Set, 2 octets, as a little-endian integer.
-    basic_mcs_nss_set: 'int'
+    basic_mcs_nss_set: int
 
     if TYPE_CHECKING:
-        def __init__(self, channel_width: 'int', ccfs0: 'int', ccfs1: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     basic_mcs_nss_set: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, channel_width: int, ccfs0: int, ccfs1: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     basic_mcs_nss_set: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -724,12 +725,12 @@ class VendorSpecific(ElementData):
     """
 
     #: Organization Identifier, three octets.
-    oui: 'bytes'
+    oui: bytes
     #: Vendor-specific content.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, oui: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, oui: bytes, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -745,17 +746,17 @@ class HECapabilities(ElementData):
     """
 
     #: HE MAC Capabilities Information, 6 octets, as a little-endian integer.
-    mac_capabilities: 'int'
+    mac_capabilities: int
     #: HE PHY Capabilities Information, 11 octets, as a little-endian integer.
-    phy_capabilities: 'int'
+    phy_capabilities: int
     #: Supported HE-MCS And NSS Set, 4, 8 or 12 octets.
-    mcs_nss_set: 'bytes'
+    mcs_nss_set: bytes
     #: PPE Thresholds, or :obj:`None` where absent.
-    ppe_thresholds: 'Optional[bytes]'
+    ppe_thresholds: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, mac_capabilities: 'int', phy_capabilities: 'int', mcs_nss_set: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     ppe_thresholds: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, mac_capabilities: int, phy_capabilities: int, mcs_nss_set: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     ppe_thresholds: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -771,20 +772,20 @@ class HEOperation(ElementData):
     """
 
     #: HE Operation Parameters, 3 octets, as a little-endian integer.
-    parameters: 'int'
+    parameters: int
     #: BSS Color Information.
-    bss_color_information: 'int'
+    bss_color_information: int
     #: Basic HE-MCS And NSS Set, 2 octets, as a little-endian integer.
-    basic_mcs_nss_set: 'int'
+    basic_mcs_nss_set: int
     #: VHT Operation Information, 3 octets, or :obj:`None` where absent.
-    vht_operation_information: 'Optional[bytes]'
+    vht_operation_information: Optional[bytes]
     #: Max Co-Hosted BSSID Indicator, or :obj:`None` where absent.
-    max_cohosted_bssid_indicator: 'Optional[int]'
+    max_cohosted_bssid_indicator: Optional[int]
     #: 6 GHz Operation Information, 5 octets, or :obj:`None` where absent.
-    six_ghz_operation_information: 'Optional[bytes]'
+    six_ghz_operation_information: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, parameters: 'int', bss_color_information: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     basic_mcs_nss_set: 'int', vht_operation_information: 'Optional[bytes]',  # pylint: disable=unused-argument
-                     max_cohosted_bssid_indicator: 'Optional[int]',  # pylint: disable=unused-argument
-                     six_ghz_operation_information: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, parameters: int, bss_color_information: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     basic_mcs_nss_set: int, vht_operation_information: Optional[bytes],  # pylint: disable=unused-argument
+                     max_cohosted_bssid_indicator: Optional[int],  # pylint: disable=unused-argument
+                     six_ghz_operation_information: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument

@@ -77,6 +77,8 @@ through this base give it.
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import ipaddress
@@ -163,7 +165,7 @@ __all__ = ['DHCP']
 
 #: UDP's AppType registry, named lazily so that importing this module does not
 #: import it.
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 #: tuple[ModuleDescriptor[DHCP], ...]: The BOOTP, DHCP and DHCPv6 members,
 #: resolved in :meth:`DHCP._classify`, which picks one of the first two, rather
@@ -299,7 +301,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     """
     #: Octets of the message, as :meth:`read` measures them; :attr:`length`
     #: reads it.
-    _length: 'int'
+    _length: int
 
     __members__ = _MEMBERS
 
@@ -411,19 +413,19 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, i.e. the whole message."""
         return self._length
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol, the first name of its :meth:`id`, as ``'BOOTP'``."""
         return self.id()[0]
 
     #: NOTE: On the base, as STP's is, so a consumer finds ``dhcp`` whichever of
     #: BOOTP and DHCPv4 read the message.
     @property
-    def info_name(self) -> 'Literal["dhcp"]':
+    def info_name(self) -> Literal["dhcp"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'dhcp'
 
@@ -432,7 +434,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DHCP"], Literal["BOOTP"], Literal["DHCPv6"]]':
+    def id(cls) -> tuple[Literal["DHCP"], Literal["BOOTP"], Literal["DHCPv6"]]:
         """Index ID of the protocol.
 
         :rfc:`2131` names its protocol plain ``DHCP``, so the family's own name
@@ -448,7 +450,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return ('DHCP', 'BOOTP', 'DHCPv6')
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: _PT | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         Args:
@@ -474,7 +476,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return super().from_data(data, **kwargs)
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -497,7 +499,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         cls.__option__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -515,7 +517,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the header and the magic cookie."""
         return HEADER_LENGTH + len(MAGIC_COOKIE)
 
@@ -523,7 +525,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     # Utilities.
     ##########################################################################
 
-    def _read_opt_unknown(self, code: 'Enum_Option', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_opt_unknown(self, code: Enum_Option, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read an option with no decoder registered: its raw octets.
 
         Args:
@@ -536,7 +538,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return data
 
-    def _read_opt_address(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Address':
+    def _read_opt_address(self, code: Enum_Option, data: bytes) -> Data_Address:
         """Read an option carrying one IPv4 address, four octets (:rfc:`2132`).
 
         Args:
@@ -553,7 +555,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (4, True))
         return Data_Address(address=ipaddress.IPv4Address(data))
 
-    def _read_opt_time_offset(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
+    def _read_opt_time_offset(self, code: Enum_Option, data: bytes) -> Data_Number:
         """Read the Time Offset option, a signed 32-bit integer (:rfc:`2132#section-3.4`).
 
         Args:
@@ -570,7 +572,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (4, True))
         return Data_Number(value=int.from_bytes(data, 'big', signed=True))
 
-    def _read_opt_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Addresses':
+    def _read_opt_addresses(self, code: Enum_Option, data: bytes) -> Data_Addresses:
         """Read an option carrying one IPv4 address or more (:rfc:`2132`).
 
         Args:
@@ -587,7 +589,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (1, False))
         return Data_Addresses(addresses=self._read_dhcp_addresses(code, data))
 
-    def _read_opt_text(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
+    def _read_opt_text(self, code: Enum_Option, data: bytes) -> Data_Text:
         """Read an option carrying ASCII text, one octet or more (:rfc:`2132#section-2`).
 
         Args:
@@ -604,7 +606,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (1, False))
         return Data_Text(text=self._read_dhcp_text(code, data))
 
-    def _read_opt_uint16(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
+    def _read_opt_uint16(self, code: Enum_Option, data: bytes) -> Data_Number:
         """Read an option carrying a 16-bit unsigned integer (:rfc:`2132`).
 
         Args:
@@ -622,7 +624,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return Data_Number(value=self._read_dhcp_uint(code, data, size=2))
 
-    def _read_opt_boolean(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Boolean':
+    def _read_opt_boolean(self, code: Enum_Option, data: bytes) -> Data_Boolean:
         """Read an option carrying an octet of ``0`` or ``1`` (:rfc:`2132`, :rfc:`2563`).
 
         Args:
@@ -640,7 +642,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid value: {data!r}')
         return Data_Boolean(value=data == b'\x01')
 
-    def _read_opt_policy_filter(self, code: 'Enum_Option', data: 'bytes') -> 'Data_PolicyFilter':
+    def _read_opt_policy_filter(self, code: Enum_Option, data: bytes) -> Data_PolicyFilter:
         """Read the Policy Filter option (:rfc:`2132#section-4.3`).
 
         Args:
@@ -658,7 +660,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return Data_PolicyFilter(filters=tuple(Data_AddressMask(address=addresses[index], mask=addresses[index + 1])
                                                for index in range(0, len(addresses), 2)))
 
-    def _read_opt_uint8(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
+    def _read_opt_uint8(self, code: Enum_Option, data: bytes) -> Data_Number:
         """Read an option carrying an 8-bit unsigned integer (:rfc:`2132`).
 
         Args:
@@ -676,7 +678,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return Data_Number(value=self._read_dhcp_uint(code, data, size=1))
 
-    def _read_opt_uint32(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
+    def _read_opt_uint32(self, code: Enum_Option, data: bytes) -> Data_Number:
         """Read an option carrying a 32-bit unsigned integer (:rfc:`2132`, :rfc:`8925`).
 
         Args:
@@ -692,7 +694,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return Data_Number(value=self._read_dhcp_uint(code, data, size=4))
 
-    def _read_opt_mtu_plateau(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Sizes':
+    def _read_opt_mtu_plateau(self, code: Enum_Option, data: bytes) -> Data_Sizes:
         """Read the Path MTU Plateau Table option (:rfc:`2132#section-4.7`).
 
         Args:
@@ -713,7 +715,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid MTU size: {min(sizes)}')
         return Data_Sizes(sizes=sizes)
 
-    def _read_opt_static_route(self, code: 'Enum_Option', data: 'bytes') -> 'Data_StaticRoutes':
+    def _read_opt_static_route(self, code: Enum_Option, data: bytes) -> Data_StaticRoutes:
         """Read the Static Route option (:rfc:`2132#section-5.8`).
 
         Args:
@@ -731,7 +733,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return Data_StaticRoutes(routes=tuple(Data_Route(destination=addresses[index], router=addresses[index + 1])
                                               for index in range(0, len(addresses), 2)))
 
-    def _read_opt_node_type(self, code: 'Enum_Option', data: 'bytes') -> 'Data_NodeType':
+    def _read_opt_node_type(self, code: Enum_Option, data: bytes) -> Data_NodeType:
         """Read the NetBIOS over TCP/IP Node Type option (:rfc:`2132#section-8.7`).
 
         Args:
@@ -750,7 +752,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid value: {data!r}')
         return Data_NodeType(node_type=data[0])
 
-    def _read_opt_overload(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Overload':
+    def _read_opt_overload(self, code: Enum_Option, data: bytes) -> Data_Overload:
         """Read the Option Overload option (:rfc:`2132#section-9.3`).
 
         Args:
@@ -768,7 +770,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid value: {data!r}')
         return Data_Overload(file=bool(data[0] & 1), sname=bool(data[0] & 2))
 
-    def _read_opt_message_type(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MessageType':
+    def _read_opt_message_type(self, code: Enum_Option, data: bytes) -> Data_MessageType:
         """Read the DHCP Message Type option (:rfc:`2132#section-9.6`).
 
         Args:
@@ -785,7 +787,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (1, True))
         return Data_MessageType(type=Enum_MessageType.get(data[0]))
 
-    def _read_opt_parameter_list(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ParameterList':
+    def _read_opt_parameter_list(self, code: Enum_Option, data: bytes) -> Data_ParameterList:
         """Read the Parameter Request List option (:rfc:`2132#section-9.8`).
 
         Args:
@@ -802,7 +804,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (1, False))
         return Data_ParameterList(codes=tuple(Enum_Option.get(value) for value in data))
 
-    def _read_opt_client_id(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientIdentifier':
+    def _read_opt_client_id(self, code: Enum_Option, data: bytes) -> Data_ClientIdentifier:
         """Read the Client-identifier option (:rfc:`2132#section-9.14`).
 
         Args:
@@ -820,7 +822,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         htype = Enum_Hardware.get(data[0])
         return Data_ClientIdentifier(type=htype, identifier=self._read_hardware_address(htype, data[1:]))
 
-    def _read_opt_home_agent(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Addresses':
+    def _read_opt_home_agent(self, code: Enum_Option, data: bytes) -> Data_Addresses:
         """Read the Mobile IP Home Agent option, of zero addresses or more
         (:rfc:`2132#section-8.10`).
 
@@ -837,7 +839,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return Data_Addresses(addresses=self._read_dhcp_addresses(code, data))
 
-    def _read_opt_user_class(self, code: 'Enum_Option', data: 'bytes') -> 'Data_UserClass':
+    def _read_opt_user_class(self, code: Enum_Option, data: bytes) -> Data_UserClass:
         """Read the User Class option (:rfc:`3004#section-4`).
 
         Args:
@@ -857,7 +859,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid format: empty user class')
         return Data_UserClass(classes=classes)
 
-    def _read_opt_client_fqdn(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientFQDN':
+    def _read_opt_client_fqdn(self, code: Enum_Option, data: bytes) -> Data_ClientFQDN:
         """Read the Client FQDN option (:rfc:`4702#section-2`).
 
         The domain name is in canonical wire format, uncompressed, where the
@@ -891,7 +893,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             name=name,
         )
 
-    def _read_opt_relay_agent(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RelayAgentInformation':
+    def _read_opt_relay_agent(self, code: Enum_Option, data: bytes) -> Data_RelayAgentInformation:
         """Read the Relay Agent Information option (:rfc:`3046#section-2.0`).
 
         Each sub-option's data is kept as octets, its format being its own
@@ -917,7 +919,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             suboptions.append(Data_RelayAgentSubOption(code=subcode, length=len(value), data=value))
         return Data_RelayAgentInformation(suboptions=tuple(suboptions))
 
-    def _read_opt_client_system(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ArchitectureTypes':
+    def _read_opt_client_system(self, code: Enum_Option, data: bytes) -> Data_ArchitectureTypes:
         """Read the Client System Architecture Type option (:rfc:`4578#section-2.1`).
 
         Args:
@@ -935,7 +937,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return Data_ArchitectureTypes(types=self._read_uints(data, size=2,
                                                              what=f'[Option {code}] architecture types'))
 
-    def _read_opt_client_ndi(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientNDI':
+    def _read_opt_client_ndi(self, code: Enum_Option, data: bytes) -> Data_ClientNDI:
         """Read the Client Network Interface Identifier option (:rfc:`4578#section-2.2`).
 
         Args:
@@ -952,7 +954,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (3, True))
         return Data_ClientNDI(type=data[0], major=data[1], minor=data[2])
 
-    def _read_opt_machine_id(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MachineIdentifier':
+    def _read_opt_machine_id(self, code: Enum_Option, data: bytes) -> Data_MachineIdentifier:
         """Read the Client Machine Identifier option (:rfc:`4578#section-2.3`).
 
         Args:
@@ -969,7 +971,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         self._check_dhcp_length(code, data, (17, True))
         return Data_MachineIdentifier(type=data[0], identifier=data[1:])
 
-    def _read_opt_domain_search(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DomainSearch':
+    def _read_opt_domain_search(self, code: Enum_Option, data: bytes) -> Data_DomainSearch:
         """Read the Domain Search option (:rfc:`3397#section-2`).
 
         Its names are written as :rfc:`1035#section-3.1` writes them, and a
@@ -1005,7 +1007,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             names.append(name)
         return Data_DomainSearch(names=tuple(names))
 
-    def _read_opt_classless_route(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClasslessStaticRoutes':
+    def _read_opt_classless_route(self, code: Enum_Option, data: bytes) -> Data_ClasslessStaticRoutes:
         """Read the Classless Static Route option (:rfc:`3442#section-2`).
 
         Each route is its prefix length, the significant octets of its
@@ -1041,7 +1043,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             pos += 1 + size + 4
         return Data_ClasslessStaticRoutes(routes=tuple(routes))
 
-    def _read_opt_vendor_class(self, code: 'Enum_Option', data: 'bytes') -> 'Data_VendorClass':
+    def _read_opt_vendor_class(self, code: Enum_Option, data: bytes) -> Data_VendorClass:
         """Read the Vendor-Identifying Vendor Class option (:rfc:`3925#section-3`).
 
         Args:
@@ -1062,7 +1064,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                                  classes=self._read_dhcp_vectors(code, value)))
         return Data_VendorClass(vendors=tuple(vendors))
 
-    def _read_opt_vendor_specific(self, code: 'Enum_Option', data: 'bytes') -> 'Data_VendorSpecific':
+    def _read_opt_vendor_specific(self, code: Enum_Option, data: bytes) -> Data_VendorSpecific:
         """Read the Vendor-Identifying Vendor-Specific Information option (:rfc:`3925#section-4`).
 
         Args:
@@ -1088,7 +1090,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             vendors.append(Data_VendorOptions(enterprise=enterprise, options=tuple(options)))
         return Data_VendorSpecific(vendors=tuple(vendors))
 
-    def _make_opt_unknown(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_unknown(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option with no constructor registered.
 
         Args:
@@ -1106,7 +1108,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: no constructor for option {code!r}; give its octets')
         return b''
 
-    def _make_opt_address(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_address(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying one IPv4 address.
 
         Args:
@@ -1119,7 +1121,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return self._make_dhcp_address(code, data.get('address', '0.0.0.0'))  # nosec: B104
 
-    def _make_opt_time_offset(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_time_offset(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Time Offset option.
 
         Args:
@@ -1133,7 +1135,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return self._make_pack(self._make_sint(data.get('value', 0), bits=32, name=f'[Option {code}] value'),
                                size=4)
 
-    def _make_opt_addresses(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_addresses(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying one IPv4 address or more.
 
         Args:
@@ -1152,7 +1154,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid addresses: none given')
         return b''.join(self._make_dhcp_address(code, address) for address in addresses)
 
-    def _make_opt_text(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_text(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying ASCII text.
 
         Args:
@@ -1171,7 +1173,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid text: empty')
         return octets
 
-    def _make_opt_uint16(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_uint16(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying a 16-bit unsigned integer.
 
         Args:
@@ -1184,7 +1186,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return self._make_dhcp_uint(code, data.get('value', MINIMUMS.get(code, 0)), size=2)
 
-    def _make_opt_boolean(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_boolean(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying an octet of ``0`` or ``1``.
 
         Args:
@@ -1198,7 +1200,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return self._make_pack(self._make_uint(data.get('value', False), bits=1, name=f'[Option {code}] value'),
                                size=1)
 
-    def _make_opt_policy_filter(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_policy_filter(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Policy Filter option.
 
         Args:
@@ -1211,7 +1213,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return self._make_dhcp_pairs(code, data.get('filters', ()), ('address', 'mask'), Data_AddressMask)
 
-    def _make_opt_uint8(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_uint8(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying an 8-bit unsigned integer.
 
         Args:
@@ -1224,7 +1226,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return self._make_dhcp_uint(code, data.get('value', MINIMUMS.get(code, 0)), size=1)
 
-    def _make_opt_uint32(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_uint32(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying a 32-bit unsigned integer.
 
         Args:
@@ -1237,7 +1239,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return self._make_dhcp_uint(code, data.get('value', 0), size=4)
 
-    def _make_opt_mtu_plateau(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_mtu_plateau(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Path MTU Plateau Table option.
 
         Args:
@@ -1259,7 +1261,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid MTU size: {min(values)}')
         return self._make_uints(values, size=2)
 
-    def _make_opt_static_route(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_static_route(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Static Route option.
 
         Args:
@@ -1272,7 +1274,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return self._make_dhcp_pairs(code, data.get('routes', ()), ('destination', 'router'), Data_Route)
 
-    def _make_opt_node_type(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_node_type(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the NetBIOS over TCP/IP Node Type option.
 
         Args:
@@ -1292,7 +1294,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid node type: {value:#x}')
         return self._make_pack(value, size=1)
 
-    def _make_opt_overload(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_overload(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Option Overload option.
 
         Args:
@@ -1312,7 +1314,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid overload: neither field')
         return self._make_pack(value, size=1)
 
-    def _make_opt_message_type(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_message_type(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the DHCP Message Type option.
 
         Args:
@@ -1327,7 +1329,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                  bits=8, name=f'[Option {code}] message type')
         return self._make_pack(int(value), size=1)
 
-    def _make_opt_parameter_list(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_parameter_list(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Parameter Request List option.
 
         Args:
@@ -1347,7 +1349,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return bytes(int(self._make_index(value, Enum_Option, bits=8, name=f'[Option {code}] code'))
                      for value in codes)
 
-    def _make_opt_client_id(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_client_id(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client-identifier option.
 
         Args:
@@ -1368,7 +1370,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid identifier: empty')
         return self._make_pack(int(htype), size=1) + identifier
 
-    def _make_opt_home_agent(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_home_agent(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Mobile IP Home Agent option.
 
         Args:
@@ -1381,7 +1383,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return b''.join(self._make_dhcp_address(code, address) for address in data.get('addresses', ()))
 
-    def _make_opt_user_class(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_user_class(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the User Class option.
 
         Args:
@@ -1400,7 +1402,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid user classes: {classes!r}')
         return self._make_dhcp_vectors(code, classes)
 
-    def _make_opt_client_fqdn(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_client_fqdn(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client FQDN option.
 
         Args:
@@ -1435,7 +1437,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                   size=1)
                 + body)
 
-    def _make_opt_relay_agent(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_relay_agent(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Relay Agent Information option.
 
         Args:
@@ -1471,7 +1473,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             out += value
         return bytes(out)
 
-    def _make_opt_client_system(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_client_system(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client System Architecture Type option.
 
         Args:
@@ -1491,7 +1493,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return self._make_uints([self._make_uint(value, bits=16, name=f'[Option {code}] architecture type')
                                  for value in types], size=2)
 
-    def _make_opt_client_ndi(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_client_ndi(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client Network Interface Identifier option.
 
         Args:
@@ -1506,7 +1508,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                       self._make_uint(data.get('major', 0), bits=8, name=f'[Option {code}] major revision'),
                       self._make_uint(data.get('minor', 0), bits=8, name=f'[Option {code}] minor revision')))
 
-    def _make_opt_machine_id(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_machine_id(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client Machine Identifier option.
 
         Args:
@@ -1520,7 +1522,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return (self._make_pack(self._make_uint(data.get('type', 0), bits=8, name=f'[Option {code}] type'), size=1)
                 + self._make_octets(data.get('identifier', bytes(16)), size=16, name=f'[Option {code}] identifier'))
 
-    def _make_opt_domain_search(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_domain_search(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Domain Search option.
 
         Args:
@@ -1553,7 +1555,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid name: {name!r}')
         return bytes(out)
 
-    def _make_opt_classless_route(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_classless_route(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Classless Static Route option.
 
         Args:
@@ -1589,7 +1591,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             out += self._make_dhcp_address(code, router)
         return bytes(out)
 
-    def _make_opt_vendor_class(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_vendor_class(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Vendor-Identifying Vendor Class option.
 
         Args:
@@ -1601,12 +1603,12 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             Option data.
 
         """
-        def classes(vendor: 'Mapping[str, Any]') -> 'bytes':
+        def classes(vendor: Mapping[str, Any]) -> bytes:
             return self._make_dhcp_vectors(code, tuple(vendor.get('classes', ())))
 
         return self._make_dhcp_vendors(code, data.get('vendors', ()), classes, Data_VendorClassEntry)
 
-    def _make_opt_vendor_specific(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_vendor_specific(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Vendor-Identifying Vendor-Specific Information option.
 
         Args:
@@ -1618,7 +1620,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             Option data.
 
         """
-        def options(vendor: 'Mapping[str, Any]') -> 'bytes':
+        def options(vendor: Mapping[str, Any]) -> bytes:
             out = bytearray()
             for option in vendor.get('options', ()):
                 if not isinstance(option, collections.abc.Mapping):
@@ -1636,7 +1638,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return self._make_dhcp_vendors(code, data.get('vendors', ()), options, Data_VendorOptions)
 
     @classmethod
-    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[DHCP]':  # pylint: disable=unused-argument
+    def _member_of_octets(cls, head: bytes, context: Any) -> Type[DHCP]:  # pylint: disable=unused-argument
         """The member a message is, as :meth:`_classify` picks it.
 
         Args:
@@ -1650,7 +1652,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return cls._classify(head)
 
     @classmethod
-    def _classify(cls, data: 'bytes') -> 'Type[DHCP]':
+    def _classify(cls, data: bytes) -> Type[DHCP]:
         """Pick the member a message is.
 
         A message whose options carry the DHCP Message Type option is a DHCP
@@ -1685,7 +1687,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return _MEMBERS[0].klass
 
     @staticmethod
-    def _split_options(area: 'bytes') -> 'tuple[tuple[RawOption, ...], int, bool]':
+    def _split_options(area: bytes) -> tuple[tuple[RawOption, ...], int, bool]:
         """Split an option area into its options (:rfc:`2132#section-2`).
 
         The Pad and End options are one octet; every other option is its code,
@@ -1719,7 +1721,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return tuple(entries), pos, False
 
     @staticmethod
-    def _overloaded_fields(entries: 'Iterable[RawOption]') -> 'tuple[tuple[int, int], ...]':
+    def _overloaded_fields(entries: Iterable[RawOption]) -> tuple[tuple[int, int], ...]:
         """The fields an Option Overload option says hold options, in the order
         they are read (:rfc:`2131#section-4.1`).
 
@@ -1744,7 +1746,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             fields.append((44, 108))
         return tuple(fields)
 
-    def _read_dhcp_header(self) -> 'dict[str, Any]':
+    def _read_dhcp_header(self) -> dict[str, Any]:
         """Read the fields a BOOTP and a DHCP message share, ``op`` through ``chaddr``.
 
         Returns:
@@ -1771,7 +1773,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             'chaddr_padding': schema.chaddr[size:],
         }
 
-    def _read_dhcp_area(self, area: 'bytes') -> 'tuple[tuple[RawOption, ...], bytes, bool]':
+    def _read_dhcp_area(self, area: bytes) -> tuple[tuple[RawOption, ...], bytes, bool]:
         """Split the options field, after its magic cookie, into its options.
 
         An option the field ends inside is what a capture cut leaves, so it is
@@ -1793,8 +1795,8 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             record_cut(self.__header__, 'options', len(area))
         return entries, rest, overrun
 
-    def _read_dhcp_options(self, entries: 'Iterable[RawOption]', counts: 'collections.Counter[int]',
-                           codes: 'Optional[frozenset[int]]' = None) -> 'tuple[Data_Option, ...]':
+    def _read_dhcp_options(self, entries: Iterable[RawOption], counts: collections.Counter[int],
+                           codes: Optional[frozenset[int]] = None) -> tuple[Data_Option, ...]:
         """Decode the options of an area.
 
         Each option's data is decoded by :meth:`_read_dhcp_data`, and kept as
@@ -1824,7 +1826,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return tuple(options)
 
     @staticmethod
-    def _count_options(*areas: 'Iterable[RawOption]') -> 'collections.Counter[int]':
+    def _count_options(*areas: Iterable[RawOption]) -> collections.Counter[int]:
         """Count the instances of each option code in the message.
 
         Args:
@@ -1836,8 +1838,8 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return collections.Counter(code for area in areas for code, data in area if data is not None)
 
-    def _read_dhcp_split(self, areas: 'Iterable[Iterable[RawOption]]', counts: 'collections.Counter[int]',
-                         cut: 'Iterable[int]' = ()) -> 'tuple[Data_SplitOption, ...]':
+    def _read_dhcp_split(self, areas: Iterable[Iterable[RawOption]], counts: collections.Counter[int],
+                         cut: Iterable[int] = ()) -> tuple[Data_SplitOption, ...]:
         """Decode the options a DHCP message carries more than once (:rfc:`3396#section-7`).
 
         The instances of each are concatenated in the order of ``areas``, the
@@ -1871,7 +1873,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                             data=self._read_dhcp_data(code, bytes(octets))))
         return tuple(options)
 
-    def _read_dhcp_data(self, code: 'Enum_Option', data: 'bytes') -> 'Union[Data_OptionData, bytes]':
+    def _read_dhcp_data(self, code: Enum_Option, data: bytes) -> Union[Data_OptionData, bytes]:
         """Decode an option's data, by the parser :attr:`__option__` registers
         for its code.
 
@@ -1922,11 +1924,11 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 self._check_dhcp_name(code, name)
         return value
 
-    def _make_dhcp_header(self, *, op: 'Enum_Opcode | int', htype: 'Enum_Hardware | int', hlen: 'Optional[int]',
-                          hops: 'int', xid: 'int', secs: 'int', flags: 'Mapping[str, Any] | int',
-                          ciaddr: 'IPv4Address | str | bytes | int', yiaddr: 'IPv4Address | str | bytes | int',
-                          siaddr: 'IPv4Address | str | bytes | int', giaddr: 'IPv4Address | str | bytes | int',
-                          chaddr: 'str | bytes', chaddr_padding: 'Optional[bytes]') -> 'dict[str, Any]':
+    def _make_dhcp_header(self, *, op: Enum_Opcode | int, htype: Enum_Hardware | int, hlen: Optional[int],
+                          hops: int, xid: int, secs: int, flags: Mapping[str, Any] | int,
+                          ciaddr: IPv4Address | str | bytes | int, yiaddr: IPv4Address | str | bytes | int,
+                          siaddr: IPv4Address | str | bytes | int, giaddr: IPv4Address | str | bytes | int,
+                          chaddr: str | bytes, chaddr_padding: Optional[bytes]) -> dict[str, Any]:
         """Make the fields a BOOTP and a DHCP message share, ``op`` through ``chaddr``.
 
         Args:
@@ -1989,7 +1991,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             'chaddr': field,
         }
 
-    def _make_dhcp_field(self, value: 'bytes', *, size: 'int', name: 'str') -> 'bytes':
+    def _make_dhcp_field(self, value: bytes, *, size: int, name: str) -> bytes:
         """Make the ``sname`` or ``file`` field from its text.
 
         Args:
@@ -2008,9 +2010,9 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}')
         return bytes(value).ljust(size, b'\x00')
 
-    def _make_dhcp_options(self, options: 'Iterable[Mapping[str, Any]]', padding: 'bytes', *,
-                           codes: 'Optional[frozenset[int]]' = None, size: 'Optional[int]' = None,
-                           aggregate: 'Optional[Iterable[Mapping[str, Any]]]' = None) -> 'bytes':
+    def _make_dhcp_options(self, options: Iterable[Mapping[str, Any]], padding: bytes, *,
+                           codes: Optional[frozenset[int]] = None, size: Optional[int] = None,
+                           aggregate: Optional[Iterable[Mapping[str, Any]]] = None) -> bytes:
         """Make an option area.
 
         Args:
@@ -2104,7 +2106,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             out += bytes(size - len(out))
         return bytes(out)
 
-    def _read_dhcp_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[IPv4Address, ...]':
+    def _read_dhcp_addresses(self, code: Enum_Option, data: bytes) -> tuple[IPv4Address, ...]:
         """Read a run of IPv4 addresses.
 
         Args:
@@ -2122,7 +2124,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
         return tuple(ipaddress.IPv4Address(data[index:index + 4]) for index in range(0, len(data), 4))
 
-    def _read_dhcp_text(self, code: 'Enum_Option', data: 'bytes') -> 'str':
+    def _read_dhcp_text(self, code: Enum_Option, data: bytes) -> str:
         """Read ASCII text.
 
         Args:
@@ -2141,7 +2143,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         except UnicodeDecodeError:
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid text: {data!r}') from None
 
-    def _read_dhcp_uint(self, code: 'Enum_Option', data: 'bytes', *, size: 'int') -> 'int':
+    def _read_dhcp_uint(self, code: Enum_Option, data: bytes, *, size: int) -> int:
         """Read an unsigned integer, no less than the least its option takes.
 
         Args:
@@ -2164,7 +2166,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid value: {value}')
         return value
 
-    def _read_dhcp_pairs(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[IPv4Address, ...]':
+    def _read_dhcp_pairs(self, code: Enum_Option, data: bytes) -> tuple[IPv4Address, ...]:
         """Read a run of IPv4 address pairs.
 
         Args:
@@ -2182,7 +2184,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
         return self._read_dhcp_addresses(code, data)
 
-    def _read_hardware_address(self, htype: 'Enum_Hardware | int', data: 'bytes') -> 'Union[str, bytes]':
+    def _read_hardware_address(self, htype: Enum_Hardware | int, data: bytes) -> Union[str, bytes]:
         """Read a hardware address.
 
         Args:
@@ -2198,7 +2200,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             return self._read_mac_addr(data)
         return data
 
-    def _read_dhcp_vectors(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[bytes, ...]':
+    def _read_dhcp_vectors(self, code: Enum_Option, data: bytes) -> tuple[bytes, ...]:
         """Read a run of vectors, each one octet of length and that many octets.
 
         Args:
@@ -2219,7 +2221,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             vectors.append(value)
         return tuple(vectors)
 
-    def _read_fqdn_name(self, code: 'Enum_Option', data: 'bytes') -> 'str':
+    def _read_fqdn_name(self, code: Enum_Option, data: bytes) -> str:
         """Read the domain name of the Client FQDN option, in canonical wire format.
 
         Args:
@@ -2249,7 +2251,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             pos += 1 + size
         return name_to_text(labels)[:-1]
 
-    def _read_dhcp_vendors(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[tuple[int, bytes], ...]':
+    def _read_dhcp_vendors(self, code: Enum_Option, data: bytes) -> tuple[tuple[int, bytes], ...]:
         """Read the per-vendor data of a Vendor-Identifying option (:rfc:`3925`).
 
         Args:
@@ -2272,7 +2274,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             vendors.append((enterprise, value))
         return tuple(vendors)
 
-    def _make_dhcp_address(self, code: 'Enum_Option', value: 'Any') -> 'bytes':
+    def _make_dhcp_address(self, code: Enum_Option, value: Any) -> bytes:
         """Make an IPv4 address.
 
         Args:
@@ -2285,7 +2287,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         return parse_ip_address(value, f'{self.alias}: [Option {code}] address', version=4).packed
 
-    def _make_dhcp_text(self, code: 'Enum_Option', value: 'Any') -> 'bytes':
+    def _make_dhcp_text(self, code: Enum_Option, value: Any) -> bytes:
         """Make ASCII text.
 
         Args:
@@ -2306,7 +2308,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 pass
         raise ProtocolError(f'{self.alias}: [Option {code}] invalid text: {value!r}')
 
-    def _make_dhcp_uint(self, code: 'Enum_Option', value: 'Any', *, size: 'int') -> 'bytes':
+    def _make_dhcp_uint(self, code: Enum_Option, value: Any, *, size: int) -> bytes:
         """Make an unsigned integer, no less than the least its option takes.
 
         Args:
@@ -2328,9 +2330,9 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid value: {number}')
         return self._make_pack(number, size=size)
 
-    def _make_dhcp_pairs(self, code: 'Enum_Option', pairs: 'Iterable[Mapping[str, Any]]',
-                         keys: 'tuple[str, str]',
-                         model: 'Union[Type[Data_AddressMask], Type[Data_Route]]') -> 'bytes':
+    def _make_dhcp_pairs(self, code: Enum_Option, pairs: Iterable[Mapping[str, Any]],
+                         keys: tuple[str, str],
+                         model: Union[Type[Data_AddressMask], Type[Data_Route]]) -> bytes:
         """Make a run of IPv4 address pairs.
 
         Args:
@@ -2360,7 +2362,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                     out += self._make_dhcp_address(code, fields.get(key, '0.0.0.0'))  # nosec: B104
         return bytes(out)
 
-    def _make_hardware_address(self, htype: 'Enum_Hardware | int', value: 'Any', *, name: 'str') -> 'bytes':
+    def _make_hardware_address(self, htype: Enum_Hardware | int, value: Any, *, name: str) -> bytes:
         """Make a hardware address.
 
         Args:
@@ -2382,7 +2384,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             return bytes(value)
         raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}')
 
-    def _make_dhcp_vectors(self, code: 'Enum_Option', vectors: 'Iterable[Any]') -> 'bytes':
+    def _make_dhcp_vectors(self, code: Enum_Option, vectors: Iterable[Any]) -> bytes:
         """Make a run of vectors, each one octet of length and that many octets.
 
         Args:
@@ -2403,7 +2405,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             out += self._make_vector(bytes(value), size=1)
         return bytes(out)
 
-    def _make_fqdn_name(self, code: 'Enum_Option', value: 'Any') -> 'bytes':
+    def _make_fqdn_name(self, code: Enum_Option, value: Any) -> bytes:
         """Make the domain name of the Client FQDN option, in canonical wire format.
 
         Args:
@@ -2427,9 +2429,9 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             return octets
         return octets[:-1]
 
-    def _make_dhcp_vendors(self, code: 'Enum_Option', vendors: 'Iterable[Mapping[str, Any]]',
-                           body: 'Callable[[Mapping[str, Any]], bytes]',
-                           model: 'Union[Type[Data_VendorClassEntry], Type[Data_VendorOptions]]') -> 'bytes':
+    def _make_dhcp_vendors(self, code: Enum_Option, vendors: Iterable[Mapping[str, Any]],
+                           body: Callable[[Mapping[str, Any]], bytes],
+                           model: Union[Type[Data_VendorClassEntry], Type[Data_VendorOptions]]) -> bytes:
         """Make the per-vendor data of a Vendor-Identifying option (:rfc:`3925`).
 
         Args:
@@ -2465,7 +2467,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             out += self._make_vector(value, size=1)
         return bytes(out)
 
-    def _check_dhcp_length(self, code: 'Enum_Option', data: 'bytes', rule: 'LengthRule') -> 'None':
+    def _check_dhcp_length(self, code: Enum_Option, data: bytes, rule: LengthRule) -> None:
         """Refuse an option's data of a Length its reader does not decode.
 
         Args:
@@ -2485,7 +2487,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         check_length(len(data), rule, None, name=f'{self.alias}: [Option {code}]', structural=True,
                      message='{name} invalid length: {length}')
 
-    def _check_dhcp_size(self, code: 'Enum_Option', data: 'bytes') -> 'None':
+    def _check_dhcp_size(self, code: Enum_Option, data: bytes) -> None:
         """Check the length of an option of a fixed size, whose data is kept raw.
 
         :data:`~pcapkit.protocols.application.dhcp.const.SIZES` gives the size
@@ -2525,7 +2527,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         else:
             report(message.format(name=name, length=len(data)), verdict=verdict)
 
-    def _check_dhcp_name(self, code: 'Enum_Option', name: 'Data_DomainName') -> 'None':
+    def _check_dhcp_name(self, code: Enum_Option, name: Data_DomainName) -> None:
         """Check a Domain Search name's pointers and its length.
 
         :rfc:`3397#section-2` writes the name as :rfc:`1035#section-3.1` does,

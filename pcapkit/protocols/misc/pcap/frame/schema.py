@@ -8,6 +8,7 @@
    :data:`pcapkit.corekit.const.capture.RECORD_HEADER_LEN` (:issue:`2883`).
 
 """
+from __future__ import annotations
 
 import sys
 from typing import TYPE_CHECKING
@@ -31,18 +32,18 @@ class Frame(Schema):
     __payload__ = 'packet'
 
     #: Timestamp seconds.
-    ts_sec: 'int' = UInt32Field(callback=byteorder_callback)
+    ts_sec: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp microseconds, or nanoseconds in a nanosecond-resolution file.
-    ts_usec: 'int' = UInt32Field(callback=byteorder_callback)
+    ts_usec: int = UInt32Field(callback=byteorder_callback)
     #: Number of octets of packet saved in file.
-    incl_len: 'int' = UInt32Field(callback=byteorder_callback)
+    incl_len: int = UInt32Field(callback=byteorder_callback)
     #: Actual length of packet.
-    orig_len: 'int' = UInt32Field(callback=byteorder_callback)
+    orig_len: int = UInt32Field(callback=byteorder_callback)
     #: Payload, read no further than the record header and it together can go
     #: in one read, :data:`sys.maxsize`; the frame reader moves past the rest
     #: (:issue:`1975`).
-    packet: 'bytes' = PayloadField(length=lambda pkt: min(pkt['incl_len'], sys.maxsize - RECORD_HEADER_LEN))
+    packet: bytes = PayloadField(length=lambda pkt: min(pkt['incl_len'], sys.maxsize - RECORD_HEADER_LEN))
 
     if TYPE_CHECKING:
-        def __init__(self, ts_sec: 'int', ts_usec: 'int', incl_len: 'int',
-                     orig_len: 'int', packet: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, ts_sec: int, ts_usec: int, incl_len: int,
+                     orig_len: int, packet: bytes | ProtocolBase | Schema) -> None: ...

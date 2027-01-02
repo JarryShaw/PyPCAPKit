@@ -12,6 +12,8 @@ I-DATA chunks (:rfc:`8260#section-2.2.3`) back to origin.
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 from functools import partial
 from typing import TYPE_CHECKING, Generic, cast
 
@@ -80,7 +82,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
 
     """
     if TYPE_CHECKING:
-        protocol: 'Type[SCTP_Protocol]'
+        protocol: Type[SCTP_Protocol]
 
     ##########################################################################
     # Defaults.
@@ -101,7 +103,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
     # Methods.
     ##########################################################################
 
-    def reassembly(self, info: 'Packet[_AT]') -> 'None':
+    def reassembly(self, info: Packet[_AT]) -> None:
         """Reassembly procedure.
 
         Arguments:
@@ -131,7 +133,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
             self._buffer.pop(BUFID)
         self._notify([self._datagram_from_fragment(frag, BUFID, Completion.COMPLETE)], store=True)
 
-    def submit(self, buf: 'Buffer', *, bufid: 'BufferID', expired: 'bool' = False, store: 'bool' = False) -> 'list[Datagram[_AT]]':  # type: ignore[override] # pylint: disable=arguments-differ,line-too-long
+    def submit(self, buf: Buffer, *, bufid: BufferID, expired: bool = False, store: bool = False) -> list[Datagram[_AT]]:  # type: ignore[override] # pylint: disable=arguments-differ,line-too-long
         """Submit reassembled payload.
 
         Arguments:
@@ -162,7 +164,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
     # Utilities.
     ##########################################################################
 
-    def _add_data(self, buf: 'Buffer', info: 'Packet[_AT]') -> 'Optional[Fragment]':
+    def _add_data(self, buf: Buffer, info: Packet[_AT]) -> Optional[Fragment]:
         """Add a DATA fragment to the run of consecutive TSNs it extends.
 
         Arguments:
@@ -215,7 +217,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
         return frag
 
     @staticmethod
-    def _continues(lower: 'Fragment', upper: 'Fragment') -> 'bool':
+    def _continues(lower: Fragment, upper: Fragment) -> bool:
         """Whether one run of DATA fragments carries on the message of the run
         just below it in TSN.
 
@@ -236,7 +238,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
                 and lower.ssn == upper.ssn)
 
     @staticmethod
-    def _merge(buf: 'Buffer', lower: 'Fragment', upper: 'Fragment') -> 'Fragment':
+    def _merge(buf: Buffer, lower: Fragment, upper: Fragment) -> Fragment:
         """Join two adjacent runs of DATA fragments into one.
 
         Arguments:
@@ -258,7 +260,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
             buf.tsn[seq] = kept
         return kept
 
-    def _add_idata(self, buf: 'Buffer', info: 'Packet[_AT]') -> 'Optional[Fragment]':
+    def _add_idata(self, buf: Buffer, info: Packet[_AT]) -> Optional[Fragment]:
         """Add an I-DATA fragment to the message its message ID names.
 
         Arguments:
@@ -313,7 +315,7 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
         return frag
 
     @staticmethod
-    def _complete(frag: 'Fragment') -> 'bool':
+    def _complete(frag: Fragment) -> bool:
         """Whether a message under construction is whole.
 
         Arguments:
@@ -328,8 +330,8 @@ class SCTP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
         return (frag.beginning and frag.ending
                 and len(frag.parts) == (frag.tail - frag.head) % 0x100000000 + 1)
 
-    def _datagram_from_fragment(self, frag: 'Fragment', bufid: 'BufferID',
-                                completion: 'Completion') -> 'Datagram[_AT]':
+    def _datagram_from_fragment(self, frag: Fragment, bufid: BufferID,
+                                completion: Completion) -> Datagram[_AT]:
         """Build a :class:`~pcapkit.foundation.reassembly.sctp.data.Datagram`
         from a message's buffered :class:`~pcapkit.foundation.reassembly.sctp.data.Fragment`.
 

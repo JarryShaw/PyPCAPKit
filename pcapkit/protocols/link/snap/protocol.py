@@ -22,6 +22,8 @@ Protocol (SNAP) [*]_ header, whose structure is described as below:
 .. [*] https://en.wikipedia.org/wiki/Subnetwork_Access_Protocol
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING
 
@@ -54,7 +56,7 @@ __all__ = ['SNAP']
 _ETHERTYPE_FIELD = EnumField(length=2, namespace=Enum_EtherType)
 
 
-def _ethertype(oui: 'int') -> 'bool':
+def _ethertype(oui: int) -> bool:
     """Tell whether the PID under an OUI is an EtherType.
 
     Args:
@@ -125,12 +127,12 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Subnetwork Access Protocol"]':
+    def name(self) -> Literal["Subnetwork Access Protocol"]:
         """Name of current protocol."""
         return 'Subnetwork Access Protocol'
 
     @property
-    def length(self) -> 'Literal[5]':
+    def length(self) -> Literal[5]:
         """Header length of current protocol."""
         return 5
 
@@ -138,7 +140,7 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SNAP':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SNAP:
         """Read IEEE 802 Subnetwork Access Protocol.
 
         Structure of SNAP header [IEEE Std 802]:
@@ -180,10 +182,10 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         return self._decode_next_layer(snap, pid if ethertype else -1, length - self.length)
 
     def make(self, *,
-             oui: 'int' = 0x000000,
-             pid: 'Enum_EtherType | int' = Enum_EtherType.Internet_Protocol_version_4,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_SNAP':
+             oui: int = 0x000000,
+             pid: Enum_EtherType | int = Enum_EtherType.Internet_Protocol_version_4,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_SNAP:
         """Make (construct) packet data.
 
         Args:
@@ -214,8 +216,8 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         )
 
     @classmethod
-    def register_pid(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
-                     oui: 'int') -> 'None':
+    def register_pid(cls, code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase], *,
+                     oui: int) -> None:
         """Register the protocol class a PID under a vendor OUI is parsed as, see :attr:`__pid__`.
 
         Arguments:
@@ -255,7 +257,7 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         cls.__pid__[(oui, code)] = protocol
 
     @classmethod
-    def index_member(cls) -> 'Enum_LSAP':
+    def index_member(cls) -> Enum_LSAP:
         """Registry member of the protocol.
 
         Returns:
@@ -272,7 +274,7 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[5]':
+    def __length_hint__(self) -> Literal[5]:
         """Return an estimated length for the object."""
         return 5
 
@@ -281,8 +283,8 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     ##########################################################################
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -314,7 +316,7 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
             length = len(file_)
 
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
         empty = self._empty_next_layer(file_, length)
         if empty is not None:
             protocol = empty

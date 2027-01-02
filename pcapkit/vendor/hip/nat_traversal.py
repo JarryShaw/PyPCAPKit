@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HIP NAT Traversal Modes**,
 which is automatically generating :class:`pcapkit.const.hip.nat_traversal.NATTraversal`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

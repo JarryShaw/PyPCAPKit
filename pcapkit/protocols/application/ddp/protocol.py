@@ -19,6 +19,8 @@ and
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.sctp.payload_protocol_identifier import \
@@ -74,7 +76,7 @@ class DDPContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def ulp(self) -> 'Literal["RDMAP"]':
+    def ulp(self) -> Literal["RDMAP"]:
         """The ULP, ``'RDMAP'``."""
         return self.__ulp__
 
@@ -83,7 +85,7 @@ class DDPContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["DDP"]]':
+    def protocol(cls) -> tuple[Literal["DDP"]]:
         """Index ID of the protocol this context applies to."""
         return ('DDP',)
 
@@ -91,12 +93,12 @@ class DDPContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, ulp: 'Literal["RDMAP"]') -> 'None':
+    def __init__(self, ulp: Literal["RDMAP"]) -> None:
         if not isinstance(ulp, str) or ulp not in DDP_ULPS:
             raise ProtocolError(f'DDP: invalid ULP: {ulp!r}')
         self.__ulp__ = ulp  # type: Literal["RDMAP"]
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, naming its ULP."""
         return f'{type(self).__name__}({self.__ulp__!r})'
 
@@ -146,12 +148,12 @@ class DDP(Application[Data_DDP, Schema_DDP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Direct Data Placement"]':
+    def name(self) -> Literal["Direct Data Placement"]:
         """Name of current protocol."""
         return 'Direct Data Placement'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its chunk."""
         return len(self.__header__.data)
 
@@ -160,7 +162,7 @@ class DDP(Application[Data_DDP, Schema_DDP],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DDP"]]':
+    def id(cls) -> tuple[Literal["DDP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -169,7 +171,7 @@ class DDP(Application[Data_DDP, Schema_DDP],
         """
         return ('DDP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DDP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_DDP:  # pylint: disable=unused-argument
         """Read Direct Data Placement (DDP).
 
         Args:
@@ -219,25 +221,25 @@ class DDP(Application[Data_DDP, Schema_DDP],
         return ddp
 
     def make(self, *,
-             ssn: 'int' = 0,
-             function: 'Optional[int]' = None,
-             tagged: 'Optional[bool]' = None,
-             last: 'Optional[bool]' = None,
-             reserved: 'Optional[int]' = None,
-             version: 'Optional[int]' = None,
-             rsvdulp: 'Optional[bytes | bytearray]' = None,
-             rdmap_version: 'Optional[int]' = None,
-             rdmap_reserved: 'Optional[int]' = None,
-             opcode: 'Optional[int]' = None,
-             stag: 'Optional[int]' = None,
-             invalidate: 'Optional[int]' = None,
-             queue: 'Optional[int]' = None,
-             msn: 'Optional[int]' = None,
-             offset: 'Optional[int]' = None,
-             read_request: 'Optional[Mapping[str, Any]]' = None,
-             terminate: 'Optional[Mapping[str, Any]]' = None,
-             data: 'bytes | bytearray' = b'',
-             **kwargs: 'Any') -> 'Schema_DDP':
+             ssn: int = 0,
+             function: Optional[int] = None,
+             tagged: Optional[bool] = None,
+             last: Optional[bool] = None,
+             reserved: Optional[int] = None,
+             version: Optional[int] = None,
+             rsvdulp: Optional[bytes | bytearray] = None,
+             rdmap_version: Optional[int] = None,
+             rdmap_reserved: Optional[int] = None,
+             opcode: Optional[int] = None,
+             stag: Optional[int] = None,
+             invalidate: Optional[int] = None,
+             queue: Optional[int] = None,
+             msn: Optional[int] = None,
+             offset: Optional[int] = None,
+             read_request: Optional[Mapping[str, Any]] = None,
+             terminate: Optional[Mapping[str, Any]] = None,
+             data: bytes | bytearray = b'',
+             **kwargs: Any) -> Schema_DDP:
         """Make (construct) packet data.
 
         A DDP Stream Session Control message is made where ``function`` is given,
@@ -366,7 +368,7 @@ class DDP(Application[Data_DDP, Schema_DDP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the octets of a DDP-SSN and the
         DDP header of a segment to a Tagged Buffer."""
         return DDP_SSN_LENGTH + DDP_TAGGED_LENGTH
@@ -375,7 +377,7 @@ class DDP(Application[Data_DDP, Schema_DDP],
     # Utilities.
     ##########################################################################
 
-    def _read_segment(self, data: 'bytes') -> 'tuple[dict[str, Any], bytes]':
+    def _read_segment(self, data: bytes) -> tuple[dict[str, Any], bytes]:
         """Read a DDP Segment Chunk.
 
         Args:
@@ -454,7 +456,7 @@ class DDP(Application[Data_DDP, Schema_DDP],
             nonconforming(f'DDP: invalid ULP payload: {len(payload)} octet(s) of opcode {opcode}')
         return fields, payload
 
-    def _make_read_request(self, item: 'Mapping[str, Any]') -> 'bytes':
+    def _make_read_request(self, item: Mapping[str, Any]) -> bytes:
         """Make an RDMA Read Request Header.
 
         Args:
@@ -472,7 +474,7 @@ class DDP(Application[Data_DDP, Schema_DDP],
         return b''.join(self._make_pack(self._make_uint(item.get(name, 0), bits=bits, name=name), size=bits // 8)
                         for name, bits in RDMAP_READ_REQUEST_FIELDS)
 
-    def _read_terminate(self, data: 'bytes') -> 'tuple[Data_Terminate, bytes]':
+    def _read_terminate(self, data: bytes) -> tuple[Data_Terminate, bytes]:
         """Read a Terminate Header.
 
         Args:
@@ -520,7 +522,7 @@ class DDP(Application[Data_DDP, Schema_DDP],
             pos += RDMAP_READ_REQUEST_LENGTH
         return terminate, data[pos:]
 
-    def _make_terminate(self, item: 'Mapping[str, Any]') -> 'bytes':
+    def _make_terminate(self, item: Mapping[str, Any]) -> bytes:
         """Make a Terminate Header.
 
         Args:

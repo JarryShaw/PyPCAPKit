@@ -9,6 +9,7 @@ This module contains the constant enumeration for **SCTP Error Cause Codes**,
 which is automatically generated from :class:`pcapkit.vendor.sctp.cause_code.CauseCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -100,7 +101,7 @@ class CauseCode(EnumRegistry, IntEnum):
     Unsupported_HMAC_Identifier = 261
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -124,7 +125,7 @@ class CauseCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'CauseCode':
+    def _missing_(cls, value: int) -> CauseCode:
         """Lookup function used when value is not found.
 
         Args:

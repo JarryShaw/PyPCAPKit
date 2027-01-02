@@ -4,6 +4,8 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 __all__ = [
     'SNMPV1_VERSION', 'SNMPV1_UINT32_MAX', 'SNMPV1_ADDRESS_LENGTH', 'SNMPV1_SIMPLE_SYNTAX',
     'SNMPV1_SYNTAX_TYPES', 'SNMPV1_PDU_FIELDS', 'SNMPV1_TRAP_FIELDS',

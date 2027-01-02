@@ -5,6 +5,7 @@
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def imap_kind(line: 'bytes') -> 'Optional[str]':
+def imap_kind(line: bytes) -> Optional[str]:
     """The kind of message ``line`` opens.
 
     ``line`` is read as the first of these that it is: a command continuation
@@ -57,7 +58,7 @@ def imap_kind(line: 'bytes') -> 'Optional[str]':
     return None
 
 
-def imap_split(data: 'bytes') -> 'Optional[tuple[tuple[bytes, ...], tuple[Optional[bytes], ...], int]]':
+def imap_split(data: bytes) -> Optional[tuple[tuple[bytes, ...], tuple[Optional[bytes], ...], int]]:
     """Split the message ``data`` opens with into its lines and the literals between them.
 
     A message is a line, and, where the line is of a command or server data
@@ -103,7 +104,7 @@ def imap_split(data: 'bytes') -> 'Optional[tuple[tuple[bytes, ...], tuple[Option
     return tuple(lines), tuple(literals), offset
 
 
-def imap_layer_length(packet: 'dict[str, Any]') -> 'int':
+def imap_layer_length(packet: dict[str, Any]) -> int:
     """Compute :attr:`IMAP.data`'s length.
 
     Args:
@@ -128,11 +129,11 @@ class IMAP(Schema):
 
     #: The octets from here on, matched forward, which :attr:`data` takes its
     #: length from.
-    test: 'bytes' = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
+    test: bytes = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
     #: Packet data, a command or a response, with its literals.
-    data: 'bytes' = BytesField(length=imap_layer_length)
+    data: bytes = BytesField(length=imap_layer_length)
     #: Payload, the octets after :attr:`data`.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, data: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...

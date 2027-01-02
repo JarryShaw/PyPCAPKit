@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for internetwork packet exchange"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -22,16 +23,16 @@ class Address(Data):
     """Data model for IPX address."""
 
     #: Network number (``:`` separated).
-    network: 'str'
+    network: str
     #: Node number (``-`` separated).
-    node: 'str'
+    node: str
     #: Socket number.
-    socket: 'Socket'
+    socket: Socket
     #: Full address (``:`` separated).
-    addr: 'str'
+    addr: str
 
     if TYPE_CHECKING:
-        def __init__(self, network: 'str', node: 'str', socket: 'Socket', addr: 'str') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, network: str, node: str, socket: Socket, addr: str) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -39,21 +40,21 @@ class IPX(Protocol):
     """Data model for Internetwork Packet Exchange."""
 
     #: Checksum.
-    chksum: 'bytes'
+    chksum: bytes
     #: Packet length (header included).
-    len: 'int'
+    len: int
     #: Transport control (hop count).
-    count: 'int'
+    count: int
     #: Packet type.
-    type: 'Packet'
+    type: Packet
     #: Destination Address.
-    dst: 'Address'
+    dst: Address
     #: Source Address.
-    src: 'Address'
+    src: Address
 
     if TYPE_CHECKING:
         #: Octets captured past the Packet Length, present only when there are
         #: any.
-        trailer: 'bytes'
+        trailer: bytes
 
-        def __init__(self, chksum: 'bytes', len: 'int', count: 'int', type: 'Packet', dst: 'Address', src: 'Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, chksum: bytes, len: int, count: int, type: Packet, dst: Address, src: Address) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long

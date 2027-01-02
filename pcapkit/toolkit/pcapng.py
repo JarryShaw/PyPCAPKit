@@ -10,6 +10,8 @@ The reassembly and flow tracing adapters return the data their
 cannot be used for it.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
@@ -46,7 +48,7 @@ __all__ = ['ipv4_reassembly', 'ipv6_reassembly', 'tcp_reassembly', 'dtls_reassem
            'ip_traceflow', 'sctp_traceflow', 'block2frame']
 
 
-def ipv4_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv4Address] | None':
+def ipv4_reassembly(frame: PCAPNG) -> IP_Packet[IPv4Address] | None:
     """Make data for IPv4 reassembly.
 
     A frame can be reassembled if it contains an IPv4 layer
@@ -94,7 +96,7 @@ def ipv4_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv4Address] | None':
     return None
 
 
-def ipv6_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv6Address] | None':
+def ipv6_reassembly(frame: PCAPNG) -> IP_Packet[IPv6Address] | None:
     """Make data for IPv6 reassembly.
 
     A frame can be reassembled if it contains an IPv6 layer
@@ -150,7 +152,7 @@ def ipv6_reassembly(frame: 'PCAPNG') -> 'IP_Packet[IPv6Address] | None':
     return None
 
 
-def tcp_reassembly(frame: 'PCAPNG') -> 'TCP_Packet | None':
+def tcp_reassembly(frame: PCAPNG) -> TCP_Packet | None:
     """Make data for TCP reassembly.
 
     A frame can be reassembled if it contains a TCP layer
@@ -196,7 +198,7 @@ def tcp_reassembly(frame: 'PCAPNG') -> 'TCP_Packet | None':
     return None
 
 
-def dtls_reassembly(frame: 'PCAPNG') -> 'Optional[tuple[DTLS_Packet, ...]]':
+def dtls_reassembly(frame: PCAPNG) -> Optional[tuple[DTLS_Packet, ...]]:
     """Make data for DTLS handshake-message reassembly.
 
     A frame can be reassembled if UDP carries a DTLS layer
@@ -224,7 +226,7 @@ def dtls_reassembly(frame: 'PCAPNG') -> 'Optional[tuple[DTLS_Packet, ...]]':
     return _dtls_fragments(frame, num=frame_info.number, timestamp=float(frame_info.timestamp_epoch))
 
 
-def sctp_reassembly(frame: 'PCAPNG') -> 'Optional[tuple[SCTP_Packet, ...]]':
+def sctp_reassembly(frame: PCAPNG) -> Optional[tuple[SCTP_Packet, ...]]:
     """Make data for SCTP user-message reassembly.
 
     A frame can be reassembled if it contains an SCTP layer
@@ -250,7 +252,7 @@ def sctp_reassembly(frame: 'PCAPNG') -> 'Optional[tuple[SCTP_Packet, ...]]':
     return _sctp_fragments(frame, num=frame_info.number, timestamp=float(frame_info.timestamp_epoch))
 
 
-def udp_reassembly(frame: 'PCAPNG') -> 'Optional[UDP_Packet]':
+def udp_reassembly(frame: PCAPNG) -> Optional[UDP_Packet]:
     """Make data for UDP FRAG reassembly.
 
     A frame can be reassembled if its first UDP layer
@@ -274,7 +276,7 @@ def udp_reassembly(frame: 'PCAPNG') -> 'Optional[UDP_Packet]':
     return _udp_fragment(frame, num=frame_info.number, timestamp=float(frame_info.timestamp_epoch))
 
 
-def tls_reassembly(frame: 'PCAPNG') -> 'TCP_Packet | None':
+def tls_reassembly(frame: PCAPNG) -> TCP_Packet | None:
     """Make data for TLS record reassembly.
 
     A frame can be reassembled if it can be for TCP reassembly (see
@@ -298,7 +300,7 @@ def tls_reassembly(frame: 'PCAPNG') -> 'TCP_Packet | None':
     return _tls_segment(tcp_reassembly(frame))
 
 
-def tcp_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_TCP_Packet | None':
+def tcp_traceflow(frame: PCAPNG, *, nanosecond: bool = False) -> TF_TCP_Packet | None:
     """Trace packet flow for TCP.
 
     A frame can be traced if it contains a TCP layer
@@ -342,7 +344,7 @@ def tcp_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_TCP_Pac
     return None
 
 
-def udp_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_UDP_Packet | None':
+def udp_traceflow(frame: PCAPNG, *, nanosecond: bool = False) -> TF_UDP_Packet | None:
     """Trace packet flow for UDP.
 
     A frame can be traced if it contains a UDP layer
@@ -383,7 +385,7 @@ def udp_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_UDP_Pac
     )
 
 
-def ip_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_IP_Packet | None':
+def ip_traceflow(frame: PCAPNG, *, nanosecond: bool = False) -> TF_IP_Packet | None:
     """Trace packet flow for IP conversations.
 
     A frame can be traced if it contains an IPv4 or IPv6 layer, as for
@@ -419,7 +421,7 @@ def ip_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_IP_Packe
     )
 
 
-def sctp_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_SCTP_Packet | None':
+def sctp_traceflow(frame: PCAPNG, *, nanosecond: bool = False) -> TF_SCTP_Packet | None:
     """Trace packet flow for SCTP associations.
 
     A frame can be traced if it contains an SCTP layer
@@ -449,8 +451,8 @@ def sctp_traceflow(frame: 'PCAPNG', *, nanosecond: 'bool' = False) -> 'TF_SCTP_P
                       timestamp=float(frame_info.timestamp_epoch))
 
 
-def block2frame(block: 'Packet', *, nanosecond: 'bool' = False,
-                interface: 'Optional[Data_InterfaceDescriptionBlock]' = None) -> 'Data_Frame':
+def block2frame(block: Packet, *, nanosecond: bool = False,
+                interface: Optional[Data_InterfaceDescriptionBlock] = None) -> Data_Frame:
     """Convert PCAP-NG block to PCAP frame.
 
     Args:

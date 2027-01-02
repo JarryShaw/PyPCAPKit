@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """text field class"""
+from __future__ import annotations
 
 import operator
 import urllib.parse as urllib_parse
@@ -44,14 +45,14 @@ class _TextField(Field[_T], Generic[_T]):
 
     """
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]',
-                 default: '_T | NoValueType' = NO_VALUE,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int],
+                 default: _T | NoValueType = NO_VALUE,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, default, callback)  # type: ignore[arg-type]
 
         self._template = f'{self._length}s' if self._length >= 0 else '1024s'  # reasonable default
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Args:
@@ -84,7 +85,7 @@ class BytesField(_TextField[bytes]):
     #: A value rule checks its value as octets (:issue:`4323`).
     _checks_as = 'bytes'
 
-    def pre_process(self, value: 'bytes', packet: 'dict[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def pre_process(self, value: bytes, packet: dict[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
         Arguments:
@@ -139,18 +140,18 @@ class StringField(_TextField[str]):
 
     """
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]',
-                 default: 'str | NoValueType' = NO_VALUE, encoding: 'Optional[str]' = None,
-                 errors: 'Literal["strict", "ignore", "replace"]' = 'strict',
-                 unquote: 'bool' = False,  # pylint: disable=redefined-outer-name
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int],
+                 default: str | NoValueType = NO_VALUE, encoding: Optional[str] = None,
+                 errors: Literal["strict", "ignore", "replace"] = 'strict',
+                 unquote: bool = False,  # pylint: disable=redefined-outer-name
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, default, callback)
 
         self._encoding = encoding
         self._errors = errors
         self._unquote = unquote
 
-    def _encode(self, value: 'str') -> 'bytes':
+    def _encode(self, value: str) -> bytes:
         """Encode a :obj:`str` value the way :meth:`pre_process` packs it.
 
         Arguments:
@@ -164,7 +165,7 @@ class StringField(_TextField[str]):
             value = urllib_parse.quote(value, encoding=self._encoding or 'utf-8', errors=self._errors)
         return value.encode(self._encoding or 'utf-8', self._errors)
 
-    def pre_process(self, value: 'str', packet: 'dict[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def pre_process(self, value: str, packet: dict[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
         Arguments:
@@ -186,7 +187,7 @@ class StringField(_TextField[str]):
             self._template = f'{self._length}s'
         return buffer
 
-    def post_process(self, value: 'bytes', packet: 'dict[str, Any]') -> 'str':  # pylint: disable=unused-argument
+    def post_process(self, value: bytes, packet: dict[str, Any]) -> str:  # pylint: disable=unused-argument
         """Process field value after parsing (unpacked).
 
         Arguments:
@@ -249,14 +250,14 @@ class DecodedString(str):
     """
 
     #: Octets the string was decoded from.
-    raw: 'bytes'
+    raw: bytes
 
-    def __new__(cls, value: 'str', raw: 'bytes') -> 'Self':
+    def __new__(cls, value: str, raw: bytes) -> Self:
         self = super().__new__(cls, value)
         self.raw = raw
         return self
 
-    def __getnewargs__(self) -> 'tuple[str, bytes]':  # type: ignore[override]
+    def __getnewargs__(self) -> tuple[str, bytes]:  # type: ignore[override]
         return str(self), self.raw
 
 
@@ -285,10 +286,10 @@ class BitField(_TextField[dict[str, Any]]):
     #: Key of the unpacked value that carries the unnamed bits.
     UNNAMED = '__unnamed__'
 
-    def __init__(self, length: 'int',
-                 default: 'dict[str, Any] | NoValueType' = NO_VALUE,
-                 namespace: 'Optional[dict[str, NamespaceEntry]]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int,
+                 default: dict[str, Any] | NoValueType = NO_VALUE,
+                 namespace: Optional[dict[str, NamespaceEntry]] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, default, callback)
 
         self._namespace = namespace or {}
@@ -308,7 +309,7 @@ class BitField(_TextField[dict[str, Any]]):
         for start, size in self._namespace.values():
             self._unnamed &= ~(((1 << size) - 1) << (width - start - size))
 
-    def pre_process(self, value: 'dict[str, Any]', packet: 'dict[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def pre_process(self, value: dict[str, Any], packet: dict[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
         Arguments:
@@ -342,7 +343,7 @@ class BitField(_TextField[dict[str, Any]]):
             buffer[start:start + size] = bits.encode()
         return int(buffer, 2).to_bytes(self.length, 'big')
 
-    def post_process(self, value: 'bytes', packet: 'dict[str, Any]') -> 'dict[str, Any]':  # pylint: disable=unused-argument
+    def post_process(self, value: bytes, packet: dict[str, Any]) -> dict[str, Any]:  # pylint: disable=unused-argument
         """Process field value after parsing (unpacked).
 
         Arguments:
@@ -401,11 +402,11 @@ class PaddingField(BytesField):
 
     """
 
-    def __init__(self, length: 'Optional[int | Callable[[dict[str, Any]], int]]' = None,
-                 default: 'bytes | NoValueType' = NO_VALUE,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None, *,
-                 align: 'Optional[int]' = None,
-                 after: 'Optional[str | Callable[[dict[str, Any]], int]]' = None) -> 'None':
+    def __init__(self, length: Optional[int | Callable[[dict[str, Any]], int]] = None,
+                 default: bytes | NoValueType = NO_VALUE,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None, *,
+                 align: Optional[int] = None,
+                 after: Optional[str | Callable[[dict[str, Any]], int]] = None) -> None:
         name = type(self).__name__
         if align is not None:
             if length is not None:
@@ -422,7 +423,7 @@ class PaddingField(BytesField):
                                       f'not {after!r}')
             boundary = align
 
-            def aligned(packet: 'dict[str, Any]') -> 'int':
+            def aligned(packet: dict[str, Any]) -> int:
                 return pad_length(span(packet), boundary)
             length = aligned
         elif after is not None:
@@ -431,7 +432,7 @@ class PaddingField(BytesField):
             raise FieldValueError(f'{name}: needs a length or align')
         super().__init__(length, default, callback)
 
-    def pack(self, value: 'Optional[bytes]', packet: 'dict[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def pack(self, value: Optional[bytes], packet: dict[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Pack field value into :obj:`bytes`.
 
         Args:

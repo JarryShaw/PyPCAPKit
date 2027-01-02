@@ -18,6 +18,7 @@ and range endpoint in base 16, and the other crawlers of
 so a code no row covers resolves to an ``Unassigned`` member.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -40,7 +41,7 @@ class MessageType(Vendor):
     #: registry leaves a gap.
     GAPS = True
 
-    def hexlify(self, code: 'str') -> 'str':
+    def hexlify(self, code: str) -> str:
         """Write ``code``, a hexadecimal cell, at the width of the field.
 
         Args:
@@ -52,7 +53,7 @@ class MessageType(Vendor):
         """
         return f'0x{int(code, 16):0{self.DIGITS}X}'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         The registry's code column is hexadecimal (``0x0F``, or a range such as

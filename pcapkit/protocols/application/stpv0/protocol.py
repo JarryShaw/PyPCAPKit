@@ -46,6 +46,8 @@ Version Identifier, so the version is kept as captured and checked against none.
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 from typing import TYPE_CHECKING
 
@@ -81,17 +83,17 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Spanning Tree Protocol"]':
+    def name(self) -> Literal["Spanning Tree Protocol"]:
         """Name of current protocol."""
         return 'Spanning Tree Protocol'
 
     @property
-    def version(self) -> 'Literal[0]':
+    def version(self) -> Literal[0]:
         """Version of the member, the Protocol Version Identifier its BPDUs take."""
         return 0
 
     @property
-    def length(self) -> 'Literal[4, 35]':
+    def length(self) -> Literal[4, 35]:
         """Header length of current protocol, 4 octets for a TCN BPDU and 35 otherwise."""
         return 4 if self._info.type == Enum_BPDUType.TCN else 35
 
@@ -100,7 +102,7 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["STP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["STP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -109,7 +111,7 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
         """
         return ('STP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_STPv0':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_STPv0:  # pylint: disable=unused-argument
         """Read a Configuration or TCN BPDU.
 
         Structure of a Configuration BPDU [:ieee:`802.1D-2004` clause 9]:
@@ -175,19 +177,19 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
         return self._decode_next_layer(stp, -1, max(length - self.length, 0))
 
     def make(self, *,
-             protocol_version: 'Enum_ProtocolVersion | int' = Enum_ProtocolVersion.STP,
-             type: 'Enum_BPDUType | int' = Enum_BPDUType.Configuration,  # pylint: disable=redefined-builtin
-             flags: 'Optional[Data_ConfigFlags | int]' = None,
-             root_id: 'Optional[Data_BridgeID | bytes]' = None,
-             root_path_cost: 'Optional[int]' = None,
-             bridge_id: 'Optional[Data_BridgeID | bytes]' = None,
-             port_id: 'Optional[Data_PortID | int]' = None,
-             message_age: 'Optional[float]' = None,
-             max_age: 'Optional[float]' = None,
-             hello_time: 'Optional[float]' = None,
-             forward_delay: 'Optional[float]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_STPv0':
+             protocol_version: Enum_ProtocolVersion | int = Enum_ProtocolVersion.STP,
+             type: Enum_BPDUType | int = Enum_BPDUType.Configuration,  # pylint: disable=redefined-builtin
+             flags: Optional[Data_ConfigFlags | int] = None,
+             root_id: Optional[Data_BridgeID | bytes] = None,
+             root_path_cost: Optional[int] = None,
+             bridge_id: Optional[Data_BridgeID | bytes] = None,
+             port_id: Optional[Data_PortID | int] = None,
+             message_age: Optional[float] = None,
+             max_age: Optional[float] = None,
+             hello_time: Optional[float] = None,
+             forward_delay: Optional[float] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_STPv0:
         """Make (construct) packet data.
 
         ``type`` decides which fields are carried. A Configuration BPDU carries
@@ -262,7 +264,7 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[35]':
+    def __length_hint__(self) -> Literal[35]:
         """Return an estimated length for the object, a Configuration BPDU's."""
         return 35
 
@@ -271,7 +273,7 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
     ##########################################################################
 
     @staticmethod
-    def _read_config_flags(value: 'int') -> 'Data_ConfigFlags':
+    def _read_config_flags(value: int) -> Data_ConfigFlags:
         """Read the flags of a Configuration BPDU.
 
         Args:
@@ -287,7 +289,7 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
             tc_ack=bool(value & 0x80),
         )
 
-    def _make_config_flags(self, value: 'Data_ConfigFlags | int') -> 'int':
+    def _make_config_flags(self, value: Data_ConfigFlags | int) -> int:
         """Make the flags of a Configuration BPDU.
 
         Args:

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for NTP control messages"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,41 +24,41 @@ class NTPControl(Protocol):
     """
 
     #: Leap Indicator.
-    leap: 'LeapIndicator'
+    leap: LeapIndicator
     #: Version Number.
-    version: 'int'
+    version: int
     #: Mode.
-    mode: 'Mode'
+    mode: Mode
     #: Response bit.
-    response: 'bool'
+    response: bool
     #: Error bit.
-    error: 'bool'
+    error: bool
     #: More bit.
-    more: 'bool'
+    more: bool
     #: Opcode.
-    opcode: 'ControlOpcode'
+    opcode: ControlOpcode
     #: Sequence Number.
-    sequence: 'int'
+    sequence: int
     #: Status, its word kept as captured.
-    status: 'int'
+    status: int
     #: Association ID.
-    association_id: 'int'
+    association_id: int
     #: Offset.
-    offset: 'int'
+    offset: int
     #: Count, of the data octets.
-    count: 'int'
+    count: int
     #: Data.
-    data: 'bytes'
+    data: bytes
     #: Padding.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
         #: Key Identifier, present only with an authenticator, as is :attr:`digest`.
-        key_id: 'int'
+        key_id: int
         #: Message Digest.
-        digest: 'bytes'
+        digest: bytes
 
-        def __init__(self, leap: 'LeapIndicator', version: 'int', mode: 'Mode', response: 'bool',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     error: 'bool', more: 'bool', opcode: 'ControlOpcode', sequence: 'int', status: 'int',
-                     association_id: 'int', offset: 'int', count: 'int', data: 'bytes',
-                     padding: 'bytes') -> 'None': ...
+        def __init__(self, leap: LeapIndicator, version: int, mode: Mode, response: bool,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     error: bool, more: bool, opcode: ControlOpcode, sequence: int, status: int,
+                     association_id: int, offset: int, count: int, data: bytes,
+                     padding: bytes) -> None: ...

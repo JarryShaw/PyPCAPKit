@@ -68,6 +68,8 @@ coexistence with L2TPv2 and L2F"* (§4.1.1.1), so 115 binds
 .. [*] https://en.wikipedia.org/wiki/Layer_2_Tunneling_Protocol
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -89,7 +91,7 @@ __all__ = ['L2TP']
 #: Each version and the member that reads it, resolved in
 #: :meth:`L2TP._member_of_version` rather than imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_MEMBERS: 'tuple[tuple[int, ModuleDescriptor[L2TP]], ...]' = (
+_MEMBERS: tuple[tuple[int, ModuleDescriptor[L2TP]], ...] = (
     (1, ModuleDescriptor('pcapkit.protocols.link.l2f.protocol', 'L2F')),
     (2, ModuleDescriptor('pcapkit.protocols.link.l2tpv2.protocol', 'L2TPv2')),
     (3, ModuleDescriptor('pcapkit.protocols.link.l2tpv3.protocol', 'L2TPv3')),
@@ -99,7 +101,7 @@ _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[L2TP]], ...]' = (
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
 class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -169,7 +171,7 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
     #: the class-name default it would read ``l2tpv2``, ``l2tpv3`` and so on, and
     #: every consumer would have to know the version to find the data.
     @property
-    def info_name(self) -> 'Literal["l2tp"]':
+    def info_name(self) -> Literal["l2tp"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'l2tp'
 
@@ -178,7 +180,7 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["L2TP"], Literal["L2F"], Literal["L2TPv2"], Literal["L2TPv3"]]':
+    def id(cls) -> tuple[Literal["L2TP"], Literal["L2F"], Literal["L2TPv2"], Literal["L2TPv3"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -196,7 +198,7 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
         return ('L2TP', 'L2F', 'L2TPv2', 'L2TPv3')
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -224,24 +226,24 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[1, 2, 3]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[1, 2, 3]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[1, 2, 3]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[1, 2, 3]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[1, 2, 3]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[1, 2, 3]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -294,7 +296,7 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
     ##########################################################################
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+    def _version_of(cls, head: bytes, context: Any) -> int:  # pylint: disable=unused-argument
         """The version nibble, bits 12 to 15 of ``head``, ``9`` read as ``1``.
 
         Args:

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for internet group management protocol version 3"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
         qrv: int
 
 
-def igmpv3_body_selector(pkt: 'dict[str, Any]') -> 'SchemaField':
+def igmpv3_body_selector(pkt: dict[str, Any]) -> SchemaField:
     """Selector function for :attr:`IGMPv3.body` field.
 
     Args:
@@ -71,7 +72,7 @@ def igmpv3_body_selector(pkt: 'dict[str, Any]') -> 'SchemaField':
     raise ProtocolError(f'IGMPv3: unsupported message type: {type_!r}')
 
 
-def query_extension_present(pkt: 'dict[str, Any]') -> 'bool':
+def query_extension_present(pkt: dict[str, Any]) -> bool:
     """Test function for :attr:`Query.ext`.
 
     Only a Query at least 12 octets long overall carries the extension
@@ -96,7 +97,7 @@ def query_extension_present(pkt: 'dict[str, Any]') -> 'bool':
     return pkt['__length__'] >= 4
 
 
-def _query_extension_selector(pkt: 'dict[str, Any]') -> 'SchemaField':
+def _query_extension_selector(pkt: dict[str, Any]) -> SchemaField:
     """Selector function for :attr:`Query.ext`.
 
     Args:
@@ -114,7 +115,7 @@ def _query_extension_selector(pkt: 'dict[str, Any]') -> 'SchemaField':
     return SchemaField(length=pkt['__length__'], schema=QueryExtension, packet=packet)
 
 
-def report_record_count(pkt: 'dict[str, Any]') -> 'int':
+def report_record_count(pkt: dict[str, Any]) -> int:
     """Count callback for :attr:`Report.records`.
 
     Args:
@@ -151,7 +152,7 @@ def report_record_count(pkt: 'dict[str, Any]') -> 'int':
     return count
 
 
-def group_record_source_length(pkt: 'dict[str, Any]') -> 'int':
+def group_record_source_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`GroupRecord.sources`.
 
     Args:
@@ -178,7 +179,7 @@ def group_record_source_length(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def group_record_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
+def group_record_aux_data_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`GroupRecord.aux_data`.
 
     Args:
@@ -221,7 +222,7 @@ def group_record_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
     return min(length, max(cast('int', pkt['__length__']), 0))
 
 
-def _message_held(pkt: 'dict[str, Any]') -> 'bool':
+def _message_held(pkt: dict[str, Any]) -> bool:
     """Whether the data holds the whole IGMPv3 Report a group record is read in.
 
     Args:
@@ -246,7 +247,7 @@ class QueryExtension(Schema):
     """
 
     #: Resv/S Flag/QRV.
-    flags: 'QueryFlags' = BitField(length=1, namespace={
+    flags: QueryFlags = BitField(length=1, namespace={
         'resv': (0, 4),
         's_flag': (4, 1),
         'qrv': (5, 3),
@@ -254,11 +255,11 @@ class QueryExtension(Schema):
     #: Querier's Query Interval Code, as received on the wire; decoded into
     #: seconds by :meth:`IGMPv3.read <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read>`
     #: per :rfc:`3376#section-4.1.7`.
-    qqic: 'int' = UInt8Field()
+    qqic: int = UInt8Field()
     #: Number of source addresses.
-    num_sources: 'int' = UInt16Field()
+    num_sources: int = UInt16Field()
     #: Source addresses (:rfc:`3376#section-4.1.9`).
-    sources: 'list[IPv4Address]' = ListField(
+    sources: list[IPv4Address] = ListField(
         length=lambda pkt: pkt['num_sources'] * 4,
         item_type=IPv4AddressField(),
     )
@@ -268,12 +269,12 @@ class QueryExtension(Schema):
     #: standards-conformant Query, which a fresh construction with
     #: :meth:`IGMPv3.make <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.make>`
     #: holds to (:issue:`3452`).
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'QueryFlags', qqic: 'int', num_sources: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     sources: 'list[IPv4Address | str | bytes | int]',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, flags: QueryFlags, qqic: int, num_sources: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     sources: list[IPv4Address | str | bytes | int],
+                     payload: bytes | ProtocolBase | Schema) -> None: ...
 
 
 @schema_final
@@ -293,17 +294,17 @@ class Query(Schema):
     #: Max response code; the raw octet
     #: :meth:`IGMPv3.read <pcapkit.protocols.internet.igmpv3.protocol.IGMPv3.read>` decodes per
     #: :rfc:`3376#section-4.1.1`.
-    max_resp_code: 'int' = UInt8Field()
+    max_resp_code: int = UInt8Field()
     #: Checksum. The 16-bit one's complement of the one's complement sum of
     #: the message, with the checksum field itself taken as zero and no
     #: pseudo-header involved -- the whole IP payload (:rfc:`3376#section-4.1.2`).
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Group address.
-    group: 'IPv4Address' = IPv4AddressField()
+    group: IPv4Address = IPv4AddressField()
     #: Source-list extension (:rfc:`3376#section-4.1`), present only on a
     #: Query at least 12 octets long overall; :data:`None` otherwise -- see
     #: :func:`query_extension_present`.
-    ext: 'Optional[QueryExtension]' = ConditionalField(
+    ext: Optional[QueryExtension] = ConditionalField(
         SwitchField(selector=_query_extension_selector),
         query_extension_present,
     )
@@ -312,9 +313,9 @@ class Query(Schema):
     #: :attr:`ext` was handed the whole remaining length, so this field's own
     #: share of it is always empty, and :meth:`get_payload` reads
     #: :attr:`QueryExtension.payload <QueryExtension>` instead -- see there.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
-    def get_payload(self, name: 'Optional[str]' = None) -> 'bytes':
+    def get_payload(self, name: Optional[str] = None) -> bytes:
         """Get payload of :class:`Query`.
 
         Args:
@@ -332,9 +333,9 @@ class Query(Schema):
         return super().get_payload('payload')
 
     if TYPE_CHECKING:
-        def __init__(self, max_resp_code: 'int', checksum: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     group: 'IPv4Address | str | bytes | int', ext: 'Optional[QueryExtension]',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, max_resp_code: int, checksum: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     group: IPv4Address | str | bytes | int, ext: Optional[QueryExtension],
+                     payload: bytes | ProtocolBase | Schema) -> None: ...
 
 
 @schema_final
@@ -342,29 +343,29 @@ class GroupRecord(Schema):
     """Header schema for an IGMPv3 group record (:rfc:`3376#section-4.2.4`)."""
 
     #: Record type.
-    record_type: 'Enum_RecordType' = EnumField(length=1, namespace=Enum_RecordType)
+    record_type: Enum_RecordType = EnumField(length=1, namespace=Enum_RecordType)
     #: Auxiliary data length, in 32-bit words.
-    aux_data_len: 'int' = UInt8Field(default=0)
+    aux_data_len: int = UInt8Field(default=0)
     #: Number of source addresses.
-    num_sources: 'int' = UInt16Field()
+    num_sources: int = UInt16Field()
     #: Multicast address.
-    multicast_address: 'IPv4Address' = IPv4AddressField()
+    multicast_address: IPv4Address = IPv4AddressField()
     #: Source addresses (:rfc:`3376#section-4.2.9`).
-    sources: 'list[IPv4Address]' = ListField(
+    sources: list[IPv4Address] = ListField(
         length=group_record_source_length,
         item_type=IPv4AddressField(),
     )
     #: Auxiliary data (:rfc:`3376#section-4.2.10`).
-    aux_data: 'bytes' = BytesField(
+    aux_data: bytes = BytesField(
         length=group_record_aux_data_length,
         default=b'',
     )
 
     if TYPE_CHECKING:
-        def __init__(self, record_type: 'Enum_RecordType | int', aux_data_len: 'int',
-                     num_sources: 'int', multicast_address: 'IPv4Address | str | bytes | int',
-                     sources: 'list[IPv4Address | str | bytes | int]',
-                     aux_data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, record_type: Enum_RecordType | int, aux_data_len: int,
+                     num_sources: int, multicast_address: IPv4Address | str | bytes | int,
+                     sources: list[IPv4Address | str | bytes | int],
+                     aux_data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 class GroupRecordField(ListField[Schema]):
@@ -379,8 +380,8 @@ class GroupRecordField(ListField[Schema]):
 
     """
 
-    def _reads_on(self, items: 'list[Schema]', left: 'int',
-                  packet: 'dict[str, Any]') -> 'bool':
+    def _reads_on(self, items: list[Schema], left: int,
+                  packet: dict[str, Any]) -> bool:
         """Whether the list reads a record past those it has read.
 
         Args:
@@ -427,25 +428,25 @@ class Report(Schema):
     """
 
     #: Reserved.
-    reserved_1: 'int' = UInt8Field(default=0)
+    reserved_1: int = UInt8Field(default=0)
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Reserved.
-    reserved_2: 'bytes' = BytesField(length=2, default=b'\x00\x00')
+    reserved_2: bytes = BytesField(length=2, default=b'\x00\x00')
     #: Number of group records, as received on the wire.
-    num_group_records: 'int' = UInt16Field()
+    num_group_records: int = UInt16Field()
     #: Group records, at most :attr:`num_group_records`; see
     #: :class:`GroupRecordField`.
-    records: 'list[GroupRecord]' = GroupRecordField(
+    records: list[GroupRecord] = GroupRecordField(
         length=lambda pkt: pkt['__length__'],
         item_type=SchemaField(schema=GroupRecord),
         count=report_record_count,
     )
     #: Additional data (:rfc:`3376#section-4.2.11`), the octets past the
     #: records; empty for a conformant sender.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':  # pylint: disable=unused-argument
+    def post_process(self, packet: dict[str, Any]) -> Schema:  # pylint: disable=unused-argument
         """Reclaim the octets past :attr:`records` as :attr:`payload`.
 
         Args:
@@ -488,9 +489,9 @@ class Report(Schema):
         return self
 
     if TYPE_CHECKING:
-        def __init__(self, reserved_1: 'int', checksum: 'bytes', reserved_2: 'bytes',
-                     num_group_records: 'int', records: 'list[GroupRecord]',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, reserved_1: int, checksum: bytes, reserved_2: bytes,
+                     num_group_records: int, records: list[GroupRecord],
+                     payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -512,11 +513,11 @@ class IGMPv3(Schema):
     """
 
     #: Message type.
-    type: 'Enum_Type' = EnumField(length=1, namespace=Enum_Type)
+    type: Enum_Type = EnumField(length=1, namespace=Enum_Type)
     #: Message body, switched on :attr:`type`.
-    body: 'Query | Report' = SwitchField(selector=igmpv3_body_selector)
+    body: Query | Report = SwitchField(selector=igmpv3_body_selector)
 
-    def get_payload(self, name: 'Optional[str]' = None) -> 'bytes':  # pylint: disable=unused-argument
+    def get_payload(self, name: Optional[str] = None) -> bytes:  # pylint: disable=unused-argument
         """Get payload of :class:`IGMPv3`.
 
         Args:
@@ -533,4 +534,4 @@ class IGMPv3(Schema):
         return b''
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type | int', body: 'Query | Report | bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, type: Enum_Type | int, body: Query | Report | bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin

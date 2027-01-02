@@ -22,6 +22,8 @@ under EtherType ``0x8035``, a DRARP operation parses as
    holds one protocol class, named after it (:issue:`2529`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.rarp.protocol import RARP
@@ -50,6 +52,6 @@ class DRARP(RARP, schema=Schema_ARP, data=Data_ARP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DRARP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["DRARP"]]:  # type: ignore[override]
         """Index ID of the protocol."""
         return ('DRARP',)

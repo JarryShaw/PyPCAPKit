@@ -8,6 +8,7 @@
    built (:issue:`2714`).
 
 """
+from __future__ import annotations
 
 import enum
 import math
@@ -61,7 +62,7 @@ class _CapturedInt(int):
     """
 
 
-def _capture_key(field: 'NumberField') -> 'tuple[int, int, bool, str]':
+def _capture_key(field: NumberField) -> tuple[int, int, bool, str]:
     """Return the shape of ``field`` a captured value's bits belong to.
 
     Args:
@@ -75,7 +76,7 @@ def _capture_key(field: 'NumberField') -> 'tuple[int, int, bool, str]':
             field._signed, field._byteorder)  # pylint: disable=protected-access
 
 
-def _capture_record(value: 'Any') -> 'Optional[tuple[int, int, int, bool, str]]':
+def _capture_record(value: Any) -> Optional[tuple[int, int, int, bool, str]]:
     """Return the capture ``value`` records, or :data:`None` if it records none.
 
     Args:
@@ -92,7 +93,7 @@ def _capture_record(value: 'Any') -> 'Optional[tuple[int, int, int, bool, str]]'
     return getattr(value, '__dict__', {}).get(_OUTSIDE_BITS)
 
 
-def _outside_bits(value: 'Any', field: 'NumberField') -> 'Optional[int]':
+def _outside_bits(value: Any, field: NumberField) -> Optional[int]:
     """Return the captured bits ``value`` records outside ``field``'s
     :attr:`~NumberField.bit_length`, or :data:`None`.
 
@@ -113,7 +114,7 @@ def _outside_bits(value: 'Any', field: 'NumberField') -> 'Optional[int]':
     return record[0]
 
 
-def _with_outside_bits(value: 'int', record: 'tuple[int, int, int, bool, str]') -> 'int':
+def _with_outside_bits(value: int, record: tuple[int, int, int, bool, str]) -> int:
     """Return ``value`` recording ``record`` as its captured bits outside
     :attr:`~NumberField.bit_length`.
 
@@ -185,15 +186,15 @@ class NumberField(Field[int], Generic[_T]):
     __signed__ = None  # type: Optional[bool]
 
     @property
-    def bit_length(self) -> 'int':
+    def bit_length(self) -> int:
         """Field bit length."""
         return self._bit_length
 
-    def __init__(self, length: 'Optional[int | Callable[[dict[str, Any]], int]]' = None,
-                 default: 'int | NoValueType' = NO_VALUE, signed: 'Optional[bool]' = None,
-                 byteorder: 'Literal["little", "big"]' = 'big',
-                 bit_length: 'Optional[int]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: Optional[int | Callable[[dict[str, Any]], int]] = None,
+                 default: int | NoValueType = NO_VALUE, signed: Optional[bool] = None,
+                 byteorder: Literal["little", "big"] = 'big',
+                 bit_length: Optional[int] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         if length is None:
             if self.__length__ is None:
                 raise IntError(f'Field has no length.')
@@ -235,7 +236,7 @@ class NumberField(Field[int], Generic[_T]):
             struct_fmt = self.build_template(self._length, self._signed)
         self._template = f'{endian}{struct_fmt}'
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Args:
@@ -298,7 +299,7 @@ class NumberField(Field[int], Generic[_T]):
         new_self._template = f'{endian}{struct_fmt}'
         return new_self
 
-    def build_template(self, length: 'int', signed: 'bool') -> 'str':
+    def build_template(self, length: int, signed: bool) -> str:
         """Build template for field.
 
         Arguments:
@@ -343,7 +344,7 @@ class NumberField(Field[int], Generic[_T]):
         self._need_process = need_process
         return struct_fmt
 
-    def pre_process(self, value: 'int', packet: 'dict[str, Any]') -> 'int | bytes':  # pylint: disable=unused-argument
+    def pre_process(self, value: int, packet: dict[str, Any]) -> int | bytes:  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
         Arguments:
@@ -417,7 +418,7 @@ class NumberField(Field[int], Generic[_T]):
             self._length, self._byteorder, signed=self._signed
         )
 
-    def post_process(self, value: 'int | bytes', packet: 'dict[str, Any]') -> 'int':  # pylint: disable=unused-argument
+    def post_process(self, value: int | bytes, packet: dict[str, Any]) -> int:  # pylint: disable=unused-argument
         """Process field value after parsing (unpacked).
 
         Args:
@@ -676,18 +677,18 @@ class EnumField(NumberField[Union[IntEnum, aenum.IntEnum]]):
 
     """
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]',
-                 default: 'StdlibEnum | AenumEnum | NoValueType' = NO_VALUE,
-                 signed: 'Optional[bool]' = None,
-                 byteorder: 'Literal["little", "big"]' = 'big',
-                 bit_length: 'Optional[int]' = None,
-                 namespace: 'Optional[Type[StdlibEnum] | Type[AenumEnum]]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int],
+                 default: StdlibEnum | AenumEnum | NoValueType = NO_VALUE,
+                 signed: Optional[bool] = None,
+                 byteorder: Literal["little", "big"] = 'big',
+                 bit_length: Optional[int] = None,
+                 namespace: Optional[Type[StdlibEnum] | Type[AenumEnum]] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, default, signed, byteorder, bit_length, callback)
 
         self._namespace = namespace
 
-    def post_process(self, value: 'int | bytes', packet: 'dict[str, Any]') -> 'StdlibEnum | AenumEnum':
+    def post_process(self, value: int | bytes, packet: dict[str, Any]) -> StdlibEnum | AenumEnum:
         """Process field value after parsing (unpacked).
 
         Args:
@@ -806,7 +807,7 @@ class EnumField(NumberField[Union[IntEnum, aenum.IntEnum]]):
             setattr(pseudo, _OUTSIDE_BITS, record)
         return pseudo
 
-    def _pseudo_member(self, value: 'int') -> 'StdlibEnum | AenumEnum':
+    def _pseudo_member(self, value: int) -> StdlibEnum | AenumEnum:
         """Build the bounded nameless pseudo-member this method falls back to
         when ``value`` is a foreign miss rather than an in-library rejection.
 
@@ -822,9 +823,9 @@ class EnumField(NumberField[Union[IntEnum, aenum.IntEnum]]):
         return getattr(unknown, '<unassigned>')
 
     @staticmethod
-    def _unregistered_member(namespace: 'Type[StdlibEnum] | Type[AenumEnum]',
-                             value: 'Any', name: 'str' = '<unassigned>',
-                             **attrs: 'Any') -> 'Any':
+    def _unregistered_member(namespace: Type[StdlibEnum] | Type[AenumEnum],
+                             value: Any, name: str = '<unassigned>',
+                             **attrs: Any) -> Any:
         """Build a member of ``namespace``, absent from every one of its own
         lookup tables, for a value a *parse* -- rather than a direct call to
         the registry's own ``get()`` -- resolved without anyone asking for a
@@ -939,7 +940,7 @@ class EnumField(NumberField[Union[IntEnum, aenum.IntEnum]]):
                 rather than saying plainly that this needs extending first.
 
         """
-        obj: 'Any'
+        obj: Any
         if issubclass(namespace, str):
             obj = str.__new__(namespace, value)
         elif issubclass(namespace, int):
@@ -959,9 +960,9 @@ class EnumField(NumberField[Union[IntEnum, aenum.IntEnum]]):
         return reduce_to(obj, _rebuild_unregistered_member, namespace, value, name, attrs)
 
 
-def _rebuild_unregistered_member(namespace: 'Type[StdlibEnum] | Type[AenumEnum]',
-                                 value: 'Any', name: 'str',
-                                 attrs: 'dict[str, Any]') -> 'Any':
+def _rebuild_unregistered_member(namespace: Type[StdlibEnum] | Type[AenumEnum],
+                                 value: Any, name: str,
+                                 attrs: dict[str, Any]) -> Any:
     """Rebuild the member :meth:`EnumField._unregistered_member` returned.
 
     This is what :mod:`pickle` and :mod:`copy` reconstruct through, in place of
@@ -1016,21 +1017,21 @@ class PortEnumField(EnumField):
 
     """
     if TYPE_CHECKING:
-        _namespace: 'Type[AppType]'
+        _namespace: Type[AppType]
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]',
-                 default: 'StdlibEnum | AenumEnum | NoValueType' = NO_VALUE,
-                 signed: 'Optional[bool]' = None,
-                 byteorder: 'Literal["little", "big"]' = 'big',
-                 bit_length: 'Optional[int]' = None,
-                 namespace: 'Optional[Type[AppType]]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None, *,
-                 proto: 'TransportProtocol') -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int],
+                 default: StdlibEnum | AenumEnum | NoValueType = NO_VALUE,
+                 signed: Optional[bool] = None,
+                 byteorder: Literal["little", "big"] = 'big',
+                 bit_length: Optional[int] = None,
+                 namespace: Optional[Type[AppType]] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None, *,
+                 proto: TransportProtocol) -> None:
         super().__init__(length, default, signed, byteorder, bit_length, namespace, callback)
 
         self._proto = proto
 
-    def pre_process(self, value: 'int | AppType', packet: 'dict[str, Any]') -> 'int | bytes':
+    def pre_process(self, value: int | AppType, packet: dict[str, Any]) -> int | bytes:
         """Process field value before construction (packing).
 
         Arguments:
@@ -1068,7 +1069,7 @@ class PortEnumField(EnumField):
             )
         return super().pre_process(value, packet)
 
-    def post_process(self, value: 'int | bytes', packet: 'dict[str, Any]') -> 'AppType':
+    def post_process(self, value: int | bytes, packet: dict[str, Any]) -> AppType:
         """Process field value after parsing (unpacked).
 
         Args:
@@ -1185,29 +1186,29 @@ class BitmapField(NumberField):
     UNNAMED = '__unnamed__'
 
     @property
-    def subfields(self) -> 'dict[str, tuple[int, int]]':
+    def subfields(self) -> dict[str, tuple[int, int]]:
         """Each subfield's start bit and width."""
         return dict(self._subfields)
 
     @property
-    def remainder(self) -> 'Optional[str]':
+    def remainder(self) -> Optional[str]:
         """Name the bits no subfield names are kept under."""
         return self._remainder
 
     @property
-    def remainder_mask(self) -> 'int':
+    def remainder_mask(self) -> int:
         """Mask of the bits no subfield names."""
         return self._remainder_mask
 
     @property
-    def flags(self) -> 'Optional[type]':
+    def flags(self) -> Optional[type]:
         """Flag enumeration :attr:`remainder` holds a member of."""
         return self._registry
 
-    def __init__(self, length: 'int', namespace: 'dict[str, tuple[int, int]]', *,
-                 remainder: 'Optional[str]' = None, flags: 'Optional[Type[enum.Flag] | Type[aenum.Flag]]' = None,
-                 byteorder: 'Literal["little", "big"]' = 'big',
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int, namespace: dict[str, tuple[int, int]], *,
+                 remainder: Optional[str] = None, flags: Optional[Type[enum.Flag] | Type[aenum.Flag]] = None,
+                 byteorder: Literal["little", "big"] = 'big',
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, byteorder=byteorder, callback=callback)
 
         if flags is not None and remainder is None:
@@ -1226,8 +1227,8 @@ class BitmapField(NumberField):
         self._registry = flags
         self._remainder_mask = ((1 << width) - 1) & ~named
 
-    def pre_process(self, value: 'Mapping[str, Any]',  # type: ignore[override]
-                    packet: 'dict[str, Any]') -> 'int | bytes':
+    def pre_process(self, value: Mapping[str, Any],  # type: ignore[override]
+                    packet: dict[str, Any]) -> int | bytes:
         """Process field value before construction (packing).
 
         Arguments:
@@ -1258,8 +1259,8 @@ class BitmapField(NumberField):
                                   'no subfield names')
         return super().pre_process(word | int(rest), packet)
 
-    def post_process(self, value: 'int | bytes',  # type: ignore[override]
-                     packet: 'dict[str, Any]') -> 'dict[str, Any]':
+    def post_process(self, value: int | bytes,  # type: ignore[override]
+                     packet: dict[str, Any]) -> dict[str, Any]:
         """Process field value after parsing (unpacked).
 
         Args:

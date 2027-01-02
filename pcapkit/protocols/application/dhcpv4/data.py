@@ -4,6 +4,7 @@
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -29,54 +30,54 @@ class DHCPv4(Protocol):
     """Data model for a DHCP message (:rfc:`2131#section-2`)."""
 
     #: Message op code.
-    op: 'Enum_Opcode'
+    op: Enum_Opcode
     #: Hardware address type.
-    htype: 'Enum_Hardware'
+    htype: Enum_Hardware
     #: Hardware address length.
-    hlen: 'int'
+    hlen: int
     #: Hops.
-    hops: 'int'
+    hops: int
     #: Transaction ID.
-    xid: 'int'
+    xid: int
     #: Seconds elapsed since the client began.
-    secs: 'int'
+    secs: int
     #: Flags.
-    flags: 'Data_Flags'
+    flags: Data_Flags
     #: Client IP address.
-    ciaddr: 'IPv4Address'
+    ciaddr: IPv4Address
     #: Your (client) IP address.
-    yiaddr: 'IPv4Address'
+    yiaddr: IPv4Address
     #: Next server IP address.
-    siaddr: 'IPv4Address'
+    siaddr: IPv4Address
     #: Relay agent IP address.
-    giaddr: 'IPv4Address'
+    giaddr: IPv4Address
     #: Client hardware address, its first :attr:`hlen` octets; a MAC address
     #: for an Ethernet or IEEE 802 type of six octets.
-    chaddr: 'Union[str, bytes]'
+    chaddr: Union[str, bytes]
     #: The octets of ``chaddr`` after the address.
-    chaddr_padding: 'bytes'
+    chaddr_padding: bytes
     #: Server host name, its trailing NULs removed, or the options it holds
     #: where the Option Overload option says so.
-    sname: 'Union[bytes, Data_OverloadedField]'
+    sname: Union[bytes, Data_OverloadedField]
     #: Boot file name, its trailing NULs removed, or the options it holds
     #: where the Option Overload option says so.
-    file: 'Union[bytes, Data_OverloadedField]'
+    file: Union[bytes, Data_OverloadedField]
     #: The magic cookie opening the options field.
-    magic_cookie: 'bytes'
+    magic_cookie: bytes
     #: Options.
-    options: 'tuple[Data_Option, ...]'
+    options: tuple[Data_Option, ...]
     #: Octets after the End option, or from the option the field ends inside.
-    padding: 'bytes'
+    padding: bytes
     #: Options the message carries more than once, each its instances in
     #: :attr:`options`, :attr:`file` and :attr:`sname` concatenated in that
     #: order (:rfc:`3396#section-7`), in the order their first instances appear.
-    split_options: 'tuple[Data_SplitOption, ...]'
+    split_options: tuple[Data_SplitOption, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, op: 'Enum_Opcode', htype: 'Enum_Hardware', hlen: 'int', hops: 'int', xid: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     secs: 'int', flags: 'Data_Flags', ciaddr: 'IPv4Address', yiaddr: 'IPv4Address',
-                     siaddr: 'IPv4Address', giaddr: 'IPv4Address', chaddr: 'Union[str, bytes]',
-                     chaddr_padding: 'bytes', sname: 'Union[bytes, Data_OverloadedField]',
-                     file: 'Union[bytes, Data_OverloadedField]', magic_cookie: 'bytes',
-                     options: 'tuple[Data_Option, ...]', padding: 'bytes',
-                     split_options: 'tuple[Data_SplitOption, ...]') -> 'None': ...
+        def __init__(self, op: Enum_Opcode, htype: Enum_Hardware, hlen: int, hops: int, xid: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     secs: int, flags: Data_Flags, ciaddr: IPv4Address, yiaddr: IPv4Address,
+                     siaddr: IPv4Address, giaddr: IPv4Address, chaddr: Union[str, bytes],
+                     chaddr_padding: bytes, sname: Union[bytes, Data_OverloadedField],
+                     file: Union[bytes, Data_OverloadedField], magic_cookie: bytes,
+                     options: tuple[Data_Option, ...], padding: bytes,
+                     split_options: tuple[Data_SplitOption, ...]) -> None: ...

@@ -8,6 +8,7 @@ fixed byte order -- the byte order itself is ambiguous (see
 resolved before any of the fields can be read as integers.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -26,19 +27,19 @@ class Netlink(Schema):
     """Header schema for Linux Netlink socket framing (``nlmsghdr``)."""
 
     #: Message length, including this header; 4 octets, byte order ambiguous.
-    nlmsg_len: 'bytes' = BytesField(length=4)
+    nlmsg_len: bytes = BytesField(length=4)
     #: Message type; 2 octets, byte order ambiguous.
-    nlmsg_type: 'bytes' = BytesField(length=2)
+    nlmsg_type: bytes = BytesField(length=2)
     #: Message flags; 2 octets, byte order ambiguous.
-    nlmsg_flags: 'bytes' = BytesField(length=2)
+    nlmsg_flags: bytes = BytesField(length=2)
     #: Sequence number; 4 octets, byte order ambiguous.
-    nlmsg_seq: 'bytes' = BytesField(length=4)
+    nlmsg_seq: bytes = BytesField(length=4)
     #: Sender port ID; 4 octets, byte order ambiguous.
-    nlmsg_pid: 'bytes' = BytesField(length=4)
+    nlmsg_pid: bytes = BytesField(length=4)
     #: Payload.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, nlmsg_len: 'bytes', nlmsg_type: 'bytes', nlmsg_flags: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     nlmsg_seq: 'bytes', nlmsg_pid: 'bytes',  # pylint: disable=unused-argument
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, nlmsg_len: bytes, nlmsg_type: bytes, nlmsg_flags: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     nlmsg_seq: bytes, nlmsg_pid: bytes,  # pylint: disable=unused-argument
+                     payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument

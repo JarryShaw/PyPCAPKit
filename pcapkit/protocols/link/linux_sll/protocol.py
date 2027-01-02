@@ -16,6 +16,8 @@ the one whose data model it is handed (:issue:`2574`).
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING, Generic, cast, overload
 
@@ -52,14 +54,14 @@ _ETHERTYPE_FIELD = EnumField(length=2, namespace=Enum_EtherType)
 #: The members, version 1 then version 2, resolved where used rather than
 #: imported, so a member's first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_LINUX_SLL1: 'ModuleDescriptor[LinuxSLL1]' = \
+_LINUX_SLL1: ModuleDescriptor[LinuxSLL1] = \
     ModuleDescriptor('pcapkit.protocols.link.linux_sll1.protocol', 'LinuxSLL1')
-_LINUX_SLL2: 'ModuleDescriptor[LinuxSLL2]' = \
+_LINUX_SLL2: ModuleDescriptor[LinuxSLL2] = \
     ModuleDescriptor('pcapkit.protocols.link.linux_sll2.protocol', 'LinuxSLL2')
 
 
-def _resolve_next_layer_proto(registry: 'DefaultDict[int, Any]', arphrd_type: 'int',
-                              protocol_type: 'int') -> 'Enum_EtherType | int':
+def _resolve_next_layer_proto(registry: DefaultDict[int, Any], arphrd_type: int,
+                              protocol_type: int) -> Enum_EtherType | int:
     """Resolve the next-layer dispatch key of either version.
 
     Args:
@@ -79,9 +81,9 @@ def _resolve_next_layer_proto(registry: 'DefaultDict[int, Any]', arphrd_type: 'i
     return _ETHERTYPE_FIELD.post_process(protocol_type, {})
 
 
-def _validate_link_addr(alias: 'str', link_addr: 'bytes | bytearray',
-                        link_addr_length: 'Optional[int]', *,
-                        max_length: 'int') -> 'tuple[bytes, int]':
+def _validate_link_addr(alias: str, link_addr: bytes | bytearray,
+                        link_addr_length: Optional[int], *,
+                        max_length: int) -> tuple[bytes, int]:
     """Validate and pad the link-layer address for ``make()`` of either version.
 
     Args:
@@ -179,7 +181,7 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
 
     #: What :attr:`__proto__` is keyed by, declared as
     #: :attr:`Link.__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>` is.
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_ARPHRD, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_ARPHRD, False)
 
     #: ``version``, which names the member and which :meth:`make` does not
     #: take, as a construction keyword (:issue:`2840`).
@@ -196,7 +198,7 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["LinuxSLL1"], Literal["LinuxSLL2"]]':
+    def id(cls) -> tuple[Literal["LinuxSLL1"], Literal["LinuxSLL2"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -206,7 +208,7 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
         return ('LinuxSLL1', 'LinuxSLL2')
 
     @classmethod
-    def register(cls, code: 'Enum_ARPHRD', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # type: ignore[override]
+    def register(cls, code: Enum_ARPHRD, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # type: ignore[override]
         r"""Register a new protocol class for an ``arphrd_type``.
 
         Notes:
@@ -248,7 +250,7 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
         cls.__proto__[code] = entry
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -266,24 +268,24 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[1, 2]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[1, 2]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[1, 2]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[1, 2]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[1, 2]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[1, 2]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -332,8 +334,8 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
     ##########################################################################
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -369,7 +371,7 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
         arphrd_type = int(self.__header__.arphrd_type)  # type: ignore[attr-defined]
 
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
         empty = self._empty_next_layer(file_, length)
         if empty is not None:
             protocol = empty

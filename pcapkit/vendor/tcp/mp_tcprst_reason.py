@@ -15,6 +15,7 @@ own.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.tcp.encryption_protocol import EncryptionProtocol
 

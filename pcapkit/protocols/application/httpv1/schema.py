@@ -9,6 +9,7 @@
    after its module (:issue:`2529`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,7 +24,7 @@ class HTTPv1(Schema):
     r"""Header schema for HTTP/1.\* packet."""
 
     #: Packet data.
-    data: 'bytes' = BytesField(lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...

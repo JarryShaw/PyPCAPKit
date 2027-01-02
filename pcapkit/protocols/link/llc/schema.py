@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for IEEE 802.2 Logical Link Control"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -17,7 +18,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def llc_control_is_long(pkt: 'dict[str, Any]') -> 'bool':
+def llc_control_is_long(pkt: dict[str, Any]) -> bool:
     """Whether the control field is two octets long.
 
     Args:
@@ -36,19 +37,19 @@ class LLC(Schema):
     """Header schema for LLC PDUs."""
 
     #: DSAP address, its I/G bit included.
-    dsap: 'Enum_LSAP' = EnumField(length=1, namespace=Enum_LSAP)
+    dsap: Enum_LSAP = EnumField(length=1, namespace=Enum_LSAP)
     #: SSAP address, its C/R bit included.
-    ssap: 'int' = UInt8Field()
+    ssap: int = UInt8Field()
     #: First octet of the control field.
-    control: 'int' = UInt8Field()
+    control: int = UInt8Field()
     #: Second octet of the control field, in the I and S formats.
-    control_ext: 'Optional[int]' = ConditionalField(
+    control_ext: Optional[int] = ConditionalField(
         UInt8Field(),
         llc_control_is_long,
     )
     #: Information field.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
+    payload: bytes = PayloadField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, dsap: 'Enum_LSAP | int', ssap: 'int', control: 'int',
-                     control_ext: 'Optional[int]', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, dsap: Enum_LSAP | int, ssap: int, control: int,
+                     control_ext: Optional[int], payload: bytes | ProtocolBase | Schema) -> None: ...

@@ -9,6 +9,7 @@ Framed-Protocol**, which is automatically generating
 :class:`pcapkit.const.radius.framed_protocol.FramedProtocol`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

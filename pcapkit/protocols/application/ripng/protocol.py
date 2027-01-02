@@ -29,6 +29,8 @@ prefix the next hop's address (:rfc:`2080#section-2.1.1`).
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from ipaddress import IPv6Address
 from typing import TYPE_CHECKING
 
@@ -60,7 +62,7 @@ __all__ = ['RIPng']
 
 #: The UDP port registry :meth:`RIPng.index_member` reads its member from, named
 #: lazily, as :mod:`pcapkit.protocols.application.rip.protocol` names it.
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
 class RIPng(RIP[Data_RIPng, Schema_RIPng],
@@ -101,29 +103,29 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
     """
 
     #: Octets of the message, its payload left out, as :meth:`read` reads them.
-    _length: 'int'
+    _length: int
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["RIPng for IPv6"]':
+    def name(self) -> Literal["RIPng for IPv6"]:
         """Name of current protocol."""
         return 'RIPng for IPv6'
 
     @property
-    def info_name(self) -> 'Literal["ripng"]':
+    def info_name(self) -> Literal["ripng"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'ripng'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the octets of its message."""
         return self._length
 
     @property
-    def command(self) -> 'Enum_RIPngCommand':
+    def command(self) -> Enum_RIPngCommand:
         """Command."""
         return self._info.command
 
@@ -132,7 +134,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["RIPng"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["RIPng"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -141,7 +143,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         """
         return ('RIPng',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RIPng':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_RIPng:  # pylint: disable=unused-argument
         """Read RIPng for IPv6.
 
         Structure of RIPng message [:rfc:`2080`]:
@@ -199,12 +201,12 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         return self._decode_next_layer(ripng, -1, len(self._get_payload()))
 
     def make(self, *,
-             command: 'Enum_RIPngCommand | int' = Enum_RIPngCommand.Request,
-             version: 'int' = RIPNG_VERSION,
-             reserved: 'int' = 0,
-             entries: 'Iterable[Data_RTE | Mapping[str, Any]]' = (),
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_RIPng':
+             command: Enum_RIPngCommand | int = Enum_RIPngCommand.Request,
+             version: int = RIPNG_VERSION,
+             reserved: int = 0,
+             entries: Iterable[Data_RTE | Mapping[str, Any]] = (),
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_RIPng:
         """Make (construct) packet data.
 
         Args:
@@ -242,7 +244,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         )
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -269,7 +271,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_RIPng') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_RIPng) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -283,7 +285,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         # NOTE: The version reads the cut record, which no entry of the table can (#2880, #4407).
         return {**super()._make_data(data), 'version': cls._rebuilt_version(data, RIPNG_VERSION)}
 
-    def _read_entry(self, entry: 'Schema_RTE', index: 'int', command: 'int', whole: 'bool') -> 'Data_RTE':
+    def _read_entry(self, entry: Schema_RTE, index: int, command: int, whole: bool) -> Data_RTE:
         """Read a route table entry, and check it where the data holds all of it.
 
         Args:
@@ -319,7 +321,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
             metric=entry.metric,
         )
 
-    def _make_entry(self, entry: 'Any', index: 'int') -> 'Schema_RTE':
+    def _make_entry(self, entry: Any, index: int) -> Schema_RTE:
         """Make a route table entry.
 
         Args:
@@ -344,7 +346,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
             metric=self._make_uint(given['metric'], bits=8, name=f'{name} metric'),
         )
 
-    def _make_version(self, version: 'Any') -> 'int':
+    def _make_version(self, version: Any) -> int:
         """Check that ``version`` is RIPng's, for :meth:`make` to write.
 
         Args:
@@ -361,7 +363,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         return int(version)
 
     @classmethod
-    def _check_version(cls, version: 'Any') -> 'None':
+    def _check_version(cls, version: Any) -> None:
         """Check that a parse's ``version`` keyword is RIPng's.
 
         Args:

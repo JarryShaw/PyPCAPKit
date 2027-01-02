@@ -17,6 +17,7 @@ capture engines, the dumpers and the toolkit. Each is the one home of its value
    ``pcapkit.protocols.misc.pcapng.schema`` (:issue:`2883`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 

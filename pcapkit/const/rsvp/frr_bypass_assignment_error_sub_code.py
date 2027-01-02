@@ -9,6 +9,7 @@ This module contains the constant enumeration for **RSVP Sub-Codes - 44 FRR Bypa
 which is automatically generated from :class:`pcapkit.vendor.rsvp.frr_bypass_assignment_error_sub_code.FRRBypassAssignmentErrorSubCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -36,7 +37,7 @@ class FRRBypassAssignmentErrorSubCode(EnumRegistry, IntEnum):
     One_to_one_Bypass_Already_In_use = 2
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -60,7 +61,7 @@ class FRRBypassAssignmentErrorSubCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'FRRBypassAssignmentErrorSubCode':
+    def _missing_(cls, value: int) -> FRRBypassAssignmentErrorSubCode:
         """Lookup function used when value is not found.
 
         Args:

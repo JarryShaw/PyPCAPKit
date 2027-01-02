@@ -9,6 +9,7 @@
    :func:`pcapkit.corekit.schema.short_read.replay_short_read` (:issue:`2674`).
 
 """
+from __future__ import annotations
 
 import abc
 import collections
@@ -51,8 +52,8 @@ _ST = TypeVar('_ST', bound='Type[Schema]')
 _BOOKKEEPING = ('__map__', '__map_reverse__', '__buffer__', '__updated__')
 
 
-def _note_cut(schema: 'Schema', field: 'FieldBase', length: 'int', byte: 'bytes',
-              packet: 'dict[str, Any]', cause: 'str') -> 'None':
+def _note_cut(schema: Schema, field: FieldBase, length: int, byte: bytes,
+              packet: dict[str, Any], cause: str) -> None:
     """Record a field the data ends inside, as its cut policy has it.
 
     Args:
@@ -76,7 +77,7 @@ def _note_cut(schema: 'Schema', field: 'FieldBase', length: 'int', byte: 'bytes'
     record_cut(schema, field.name, len(byte), cause=cause, packet=packet)  # type: ignore[arg-type]
 
 
-def schema_final(cls: '_ST', *, _finalised: 'bool' = True) -> '_ST':
+def schema_final(cls: _ST, *, _finalised: bool = True) -> _ST:
     """Finalise schema class.
 
     This decorator generates the attributes and methods of the decorated
@@ -225,7 +226,7 @@ class SchemaMeta(abc.ABCMeta):
     """
 
     @classmethod
-    def __prepare__(cls, name: 'str', bases: 'tuple[type, ...]', /, **kwds: 'Any') -> 'Mapping[str, object]':
+    def __prepare__(cls, name: str, bases: tuple[type, ...], /, **kwds: Any) -> Mapping[str, object]:
         """Prepare the namespace for the schema class.
 
         Args:
@@ -259,7 +260,7 @@ class SchemaMeta(abc.ABCMeta):
     #: which still collide one level up.
     _RESERVED_CLASS_KWARGS = frozenset({'mcls', 'name', 'bases', 'namespace', 'cls'})
 
-    def __new__(cls, name: 'str', bases: 'tuple[type, ...]', attrs: 'dict[str, Any]', /, **kwargs: 'Any') -> 'Type[Schema]':
+    def __new__(cls, name: str, bases: tuple[type, ...], attrs: dict[str, Any], /, **kwargs: Any) -> Type[Schema]:
         """Create the schema class.
 
         Args:
@@ -338,38 +339,38 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
     if TYPE_CHECKING:
         #: Mapping of name conflicts with builtin methods (original names to
         #: transformed names).
-        __map__: 'dict[str, str]'
+        __map__: dict[str, str]
         #: Mapping of name conflicts with builtin methods (transformed names to
         #: original names).
-        __map_reverse__: 'dict[str, str]'
+        __map_reverse__: dict[str, str]
         #: List of builtin methods.
-        __builtin__: 'set[str]'
+        __builtin__: set[str]
         #: Mapping of fields.
-        __fields__: 'OrderedDict[str, FieldBase]'
+        __fields__: OrderedDict[str, FieldBase]
         #: Mapping of field names to packed values.
-        __buffer__: 'dict[str, bytes]'
+        __buffer__: dict[str, bytes]
         #: Whether the schema has changed since it was last packed, so that
         #: :meth:`__bytes__` packs it again.
-        __updated__: 'bool'
+        __updated__: bool
         #: Octets of an enclosing :class:`~pcapkit.corekit.fields.misc.SchemaField`
         #: span that this nested schema left unread; set only when non-empty.
-        __remainder__: 'bytes'
+        __remainder__: bytes
         #: Octets this nested schema read before :attr:`__remainder__`.
-        __remainder_offset__: 'int'
+        __remainder_offset__: int
 
     #: Flag for finalised class initialisation.
-    __finalised__: 'FinalisedState' = FinalisedState.NONE
+    __finalised__: FinalisedState = FinalisedState.NONE
 
     #: Field name of the payload.
-    __payload__: 'str' = 'payload'
+    __payload__: str = 'payload'
     #: List of additional built-in names.
-    __additional__: 'list[str]' = []
+    __additional__: list[str] = []
     #: List of names to be excluded from :obj:`dict` conversion.
-    __excluded__: 'list[str]' = []
+    __excluded__: list[str] = []
 
     @classmethod
-    def from_dict(cls, dict_: 'Optional[Mapping[str, _VT] | Iterable[tuple[str, _VT]]]' = None,
-                  **kwargs: '_VT') -> 'Self':
+    def from_dict(cls, dict_: Optional[Mapping[str, _VT] | Iterable[tuple[str, _VT]]] = None,
+                  **kwargs: _VT) -> Self:
         r"""Create a new instance.
 
         * If ``dict_`` is a mapping, then does:
@@ -389,7 +390,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         self.__post_init__()
         return self
 
-    def to_dict(self) -> 'dict[str, _VT]':
+    def to_dict(self) -> dict[str, _VT]:
         """Convert :class:`Schema` into :obj:`dict`.
 
         Important:
@@ -429,11 +430,11 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 dict_[key] = self.__dict__[key]
         return dict_
 
-    def to_bytes(self) -> 'bytes':
+    def to_bytes(self) -> bytes:
         """Convert :class:`Schema` into :obj:`bytes`."""
         return self.__bytes__()
 
-    def get_payload(self, name: 'Optional[str]' = None) -> 'bytes':
+    def get_payload(self, name: Optional[str] = None) -> bytes:
         """Get payload of :class:`Schema`.
 
         Args:
@@ -457,7 +458,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             raise ProtocolUnbound(f'not a payload field: {name!r}')
         return self.__buffer__[name]
 
-    def pack(self, packet: 'Optional[dict[str, Any]]' = None) -> 'bytes':
+    def pack(self, packet: Optional[dict[str, Any]] = None) -> bytes:
         """Pack :class:`Schema` into :obj:`bytes`.
 
         Args:
@@ -578,7 +579,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         self.__updated__ = False
         return self.__bytes__()
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process.
 
         Args:
@@ -592,9 +593,9 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
 
     @classmethod
     @prepare
-    def unpack(cls, data: 'bytes | IO[bytes]',
-               length: 'Optional[int]' = None,
-               packet: 'Optional[dict[str, Any]]' = None) -> 'Self':
+    def unpack(cls, data: bytes | IO[bytes],
+               length: Optional[int] = None,
+               packet: Optional[dict[str, Any]] = None) -> Self:
         """Unpack :obj:`bytes` into :class:`Schema`.
 
         Args:
@@ -872,7 +873,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         return self
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -884,7 +885,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
 
         """
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after packing and/or unpacking process.
 
         Args:
@@ -896,7 +897,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         """
         return self
 
-    def __init_subclass__(cls, /, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, *args: Any, **kwargs: Any) -> None:
         """Refuse to derive from a finalised schema.
 
         :func:`typing.final` only informs the type checker:
@@ -924,7 +925,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         # consumes ``code`` and discards the rest, so tolerates a stray one.
         super().__init_subclass__(*args, **kwargs)
 
-    def __new__(cls, *args: '_VT', **kwargs: '_VT') -> 'Self':  # pylint: disable=unused-argument
+    def __new__(cls, *args: _VT, **kwargs: _VT) -> Self:  # pylint: disable=unused-argument
         """Create a new instance.
 
         The class will try to automatically generate ``__init__`` method with
@@ -981,7 +982,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
 
         return self
 
-    def __post_init__(self, packet: 'Optional[dict[str, Any]]' = None) -> 'None':
+    def __post_init__(self, packet: Optional[dict[str, Any]] = None) -> None:
         """Fill in the fields the caller left unset.
 
         Args:
@@ -1010,8 +1011,8 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         if packet is not None:
             self.pack(packet)
 
-    def __update__(self, dict_: 'Optional[Mapping[str, _VT] | Iterable[tuple[str, _VT]]]' = None,
-                   **kwargs: '_VT') -> 'None':
+    def __update__(self, dict_: Optional[Mapping[str, _VT] | Iterable[tuple[str, _VT]]] = None,
+                   **kwargs: _VT) -> None:
         # NOTE: A key named like a builtin method is stored as ``_<ClassName><key>``,
         # the renaming kept both ways in ``__map__`` and ``__map_reverse__``.
 
@@ -1056,7 +1057,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
 
     __init__ = __update__
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         temp = []  # type: list[str]
         values = self.__dict__
         for key in self.__ordered_keys():
@@ -1068,7 +1069,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         args = ', '.join(temp)
         return f'{type(self).__name__}({args})'
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         temp = []  # type: list[str]
         values = self.__dict__
         for key in self.__ordered_keys():
@@ -1084,7 +1085,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         args = ', '.join(temp)
         return f'{type(self).__name__}({args})'
 
-    def __bytes__(self) -> 'bytes':
+    def __bytes__(self) -> bytes:
         if self.__updated__:
             self.pack()
 
@@ -1094,17 +1095,17 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             buffer.append(value)
         return b''.join(buffer)
 
-    def __len__(self) -> 'int':
+    def __len__(self) -> int:
         return len(self.__bytes__())
 
-    def __iter__(self) -> 'Iterator[str]':
+    def __iter__(self) -> Iterator[str]:
         builtin, reverse = self.__builtin__, self.__map_reverse__
         for key in self.__ordered_keys():
             if key in builtin:
                 continue
             yield reverse.get(key, key)
 
-    def __getitem__(self, name: 'str') -> '_VT':
+    def __getitem__(self, name: str) -> _VT:
         # NOTE: Every key ``__iter__`` yields, so ``dict(schema)`` reads the values a
         # ``post_process`` stores, as IPv4's ``TSOption`` does (#1291); mangled keys by origin.
         if name in self.__fields__ or (name not in self.__builtin__ and name not in self.__map_reverse__):
@@ -1112,7 +1113,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             return self.__dict__[key]
         raise KeyError(name)
 
-    def __setattr__(self, name: 'str', value: '_VT') -> 'None':
+    def __setattr__(self, name: str, value: _VT) -> None:
         if name in self.__fields__:
             key = self.__map__.get(name, name)
             self.__dict__[key] = value
@@ -1121,7 +1122,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             return
         return super().__setattr__(name, value)
 
-    def __delattr__(self, name: 'str') -> 'None':
+    def __delattr__(self, name: str) -> None:
         if name in self.__fields__:
             key = self.__map__.get(name, name)
             del self.__dict__[key]
@@ -1129,7 +1130,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             return
         return super().__delattr__(name)
 
-    def _cut_short_read(self) -> 'None':
+    def _cut_short_read(self) -> None:
         """Cut the packed buffers back to the octets a short read consumed.
 
         A schema whose data ended inside one of its fields records, as
@@ -1155,7 +1156,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 self.__buffer__[key] = self.__buffer__[key][:count]
                 cut = True
 
-    def _frame_end_field(self) -> 'Optional[str]':
+    def _frame_end_field(self) -> Optional[str]:
         """The field this header's message runs to the end of its frame in, if any.
 
         Returns:
@@ -1198,7 +1199,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             return name if near != far else None
         return None
 
-    def __ordered_keys(self) -> 'list[str]':
+    def __ordered_keys(self) -> list[str]:
         """Every key in :attr:`~object.__dict__`, the fields first.
 
         The fields set come in :attr:`__fields__` order, as stored (see
@@ -1240,7 +1241,7 @@ class _EnumRegistry(collections.defaultdict):
 
     """
 
-    def __missing__(self, key: 'Any') -> 'Any':
+    def __missing__(self, key: Any) -> Any:
         """Return the fallback for an unregistered ``key``, without storing it.
 
         Args:
@@ -1270,10 +1271,10 @@ class EnumMeta(SchemaMeta, Generic[_ET]):
 
     if TYPE_CHECKING:
         #: Mapping of enumeration numbers to schemas (**internal use only**).
-        __enum__: 'DefaultDict[_ET, Type[EnumSchema]]'
+        __enum__: DefaultDict[_ET, Type[EnumSchema]]
 
     @property
-    def registry(cls) -> 'DefaultDict[_ET, Type[EnumSchema]]':
+    def registry(cls) -> DefaultDict[_ET, Type[EnumSchema]]:
         """Mapping of enumeration numbers to schemas.
 
         Important:
@@ -1332,14 +1333,14 @@ class EnumSchema(Schema, Generic[_ET], metaclass=EnumMeta):
 
     #: Callback to return the default schema for enumeration mapping,
     #: by default is a ``lambda: None`` statement.
-    __default__: 'Callable[[], Type[Self]]' = lambda: None  # type: ignore[assignment,return-value]
+    __default__: Callable[[], Type[Self]] = lambda: None  # type: ignore[assignment,return-value]
 
     if TYPE_CHECKING:
         #: Mapping of enumeration numbers to schemas.
-        __enum__: 'DefaultDict[_ET, Type[Self]]'
+        __enum__: DefaultDict[_ET, Type[Self]]
 
     @property
-    def registry(self) -> 'DefaultDict[_ET, Type[Self]]':
+    def registry(self) -> DefaultDict[_ET, Type[Self]]:
         """Mapping of enumeration numbers to schemas.
 
         Note:
@@ -1358,7 +1359,7 @@ class EnumSchema(Schema, Generic[_ET], metaclass=EnumMeta):
         return self.__enum__
 
     @classmethod
-    def register(cls, code: '_ET', schema: 'Type[Self]') -> 'None':
+    def register(cls, code: _ET, schema: Type[Self]) -> None:
         """Register enumeration to :attr:`__enum__` mapping.
 
         Args:
@@ -1391,7 +1392,7 @@ class EnumSchema(Schema, Generic[_ET], metaclass=EnumMeta):
 
         cls.__enum__[code] = schema  # type: ignore[index]
 
-    def __init_subclass__(cls, /, code: 'Optional[_ET | Iterable[_ET]]' = None, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, code: Optional[_ET | Iterable[_ET]] = None, *args: Any, **kwargs: Any) -> None:
         """Register enumeration to :attr:`registry` mapping.
 
         Args:

@@ -27,6 +27,8 @@ control channel of the File Transfer Protocol (FTP) [*]_; the data channel is
    modules (:issue:`2285`).
 
 """
+from __future__ import annotations
+
 from enum import auto
 from typing import TYPE_CHECKING
 
@@ -55,7 +57,7 @@ __all__ = ['FTP']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
 class Type(EnumLookup, StrEnum):
@@ -82,12 +84,12 @@ class FTP(Application[Data_FTP, Schema_FTP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["File Transfer Protocol"]':
+    def name(self) -> Literal["File Transfer Protocol"]:
         """Name of current protocol."""
         return 'File Transfer Protocol'
 
     @property
-    def length(self) -> 'NoReturn':
+    def length(self) -> NoReturn:
         """Header length of current protocol.
 
         Raises:
@@ -100,7 +102,7 @@ class FTP(Application[Data_FTP, Schema_FTP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_FTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_FTP:  # pylint: disable=unused-argument
         """Read File Transfer Protocol (FTP).
 
         Args:
@@ -164,14 +166,14 @@ class FTP(Application[Data_FTP, Schema_FTP],
         return ftp
 
     def make(self, *,
-             cmmd: 'Optional[Enum_Command | str | bytes | bytearray]' = None,
-             code: 'Optional[Enum_ReturnCode | int | str | bytes | bytearray]' = None,
-             args: 'Optional[str | bytes | bytearray]' = None,
-             more: 'bool' = False,
-             charset: 'Optional[str]' = None,
-             raw_cmmd: 'Optional[bytes]' = None,
-             lines: 'Iterable[bytes]' = (),
-             **kwargs: 'Any') -> 'Schema_FTP':
+             cmmd: Optional[Enum_Command | str | bytes | bytearray] = None,
+             code: Optional[Enum_ReturnCode | int | str | bytes | bytearray] = None,
+             args: Optional[str | bytes | bytearray] = None,
+             more: bool = False,
+             charset: Optional[str] = None,
+             raw_cmmd: Optional[bytes] = None,
+             lines: Iterable[bytes] = (),
+             **kwargs: Any) -> Schema_FTP:
         """Make (construct) packet data.
 
         The line is terminated with CRLF. Arguments of :obj:`None` write no
@@ -258,7 +260,7 @@ class FTP(Application[Data_FTP, Schema_FTP],
         )
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -291,7 +293,7 @@ class FTP(Application[Data_FTP, Schema_FTP],
     ##########################################################################
 
     @staticmethod
-    def _make_code(code: 'Enum_ReturnCode | int | str | bytes | bytearray') -> 'bytes':
+    def _make_code(code: Enum_ReturnCode | int | str | bytes | bytearray) -> bytes:
         """Render a reply code as the three digits a reply line opens with.
 
         The three digits hold ``0``--``999``, which is what the ``[0-9]{3}``

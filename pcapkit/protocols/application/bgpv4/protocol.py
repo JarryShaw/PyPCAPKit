@@ -71,6 +71,8 @@ Path Identifier.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import collections
 import ipaddress
 from collections.abc import Iterable, Mapping
@@ -183,7 +185,7 @@ _SUBCODES = {
 }  # type: dict[Enum_ErrorCode, ModuleDescriptor[IntEnum]]
 
 
-def _as_path_segments(data: 'bytes', width: 'int') -> 'Optional[list[tuple[int, int, tuple[int, ...]]]]':
+def _as_path_segments(data: bytes, width: int) -> Optional[list[tuple[int, int, tuple[int, ...]]]]:
     """Split an AS path into its segments at AS numbers of ``width`` octets.
 
     Args:
@@ -211,7 +213,7 @@ def _as_path_segments(data: 'bytes', width: 'int') -> 'Optional[list[tuple[int, 
     return segments
 
 
-def _lays_out(data: 'bytes', width: 'int') -> 'bool':
+def _lays_out(data: bytes, width: int) -> bool:
     """Whether AS numbers of ``width`` octets lay an AS path out well-formed.
 
     Args:
@@ -385,17 +387,17 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Border Gateway Protocol 4"]':
+    def name(self) -> Literal["Border Gateway Protocol 4"]:
         """Name of current protocol."""
         return 'Border Gateway Protocol 4'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the whole message."""
         return self._info.length
 
     @property
-    def type(self) -> 'Enum_MessageType':
+    def type(self) -> Enum_MessageType:
         """Type of current message."""
         return self._info.type
 
@@ -404,7 +406,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["BGP-4"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["BGP-4"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -414,8 +416,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return ('BGP-4',)
 
-    def read(self, length: 'Optional[int]' = None, *, chained: 'bool' = False,  # pylint: disable=arguments-differ
-             **kwargs: 'Any') -> 'Data_BGPv4':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, chained: bool = False,  # pylint: disable=arguments-differ
+             **kwargs: Any) -> Data_BGPv4:  # pylint: disable=unused-argument
         """Read Border Gateway Protocol.
 
         Structure of BGP message header [:rfc:`4271`]:
@@ -486,12 +488,12 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return self._decode_next_layer(bgp, -1, length - schema.length)
 
     def make(self, *,
-             marker: 'bytes' = BGP_MARKER,
-             total_length: 'Optional[int]' = None,
-             type: 'Enum_MessageType | int' = Enum_MessageType.KEEPALIVE,  # pylint: disable=redefined-builtin
-             message: 'Optional[bytes | Data_Message | Mapping[str, Any]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_BGPv4':  # pylint: disable=unused-argument
+             marker: bytes = BGP_MARKER,
+             total_length: Optional[int] = None,
+             type: Enum_MessageType | int = Enum_MessageType.KEEPALIVE,  # pylint: disable=redefined-builtin
+             message: Optional[bytes | Data_Message | Mapping[str, Any]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_BGPv4:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -551,8 +553,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         )
 
     @classmethod
-    def register_message(cls, code: 'Enum_MessageType',
-                         meth: 'str | tuple[MessageParser, MessageConstructor]') -> 'None':
+    def register_message(cls, code: Enum_MessageType,
+                         meth: str | tuple[MessageParser, MessageConstructor]) -> None:
         """Register a message parser.
 
         Args:
@@ -575,8 +577,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         cls.__message__[code] = meth
 
     @classmethod
-    def register_capability(cls, code: 'Enum_Capability',
-                            meth: 'str | tuple[CapabilityParser, CapabilityConstructor]') -> 'None':
+    def register_capability(cls, code: Enum_Capability,
+                            meth: str | tuple[CapabilityParser, CapabilityConstructor]) -> None:
         """Register a capability value parser.
 
         Args:
@@ -599,8 +601,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         cls.__capability__[code] = meth
 
     @classmethod
-    def register_attribute(cls, code: 'Enum_PathAttribute',
-                           meth: 'str | tuple[AttributeParser, AttributeConstructor]') -> 'None':
+    def register_attribute(cls, code: Enum_PathAttribute,
+                           meth: str | tuple[AttributeParser, AttributeConstructor]) -> None:
         """Register a path attribute value parser.
 
         Args:
@@ -636,7 +638,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     # Utilities.
     ##########################################################################
 
-    def _check_bgp_length(self, type_: 'Enum_MessageType', length: 'int') -> 'None':
+    def _check_bgp_length(self, type_: Enum_MessageType, length: int) -> None:
         """Check a message's Length against those its Type takes.
 
         Args:
@@ -667,7 +669,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 report(f'{self.alias}: {name} invalid length: {length}, with no BGP Extended Message',
                        verdict=engine_verdict(MIMIC_RULES.rule))
 
-    def _read_bgp_message(self, type_: 'Enum_MessageType', data: 'bytes') -> 'Data_Message | bytes':
+    def _read_bgp_message(self, type_: Enum_MessageType, data: bytes) -> Data_Message | bytes:
         """Read a message by the method :attr:`__message__` registers for its Type.
 
         Args:
@@ -685,7 +687,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         parser, _ = self._lookup_bgp('message', type_)
         return parser(type_, data)
 
-    def _make_bgp_message(self, type_: 'Enum_MessageType', message: 'Any') -> 'bytes':
+    def _make_bgp_message(self, type_: Enum_MessageType, message: Any) -> bytes:
         """Make a message by the method :attr:`__message__` registers for its Type.
 
         Args:
@@ -715,7 +717,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             octets = constructor(type_, fields)
         return octets
 
-    def _read_msg_unknown(self, type_: 'Enum_MessageType', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_msg_unknown(self, type_: Enum_MessageType, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read a message with no format registered: its raw octets.
 
         Args:
@@ -728,7 +730,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return data
 
-    def _read_msg_open(self, type_: 'Enum_MessageType', data: 'bytes') -> 'Data_Open':  # pylint: disable=unused-argument
+    def _read_msg_open(self, type_: Enum_MessageType, data: bytes) -> Data_Open:  # pylint: disable=unused-argument
         """Read an OPEN message (:rfc:`4271#section-4.2`, :rfc:`9072#section-2`).
 
         Structure of BGP OPEN message:
@@ -810,7 +812,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ])
         return open_
 
-    def _read_msg_update(self, type_: 'Enum_MessageType', data: 'bytes') -> 'Data_Update':  # pylint: disable=unused-argument
+    def _read_msg_update(self, type_: Enum_MessageType, data: bytes) -> Data_Update:  # pylint: disable=unused-argument
         """Read an UPDATE message (:rfc:`4271#section-4.3`).
 
         Structure of BGP UPDATE message:
@@ -871,7 +873,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         self._check_bgp_attributes(update.path_attributes, bool(nlri))
         return update
 
-    def _read_msg_notification(self, type_: 'Enum_MessageType', data: 'bytes') -> 'Data_Notification':  # pylint: disable=unused-argument
+    def _read_msg_notification(self, type_: Enum_MessageType, data: bytes) -> Data_Notification:  # pylint: disable=unused-argument
         """Read a NOTIFICATION message (:rfc:`4271#section-4.5`).
 
         Structure of BGP NOTIFICATION message:
@@ -928,7 +930,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             data=data[2:],
         )
 
-    def _read_msg_keepalive(self, type_: 'Enum_MessageType', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_msg_keepalive(self, type_: Enum_MessageType, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read a KEEPALIVE message (:rfc:`4271#section-4.4`), its header alone.
 
         Args:
@@ -942,7 +944,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return data
 
-    def _read_msg_route_refresh(self, type_: 'Enum_MessageType', data: 'bytes') -> 'Data_RouteRefresh':  # pylint: disable=unused-argument
+    def _read_msg_route_refresh(self, type_: Enum_MessageType, data: bytes) -> Data_RouteRefresh:  # pylint: disable=unused-argument
         """Read a ROUTE-REFRESH message (:rfc:`2918#section-3`, :rfc:`7313#section-3.2`).
 
         Structure of BGP ROUTE-REFRESH message:
@@ -995,7 +997,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             data=rest,
         )
 
-    def _read_cap_unknown(self, code: 'Enum_Capability', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_cap_unknown(self, code: Enum_Capability, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read a capability value with no format registered: its raw octets.
 
         Args:
@@ -1008,7 +1010,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return data
 
-    def _read_cap_multiprotocol(self, code: 'Enum_Capability', data: 'bytes') -> 'Data_MultiprotocolExtensions':
+    def _read_cap_multiprotocol(self, code: Enum_Capability, data: bytes) -> Data_MultiprotocolExtensions:
         """Read a Multiprotocol Extensions capability (:rfc:`4760#section-8`).
 
         Args:
@@ -1029,7 +1031,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             safi=Enum_SAFI.get(data[3]),
         )
 
-    def _read_cap_empty(self, code: 'Enum_Capability', data: 'bytes') -> 'bytes':
+    def _read_cap_empty(self, code: Enum_Capability, data: bytes) -> bytes:
         """Read a capability of no value, as the Route Refresh (:rfc:`2918#section-3`),
         the BGP Extended Message (:rfc:`8654#section-3`) and the Enhanced Route Refresh
         (:rfc:`7313#section-3.1`) capabilities are.
@@ -1048,7 +1050,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         self._check_bgp_size(self._bgp_name('Capability', code), data, BGP_CAPABILITY_LENGTH['empty'])
         return data
 
-    def _read_cap_graceful_restart(self, code: 'Enum_Capability', data: 'bytes') -> 'Data_GracefulRestart':
+    def _read_cap_graceful_restart(self, code: Enum_Capability, data: bytes) -> Data_GracefulRestart:
         """Read a Graceful Restart capability (:rfc:`4724#section-3`).
 
         Args:
@@ -1074,7 +1076,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ) for offset in range(2, len(data), 4)),
         )
 
-    def _read_cap_four_octet_as(self, code: 'Enum_Capability', data: 'bytes') -> 'Data_FourOctetAS':
+    def _read_cap_four_octet_as(self, code: Enum_Capability, data: bytes) -> Data_FourOctetAS:
         """Read a Support for 4-octet AS number capability (:rfc:`6793#section-3`).
 
         Args:
@@ -1093,7 +1095,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             asn=int.from_bytes(data, 'big'),
         )
 
-    def _read_cap_add_path(self, code: 'Enum_Capability', data: 'bytes') -> 'Data_AddPath':
+    def _read_cap_add_path(self, code: Enum_Capability, data: bytes) -> Data_AddPath:
         """Read an ADD-PATH capability (:rfc:`7911#section-4`).
 
         Args:
@@ -1117,7 +1119,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ) for offset in range(0, len(data), 4)),
         )
 
-    def _read_attr_unknown(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_attr_unknown(self, code: Enum_PathAttribute, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read an attribute value with no format registered: its raw octets.
 
         Args:
@@ -1130,7 +1132,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return data
 
-    def _read_attr_origin(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_Origin':
+    def _read_attr_origin(self, code: Enum_PathAttribute, data: bytes) -> Data_Origin:
         """Read an ORIGIN attribute (:rfc:`4271#section-5.1.1`).
 
         Args:
@@ -1149,7 +1151,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             origin=Enum_Origin.get(data[0]),
         )
 
-    def _read_attr_as_path(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_ASPath | bytes':
+    def _read_attr_as_path(self, code: Enum_PathAttribute, data: bytes) -> Data_ASPath | bytes:
         """Read an AS_PATH or an AS4_PATH attribute (:rfc:`4271#section-4.3`, :rfc:`6793#section-3`).
 
         Args:
@@ -1203,7 +1205,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             asn_length=width,
         )
 
-    def _read_attr_next_hop(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_Address':
+    def _read_attr_next_hop(self, code: Enum_PathAttribute, data: bytes) -> Data_Address:
         """Read a NEXT_HOP attribute (:rfc:`4271#section-5.1.3`).
 
         Args:
@@ -1222,7 +1224,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             address=ipaddress.IPv4Address(data),
         )
 
-    def _read_attr_integer(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_Integer':
+    def _read_attr_integer(self, code: Enum_PathAttribute, data: bytes) -> Data_Integer:
         """Read an attribute of a 4-octet unsigned integer.
 
         Args:
@@ -1241,7 +1243,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             value=int.from_bytes(data, 'big'),
         )
 
-    def _read_attr_empty(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'bytes':
+    def _read_attr_empty(self, code: Enum_PathAttribute, data: bytes) -> bytes:
         """Read an attribute of no value, as an ATOMIC_AGGREGATE (:rfc:`4271#section-5.1.6`).
 
         Args:
@@ -1258,7 +1260,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['empty'])
         return data
 
-    def _read_attr_aggregator(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_Aggregator':
+    def _read_attr_aggregator(self, code: Enum_PathAttribute, data: bytes) -> Data_Aggregator:
         """Read an AGGREGATOR or an AS4_AGGREGATOR attribute (:rfc:`4271#section-5.1.7`, :rfc:`6793#section-3`).
 
         Args:
@@ -1294,7 +1296,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             asn_length=width,
         )
 
-    def _read_attr_communities(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_Communities':
+    def _read_attr_communities(self, code: Enum_PathAttribute, data: bytes) -> Data_Communities:
         """Read a COMMUNITIES attribute (:rfc:`1997`).
 
         Args:
@@ -1314,7 +1316,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             communities=tuple(int.from_bytes(data[offset:offset + 4], 'big') for offset in range(0, len(data), 4)),
         )
 
-    def _read_attr_cluster_list(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_ClusterList':
+    def _read_attr_cluster_list(self, code: Enum_PathAttribute, data: bytes) -> Data_ClusterList:
         """Read a CLUSTER_LIST attribute (:rfc:`4456#section-8`).
 
         Args:
@@ -1334,7 +1336,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             cluster_ids=tuple(int.from_bytes(data[offset:offset + 4], 'big') for offset in range(0, len(data), 4)),
         )
 
-    def _read_attr_mp_reach_nlri(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_MPReachNLRI':
+    def _read_attr_mp_reach_nlri(self, code: Enum_PathAttribute, data: bytes) -> Data_MPReachNLRI:
         """Read an MP_REACH_NLRI attribute (:rfc:`4760#section-3`).
 
         Args:
@@ -1371,7 +1373,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             nlri=nlri,
         )
 
-    def _read_attr_mp_unreach_nlri(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_MPUnreachNLRI':
+    def _read_attr_mp_unreach_nlri(self, code: Enum_PathAttribute, data: bytes) -> Data_MPUnreachNLRI:
         """Read an MP_UNREACH_NLRI attribute (:rfc:`4760#section-4`).
 
         Args:
@@ -1399,8 +1401,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             withdrawn_routes=routes,
         )
 
-    def _read_attr_extended_communities(self, code: 'Enum_PathAttribute',
-                                        data: 'bytes') -> 'Data_ExtendedCommunities':
+    def _read_attr_extended_communities(self, code: Enum_PathAttribute,
+                                        data: bytes) -> Data_ExtendedCommunities:
         """Read an EXTENDED_COMMUNITIES attribute (:rfc:`4360#section-2`).
 
         Args:
@@ -1420,7 +1422,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             communities=tuple(data[offset:offset + 8] for offset in range(0, len(data), 8)),
         )
 
-    def _read_attr_large_communities(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_LargeCommunities':
+    def _read_attr_large_communities(self, code: Enum_PathAttribute, data: bytes) -> Data_LargeCommunities:
         """Read a LARGE_COMMUNITY attribute (:rfc:`8092#section-3`).
 
         Args:
@@ -1444,7 +1446,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ) for offset in range(0, len(data), 12)),
         )
 
-    def _make_msg_unknown(self, type_: 'Enum_MessageType', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_msg_unknown(self, type_: Enum_MessageType, data: Mapping[str, Any]) -> bytes:
         """Make a message with no format registered.
 
         Args:
@@ -1462,7 +1464,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             raise ProtocolError(f'{self.alias}: {self._bgp_name("Type", type_)} no constructor; give its octets')
         return b''
 
-    def _make_msg_open(self, type_: 'Enum_MessageType', data: 'Data_Open | Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_msg_open(self, type_: Enum_MessageType, data: Data_Open | Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an OPEN message.
 
         Args:
@@ -1512,7 +1514,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return (bytes((version,)) + my_as.to_bytes(2, 'big') + hold_time.to_bytes(2, 'big')
                 + identifier.to_bytes(4, 'big') + head + octets + remainder)
 
-    def _make_msg_update(self, type_: 'Enum_MessageType', data: 'Data_Update | Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_msg_update(self, type_: Enum_MessageType, data: Data_Update | Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an UPDATE message.
 
         Args:
@@ -1547,8 +1549,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                                   name='[Type 2] Total Path Attribute Length').to_bytes(2, 'big')
                 + attributes + nlri)
 
-    def _make_msg_notification(self, type_: 'Enum_MessageType',  # pylint: disable=unused-argument
-                               data: 'Data_Notification | Mapping[str, Any]') -> 'bytes':
+    def _make_msg_notification(self, type_: Enum_MessageType,  # pylint: disable=unused-argument
+                               data: Data_Notification | Mapping[str, Any]) -> bytes:
         """Make a NOTIFICATION message.
 
         Args:
@@ -1568,7 +1570,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         subcode = self._make_uint(data.get('subcode', 0), bits=8, name='[Type 3] error subcode')
         return bytes((int(code), subcode)) + self._make_bgp_octets(data.get('data', b''), '[Type 3] data')
 
-    def _make_msg_keepalive(self, type_: 'Enum_MessageType', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_msg_keepalive(self, type_: Enum_MessageType, data: Mapping[str, Any]) -> bytes:
         """Make a KEEPALIVE message, its header alone.
 
         Args:
@@ -1584,8 +1586,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return self._make_msg_unknown(type_, data)
 
-    def _make_msg_route_refresh(self, type_: 'Enum_MessageType',  # pylint: disable=unused-argument
-                                data: 'Data_RouteRefresh | Mapping[str, Any]') -> 'bytes':
+    def _make_msg_route_refresh(self, type_: Enum_MessageType,  # pylint: disable=unused-argument
+                                data: Data_RouteRefresh | Mapping[str, Any]) -> bytes:
         """Make a ROUTE-REFRESH message.
 
         Args:
@@ -1606,7 +1608,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return (int(afi).to_bytes(2, 'big') + bytes((int(subtype), int(safi)))
                 + self._make_bgp_octets(data.get('data', b''), '[Type 5] data'))
 
-    def _make_cap_unknown(self, code: 'Enum_Capability', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_cap_unknown(self, code: Enum_Capability, data: Mapping[str, Any]) -> bytes:
         """Make a capability value with no format registered.
 
         Args:
@@ -1625,8 +1627,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                                 'octets')
         return b''
 
-    def _make_cap_multiprotocol(self, code: 'Enum_Capability',
-                                data: 'Data_MultiprotocolExtensions | Mapping[str, Any]') -> 'bytes':
+    def _make_cap_multiprotocol(self, code: Enum_Capability,
+                                data: Data_MultiprotocolExtensions | Mapping[str, Any]) -> bytes:
         """Make a Multiprotocol Extensions capability.
 
         Args:
@@ -1646,7 +1648,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         safi = self._make_index(data.get('safi', 1), Enum_SAFI, bits=8, name=f'{name} SAFI')
         return int(afi).to_bytes(2, 'big') + bytes((reserved, int(safi)))
 
-    def _make_cap_empty(self, code: 'Enum_Capability', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_cap_empty(self, code: Enum_Capability, data: Mapping[str, Any]) -> bytes:
         """Make a capability of no value.
 
         Args:
@@ -1662,8 +1664,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return self._make_cap_unknown(code, data)
 
-    def _make_cap_graceful_restart(self, code: 'Enum_Capability',
-                                   data: 'Data_GracefulRestart | Mapping[str, Any]') -> 'bytes':
+    def _make_cap_graceful_restart(self, code: Enum_Capability,
+                                   data: Data_GracefulRestart | Mapping[str, Any]) -> bytes:
         """Make a Graceful Restart capability.
 
         Args:
@@ -1693,7 +1695,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             out += int(afi).to_bytes(2, 'big') + bytes((int(safi), bits))
         return bytes(out)
 
-    def _make_cap_four_octet_as(self, code: 'Enum_Capability', data: 'Data_FourOctetAS | Mapping[str, Any]') -> 'bytes':
+    def _make_cap_four_octet_as(self, code: Enum_Capability, data: Data_FourOctetAS | Mapping[str, Any]) -> bytes:
         """Make a Support for 4-octet AS number capability.
 
         Args:
@@ -1710,7 +1712,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         name = self._bgp_name('Capability', code)
         return self._make_uint(data.get('asn', 0), bits=32, name=f'{name} AS number').to_bytes(4, 'big')
 
-    def _make_cap_add_path(self, code: 'Enum_Capability', data: 'Data_AddPath | Mapping[str, Any]') -> 'bytes':
+    def _make_cap_add_path(self, code: Enum_Capability, data: Data_AddPath | Mapping[str, Any]) -> bytes:
         """Make an ADD-PATH capability.
 
         Args:
@@ -1737,7 +1739,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             out += int(afi).to_bytes(2, 'big') + bytes((int(safi), send_receive))
         return bytes(out)
 
-    def _make_attr_unknown(self, code: 'Enum_PathAttribute', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_attr_unknown(self, code: Enum_PathAttribute, data: Mapping[str, Any]) -> bytes:
         """Make an attribute value with no format registered.
 
         Args:
@@ -1756,7 +1758,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                                 'octets')
         return b''
 
-    def _make_attr_origin(self, code: 'Enum_PathAttribute', data: 'Data_Origin | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_origin(self, code: Enum_PathAttribute, data: Data_Origin | Mapping[str, Any]) -> bytes:
         """Make an ORIGIN attribute.
 
         Args:
@@ -1774,7 +1776,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return bytes((int(self._make_index(data.get('origin', Enum_Origin.IGP), Enum_Origin, bits=8,
                                            name=f'{name} origin')),))
 
-    def _make_attr_as_path(self, code: 'Enum_PathAttribute', data: 'Data_ASPath | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_as_path(self, code: Enum_PathAttribute, data: Data_ASPath | Mapping[str, Any]) -> bytes:
         """Make an AS_PATH or an AS4_PATH attribute.
 
         Args:
@@ -1824,7 +1826,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             out += bytes((int(type_), len(asns))) + b''.join(asn.to_bytes(width, 'big') for asn in asns)
         return bytes(out)
 
-    def _make_attr_next_hop(self, code: 'Enum_PathAttribute', data: 'Data_Address | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_next_hop(self, code: Enum_PathAttribute, data: Data_Address | Mapping[str, Any]) -> bytes:
         """Make a NEXT_HOP attribute.
 
         Args:
@@ -1841,7 +1843,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         name = f'{self.alias}: {self._bgp_name("Attribute", code)} address'
         return parse_ip_address(data.get('address', 0), name, version=4).packed
 
-    def _make_attr_integer(self, code: 'Enum_PathAttribute', data: 'Data_Integer | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_integer(self, code: Enum_PathAttribute, data: Data_Integer | Mapping[str, Any]) -> bytes:
         """Make an attribute of a 4-octet unsigned integer.
 
         Args:
@@ -1858,7 +1860,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         name = self._bgp_name('Attribute', code)
         return self._make_uint(data.get('value', 0), bits=32, name=f'{name} value').to_bytes(4, 'big')
 
-    def _make_attr_empty(self, code: 'Enum_PathAttribute', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_attr_empty(self, code: Enum_PathAttribute, data: Mapping[str, Any]) -> bytes:
         """Make an attribute of no value.
 
         Args:
@@ -1874,7 +1876,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         return self._make_attr_unknown(code, data)
 
-    def _make_attr_aggregator(self, code: 'Enum_PathAttribute', data: 'Data_Aggregator | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_aggregator(self, code: Enum_PathAttribute, data: Data_Aggregator | Mapping[str, Any]) -> bytes:
         """Make an AGGREGATOR or an AS4_AGGREGATOR attribute.
 
         Args:
@@ -1906,8 +1908,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         address = parse_ip_address(data.get('address', 0), f'{self.alias}: {name} address', version=4)
         return asn.to_bytes(width, 'big') + address.packed
 
-    def _make_attr_communities(self, code: 'Enum_PathAttribute',
-                               data: 'Data_Communities | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_communities(self, code: Enum_PathAttribute,
+                               data: Data_Communities | Mapping[str, Any]) -> bytes:
         """Make a COMMUNITIES attribute.
 
         Args:
@@ -1925,8 +1927,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return b''.join(self._make_uint(value, bits=32, name=f'{name} community').to_bytes(4, 'big')
                         for value in self._bgp_sequence(data.get('communities', ()), f'{name} communities'))
 
-    def _make_attr_cluster_list(self, code: 'Enum_PathAttribute',
-                                data: 'Data_ClusterList | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_cluster_list(self, code: Enum_PathAttribute,
+                                data: Data_ClusterList | Mapping[str, Any]) -> bytes:
         """Make a CLUSTER_LIST attribute.
 
         Args:
@@ -1944,8 +1946,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return b''.join(self._make_uint(value, bits=32, name=f'{name} CLUSTER_ID').to_bytes(4, 'big')
                         for value in self._bgp_sequence(data.get('cluster_ids', ()), f'{name} CLUSTER_IDs'))
 
-    def _make_attr_mp_reach_nlri(self, code: 'Enum_PathAttribute',
-                                 data: 'Data_MPReachNLRI | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_mp_reach_nlri(self, code: Enum_PathAttribute,
+                                 data: Data_MPReachNLRI | Mapping[str, Any]) -> bytes:
         """Make an MP_REACH_NLRI attribute.
 
         Args:
@@ -1984,8 +1986,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         reserved = self._make_uint(data.get('reserved', 0), bits=8, name=f'{name} reserved')
         return int(afi).to_bytes(2, 'big') + bytes((int(safi), size)) + next_hop + bytes((reserved,)) + nlri
 
-    def _make_attr_mp_unreach_nlri(self, code: 'Enum_PathAttribute',
-                                   data: 'Data_MPUnreachNLRI | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_mp_unreach_nlri(self, code: Enum_PathAttribute,
+                                   data: Data_MPUnreachNLRI | Mapping[str, Any]) -> bytes:
         """Make an MP_UNREACH_NLRI attribute.
 
         Args:
@@ -2012,8 +2014,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             routes = self._make_bgp_octets(data.get('withdrawn_routes', b''), f'{name} Withdrawn Routes')
         return int(afi).to_bytes(2, 'big') + bytes((int(safi),)) + routes
 
-    def _make_attr_extended_communities(self, code: 'Enum_PathAttribute',
-                                        data: 'Data_ExtendedCommunities | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_extended_communities(self, code: Enum_PathAttribute,
+                                        data: Data_ExtendedCommunities | Mapping[str, Any]) -> bytes:
         """Make an EXTENDED_COMMUNITIES attribute.
 
         Args:
@@ -2031,8 +2033,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return b''.join(self._make_octets(value, size=8, name=f'{name} community')
                         for value in self._bgp_sequence(data.get('communities', ()), f'{name} communities'))
 
-    def _make_attr_large_communities(self, code: 'Enum_PathAttribute',
-                                     data: 'Data_LargeCommunities | Mapping[str, Any]') -> 'bytes':
+    def _make_attr_large_communities(self, code: Enum_PathAttribute,
+                                     data: Data_LargeCommunities | Mapping[str, Any]) -> bytes:
         """Make a LARGE_COMMUNITY attribute.
 
         Args:
@@ -2058,8 +2060,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                     out += self._make_uint(fields.get(key, 0), bits=32, name=f'{name} {key}').to_bytes(4, 'big')
         return bytes(out)
 
-    def _lookup_bgp(self, kind: 'Literal["message", "capability", "attribute"]',
-                    code: 'Any') -> 'tuple[Callable[..., Any], Callable[..., Any]]':
+    def _lookup_bgp(self, kind: Literal["message", "capability", "attribute"],
+                    code: Any) -> tuple[Callable[..., Any], Callable[..., Any]]:
         """Look up the parser and constructor of a message, a capability value or an attribute value.
 
         Args:
@@ -2093,8 +2095,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             raise ProtocolError(f'{self.alias}: no {kind} methods named {entry!r}')
         return parser, constructor
 
-    def _read_bgp_parameters(self, data: 'bytes', after: 'bytes',
-                             extended: 'bool') -> 'tuple[Data_OptionalParameter, ...]':
+    def _read_bgp_parameters(self, data: bytes, after: bytes,
+                             extended: bool) -> tuple[Data_OptionalParameter, ...]:
         """Read the Optional Parameters of an OPEN message.
 
         Args:
@@ -2144,8 +2146,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             offset = end
         return tuple(parameters)
 
-    def _make_bgp_parameters(self, parameters: 'Iterable[Data_OptionalParameter | Mapping[str, Any]]',
-                             extended: 'Optional[bool]') -> 'tuple[bytes, bool]':
+    def _make_bgp_parameters(self, parameters: Iterable[Data_OptionalParameter | Mapping[str, Any]],
+                             extended: Optional[bool]) -> tuple[bytes, bool]:
         """Make the Optional Parameters of an OPEN message.
 
         Args:
@@ -2200,8 +2202,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                                 'format')
         return bytes(out), extended
 
-    def _read_bgp_capabilities(self, data: 'bytes', after: 'bytes',
-                               extended: 'bool') -> 'tuple[Data_Capability, ...] | bytes':
+    def _read_bgp_capabilities(self, data: bytes, after: bytes,
+                               extended: bool) -> tuple[Data_Capability, ...] | bytes:
         """Read the capabilities of a Capabilities parameter (:rfc:`5492#section-4`).
 
         Args:
@@ -2245,8 +2247,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             value=self._read_bgp_capability(code, octets, rest, extended, first),
         ) for code, size, octets, rest, first in entries)
 
-    def _make_bgp_capabilities(self, capabilities: 'Iterable[Data_Capability | Mapping[str, Any]]',
-                               name: 'str') -> 'bytes':
+    def _make_bgp_capabilities(self, capabilities: Iterable[Data_Capability | Mapping[str, Any]],
+                               name: str) -> bytes:
         """Make the capabilities of a Capabilities parameter.
 
         Args:
@@ -2282,8 +2284,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             out += bytes((int(code), len(body))) + body
         return bytes(out)
 
-    def _read_bgp_capability(self, code: 'Enum_Capability', data: 'bytes', rest: 'bytes',
-                             extended: 'bool', room: 'Optional[int]') -> 'Data_CapabilityValue | bytes':
+    def _read_bgp_capability(self, code: Enum_Capability, data: bytes, rest: bytes,
+                             extended: bool, room: Optional[int]) -> Data_CapabilityValue | bytes:
         """Read a capability value by the method :attr:`__capability__` registers for its code.
 
         Args:
@@ -2319,8 +2321,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         self._check_bgp_capability(code, value, extended, room)
         return value
 
-    def _check_bgp_capability(self, code: 'Enum_Capability', value: 'Data_CapabilityValue | bytes',
-                              extended: 'bool', room: 'Optional[int]') -> 'None':
+    def _check_bgp_capability(self, code: Enum_Capability, value: Data_CapabilityValue | bytes,
+                              extended: bool, room: Optional[int]) -> None:
         """Check a capability value against the rules of its format.
 
         Args:
@@ -2358,7 +2360,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 report(f'{self.alias}: {name} supported in Helper mode only, which Wireshark flags', refused=None,
                        verdict=engine_verdict(MIMIC_RULES.helper_mode, extended))
 
-    def _read_bgp_attributes(self, data: 'bytes', after: 'bytes') -> 'tuple[Data_PathAttribute, ...]':
+    def _read_bgp_attributes(self, data: bytes, after: bytes) -> tuple[Data_PathAttribute, ...]:
         """Read the path attributes of an UPDATE message.
 
         Args:
@@ -2408,7 +2410,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ))
         return tuple(attributes)
 
-    def _make_bgp_attributes(self, attributes: 'Iterable[Data_PathAttribute | Mapping[str, Any]]') -> 'bytes':
+    def _make_bgp_attributes(self, attributes: Iterable[Data_PathAttribute | Mapping[str, Any]]) -> bytes:
         """Make the path attributes of an UPDATE message.
 
         Args:
@@ -2461,7 +2463,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             out += bytes((flags, int(code))) + len(body).to_bytes(2 if extended else 1, 'big') + body
         return bytes(out)
 
-    def _read_bgp_width(self, entries: 'list[tuple[int, Enum_PathAttribute, int, bytes, bytes]]') -> 'Optional[int]':
+    def _read_bgp_width(self, entries: list[tuple[int, Enum_PathAttribute, int, bytes, bytes]]) -> Optional[int]:
         """Settle the octets of an AS number in an UPDATE message (:rfc:`6793#section-4`).
 
         Args:
@@ -2497,7 +2499,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 widths = [len(aggregator) - 4]
         return widths[0] if len(widths) == 1 else None
 
-    def _make_bgp_width(self, width: 'Any', name: 'str', *, record: 'bool' = True) -> 'int':
+    def _make_bgp_width(self, width: Any, name: str, *, record: bool = True) -> int:
         """Resolve and record the octets of an AS number an AS_PATH or an AGGREGATOR is built at.
 
         Args:
@@ -2531,7 +2533,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         self._asn_length = int(width)
         return self._asn_length
 
-    def _bgp_context_width(self) -> 'Optional[int]':
+    def _bgp_context_width(self) -> Optional[int]:
         """The octets of an AS number the context gives (:rfc:`6793#section-4`).
 
         Returns:
@@ -2546,7 +2548,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             return None
         return 4 if context.four_octet_as else 2
 
-    def _check_bgp_flags(self, code: 'Enum_PathAttribute', flags: 'int') -> 'None':
+    def _check_bgp_flags(self, code: Enum_PathAttribute, flags: int) -> None:
         """Check an attribute's flags against its Type Code (:rfc:`4271#section-4.3`).
 
         Args:
@@ -2576,8 +2578,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             report(f'{self.alias}: {self._bgp_name("Attribute", code)} invalid attribute flags: {flags:#04x}',
                    verdict=engine_verdict(MIMIC_RULES.rule))
 
-    def _read_bgp_attribute(self, code: 'Enum_PathAttribute', data: 'bytes',
-                            rest: 'bytes') -> 'Data_AttributeValue | bytes':
+    def _read_bgp_attribute(self, code: Enum_PathAttribute, data: bytes,
+                            rest: bytes) -> Data_AttributeValue | bytes:
         """Read an attribute value by the method :attr:`__attribute__` registers for its code.
 
         Args:
@@ -2607,8 +2609,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         self._check_bgp_attribute(code, value, data, rest)
         return value
 
-    def _check_bgp_attribute(self, code: 'Enum_PathAttribute', value: 'Data_AttributeValue | bytes',
-                             data: 'bytes', rest: 'bytes') -> 'None':
+    def _check_bgp_attribute(self, code: Enum_PathAttribute, value: Data_AttributeValue | bytes,
+                             data: bytes, rest: bytes) -> None:
         """Check an attribute value against the rules of its format.
 
         Args:
@@ -2659,7 +2661,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         if not messages:
             report(f'{self.alias}: {name} {_as_read(verdict)}', refused=None, verdict=verdict)
 
-    def _check_bgp_attributes(self, attributes: 'tuple[Data_PathAttribute, ...]', nlri: 'bool') -> 'None':
+    def _check_bgp_attributes(self, attributes: tuple[Data_PathAttribute, ...], nlri: bool) -> None:
         """Check the path attributes of an UPDATE message as a whole.
 
         Args:
@@ -2697,8 +2699,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                     report(f'{self.alias}: {self._bgp_name("Attribute", code)} carried where AS numbers are '
                            'of four octets', verdict=verdict)
 
-    def _make_bgp_value(self, kind: 'Literal["capability", "attribute"]', code: 'Any', value: 'Any',
-                        name: 'str') -> 'bytes':
+    def _make_bgp_value(self, kind: Literal["capability", "attribute"], code: Any, value: Any,
+                        name: str) -> bytes:
         """Make a capability or an attribute value by the method its registry holds for its code.
 
         Args:
@@ -2727,8 +2729,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             octets = constructor(code, fields)
         return octets
 
-    def _read_bgp_routes(self, data: 'bytes', rest: 'bytes', name: 'str', *, detect: 'bool',
-                         read: 'bool' = True) -> 'tuple[Data_Prefix, ...] | bytes':
+    def _read_bgp_routes(self, data: bytes, rest: bytes, name: str, *, detect: bool,
+                         read: bool = True) -> tuple[Data_Prefix, ...] | bytes:
         """Read the Withdrawn Routes or the NLRI of an UPDATE message, IPv4 unicast prefixes.
 
         Args:
@@ -2760,7 +2762,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         report(f'{self.alias}: {name} {_as_read(verdict, them=True)}', refused=None, verdict=verdict)
         return routes
 
-    def _read_bgp_prefixes(self, data: 'bytes', afi: 'int', safi: 'int', name: 'str') -> 'tuple[Data_Prefix, ...]':
+    def _read_bgp_prefixes(self, data: bytes, afi: int, safi: int, name: str) -> tuple[Data_Prefix, ...]:
         """Read prefixes (:rfc:`4271#section-4.3`, :rfc:`4760#section-5`, :rfc:`7911#section-3`).
 
         Args:
@@ -2809,7 +2811,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             offset = end
         return tuple(prefixes)
 
-    def _make_bgp_prefixes(self, prefixes: 'Any', afi: 'int', safi: 'int', name: 'str') -> 'bytes':
+    def _make_bgp_prefixes(self, prefixes: Any, afi: int, safi: int, name: str) -> bytes:
         """Make prefixes, and record whether they carry Path Identifiers.
 
         Args:
@@ -2867,8 +2869,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             self._add_path[family] = used
         return bytes(out)
 
-    def _read_bgp_next_hop(self, data: 'bytes', afi: 'int',
-                           name: 'str') -> 'tuple[ipaddress.IPv4Address | ipaddress.IPv6Address, ...]':
+    def _read_bgp_next_hop(self, data: bytes, afi: int,
+                           name: str) -> tuple[ipaddress.IPv4Address | ipaddress.IPv6Address, ...]:
         """Read the next hop of an MP_REACH_NLRI of a family whose NLRI are prefixes.
 
         Args:
@@ -2892,7 +2894,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             return (ipaddress.IPv6Address(data[:16]), ipaddress.IPv6Address(data[16:]))
         raise ProtocolError(f'{self.alias}: {name} invalid next hop length: {len(data)}')
 
-    def _make_bgp_next_hop(self, next_hop: 'Any', afi: 'int', name: 'str') -> 'bytes':
+    def _make_bgp_next_hop(self, next_hop: Any, afi: int, name: str) -> bytes:
         """Make the next hop of an MP_REACH_NLRI of a family whose NLRI are prefixes.
 
         Args:
@@ -2920,7 +2922,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             raise ProtocolError(f'{self.alias}: {name} invalid next hop: {next_hop!r}')
         return b''.join(address.packed for address in addresses)
 
-    def _bgp_add_path(self, afi: 'int', safi: 'int') -> 'bool':
+    def _bgp_add_path(self, afi: int, safi: int) -> bool:
         """Whether the prefixes of a family carry Path Identifiers (:rfc:`7911#section-3`).
 
         Args:
@@ -2939,7 +2941,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         context = self._get_context(BGPContext)
         return context is not None and family in context.add_path
 
-    def _bgp_sequence(self, items: 'Any', name: 'str', *, entries: 'bool' = False) -> 'tuple[Any, ...]':
+    def _bgp_sequence(self, items: Any, name: str, *, entries: bool = False) -> tuple[Any, ...]:
         """Check the items of a field of ``make()`` that holds several.
 
         Args:
@@ -2962,7 +2964,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 raise ProtocolError(f'{self.alias}: {name} invalid entry: {value!r}')
         return values
 
-    def _check_bgp_size(self, name: 'str', data: 'bytes', rule: 'LengthRule') -> 'None':
+    def _check_bgp_size(self, name: str, data: bytes, rule: LengthRule) -> None:
         """Check a value's octets against those its format takes.
 
         Args:
@@ -2981,7 +2983,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         check_length(len(data), rule, None, name=f'{self.alias}: {name}', structural=True,
                      message='{name} invalid length: {length} octet(s)')
 
-    def _make_bgp_octets(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_bgp_octets(self, value: Any, name: str) -> bytes:
         """Make a field of undistinguished octets.
 
         Args:
@@ -3000,7 +3002,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return bytes(value)
 
     @staticmethod
-    def _bgp_name(kind: 'str', code: 'Any') -> 'str':
+    def _bgp_name(kind: str, code: Any) -> str:
         """Name a message, a parameter, a capability or an attribute in a message.
 
         Args:

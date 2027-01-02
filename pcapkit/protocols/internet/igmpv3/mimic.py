@@ -8,6 +8,8 @@ tables for IGMPv3, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.config import MimicEngine
@@ -20,7 +22,7 @@ if TYPE_CHECKING:
 __all__ = ['MIMIC_RULES']
 
 
-def _scapy_last_record(records: 'list[GroupRecord]', raw: 'bytes') -> 'bool':
+def _scapy_last_record(records: list[GroupRecord], raw: bytes) -> bool:
     """Whether Scapy 2.8.0 reads a Report's last group record as a ``Raw`` among its records.
 
     Args:

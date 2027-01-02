@@ -8,6 +8,8 @@ tables for SSH, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.protocols.application.ssh.const import _WIRESHARK_PACKET_LENGTH_MAX
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict

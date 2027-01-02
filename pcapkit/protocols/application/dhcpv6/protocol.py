@@ -45,6 +45,8 @@ agent and a server is laid out as below (:rfc:`9915#section-9`):
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import copy
@@ -234,17 +236,17 @@ __all__ = ['DHCPv6', 'DHCPv6AuthStatus', 'DHCPv6Context']
 
 #: UDP's AppType registry, named lazily so that importing this module does not
 #: import it.
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 #: DHCPv4, the member of the DHCP family :rfc:`7341#section-7.1` names the
 #: option's message, as which a :obj:`dict` of one is built, named lazily too.
-_DHCPV4: 'ModuleDescriptor[DHCPv4]' = ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4')
+_DHCPV4: ModuleDescriptor[DHCPv4] = ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4')
 #: |pycrate|_'s compiled Kerberos specification, ``KerberosV5Spec2``; see
 #: :func:`_kerberos`. :data:`NotImplemented` until its import is tried, and
 #: :data:`None` where |pycrate|_ is not installed, so a failing import is paid once.
 _KERBEROS = NotImplemented  # type: Any
 
 
-def _kerberos(kind: 'str') -> 'Optional[Any]':
+def _kerberos(kind: str) -> Optional[Any]:
     """A private copy of |pycrate|_'s Kerberos type ``kind`` (:rfc:`4120#section-5.2.2`).
 
     Args:
@@ -286,7 +288,7 @@ def _kerberos(kind: 'str') -> 'Optional[Any]':
     return spec
 
 
-def _sztp_uri_conforms(uri: 'str') -> 'bool':
+def _sztp_uri_conforms(uri: str) -> bool:
     """Whether ``uri`` is of the form ``https://<ip-address-or-hostname>[:<port>]``
     (:rfc:`8572#section-8.3`).
 
@@ -388,7 +390,7 @@ class DHCPv6Context(ProtocolContext):
     ##########################################################################
 
     @property
-    def keys(self) -> 'int':
+    def keys(self) -> int:
         """Number of reconfigure keys recorded."""
         return len(self.__keys__)
 
@@ -397,11 +399,11 @@ class DHCPv6Context(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["DHCPv6"]]':
+    def protocol(cls) -> tuple[Literal["DHCPv6"]]:
         """Index ID of the protocol this context applies to."""
         return ('DHCPv6',)
 
-    def register(self, server: 'bytes', client: 'bytes', key: 'bytes') -> 'None':
+    def register(self, server: bytes, client: bytes, key: bytes) -> None:
         """Record the reconfigure key of a server for a client.
 
         Args:
@@ -419,7 +421,7 @@ class DHCPv6Context(ProtocolContext):
             raise ProtocolError('DHCPv6: a reconfigure key is 16 octets')
         self.__keys__[(bytes(server), bytes(client))] = bytes(key)
 
-    def key(self, server: 'bytes', client: 'bytes') -> 'Optional[bytes]':
+    def key(self, server: bytes, client: bytes) -> Optional[bytes]:
         """Find the reconfigure key of a server for a client.
 
         Args:
@@ -436,10 +438,10 @@ class DHCPv6Context(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self) -> 'None':
+    def __init__(self) -> None:
         self.__keys__ = {}  # type: dict[tuple[bytes, bytes], bytes]
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, free of any key material."""
         return f'<DHCPv6Context keys={len(self.__keys__)}>'
 
@@ -662,24 +664,24 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Dynamic Host Configuration Protocol for IPv6"]':
+    def name(self) -> Literal["Dynamic Host Configuration Protocol for IPv6"]:
         """Name of current protocol."""
         return 'Dynamic Host Configuration Protocol for IPv6'
 
     @property
-    def alias(self) -> 'Literal["DHCPv6"]':
+    def alias(self) -> Literal["DHCPv6"]:
         """Acronym of current protocol."""
         return 'DHCPv6'
 
     #: NOTE: Its own, not the base's: ports 546 and 547 tell a consumer the message is DHCPv6's, as 67
     #: and 68 cannot tell BOOTP's from DHCPv4's.
     @property
-    def info_name(self) -> 'Literal["dhcpv6"]':  # type: ignore[override]
+    def info_name(self) -> Literal["dhcpv6"]:  # type: ignore[override]
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'dhcpv6'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Length of the message, its header and its options."""
         return self._length
 
@@ -688,7 +690,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DHCPv6"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["DHCPv6"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -699,7 +701,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return ('DHCPv6',)
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -731,7 +733,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             warn(f'DHCPv6: [Option {code}] option already registered, overwriting', RegistryWarning)
         cls.__option__[code] = meth
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DHCPv6':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_DHCPv6:  # pylint: disable=unused-argument
         """Read Dynamic Host Configuration Protocol for IPv6.
 
         Structure of a client/server message [:rfc:`9915#section-8`]:
@@ -862,16 +864,16 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return dhcpv6
 
     def make(self, *,
-             msg_type: 'Enum_MessageType | int' = Enum_MessageType.SOLICIT,
-             transaction_id: 'int' = 0,
-             sent_time: 'int' = 0,
-             flags: 'Mapping[str, Any] | int' = 0,
-             hop_count: 'int' = 0,
-             link_address: 'IPv6Address | str | bytes | int' = '::',
-             peer_address: 'IPv6Address | str | bytes | int' = '::',
-             options: 'Iterable[Mapping[str, Any]]' = (),
-             remainder: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_DHCPv6':
+             msg_type: Enum_MessageType | int = Enum_MessageType.SOLICIT,
+             transaction_id: int = 0,
+             sent_time: int = 0,
+             flags: Mapping[str, Any] | int = 0,
+             hop_count: int = 0,
+             link_address: IPv6Address | str | bytes | int = '::',
+             peer_address: IPv6Address | str | bytes | int = '::',
+             options: Iterable[Mapping[str, Any]] = (),
+             remainder: bytes = b'',
+             **kwargs: Any) -> Schema_DHCPv6:
         """Make (construct) packet data.
 
         Args:
@@ -920,7 +922,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Schema_DHCPv6(**fields)
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -938,7 +940,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, a client/server message header's."""
         return CLIENT_SERVER_LENGTH
 
@@ -947,7 +949,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_DHCPv6') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_DHCPv6) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -976,7 +978,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 fields['sent_time'] = data['sent_time']
         return fields
 
-    def _read_dhcpv6_type(self, code: 'int') -> 'Enum_MessageType':
+    def _read_dhcpv6_type(self, code: int) -> Enum_MessageType:
         """Read a message type.
 
         Args:
@@ -995,7 +997,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return msg_type
 
     @staticmethod
-    def _split_dhcpv6_options(data: 'bytes') -> 'tuple[tuple[RawOption, ...], bytes]':
+    def _split_dhcpv6_options(data: bytes) -> tuple[tuple[RawOption, ...], bytes]:
         """Split options into their codes and data (:rfc:`9915#section-21.1`).
 
         Args:
@@ -1018,7 +1020,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             pos = end
         return tuple(entries), data[pos:]
 
-    def _read_dhcpv6_options(self, entries: 'Iterable[RawOption]') -> 'tuple[Data_Option, ...]':
+    def _read_dhcpv6_options(self, entries: Iterable[RawOption]) -> tuple[Data_Option, ...]:
         """Read options.
 
         Args:
@@ -1034,7 +1036,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             options.append(Data_Option(code=code, length=len(data), data=self._read_dhcpv6_data(code, data)))
         return tuple(options)
 
-    def _make_dhcpv6_options(self, options: 'Iterable[Mapping[str, Any]]') -> 'bytes':
+    def _make_dhcpv6_options(self, options: Iterable[Mapping[str, Any]]) -> bytes:
         """Make options.
 
         Args:
@@ -1079,7 +1081,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out += body
         return bytes(out)
 
-    def _read_dhcpv6_flags(self, msg_type: 'Enum_MessageType', flags: 'int') -> 'Union[Data_QueryFlags, int]':
+    def _read_dhcpv6_flags(self, msg_type: Enum_MessageType, flags: int) -> Union[Data_QueryFlags, int]:
         """Read the flags of a DHCPv4 message (:rfc:`7341#section-6`).
 
         Args:
@@ -1102,7 +1104,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    MIMIC_RULES.response_flags)
         return flags
 
-    def _make_dhcpv6_flags(self, msg_type: 'Enum_MessageType', flags: 'Any') -> 'int':
+    def _make_dhcpv6_flags(self, msg_type: Enum_MessageType, flags: Any) -> int:
         """Make the flags of a DHCPv4 message.
 
         Args:
@@ -1129,7 +1131,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 return mbz | (UNICAST_FLAG if given.get('unicast', False) else 0)
         return self._make_uint(flags, bits=24, name='flags')
 
-    def _read_dhcpv6_rule(self, message: 'str', site: 'Site') -> 'None':
+    def _read_dhcpv6_rule(self, message: str, site: Site) -> None:
         """Record a value breaking a rule, which :meth:`read` reports once the
         message is read.
 
@@ -1148,7 +1150,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         self._rules.append((message, site))
 
-    def _read_dhcpv6_auth(self, dhcpv6: 'Data_DHCPv6', header: 'int', entries: 'tuple[RawOption, ...]') -> 'None':
+    def _read_dhcpv6_auth(self, dhcpv6: Data_DHCPv6, header: int, entries: tuple[RawOption, ...]) -> None:
         """Act on the message's Authentication option under a :class:`DHCPv6Context`.
 
         Args:
@@ -1214,7 +1216,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                      f'{self.alias}: the HMAC-MD5 digest of the Reconfigure does not verify',
                                      warns=True)
 
-    def _make_dhcpv6_remainder(self, remainder: 'bytes') -> 'bytes':
+    def _make_dhcpv6_remainder(self, remainder: bytes) -> bytes:
         """Make the octets after the last whole option.
 
         Args:
@@ -1235,7 +1237,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: invalid remainder: it holds a whole option')
         return bytes(remainder)
 
-    def _read_opt_unknown(self, code: 'Enum_Option', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_opt_unknown(self, code: Enum_Option, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read an option with no decoder registered: its raw octets.
 
         Args:
@@ -1248,7 +1250,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return data
 
-    def _read_opt_duid(self, code: 'Enum_Option', data: 'bytes') -> 'Data_OptionData':
+    def _read_opt_duid(self, code: Enum_Option, data: bytes) -> Data_OptionData:
         """Read an option carrying a DUID (:rfc:`9915#section-11`): the Client and
         Server Identifier options and the Relay-ID option (:rfc:`5460#section-5.4.1`).
 
@@ -1284,7 +1286,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return Data_DUID_UUID(type=kind, uuid=uuid.UUID(bytes=body))
         return Data_DUID(type=kind, identifier=body)
 
-    def _read_opt_ia_na(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IANA':
+    def _read_opt_ia_na(self, code: Enum_Option, data: bytes) -> Data_IANA:
         """Read the Identity Association for Non-temporary Addresses option
         (:rfc:`9915#section-21.4`).
 
@@ -1304,7 +1306,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         iaid, t1, t2 = self._read_uints(data[:12], size=4, what=f'[Option {code}] field')
         return Data_IANA(iaid=iaid, t1=t1, t2=t2, options=self._read_dhcpv6_nested(code, data[12:]))
 
-    def _read_opt_ia_ta(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IATA':
+    def _read_opt_ia_ta(self, code: Enum_Option, data: bytes) -> Data_IATA:
         """Read the Identity Association for Temporary Addresses option
         (:rfc:`8415#section-21.5`), which :rfc:`9915#section-21.5` obsoletes.
 
@@ -1323,7 +1325,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 4)
         return Data_IATA(iaid=int.from_bytes(data[:4], 'big'), options=self._read_dhcpv6_nested(code, data[4:]))
 
-    def _read_opt_iaaddr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IAAddress':
+    def _read_opt_iaaddr(self, code: Enum_Option, data: bytes) -> Data_IAAddress:
         """Read the IA Address option (:rfc:`9915#section-21.6`).
 
         Args:
@@ -1343,7 +1345,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_IAAddress(address=ipaddress.IPv6Address(data[:16]), preferred_lifetime=preferred,
                               valid_lifetime=valid, options=self._read_dhcpv6_nested(code, data[24:]))
 
-    def _read_opt_codes(self, code: 'Enum_Option', data: 'bytes') -> 'Data_OptionCodes':
+    def _read_opt_codes(self, code: Enum_Option, data: bytes) -> Data_OptionCodes:
         """Read an option carrying option codes, two octets each: the Option Request
         option (:rfc:`9915#section-21.7`), the Echo Request option
         (:rfc:`4994#section-4`) and the S46 Priority option (:rfc:`8026#section-1.3`).
@@ -1367,7 +1369,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid option codes: none', MIMIC_RULES.s46_priority)
         return Data_OptionCodes(codes=codes)
 
-    def _read_opt_uint8(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
+    def _read_opt_uint8(self, code: Enum_Option, data: bytes) -> Data_Number:
         """Read an option carrying an unsigned integer of one octet, such as the
         Preference option (:rfc:`9915#section-21.8`).
 
@@ -1384,7 +1386,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._read_dhcpv6_uint(code, data, size=1)
 
-    def _read_opt_uint16(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
+    def _read_opt_uint16(self, code: Enum_Option, data: bytes) -> Data_Number:
         """Read an option carrying an unsigned integer of two octets, such as the
         Elapsed Time option (:rfc:`9915#section-21.9`), in hundredths of a second.
 
@@ -1401,7 +1403,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._read_dhcpv6_uint(code, data, size=2)
 
-    def _read_opt_relay_msg(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RelayedMessage':
+    def _read_opt_relay_msg(self, code: Enum_Option, data: bytes) -> Data_RelayedMessage:
         """Read the Relay Message option (:rfc:`9915#section-21.10`).
 
         The message is read as one more layer of the frame, under the same
@@ -1421,7 +1423,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return Data_RelayedMessage(message=self._read_dhcpv6_message(code, data))
 
-    def _read_opt_auth(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Authentication':
+    def _read_opt_auth(self, code: Enum_Option, data: bytes) -> Data_Authentication:
         """Read the Authentication option (:rfc:`9915#section-21.11`).
 
         Its authentication information is decoded for the Reconfiguration Key
@@ -1449,7 +1451,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_Authentication(protocol=protocol, algorithm=data[1], rdm=data[2],
                                    replay=int.from_bytes(data[3:11], 'big'), info=info)
 
-    def _read_opt_address(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Address':  # type: ignore[override]
+    def _read_opt_address(self, code: Enum_Option, data: bytes) -> Data_Address:  # type: ignore[override]
         """Read an option carrying one IPv6 address, the Server Unicast option
         (:rfc:`8415#section-21.12`), which :rfc:`9915#section-21.12` obsoletes, the
         MIPv6 Home Agent Address option (:rfc:`6610`), the Link Address option
@@ -1469,7 +1471,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 16, exact=True)
         return Data_Address(address=ipaddress.IPv6Address(data))
 
-    def _read_opt_status_code(self, code: 'Enum_Option', data: 'bytes') -> 'Data_StatusCode':
+    def _read_opt_status_code(self, code: Enum_Option, data: bytes) -> Data_StatusCode:
         """Read the Status Code option (:rfc:`9915#section-21.13`).
 
         Args:
@@ -1495,7 +1497,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    'not UTF-8', MIMIC_RULES.status_message)
         return Data_StatusCode(status=Enum_StatusCode.get(int.from_bytes(data[:2], 'big')), message=message)
 
-    def _read_opt_empty(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Empty':
+    def _read_opt_empty(self, code: Enum_Option, data: bytes) -> Data_Empty:
         """Read an option carrying no data, the Rapid Commit option
         (:rfc:`9915#section-21.14`), the Reconfigure Accept option
         (:rfc:`9915#section-21.20`) and the Address Registration option
@@ -1523,7 +1525,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             empty.__update__([('excess', data)])
         return empty
 
-    def _read_opt_user_class(self, code: 'Enum_Option', data: 'bytes') -> 'Data_UserClass':
+    def _read_opt_user_class(self, code: Enum_Option, data: bytes) -> Data_UserClass:
         """Read the User Class option (:rfc:`9915#section-21.15`).
 
         Args:
@@ -1544,8 +1546,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid classes: none', MIMIC_RULES.user_class)
         return Data_UserClass(classes=classes)
 
-    def _read_opt_vendor_class(self, code: 'Enum_Option',  # type: ignore[override]
-                               data: 'bytes') -> 'Data_VendorClass':
+    def _read_opt_vendor_class(self, code: Enum_Option,  # type: ignore[override]
+                               data: bytes) -> Data_VendorClass:
         """Read the Vendor Class option (:rfc:`9915#section-21.16`).
 
         Args:
@@ -1564,7 +1566,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_VendorClass(enterprise=int.from_bytes(data[:4], 'big'),
                                 classes=self._read_dhcpv6_vectors(code, data[4:]))
 
-    def _read_opt_vendor_opts(self, code: 'Enum_Option', data: 'bytes') -> 'Data_VendorOptions':
+    def _read_opt_vendor_opts(self, code: Enum_Option, data: bytes) -> Data_VendorOptions:
         """Read the Vendor-specific Information option (:rfc:`9915#section-21.17`).
 
         Args:
@@ -1587,7 +1589,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                   options=tuple(Data_VendorOption(code=number, data=body)
                                                 for number, body, _ in entries))
 
-    def _read_opt_identifier(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Identifier':
+    def _read_opt_identifier(self, code: Enum_Option, data: bytes) -> Data_Identifier:
         """Read an option carrying an opaque identifier, the Interface-Id option
         (:rfc:`9915#section-21.18`) and the Relay Agent Subscriber-ID option
         (:rfc:`4580#section-2`).
@@ -1610,7 +1612,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] empty interface-id', MIMIC_RULES.interface_id)
         return Data_Identifier(identifier=data)
 
-    def _read_opt_msg_type(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ReconfigureMessage':
+    def _read_opt_msg_type(self, code: Enum_Option, data: bytes) -> Data_ReconfigureMessage:
         """Read the Reconfigure Message option (:rfc:`9915#section-21.19`).
 
         Args:
@@ -1633,7 +1635,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    'Renew, Rebind or Information-request', MIMIC_RULES.reconf_msg)
         return Data_ReconfigureMessage(msg_type=msg_type)
 
-    def _read_opt_domains(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DomainList':
+    def _read_opt_domains(self, code: Enum_Option, data: bytes) -> Data_DomainList:
         """Read an option carrying a list of domain names, uncompressed
         (:rfc:`9915#section-10`), such as the Domain Search List option
         (:rfc:`3646#section-4`).
@@ -1656,7 +1658,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             names.append(name_to_text(labels))
         return Data_DomainList(names=tuple(names))
 
-    def _read_opt_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Addresses':  # type: ignore[override]
+    def _read_opt_addresses(self, code: Enum_Option, data: bytes) -> Data_Addresses:  # type: ignore[override]
         """Read an option carrying a list of IPv6 addresses, such as the DNS
         Recursive Name Server option (:rfc:`3646#section-3`).
 
@@ -1675,7 +1677,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_Addresses(addresses=tuple(ipaddress.IPv6Address(data[index:index + 16])
                                               for index in range(0, len(data), 16)))
 
-    def _read_opt_ia_pd(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IAPD':
+    def _read_opt_ia_pd(self, code: Enum_Option, data: bytes) -> Data_IAPD:
         """Read the Identity Association for Prefix Delegation option
         (:rfc:`9915#section-21.21`).
 
@@ -1695,7 +1697,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         iaid, t1, t2 = self._read_uints(data[:12], size=4, what=f'[Option {code}] field')
         return Data_IAPD(iaid=iaid, t1=t1, t2=t2, options=self._read_dhcpv6_nested(code, data[12:]))
 
-    def _read_opt_iaprefix(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IAPrefix':
+    def _read_opt_iaprefix(self, code: Enum_Option, data: bytes) -> Data_IAPrefix:
         """Read the IA Prefix option (:rfc:`9915#section-21.22`).
 
         Args:
@@ -1721,7 +1723,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                              prefix=ipaddress.IPv6Address(data[9:25]),
                              options=self._read_dhcpv6_nested(code, data[25:]))
 
-    def _read_opt_domain(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DomainName':
+    def _read_opt_domain(self, code: Enum_Option, data: bytes) -> Data_DomainName:
         """Read an option carrying one domain name, uncompressed
         (:rfc:`9915#section-10`), such as the AFTR-Name option
         (:rfc:`6334#section-3`).
@@ -1743,7 +1745,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid name: octets after the root label')
         return Data_DomainName(name=name_to_text(labels))
 
-    def _read_opt_uint32(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
+    def _read_opt_uint32(self, code: Enum_Option, data: bytes) -> Data_Number:
         """Read an option carrying an unsigned integer of four octets, such as the
         Information Refresh Time option (:rfc:`9915#section-21.23`).
 
@@ -1760,7 +1762,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._read_dhcpv6_uint(code, data, size=4)
 
-    def _read_opt_geoconf_civic(self, code: 'Enum_Option', data: 'bytes') -> 'Data_GeoconfCivic':
+    def _read_opt_geoconf_civic(self, code: Enum_Option, data: bytes) -> Data_GeoconfCivic:
         """Read the OPTION_GEOCONF_CIVIC option (:rfc:`4776#section-3.2`).
 
         Args:
@@ -1796,7 +1798,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_GeoconfCivic(what=data[0], country_code=country.decode('ascii') if country.isascii() else country,
                                  elements=tuple(elements))
 
-    def _read_opt_remote_id(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RemoteID':
+    def _read_opt_remote_id(self, code: Enum_Option, data: bytes) -> Data_RemoteID:
         """Read the Relay Agent Remote-ID option (:rfc:`4649#section-3`).
 
         Args:
@@ -1813,7 +1815,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 4)
         return Data_RemoteID(enterprise=int.from_bytes(data[:4], 'big'), identifier=data[4:])
 
-    def _read_opt_client_fqdn(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientFQDN':  # type: ignore[override]
+    def _read_opt_client_fqdn(self, code: Enum_Option, data: bytes) -> Data_ClientFQDN:  # type: ignore[override]
         """Read the Client FQDN option (:rfc:`4704#section-4`).
 
         The domain name is uncompressed, and may be partial, without the root
@@ -1846,8 +1848,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             name=self._read_dhcpv6_fqdn(code, data[1:]),
         )
 
-    def _read_opt_text(self, code: 'Enum_Option',  # type: ignore[override]  # pylint: disable=unused-argument
-                       data: 'bytes') -> 'Data_Text':
+    def _read_opt_text(self, code: Enum_Option,  # type: ignore[override]  # pylint: disable=unused-argument
+                       data: bytes) -> Data_Text:
         """Read an option carrying text of no encoding its specification names,
         the New POSIX Timezone and New TZDB Timezone options
         (:rfc:`4833#section-3`) and the Operator-Realm option (:rfc:`7839`).
@@ -1866,7 +1868,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         except UnicodeDecodeError:
             return Data_Text(text=data)
 
-    def _read_opt_lq_query(self, code: 'Enum_Option', data: 'bytes') -> 'Data_LeasequeryQuery':
+    def _read_opt_lq_query(self, code: Enum_Option, data: bytes) -> Data_LeasequeryQuery:
         """Read the OPTION_LQ_QUERY option (:rfc:`5007#section-4.1.2.1`).
 
         Args:
@@ -1886,7 +1888,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                     link_address=ipaddress.IPv6Address(data[1:LQ_QUERY_LENGTH]),
                                     options=self._read_dhcpv6_nested(code, data[LQ_QUERY_LENGTH:]))
 
-    def _read_opt_client_data(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientData':
+    def _read_opt_client_data(self, code: Enum_Option, data: bytes) -> Data_ClientData:
         """Read the OPTION_CLIENT_DATA option (:rfc:`5007#section-4.1.2.2`).
 
         Args:
@@ -1902,7 +1904,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return Data_ClientData(options=self._read_dhcpv6_nested(code, data))
 
-    def _read_opt_lq_relay_data(self, code: 'Enum_Option', data: 'bytes') -> 'Data_LeasequeryRelayData':
+    def _read_opt_lq_relay_data(self, code: Enum_Option, data: bytes) -> Data_LeasequeryRelayData:
         """Read the OPTION_LQ_RELAY_DATA option (:rfc:`5007#section-4.1.2.4`).
 
         The message is read as the Relay Message option's is.
@@ -1923,7 +1925,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_LeasequeryRelayData(peer_address=ipaddress.IPv6Address(data[:16]),
                                         message=self._read_dhcpv6_message(code, data[16:]))
 
-    def _read_opt_mip6_info(self, code: 'Enum_Option', data: 'bytes') -> 'Data_HomeNetworkInformation':
+    def _read_opt_mip6_info(self, code: Enum_Option, data: bytes) -> Data_HomeNetworkInformation:
         """Read an option carrying the options of a home network, the Visited,
         Identified and Unrestricted Home Network Information options
         (:rfc:`6610#section-3.2`).
@@ -1941,7 +1943,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return Data_HomeNetworkInformation(options=self._read_dhcpv6_nested(code, data))
 
-    def _read_opt_mos_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MoSAddresses':
+    def _read_opt_mos_addresses(self, code: Enum_Option, data: bytes) -> Data_MoSAddresses:
         """Read the MoS IPv6 Address option (:rfc:`5678#section-4`).
 
         Args:
@@ -1962,7 +1964,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                                        addresses=self._read_opt_addresses(code, body).addresses))
         return Data_MoSAddresses(suboptions=tuple(suboptions))
 
-    def _read_opt_mos_domains(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MoSDomains':
+    def _read_opt_mos_domains(self, code: Enum_Option, data: bytes) -> Data_MoSDomains:
         """Read the MoS Domain Name List option (:rfc:`5678#section-5`).
 
         Args:
@@ -1982,7 +1984,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             suboptions.append(Data_MoSDomainSuboption(code=number, names=self._read_opt_domains(code, body).names))
         return Data_MoSDomains(suboptions=tuple(suboptions))
 
-    def _read_opt_ntp_server(self, code: 'Enum_Option', data: 'bytes') -> 'Data_NTPServer':
+    def _read_opt_ntp_server(self, code: Enum_Option, data: bytes) -> Data_NTPServer:
         """Read the NTP Server option (:rfc:`5908#section-4`).
 
         Each suboption keeps its octets where its decoder cannot read them, and a
@@ -2014,7 +2016,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    'not one', MIMIC_RULES.ntp_server_none if not sources else MIMIC_RULES.ntp_server_many)
         return Data_NTPServer(suboptions=tuple(suboptions))
 
-    def _read_opt_url(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
+    def _read_opt_url(self, code: Enum_Option, data: bytes) -> Data_Text:
         """Read an option carrying a URL, the Boot File URL option
         (:rfc:`5970#section-3.1`) and the Captive Portal option
         (:rfc:`8910#section-2.2`).
@@ -2034,7 +2036,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URL: {data!r}, not ASCII', MIMIC_RULES.url)
         return Data_Text(text=data)
 
-    def _read_opt_bootfile_param(self, code: 'Enum_Option', data: 'bytes') -> 'Data_BootFileParameters':
+    def _read_opt_bootfile_param(self, code: Enum_Option, data: bytes) -> Data_BootFileParameters:
         """Read the Boot File Parameters option (:rfc:`5970#section-3.2`).
 
         Args:
@@ -2053,7 +2055,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_string(code, value, encoding='UTF-8', name='parameter', site=MIMIC_RULES.bootfile_param)
             for value in self._read_dhcpv6_vectors(code, data)))
 
-    def _read_opt_arch_types(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ArchitectureTypes':
+    def _read_opt_arch_types(self, code: Enum_Option, data: bytes) -> Data_ArchitectureTypes:
         """Read the Client System Architecture Type option (:rfc:`5970#section-3.3`).
 
         Args:
@@ -2074,7 +2076,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid types: none', MIMIC_RULES.arch_types)
         return Data_ArchitectureTypes(types=types)
 
-    def _read_opt_nii(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientNDI':
+    def _read_opt_nii(self, code: Enum_Option, data: bytes) -> Data_ClientNDI:
         """Read the Client Network Interface Identifier option (:rfc:`5970#section-3.4`).
 
         Args:
@@ -2091,7 +2093,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 3, exact=True)
         return Data_ClientNDI(type=data[0], major=data[1], minor=data[2])
 
-    def _read_opt_geolocation(self, code: 'Enum_Option', data: 'bytes') -> 'Data_GeoLocation':
+    def _read_opt_geolocation(self, code: Enum_Option, data: bytes) -> Data_GeoLocation:
         """Read the GeoLoc option (:rfc:`6225#section-2.1`).
 
         Its latitude and longitude are fixed-point numbers of 25 fractional bits,
@@ -2130,7 +2132,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    MIMIC_RULES.geoloc_coordinates)
         return geoloc
 
-    def _read_opt_rsoo(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RelaySuppliedOptions':
+    def _read_opt_rsoo(self, code: Enum_Option, data: bytes) -> Data_RelaySuppliedOptions:
         """Read the Relay-Supplied Options option (:rfc:`6422#section-3`).
 
         Whether an option it carries is RSOO-enabled (:rfc:`6422#section-4`) is
@@ -2154,7 +2156,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid options: none', MIMIC_RULES.rsoo_options)
         return Data_RelaySuppliedOptions(options=options)
 
-    def _read_opt_pd_exclude(self, code: 'Enum_Option', data: 'bytes') -> 'Data_PDExclude':
+    def _read_opt_pd_exclude(self, code: Enum_Option, data: bytes) -> Data_PDExclude:
         """Read the Prefix Exclude option (:rfc:`6603#section-4.2`).
 
         Its IPv6 subnet ID is kept as its octets, since the bits it holds start
@@ -2180,7 +2182,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    MIMIC_RULES.pd_exclude_len)
         return Data_PDExclude(prefix_len=data[0], subnet_id=data[1:])
 
-    def _read_opt_vss(self, code: 'Enum_Option', data: 'bytes') -> 'Data_VirtualSubnetSelection':
+    def _read_opt_vss(self, code: Enum_Option, data: bytes) -> Data_VirtualSubnetSelection:
         """Read the Virtual Subnet Selection option (:rfc:`6607#section-3.4`).
 
         Args:
@@ -2215,7 +2217,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    'global, default VPN', MIMIC_RULES.vss_global)
         return Data_VirtualSubnetSelection(type=kind, information=info)
 
-    def _read_opt_mip6_hnp(self, code: 'Enum_Option', data: 'bytes') -> 'Data_HomeNetworkPrefix':
+    def _read_opt_mip6_hnp(self, code: Enum_Option, data: bytes) -> Data_HomeNetworkPrefix:
         """Read the MIPv6 Home Network Prefix option (:rfc:`6610#section-3.3`).
 
         Args:
@@ -2233,7 +2235,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 17, exact=True)
         return Data_HomeNetworkPrefix(prefix_length=data[0], prefix=ipaddress.IPv6Address(data[1:]))
 
-    def _read_opt_rdnss_selection(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RDNSSSelection':
+    def _read_opt_rdnss_selection(self, code: Enum_Option, data: bytes) -> Data_RDNSSSelection:
         """Read the RDNSS Selection option (:rfc:`6731#section-4.2`).
 
         Args:
@@ -2265,7 +2267,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_RDNSSSelection(address=ipaddress.IPv6Address(data[:16]), reserved=reserved, prf=prf,
                                    names=names)
 
-    def _read_opt_krb_principal(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosPrincipalName':
+    def _read_opt_krb_principal(self, code: Enum_Option, data: bytes) -> Data_KerberosPrincipalName:
         """Read the Kerberos Principal Name option (:rfc:`6784#section-3.1`).
 
         Args:
@@ -2287,7 +2289,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 'optional "pycrate" dependency to read; pip install pypcapkit[asn1]')
         return Data_KerberosPrincipalName(name_type=value['name-type'], names=tuple(value['name-string']))
 
-    def _read_opt_krb_realm(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosRealm':
+    def _read_opt_krb_realm(self, code: Enum_Option, data: bytes) -> Data_KerberosRealm:
         """Read the Kerberos Realm Name and Default Realm Name options
         (:rfc:`6784#section-3.2`, :rfc:`6784#section-3.3`).
 
@@ -2309,7 +2311,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 '"pycrate" dependency to read; pip install pypcapkit[asn1]')
         return Data_KerberosRealm(realm=value)
 
-    def _read_opt_krb_kdc(self, code: 'Enum_Option', data: 'bytes') -> 'Data_KerberosKDC':
+    def _read_opt_krb_kdc(self, code: Enum_Option, data: bytes) -> Data_KerberosKDC:
         """Read the Kerberos KDC option (:rfc:`6784#section-3.4`).
 
         Args:
@@ -2340,7 +2342,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 address=ipaddress.IPv6Address(data[7:KRB_KDC_LENGTH]),
                                 realm=octets if realm is None else realm)
 
-    def _read_opt_linklayer_addr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_LinkLayerAddress':
+    def _read_opt_linklayer_addr(self, code: Enum_Option, data: bytes) -> Data_LinkLayerAddress:
         """Read the Client Link-Layer Address option (:rfc:`6939#section-4`).
 
         Args:
@@ -2358,7 +2360,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         hardware = Enum_Hardware.get(int.from_bytes(data[:2], 'big'))
         return Data_LinkLayerAddress(type=hardware, address=self._read_dhcpv6_hwaddr(hardware, data[2:]))
 
-    def _read_opt_radius(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RADIUS':
+    def _read_opt_radius(self, code: Enum_Option, data: bytes) -> Data_RADIUS:
         """Read the OPTION_RADIUS option (:rfc:`7037#section-4`).
 
         Its attributes are laid out as :rfc:`2865#section-5` lays them out, each
@@ -2392,7 +2394,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid attributes: none', MIMIC_RULES.radius_attributes)
         return Data_RADIUS(attributes=tuple(attributes))
 
-    def _read_opt_addrsel(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AddressSelection':
+    def _read_opt_addrsel(self, code: Enum_Option, data: bytes) -> Data_AddressSelection:
         """Read the Address Selection option (:rfc:`7078#section-2`).
 
         Args:
@@ -2416,7 +2418,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_AddressSelection(reserved=reserved, a=bool(data[0] & 0x02), p=bool(data[0] & 0x01),
                                      options=self._read_dhcpv6_nested(code, data[1:]))
 
-    def _read_opt_addrsel_table(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AddressSelectionTable':
+    def _read_opt_addrsel_table(self, code: Enum_Option, data: bytes) -> Data_AddressSelectionTable:
         """Read the Address Selection Policy Table option (:rfc:`7078#section-2`).
 
         Args:
@@ -2436,7 +2438,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, end, exact=True)
         return Data_AddressSelectionTable(label=data[0], precedence=data[1], prefix_len=prefix_len, prefix=prefix)
 
-    def _read_opt_dhcpv4_msg(self, code: 'Enum_Option', data: 'bytes') -> 'Data_EncapsulatedDHCPv4':
+    def _read_opt_dhcpv4_msg(self, code: Enum_Option, data: bytes) -> Data_EncapsulatedDHCPv4:
         """Read the DHCPv4 Message option (:rfc:`7341#section-7.1`).
 
         The message is read as the member of
@@ -2470,7 +2472,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 message = DHCP(data, len(data), context=self._exctx)  # type: ignore[abstract]
         return Data_EncapsulatedDHCPv4(message=message.info)
 
-    def _read_opt_s46_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Rule':
+    def _read_opt_s46_rule(self, code: Enum_Option, data: bytes) -> Data_S46Rule:
         """Read the S46 Rule option (:rfc:`7598#section-4.1`).
 
         Args:
@@ -2506,7 +2508,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                             ipv4_prefix=ipv4_prefix, prefix6_len=prefix6_len, ipv6_prefix=ipv6_prefix,
                             options=self._read_dhcpv6_nested(code, data[end:]))
 
-    def _read_opt_s46_prefix(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Prefix':
+    def _read_opt_s46_prefix(self, code: Enum_Option, data: bytes) -> Data_S46Prefix:
         """Read an option carrying an IPv6 prefix of a softwire, the S46 DMR option
         (:rfc:`7598#section-4.3`) and the Softwire Source Binding Prefix Hint
         option (:rfc:`8539#section-6.1`).
@@ -2528,7 +2530,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, end, exact=True)
         return Data_S46Prefix(prefix6_len=prefix6_len, ipv6_prefix=ipv6_prefix)
 
-    def _read_opt_s46_v4v6bind(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46V4V6Binding':
+    def _read_opt_s46_v4v6bind(self, code: Enum_Option, data: bytes) -> Data_S46V4V6Binding:
         """Read the S46 IPv4/IPv6 Address Binding option (:rfc:`7598#section-4.4`).
 
         Args:
@@ -2549,7 +2551,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_S46V4V6Binding(ipv4_address=ipaddress.IPv4Address(data[:4]), prefix6_len=prefix6_len,
                                    ipv6_prefix=ipv6_prefix, options=self._read_dhcpv6_nested(code, data[end:]))
 
-    def _read_opt_s46_portparams(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46PortParameters':
+    def _read_opt_s46_portparams(self, code: Enum_Option, data: bytes) -> Data_S46PortParameters:
         """Read the S46 Port Parameters option (:rfc:`7598#section-4.5`).
 
         Args:
@@ -2576,7 +2578,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    'its PSID', MIMIC_RULES.s46_psid_len)
         return Data_S46PortParameters(offset=offset, psid_len=psid_len, psid=int.from_bytes(data[2:], 'big'))
 
-    def _read_opt_s46_container(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Container':
+    def _read_opt_s46_container(self, code: Enum_Option, data: bytes) -> Data_S46Container:
         """Read an option grouping the options of a softwire domain, the S46 MAP-E,
         MAP-T and Lightweight 4over6 Container options (:rfc:`7598#section-5`).
 
@@ -2596,7 +2598,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return Data_S46Container(options=self._read_dhcpv6_container(code, data, MIMIC_RULES.s46_container))
 
-    def _read_opt_4rd(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRD':
+    def _read_opt_4rd(self, code: Enum_Option, data: bytes) -> Data_FourRD:
         """Read the OPTION_4RD option (:rfc:`7600#section-4.9`).
 
         Args:
@@ -2615,7 +2617,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return Data_FourRD(options=self._read_dhcpv6_container(code, data, MIMIC_RULES['4rd_container']))
 
-    def _read_opt_4rd_map_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRDMapRule':
+    def _read_opt_4rd_map_rule(self, code: Enum_Option, data: bytes) -> Data_FourRDMapRule:
         """Read the OPTION_4RD_MAP_RULE option (:rfc:`7600#section-4.9`).
 
         Args:
@@ -2634,7 +2636,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                   reserved=data[3] & 0x7F, rule_ipv4_prefix=ipaddress.IPv4Address(data[4:8]),
                                   rule_ipv6_prefix=self._read_dhcpv6_prefix(data[8:], 96)[0])
 
-    def _read_opt_4rd_non_map_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRDNonMapRule':
+    def _read_opt_4rd_non_map_rule(self, code: Enum_Option, data: bytes) -> Data_FourRDNonMapRule:
         """Read the OPTION_4RD_NON_MAP_RULE option (:rfc:`7600#section-4.9`).
 
         Args:
@@ -2663,7 +2665,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_FourRDNonMapRule(h=bool(data[0] & 0x80), reserved=reserved, t=bool(data[0] & 0x01),
                                      traffic_class=data[1], domain_pmtu=pmtu)
 
-    def _read_opt_mpl_parameters(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MPLParameters':
+    def _read_opt_mpl_parameters(self, code: Enum_Option, data: bytes) -> Data_MPLParameters:
         """Read the MPL Parameter Configuration option (:rfc:`7774#section-2.1`).
 
         Args:
@@ -2695,7 +2697,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_MPLParameters(p=bool(data[0] & 0x80), z=data[0] & 0x7F, **fields,
                                   domain_address=ipaddress.IPv6Address(data[16:]) if data[16:] else None)
 
-    def _read_opt_ani_att(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AccessTechnologyType':
+    def _read_opt_ani_att(self, code: Enum_Option, data: bytes) -> Data_AccessTechnologyType:
         """Read the Access-Technology-Type option (:rfc:`7839#section-5.1`).
 
         Args:
@@ -2717,7 +2719,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    'which must be zero', MIMIC_RULES.ani_att)
         return Data_AccessTechnologyType(reserved=data[0], att=data[1])
 
-    def _read_opt_ani_name(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
+    def _read_opt_ani_name(self, code: Enum_Option, data: bytes) -> Data_Text:
         """Read an option carrying a name of the access network, the
         Network-Name and Access-Point-Name options (:rfc:`7839#section-5.2`).
 
@@ -2736,7 +2738,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid name: {data!r}, not UTF-8', MIMIC_RULES.ani_name)
         return Data_Text(text=data)
 
-    def _read_opt_ani_bssid(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AccessPointBSSID':
+    def _read_opt_ani_bssid(self, code: Enum_Option, data: bytes) -> Data_AccessPointBSSID:
         """Read the Access-Point-BSSID option (:rfc:`7839#section-5.2.3`).
 
         Args:
@@ -2753,7 +2755,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, len(self._make_mac_addr('00:00:00:00:00:00')), exact=True)
         return Data_AccessPointBSSID(bssid=self._read_mac_addr(data))
 
-    def _read_opt_mud_url(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
+    def _read_opt_mud_url(self, code: Enum_Option, data: bytes) -> Data_Text:
         """Read the MUD URL option (:rfc:`8520#section-10`).
 
         Its MUDstring is a URL, then, where a space follows it, reserved octets of
@@ -2784,7 +2786,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         except UnicodeDecodeError:
             return Data_Text(text=data)
 
-    def _read_opt_prefix64(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Prefix64':
+    def _read_opt_prefix64(self, code: Enum_Option, data: bytes) -> Data_Prefix64:
         """Read the OPTION_V6_PREFIX64 option (:rfc:`8115#section-3`).
 
         Each prefix follows its length, in the fewest octets that takes.
@@ -2819,7 +2821,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, pos, exact=True)
         return Data_Prefix64(**fields)
 
-    def _read_opt_binding_status(self, code: 'Enum_Option', data: 'bytes') -> 'Data_BindingStatus':
+    def _read_opt_binding_status(self, code: Enum_Option, data: bytes) -> Data_BindingStatus:
         """Read the OPTION_F_BINDING_STATUS option (:rfc:`8156#section-5.5.1`).
 
         Args:
@@ -2836,7 +2838,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 1, exact=True)
         return Data_BindingStatus(status=Enum_BindingStatus.get(data[0]))
 
-    def _read_opt_connect_flags(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ConnectFlags':
+    def _read_opt_connect_flags(self, code: Enum_Option, data: bytes) -> Data_ConnectFlags:
         """Read the OPTION_F_CONNECT_FLAGS option (:rfc:`8156#section-5.5.2`).
 
         Args:
@@ -2859,7 +2861,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    MIMIC_RULES.connect_flags)
         return Data_ConnectFlags(f=bool(flags & 0x0001), mbz=flags >> 1)
 
-    def _read_opt_dns_removal_info(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DNSRemovalInfo':
+    def _read_opt_dns_removal_info(self, code: Enum_Option, data: bytes) -> Data_DNSRemovalInfo:
         """Read the OPTION_F_DNS_REMOVAL_INFO option (:rfc:`8156#section-5.5.3`).
 
         Args:
@@ -2875,7 +2877,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return Data_DNSRemovalInfo(options=self._read_dhcpv6_nested(code, data))
 
-    def _read_opt_dns_flags(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DNSFlags':
+    def _read_opt_dns_flags(self, code: Enum_Option, data: bytes) -> Data_DNSFlags:
         """Read the OPTION_F_DNS_FLAGS option (:rfc:`8156#section-5.5.3.3`).
 
         Args:
@@ -2899,7 +2901,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return Data_DNSFlags(u=bool(flags & 0x0008), s=bool(flags & 0x0004), r=bool(flags & 0x0002),
                              f=bool(flags & 0x0001), mbz=flags >> 4)
 
-    def _read_opt_protocol_version(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ProtocolVersion':
+    def _read_opt_protocol_version(self, code: Enum_Option, data: bytes) -> Data_ProtocolVersion:
         """Read the OPTION_F_PROTOCOL_VERSION option (:rfc:`8156#section-5.5.11`).
 
         Args:
@@ -2916,7 +2918,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 4, exact=True)
         return Data_ProtocolVersion(major=int.from_bytes(data[:2], 'big'), minor=int.from_bytes(data[2:], 'big'))
 
-    def _read_opt_reconfigure_data(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ReconfigureData':
+    def _read_opt_reconfigure_data(self, code: Enum_Option, data: bytes) -> Data_ReconfigureData:
         """Read the OPTION_F_RECONFIGURE_DATA option (:rfc:`8156#section-5.5.13`).
 
         Args:
@@ -2933,7 +2935,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 4)
         return Data_ReconfigureData(time=int.from_bytes(data[:4], 'big'), key=data[4:])
 
-    def _read_opt_relationship_name(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
+    def _read_opt_relationship_name(self, code: Enum_Option, data: bytes) -> Data_Text:
         """Read the OPTION_F_RELATIONSHIP_NAME option (:rfc:`8156#section-5.5.14`).
 
         Args:
@@ -2955,7 +2957,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    MIMIC_RULES.relationship_name)
         return Data_Text(text=data)
 
-    def _read_opt_server_flags(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ServerFlags':
+    def _read_opt_server_flags(self, code: Enum_Option, data: bytes) -> Data_ServerFlags:
         """Read the OPTION_F_SERVER_FLAGS option (:rfc:`8156#section-5.5.15`).
 
         Args:
@@ -2978,7 +2980,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    MIMIC_RULES.server_flags)
         return Data_ServerFlags(a=bool(flags & 0x04), s=bool(flags & 0x02), c=bool(flags & 0x01), mbz=flags >> 3)
 
-    def _read_opt_server_state(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ServerState':
+    def _read_opt_server_state(self, code: Enum_Option, data: bytes) -> Data_ServerState:
         """Read the OPTION_F_SERVER_STATE option (:rfc:`8156#section-5.5.16`).
 
         Args:
@@ -2995,7 +2997,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 1, exact=True)
         return Data_ServerState(state=Enum_ServerState.get(data[0]))
 
-    def _read_opt_sztp_redirect(self, code: 'Enum_Option', data: 'bytes') -> 'Data_SZTPRedirect':
+    def _read_opt_sztp_redirect(self, code: Enum_Option, data: bytes) -> Data_SZTPRedirect:
         """Read the DHCPv6 SZTP Redirect option (:rfc:`8572#section-8.2`).
 
         Args:
@@ -3025,7 +3027,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid bootstrap server list: no URI', MIMIC_RULES.sztp_uri)
         return Data_SZTPRedirect(uris=tuple(uris))
 
-    def _read_opt_ia_ll(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IALL':
+    def _read_opt_ia_ll(self, code: Enum_Option, data: bytes) -> Data_IALL:
         """Read the Identity Association for Link-Layer Addresses option
         (:rfc:`8947#section-11.1`).
 
@@ -3045,7 +3047,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         iaid, t1, t2 = self._read_uints(data[:12], size=4, what=f'[Option {code}] field')
         return Data_IALL(iaid=iaid, t1=t1, t2=t2, options=self._read_dhcpv6_nested(code, data[12:]))
 
-    def _read_opt_lladdr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_LinkLayerAddresses':
+    def _read_opt_lladdr(self, code: Enum_Option, data: bytes) -> Data_LinkLayerAddresses:
         """Read the Link-Layer Addresses option (:rfc:`8947#section-11.2`).
 
         Args:
@@ -3069,7 +3071,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                        extra_addresses=extra, valid_lifetime=valid,
                                        options=self._read_dhcpv6_nested(code, data[end + 8:]))
 
-    def _read_opt_slap_quad(self, code: 'Enum_Option', data: 'bytes') -> 'Data_SLAPQuadrants':
+    def _read_opt_slap_quad(self, code: Enum_Option, data: bytes) -> Data_SLAPQuadrants:
         """Read the QUAD option (:rfc:`8948#section-4.1`).
 
         Args:
@@ -3097,7 +3099,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no quadrant', MIMIC_RULES.slap_quad_empty)
         return Data_SLAPQuadrants(quadrants=quadrants)
 
-    def _read_opt_dnr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_EncryptedDNS':
+    def _read_opt_dnr(self, code: Enum_Option, data: bytes) -> Data_EncryptedDNS:
         """Read the DHCPv6 Encrypted DNS option (:rfc:`9463#section-4.1`).
 
         Its service parameters are laid out as :rfc:`9460#section-2.2` lays them
@@ -3150,7 +3152,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no service parameter', MIMIC_RULES.dnr_svc_params)
         return Data_EncryptedDNS(service_priority=priority, adn=name, addresses=addresses, svc_params=tuple(params))
 
-    def _read_opt_dist_manager(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DistributionManager':
+    def _read_opt_dist_manager(self, code: Enum_Option, data: bytes) -> Data_DistributionManager:
         """Read an option naming a distribution manager, the Forward and Reverse
         Distribution Manager options (:rfc:`9527#section-4.2`,
         :rfc:`9527#section-4.3`).
@@ -3176,7 +3178,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    'DomTLS not set', MIMIC_RULES.dist_manager)
         return Data_DistributionManager(transport=transport, name=self._read_opt_domain(code, data[2:]).name)
 
-    def _read_opt_ia_srv6_locator(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IASRv6Locator':
+    def _read_opt_ia_srv6_locator(self, code: Enum_Option, data: bytes) -> Data_IASRv6Locator:
         """Read the Identity Association for SRv6 Locator option
         (:rfc:`10038#section-4.1`).
 
@@ -3196,7 +3198,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         iaid, t1, t2 = self._read_uints(data[:12], size=4, what=f'[Option {code}] field')
         return Data_IASRv6Locator(iaid=iaid, t1=t1, t2=t2, options=self._read_dhcpv6_nested(code, data[12:]))
 
-    def _read_opt_ialocator(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IALocator':
+    def _read_opt_ialocator(self, code: Enum_Option, data: bytes) -> Data_IALocator:
         """Read the IA Locator option (:rfc:`10038#section-4.2`).
 
         Args:
@@ -3233,7 +3235,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                               reserved=reserved, lb_len=lb_len, ln_len=ln_len, fun_len=fun_len, arg_len=arg_len,
                               locator=locator, options=self._read_dhcpv6_nested(code, data[end:]))
 
-    def _make_opt_unknown(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_unknown(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option with no constructor registered.
 
         Args:
@@ -3251,7 +3253,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: no constructor for option {code!r}; give its octets')
         return b''
 
-    def _make_opt_duid(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_duid(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying a DUID.
 
         Args:
@@ -3289,7 +3291,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return out + value.bytes
         return out + self._make_dhcpv6_octets(code, data.get('identifier', b''), name='identifier')
 
-    def _make_opt_ia_na(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ia_na(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Identity Association for Non-temporary Addresses option.
 
         Args:
@@ -3302,7 +3304,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_ia(code, data) + self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_ia_ta(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_ia_ta(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the Identity Association for Temporary Addresses option.
 
         Args:
@@ -3316,7 +3318,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return (self._make_pack(self._make_uint(data.get('iaid', 0), bits=32, name='IAID'), size=4)
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _make_opt_iaaddr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_iaaddr(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the IA Address option.
 
         Args:
@@ -3336,7 +3338,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                                   name='valid lifetime'), size=4)
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _make_opt_codes(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_codes(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an option carrying option codes.
 
         Args:
@@ -3351,7 +3353,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                                              name='requested option code')), size=2)
                         for value in data.get('codes', ()))
 
-    def _make_opt_uint8(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_uint8(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying an unsigned integer of one octet.
 
         Args:
@@ -3364,7 +3366,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_pack(self._make_uint(data.get('value', 0), bits=8, name=f'[Option {code}] value'), size=1)
 
-    def _make_opt_uint16(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_uint16(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying an unsigned integer of two octets.
 
         Args:
@@ -3377,7 +3379,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_pack(self._make_uint(data.get('value', 0), bits=16, name=f'[Option {code}] value'), size=2)
 
-    def _make_opt_relay_msg(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_relay_msg(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Relay Message option.
 
         Args:
@@ -3394,7 +3396,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_message(code, data.get('message'))
 
-    def _make_opt_auth(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_auth(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Authentication option.
 
         Args:
@@ -3436,7 +3438,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + self._make_pack(self._make_uint(data.get('replay', 0), bits=64, name='replay detection'), size=8)
                 + info_)
 
-    def _make_opt_address(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_address(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying one IPv6 address.
 
         Args:
@@ -3450,7 +3452,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return parse_ip_address(data.get('address', '::'), f'{self.alias}: [Option {code}] address',
                                 version=6).packed
 
-    def _make_opt_status_code(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_status_code(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Status Code option.
 
         Args:
@@ -3471,7 +3473,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             message = message.encode('utf-8')
         return self._make_pack(int(status), size=2) + self._make_dhcpv6_octets(code, message, name='status message')
 
-    def _make_opt_empty(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_empty(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an option carrying no data.
 
         Args:
@@ -3485,7 +3487,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_octets(code, data.get('excess', b''), name='excess')
 
-    def _make_opt_user_class(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_user_class(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the User Class option.
 
         Args:
@@ -3498,7 +3500,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_vectors(code, data.get('classes', ()))
 
-    def _make_opt_vendor_class(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_vendor_class(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Vendor Class option.
 
         Args:
@@ -3513,7 +3515,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 size=4)
                 + self._make_dhcpv6_vectors(code, data.get('classes', ())))
 
-    def _make_opt_vendor_opts(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_vendor_opts(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Vendor-specific Information option.
 
         Args:
@@ -3541,7 +3543,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out += body
         return bytes(out)
 
-    def _make_opt_identifier(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_identifier(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying an opaque identifier.
 
         Args:
@@ -3554,7 +3556,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_octets(code, data.get('identifier', b''), name='identifier')
 
-    def _make_opt_msg_type(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_msg_type(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the Reconfigure Message option.
 
         Args:
@@ -3568,7 +3570,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return self._make_pack(int(self._make_index(data.get('msg_type', Enum_MessageType.RENEW), Enum_MessageType,
                                                     bits=8, name='message type')), size=1)
 
-    def _make_opt_domains(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_domains(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying a list of domain names.
 
         Args:
@@ -3581,7 +3583,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return b''.join(self._make_dhcpv6_name(code, name) for name in data.get('names', ()))
 
-    def _make_opt_addresses(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_addresses(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying a list of IPv6 addresses.
 
         Args:
@@ -3595,7 +3597,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return b''.join(parse_ip_address(address, f'{self.alias}: [Option {code}] address', version=6).packed
                         for address in data.get('addresses', ()))
 
-    def _make_opt_ia_pd(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ia_pd(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Identity Association for Prefix Delegation option.
 
         Args:
@@ -3608,7 +3610,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_ia(code, data) + self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_iaprefix(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_iaprefix(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the IA Prefix option.
 
         Args:
@@ -3630,7 +3632,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    version=6).packed
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _make_opt_domain(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_domain(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying one domain name.
 
         Args:
@@ -3643,7 +3645,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_name(code, data.get('name', '.'))
 
-    def _make_opt_uint32(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_uint32(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying an unsigned integer of four octets.
 
         Args:
@@ -3656,7 +3658,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_pack(self._make_uint(data.get('value', 0), bits=32, name=f'[Option {code}] value'), size=4)
 
-    def _make_opt_geoconf_civic(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_geoconf_civic(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_GEOCONF_CIVIC option.
 
         Args:
@@ -3690,7 +3692,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out += value
         return bytes(out)
 
-    def _make_opt_remote_id(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_remote_id(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Relay Agent Remote-ID option.
 
         Args:
@@ -3705,7 +3707,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 size=4)
                 + self._make_dhcpv6_octets(code, data.get('identifier', b''), name='remote ID'))
 
-    def _make_opt_client_fqdn(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_client_fqdn(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client FQDN option.
 
         Args:
@@ -3738,7 +3740,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return self._make_pack(octet, size=1) + self._make_dhcpv6_name(code, name)
         return self._make_pack(octet, size=1) + self._make_dhcpv6_name(code, f'{name}.')[:-1]
 
-    def _make_opt_text(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_text(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying text, a :obj:`str` written as ASCII.
 
         Args:
@@ -3760,7 +3762,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid text: {text!r}') from None
         return self._make_dhcpv6_octets(code, text, name='text')
 
-    def _make_opt_lq_query(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_lq_query(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_LQ_QUERY option.
 
         Args:
@@ -3779,7 +3781,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    version=6).packed
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _make_opt_client_data(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_client_data(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the OPTION_CLIENT_DATA option.
 
         Args:
@@ -3792,7 +3794,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_lq_relay_data(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_lq_relay_data(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_LQ_RELAY_DATA option.
 
         Args:
@@ -3808,7 +3810,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                  version=6).packed
                 + self._make_dhcpv6_message(code, data.get('message')))
 
-    def _make_opt_mip6_info(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_mip6_info(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an option carrying the options of a home network.
 
         Args:
@@ -3821,7 +3823,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_mos_addresses(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_mos_addresses(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the MoS IPv6 Address option.
 
         Args:
@@ -3842,7 +3844,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                             lambda suboption: self._make_opt_addresses(
                                                 code, {'addresses': suboption.get('addresses', ())}))
 
-    def _make_opt_mos_domains(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_mos_domains(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the MoS Domain Name List option.
 
         Args:
@@ -3863,7 +3865,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                             lambda suboption: self._make_opt_domains(
                                                 code, {'names': suboption.get('names', ())}))
 
-    def _make_opt_ntp_server(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ntp_server(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the NTP Server option.
 
         Args:
@@ -3908,7 +3910,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out += body
         return bytes(out)
 
-    def _make_opt_url(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_url(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying a URL, as :meth:`_make_opt_text` does.
 
         Args:
@@ -3921,7 +3923,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_opt_text(code, data)
 
-    def _make_opt_bootfile_param(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_bootfile_param(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Boot File Parameters option.
 
         Args:
@@ -3940,7 +3942,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                                                          name='parameter')
                                                 for value in data.get('parameters', ())])
 
-    def _make_opt_arch_types(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_arch_types(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the Client System Architecture Type option.
 
         Args:
@@ -3954,7 +3956,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return b''.join(self._make_pack(self._make_uint(value, bits=16, name='architecture type'), size=2)
                         for value in data.get('types', ()))
 
-    def _make_opt_nii(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_nii(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client Network Interface Identifier option.
 
         Args:
@@ -3968,7 +3970,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return bytes(self._make_uint(data.get(key, 0), bits=8, name=f'[Option {code}] {key}')
                      for key in ('type', 'major', 'minor'))
 
-    def _make_opt_geolocation(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_geolocation(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the GeoLoc option.
 
         Args:
@@ -4005,7 +4007,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                   | self._make_uint(data.get('datum', 1), bits=3, name=f'[Option {code}] datum'))
         return self._make_pack(value, size=GEOLOC_LENGTH)
 
-    def _make_opt_rsoo(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_rsoo(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the Relay-Supplied Options option.
 
         Args:
@@ -4018,7 +4020,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_pd_exclude(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_pd_exclude(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Prefix Exclude option.
 
         Args:
@@ -4039,7 +4041,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return bytes((self._make_uint(data.get('prefix_len', 64), bits=8, name=f'[Option {code}] prefix length'),
                       )) + subnet_id
 
-    def _make_opt_vss(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_vss(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Virtual Subnet Selection option.
 
         Args:
@@ -4061,7 +4063,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 f'{VPN_ID_LENGTH} octets')
         return bytes((kind,)) + info
 
-    def _make_opt_mip6_hnp(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_mip6_hnp(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the MIPv6 Home Network Prefix option.
 
         Args:
@@ -4077,7 +4079,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + parse_ip_address(data.get('prefix', '::'), f'{self.alias}: [Option {code}] prefix',
                                    version=6).packed)
 
-    def _make_opt_rdnss_selection(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_rdnss_selection(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the RDNSS Selection option.
 
         Args:
@@ -4095,7 +4097,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                  version=6).packed
                 + bytes((flags,)) + b''.join(self._make_dhcpv6_name(code, name) for name in data.get('names', ())))
 
-    def _make_opt_krb_principal(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_krb_principal(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Kerberos Principal Name option.
 
         Args:
@@ -4120,7 +4122,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return self._make_dhcpv6_kerberos(code, {'name-type': name_type, 'name-string': list(names)},
                                           kind='PrincipalName')
 
-    def _make_opt_krb_realm(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_krb_realm(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Kerberos Realm Name and Default Realm Name options.
 
         Args:
@@ -4137,7 +4139,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_kerberos(code, data.get('realm', ''), kind='Realm')
 
-    def _make_opt_krb_kdc(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_krb_kdc(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Kerberos KDC option.
 
         Args:
@@ -4175,7 +4177,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    version=6).packed
                 + octets)
 
-    def _make_opt_linklayer_addr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_linklayer_addr(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Client Link-Layer Address option.
 
         Args:
@@ -4191,7 +4193,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return self._make_pack(int(hardware), size=2) + self._make_dhcpv6_hwaddr(
             hardware, data.get('address', b''), name=f'[Option {code}] link-layer address')
 
-    def _make_opt_radius(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_radius(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_RADIUS option.
 
         Args:
@@ -4217,7 +4219,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out += value
         return bytes(out)
 
-    def _make_opt_addrsel(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_addrsel(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Address Selection option.
 
         Args:
@@ -4232,7 +4234,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                  | (0x02 if data.get('a', False) else 0) | (0x01 if data.get('p', False) else 0))
         return bytes((flags,)) + self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_addrsel_table(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_addrsel_table(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Address Selection Policy Table option.
 
         Args:
@@ -4253,7 +4255,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + self._make_dhcpv6_length_prefix(code, data.get('prefix_len', 0), data.get('prefix', '::'),
                                                   name='prefix'))
 
-    def _make_opt_dhcpv4_msg(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_dhcpv4_msg(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the DHCPv4 Message option.
 
         Args:
@@ -4295,7 +4297,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return built.data
         raise ProtocolError(f'{self.alias}: [Option {code}] invalid message: {message!r}')
 
-    def _make_opt_s46_rule(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_s46_rule(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the S46 Rule option.
 
         Args:
@@ -4325,7 +4327,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _make_opt_s46_prefix(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_s46_prefix(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying an IPv6 prefix of a softwire.
 
         Args:
@@ -4342,7 +4344,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
 
-    def _make_opt_s46_v4v6bind(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_s46_v4v6bind(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the S46 IPv4/IPv6 Address Binding option.
 
         Args:
@@ -4365,7 +4367,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _make_opt_s46_portparams(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_s46_portparams(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the S46 Port Parameters option.
 
         Args:
@@ -4381,7 +4383,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + self._make_pack(self._make_uint(data.get('psid', 0), bits=16, name=f'[Option {code}] PSID'),
                                   size=2))
 
-    def _make_opt_s46_container(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_s46_container(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an option grouping the options of a softwire domain.
 
         Args:
@@ -4394,7 +4396,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_4rd(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_4rd(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the OPTION_4RD option.
 
         Args:
@@ -4407,7 +4409,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_4rd_map_rule(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_4rd_map_rule(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_4RD_MAP_RULE option.
 
         Args:
@@ -4436,7 +4438,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                    f'{self.alias}: [Option {code}] rule IPv4 prefix', version=4).packed
                 + self._make_dhcpv6_prefix(code, data.get('rule_ipv6_prefix', '::'), 96, name='rule IPv6 prefix'))
 
-    def _make_opt_4rd_non_map_rule(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_4rd_non_map_rule(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_4RD_NON_MAP_RULE option.
 
         Args:
@@ -4456,7 +4458,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + self._make_pack(self._make_uint(data.get('domain_pmtu', MIN_DOMAIN_PMTU), bits=16,
                                                   name=f'[Option {code}] domain PMTU'), size=2))
 
-    def _make_opt_mpl_parameters(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_mpl_parameters(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the MPL Parameter Configuration option.
 
         Args:
@@ -4479,7 +4481,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out += parse_ip_address(address, f'{self.alias}: [Option {code}] MPL Domain Address', version=6).packed
         return bytes(out)
 
-    def _make_opt_ani_att(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ani_att(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Access-Technology-Type option.
 
         Args:
@@ -4493,7 +4495,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return bytes(self._make_uint(data.get(key, 0), bits=8, name=f'[Option {code}] {key}')
                      for key in ('reserved', 'att'))
 
-    def _make_opt_ani_name(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ani_name(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option carrying a name of the access network, as
         :meth:`_make_opt_relationship_name` does.
 
@@ -4507,7 +4509,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_opt_relationship_name(code, data)
 
-    def _make_opt_ani_bssid(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ani_bssid(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Access-Point-BSSID option.
 
         Args:
@@ -4520,7 +4522,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_mac_addr(data.get('bssid', '00:00:00:00:00:00'), name=f'[Option {code}] BSSID')
 
-    def _make_opt_mud_url(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_mud_url(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the MUD URL option, as :meth:`_make_opt_text` does.
 
         Args:
@@ -4533,7 +4535,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_opt_text(code, data)
 
-    def _make_opt_prefix64(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_prefix64(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_V6_PREFIX64 option.
 
         Args:
@@ -4556,7 +4558,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                                      ('SSM', 'ssm_length', 'ssm_mprefix64'),
                                                      ('unicast', 'unicast_length', 'uprefix64')))
 
-    def _make_opt_binding_status(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_binding_status(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the OPTION_F_BINDING_STATUS option.
 
         Args:
@@ -4570,7 +4572,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return self._make_pack(int(self._make_index(data.get('status', Enum_BindingStatus.ACTIVE), Enum_BindingStatus,
                                                     bits=8, name='binding status')), size=1)
 
-    def _make_opt_connect_flags(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_connect_flags(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_F_CONNECT_FLAGS option.
 
         Args:
@@ -4584,7 +4586,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return self._make_pack(self._make_uint(data.get('mbz', 0), bits=15, name=f'[Option {code}] MBZ bits') << 1
                                | (0x0001 if data.get('f', False) else 0), size=2)
 
-    def _make_opt_dns_removal_info(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_dns_removal_info(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the OPTION_F_DNS_REMOVAL_INFO option.
 
         Args:
@@ -4597,7 +4599,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_dns_flags(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_dns_flags(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_F_DNS_FLAGS option.
 
         Args:
@@ -4613,7 +4615,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                | (0x0002 if data.get('r', False) else 0) | (0x0001 if data.get('f', False) else 0),
                                size=2)
 
-    def _make_opt_protocol_version(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_protocol_version(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_F_PROTOCOL_VERSION option.
 
         Args:
@@ -4627,7 +4629,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return b''.join(self._make_pack(self._make_uint(data.get(key, 0), bits=16, name=f'[Option {code}] {key}'),
                                         size=2) for key in ('major', 'minor'))
 
-    def _make_opt_reconfigure_data(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_reconfigure_data(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_F_RECONFIGURE_DATA option.
 
         Args:
@@ -4641,7 +4643,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return (self._make_pack(self._make_uint(data.get('time', 0), bits=32, name=f'[Option {code}] time'), size=4)
                 + self._make_dhcpv6_octets(code, data.get('key', b''), name='reconfigure key'))
 
-    def _make_opt_relationship_name(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_relationship_name(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_F_RELATIONSHIP_NAME option.
 
         Args:
@@ -4664,7 +4666,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid text: {text!r}') from None
         return self._make_dhcpv6_octets(code, text, name='text')
 
-    def _make_opt_server_flags(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_server_flags(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the OPTION_F_SERVER_FLAGS option.
 
         Args:
@@ -4679,7 +4681,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                | (0x04 if data.get('a', False) else 0) | (0x02 if data.get('s', False) else 0)
                                | (0x01 if data.get('c', False) else 0), size=1)
 
-    def _make_opt_server_state(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_server_state(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the OPTION_F_SERVER_STATE option.
 
         Args:
@@ -4693,7 +4695,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return self._make_pack(int(self._make_index(data.get('state', Enum_ServerState.NORMAL), Enum_ServerState,
                                                     bits=8, name='server state')), size=1)
 
-    def _make_opt_sztp_redirect(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_sztp_redirect(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the DHCPv6 SZTP Redirect option.
 
         Args:
@@ -4711,7 +4713,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return self._make_dhcpv6_vectors(code, [self._make_dhcpv6_string(code, uri, encoding='ASCII', name='URI')
                                                 for uri in data.get('uris', ())])
 
-    def _make_opt_ia_ll(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ia_ll(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Identity Association for Link-Layer Addresses option.
 
         Args:
@@ -4724,7 +4726,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_ia(code, data) + self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_lladdr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_lladdr(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Link-Layer Addresses option.
 
         Args:
@@ -4747,7 +4749,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                            size=4) for key in ('extra_addresses', 'valid_lifetime'))
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _make_opt_slap_quad(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_slap_quad(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the QUAD option.
 
         Args:
@@ -4770,7 +4772,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out.append(self._make_uint(item.get('preference', 0), bits=8, name=f'[Option {code}] preference'))
         return bytes(out)
 
-    def _make_opt_dnr(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_dnr(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the DHCPv6 Encrypted DNS option.
 
         Args:
@@ -4805,7 +4807,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                                                              name='SvcParamValue'),))
         return bytes(out)
 
-    def _make_opt_dist_manager(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_dist_manager(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an option naming a distribution manager.
 
         Args:
@@ -4820,7 +4822,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                                 name=f'[Option {code}] supported transport'), size=2)
                 + self._make_dhcpv6_name(code, data.get('name', '.')))
 
-    def _make_opt_ia_srv6_locator(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ia_srv6_locator(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the Identity Association for SRv6 Locator option.
 
         Args:
@@ -4833,7 +4835,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._make_dhcpv6_ia(code, data) + self._make_dhcpv6_options(data.get('options', ()))
 
-    def _make_opt_ialocator(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_ialocator(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make the IA Locator option.
 
         Args:
@@ -4863,7 +4865,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 + self._make_dhcpv6_prefix(code, data.get('locator', '::'), bits, name='locator')
                 + self._make_dhcpv6_options(data.get('options', ())))
 
-    def _read_dhcpv6_data(self, code: 'Enum_Option', data: 'bytes') -> 'Union[Data_OptionData, bytes]':
+    def _read_dhcpv6_data(self, code: Enum_Option, data: bytes) -> Union[Data_OptionData, bytes]:
         """Decode an option's data, by the parser :attr:`__option__` registers
         for its code.
 
@@ -4890,8 +4892,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return data
 
     @staticmethod
-    def _record_dhcpv6_auth(dhcpv6: 'Data_DHCPv6', status: 'DHCPv6AuthStatus', error: 'Optional[str]', *,
-                            warns: 'bool' = False) -> 'None':
+    def _record_dhcpv6_auth(dhcpv6: Data_DHCPv6, status: DHCPv6AuthStatus, error: Optional[str], *,
+                            warns: bool = False) -> None:
         """Record the outcome of acting on the Authentication option in ``dhcpv6``.
 
         Args:
@@ -4905,7 +4907,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             warn(cast('str', error), ProtocolWarning)
         dhcpv6.__update__(auth_status=status, auth_error=error)
 
-    def _read_dhcpv6_size(self, code: 'Enum_Option', data: 'bytes', size: 'int', *, exact: 'bool' = False) -> 'None':
+    def _read_dhcpv6_size(self, code: Enum_Option, data: bytes, size: int, *, exact: bool = False) -> None:
         """Check the length of an option's data, or of a part of it.
 
         Args:
@@ -4921,7 +4923,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         self._check_dhcpv6_length(code, data, (size, exact))
 
-    def _check_dhcpv6_length(self, code: 'Enum_Option', data: 'bytes', rule: 'LengthRule') -> 'None':
+    def _check_dhcpv6_length(self, code: Enum_Option, data: bytes, rule: LengthRule) -> None:
         """Refuse an option's data of a Length its reader does not decode.
 
         Args:
@@ -4940,7 +4942,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         check_length(len(data), rule, None, name=f'{self.alias}: [Option {code}]', structural=True,
                      message='{name} invalid length: {length}')
 
-    def _read_dhcpv6_hwaddr(self, hardware: 'Enum_Hardware', data: 'bytes') -> 'Union[str, bytes]':
+    def _read_dhcpv6_hwaddr(self, hardware: Enum_Hardware, data: bytes) -> Union[str, bytes]:
         """Read a link-layer address.
 
         Args:
@@ -4956,7 +4958,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return self._read_mac_addr(data)
         return data
 
-    def _make_dhcpv6_hwaddr(self, hardware: 'Enum_Hardware', value: 'Any', *, name: 'str') -> 'bytes':
+    def _make_dhcpv6_hwaddr(self, hardware: Enum_Hardware, value: Any, *, name: str) -> bytes:
         """Make a link-layer address.
 
         Args:
@@ -4978,7 +4980,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return bytes(value)
         raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}')
 
-    def _read_dhcpv6_nested(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[Data_Option, ...]':
+    def _read_dhcpv6_nested(self, code: Enum_Option, data: bytes) -> tuple[Data_Option, ...]:
         """Read the options an option encapsulates, as one more layer of the frame.
 
         Args:
@@ -5000,7 +5002,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid options: {remainder!r} ends them')
             return self._read_dhcpv6_options(entries)
 
-    def _enter_dhcpv6_layer(self, code: 'Enum_Option') -> 'AbstractContextManager[Token[int]]':
+    def _enter_dhcpv6_layer(self, code: Enum_Option) -> AbstractContextManager[Token[int]]:
         """Count one more layer of the frame, for an option's nested contents.
 
         Args:
@@ -5020,7 +5022,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] nested past the limit of {limit} layers')
         return scoped_set(frame_depth, depth)
 
-    def _read_dhcpv6_uint(self, code: 'Enum_Option', data: 'bytes', *, size: 'int') -> 'Data_Number':
+    def _read_dhcpv6_uint(self, code: Enum_Option, data: bytes, *, size: int) -> Data_Number:
         """Read an option carrying one unsigned integer.
 
         Args:
@@ -5038,7 +5040,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, size, exact=True)
         return Data_Number(value=int.from_bytes(data, 'big'))
 
-    def _read_dhcpv6_vectors(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[bytes, ...]':
+    def _read_dhcpv6_vectors(self, code: Enum_Option, data: bytes) -> tuple[bytes, ...]:
         """Read a run of vectors, each two octets of length and that many octets,
         as the User Class and Vendor Class options carry
         (:rfc:`9915#section-21.15`, :rfc:`9915#section-21.16`).
@@ -5061,7 +5063,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             vectors.append(value)
         return tuple(vectors)
 
-    def _make_dhcpv6_vectors(self, code: 'Enum_Option', vectors: 'Iterable[Any]') -> 'bytes':
+    def _make_dhcpv6_vectors(self, code: Enum_Option, vectors: Iterable[Any]) -> bytes:
         """Make a run of vectors, each two octets of length and that many octets.
 
         Args:
@@ -5082,7 +5084,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             out += self._make_vector(bytes(value), size=2)
         return bytes(out)
 
-    def _read_dhcpv6_fqdn(self, code: 'Enum_Option', data: 'bytes') -> 'str':
+    def _read_dhcpv6_fqdn(self, code: Enum_Option, data: bytes) -> str:
         """Read the domain name of the Client FQDN option, uncompressed.
 
         Args:
@@ -5108,7 +5110,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid name: octets after the root label')
         return name_to_text(labels)
 
-    def _make_dhcpv6_ia(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_dhcpv6_ia(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the IAID, T1 and T2 of an identity association.
 
         Args:
@@ -5122,7 +5124,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return b''.join(self._make_pack(self._make_uint(data.get(key, 0), bits=32, name=name), size=4)
                         for key, name in (('iaid', 'IAID'), ('t1', 'T1'), ('t2', 'T2')))
 
-    def _make_dhcpv6_octets(self, code: 'Enum_Option', value: 'Any', *, name: 'str') -> 'bytes':
+    def _make_dhcpv6_octets(self, code: Enum_Option, value: Any, *, name: str) -> bytes:
         """Make octets of an option.
 
         Args:
@@ -5141,7 +5143,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {value!r}')
         return bytes(value)
 
-    def _make_dhcpv6_name(self, code: 'Enum_Option', name: 'Any') -> 'bytes':
+    def _make_dhcpv6_name(self, code: Enum_Option, name: Any) -> bytes:
         """Make a domain name, uncompressed.
 
         Args:
@@ -5160,7 +5162,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         alias = f'{self.alias}: [Option {code}]'
         return make_name(text_to_labels(name, alias=alias), alias=alias)
 
-    def _read_dhcpv6_message(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DHCPv6':
+    def _read_dhcpv6_message(self, code: Enum_Option, data: bytes) -> Data_DHCPv6:
         """Read the DHCPv6 message an option carries, as one more layer of the
         frame, under the same context.
 
@@ -5180,7 +5182,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             message = DHCPv6(data, len(data), context=self._exctx)
         return message.info
 
-    def _make_dhcpv6_message(self, code: 'Enum_Option', message: 'Any') -> 'bytes':
+    def _make_dhcpv6_message(self, code: Enum_Option, message: Any) -> bytes:
         """Make the DHCPv6 message an option carries.
 
         Args:
@@ -5201,8 +5203,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return DHCPv6.from_data(message).data
         raise ProtocolError(f'{self.alias}: [Option {code}] invalid message: {message!r}')
 
-    def _read_dhcpv6_ntp_suboption(self, code: 'Enum_Option', kind: 'Enum_NTPSuboption',
-                                   data: 'bytes') -> 'Union[IPv6Address, str, bytes]':
+    def _read_dhcpv6_ntp_suboption(self, code: Enum_Option, kind: Enum_NTPSuboption,
+                                   data: bytes) -> Union[IPv6Address, str, bytes]:
         """Read the data of a suboption of the NTP Server option (:rfc:`5908#section-4`).
 
         Args:
@@ -5227,7 +5229,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             return ipaddress.IPv6Address(data)
         return data
 
-    def _read_dhcpv6_suboptions(self, code: 'Enum_Option', data: 'bytes') -> 'tuple[tuple[int, bytes], ...]':
+    def _read_dhcpv6_suboptions(self, code: Enum_Option, data: bytes) -> tuple[tuple[int, bytes], ...]:
         """Read the sub-options of an option, each two octets of code, two of
         length and that many octets, as the MoS options carry them
         (:rfc:`5678#section-4`).
@@ -5248,8 +5250,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid sub-options: {remainder!r} ends them')
         return tuple((number, body) for number, body, _ in entries)
 
-    def _make_dhcpv6_suboptions(self, code: 'Enum_Option', suboptions: 'Iterable[Any]', model: 'Type[Info]',
-                                maker: 'Callable[[Mapping[str, Any]], bytes]') -> 'bytes':
+    def _make_dhcpv6_suboptions(self, code: Enum_Option, suboptions: Iterable[Any], model: Type[Info],
+                                maker: Callable[[Mapping[str, Any]], bytes]) -> bytes:
         """Make the sub-options of an option, each two octets of code, two of
         length and that many octets.
 
@@ -5281,7 +5283,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return bytes(out)
 
     @staticmethod
-    def _read_dhcpv6_prefix(data: 'bytes', length: 'int') -> 'tuple[IPv6Address, bool]':
+    def _read_dhcpv6_prefix(data: bytes, length: int) -> tuple[IPv6Address, bool]:
         """Read an IPv6 prefix carried in the fewest octets its length takes.
 
         Args:
@@ -5297,7 +5299,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return (ipaddress.IPv6Address(data.ljust(16, b'\x00')),
                 bool(int.from_bytes(data, 'big') & ((1 << spare) - 1)))
 
-    def _make_dhcpv6_prefix(self, code: 'Enum_Option', value: 'Any', length: 'int', *, name: 'str') -> 'bytes':
+    def _make_dhcpv6_prefix(self, code: Enum_Option, value: Any, length: int, *, name: str) -> bytes:
         """Make an IPv6 prefix carried in the fewest octets its length takes.
 
         Args:
@@ -5321,8 +5323,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 f'{length} bits')
         return address.packed[:size]
 
-    def _read_dhcpv6_sid(self, code: 'Enum_Option', lb_len: 'int', ln_len: 'int', fun_len: 'int',
-                         arg_len: 'int') -> 'int':
+    def _read_dhcpv6_sid(self, code: Enum_Option, lb_len: int, ln_len: int, fun_len: int,
+                         arg_len: int) -> int:
         """Check the SID lengths of an IA Locator option (:rfc:`10038#section-4.2`).
 
         Args:
@@ -5346,8 +5348,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                 f'and {arg_len} bits')
         return bits
 
-    def _read_dhcpv6_length_prefix(self, code: 'Enum_Option', data: 'bytes', offset: 'int', *,
-                                   name: 'str' = 'IPv6 prefix') -> 'tuple[int, IPv6Address, int]':
+    def _read_dhcpv6_length_prefix(self, code: Enum_Option, data: bytes, offset: int, *,
+                                   name: str = 'IPv6 prefix') -> tuple[int, IPv6Address, int]:
         """Read an IPv6 prefix after the octet of its length, in the fewest octets
         that length takes.
 
@@ -5373,8 +5375,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, end)
         return length, self._read_dhcpv6_prefix(data[offset + 1:end], length)[0], end
 
-    def _make_dhcpv6_length_prefix(self, code: 'Enum_Option', length: 'Any', value: 'Any', *,
-                                   name: 'str' = 'IPv6 prefix') -> 'bytes':
+    def _make_dhcpv6_length_prefix(self, code: Enum_Option, length: Any, value: Any, *,
+                                   name: str = 'IPv6 prefix') -> bytes:
         """Make an IPv6 prefix after the octet of its length, in the fewest octets
         that length takes.
 
@@ -5397,7 +5399,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name} length: {length}, over 128')
         return self._make_pack(length, size=1) + self._make_dhcpv6_prefix(code, value, length, name=name)
 
-    def _read_dhcpv6_container(self, code: 'Enum_Option', data: 'bytes', site: 'Site') -> 'tuple[Data_Option, ...]':
+    def _read_dhcpv6_container(self, code: Enum_Option, data: bytes, site: Site) -> tuple[Data_Option, ...]:
         """Read the options of a softwire container option, each of which it
         carries a bounded number of, as
         :data:`~pcapkit.protocols.application.dhcpv6.const.SOFTWIRE_CONTAINERS`
@@ -5426,8 +5428,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                                        f'over its maximum of {most}', site)
         return options
 
-    def _read_dhcpv6_string(self, code: 'Enum_Option', data: 'bytes', *, encoding: 'str', name: 'str',
-                            site: 'Site') -> 'Union[str, bytes]':
+    def _read_dhcpv6_string(self, code: Enum_Option, data: bytes, *, encoding: str, name: str,
+                            site: Site) -> Union[str, bytes]:
         """Read text of an option, in the encoding its specification names.
 
         Args:
@@ -5447,7 +5449,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid {name}: {data!r}, not {encoding}', site)
         return data
 
-    def _make_dhcpv6_string(self, code: 'Enum_Option', value: 'Any', *, encoding: 'str', name: 'str') -> 'bytes':
+    def _make_dhcpv6_string(self, code: Enum_Option, value: Any, *, encoding: str, name: str) -> bytes:
         """Make text of an option, a :obj:`str` written in ``encoding``, or octets.
 
         Args:
@@ -5471,7 +5473,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {value!r}') from None
         return self._make_dhcpv6_octets(code, value, name=name)
 
-    def _read_dhcpv6_fixed(self, value: 'int', *, bits: 'int', fraction: 'int') -> 'float':
+    def _read_dhcpv6_fixed(self, value: int, *, bits: int, fraction: int) -> float:
         """Read a two's-complement fixed-point number, the low bits of ``value``.
 
         Args:
@@ -5485,8 +5487,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         return self._read_sint(value & ((1 << bits) - 1), bits) / (1 << fraction)
 
-    def _make_dhcpv6_fixed(self, code: 'Enum_Option', value: 'Any', *, bits: 'int', fraction: 'int',
-                           name: 'str') -> 'int':
+    def _make_dhcpv6_fixed(self, code: Enum_Option, value: Any, *, bits: int, fraction: int,
+                           name: str) -> int:
         """Make a two's-complement fixed-point number, rounded to the nearest of
         its bits.
 
@@ -5512,7 +5514,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name}: {value!r}') from None
         return self._make_sint(scaled, bits=bits, name=f'[Option {code}] {name}')
 
-    def _read_dhcpv6_kerberos(self, code: 'Enum_Option', data: 'bytes', *, kind: 'str') -> 'Optional[Any]':
+    def _read_dhcpv6_kerberos(self, code: Enum_Option, data: bytes, *, kind: str) -> Optional[Any]:
         """Read a Kerberos ``Realm`` or ``PrincipalName`` (:rfc:`4120#section-5.2.2`)
         through |pycrate|_.
 
@@ -5551,7 +5553,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {kind}: {data!r}, with an escape')
         return value
 
-    def _make_dhcpv6_kerberos(self, code: 'Enum_Option', value: 'Any', *, kind: 'str') -> 'bytes':
+    def _make_dhcpv6_kerberos(self, code: Enum_Option, value: Any, *, kind: str) -> bytes:
         """Make a Kerberos ``Realm`` or ``PrincipalName`` (:rfc:`4120#section-5.2.2`)
         through |pycrate|_.
 
@@ -5582,7 +5584,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_kerberos(code, der, kind=kind)
         return der
 
-    def _check_dhcpv6_entry(self, code: 'Enum_Option', entry: 'Any', model: 'Type[Info]', *, name: 'str') -> 'None':
+    def _check_dhcpv6_entry(self, code: Enum_Option, entry: Any, model: Type[Info], *, name: str) -> None:
         """Check an entry of an option's fields, such as a RADIUS attribute or a
         sub-option (see :meth:`_make_dhcpv6_suboptions`), is a mapping of the
         fields of its data model.

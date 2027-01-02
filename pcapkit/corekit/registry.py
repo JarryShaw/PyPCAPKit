@@ -15,6 +15,8 @@ built-in can be undone (:issue:`1363`, :issue:`1364`).
    (:issue:`2838`).
 
 """
+from __future__ import annotations
+
 import sys
 from typing import TYPE_CHECKING
 
@@ -52,26 +54,26 @@ class RegistryName(StrEnum):
 
     """
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return repr(self._value_)
 
-    def __reduce_ex__(self, protocol: 'Any') -> 'tuple[Any, tuple[str]]':
+    def __reduce_ex__(self, protocol: Any) -> tuple[Any, tuple[str]]:
         # NOTE: through ``extend`` rather than the class's own lookup, which a process
         # that never registered the key cannot answer.
         return type(self).extend, (self._value_,)
 
     @classmethod
-    def _fold(cls, name: 'str') -> 'str':
+    def _fold(cls, name: str) -> str:
         """``name`` as the registry compares it: as given, unless a subclass folds case."""
         return name
 
     @classmethod
-    def _holds(cls, name: 'str') -> 'bool':
+    def _holds(cls, name: str) -> bool:
         """Tell whether a member may hold ``name``: any name, unless a subclass says."""
         return True
 
     @classmethod
-    def _missing_(cls, value: 'object') -> 'Self | None':
+    def _missing_(cls, value: object) -> Self | None:
         """The member ``value`` names, as the registry compares names."""
         if not isinstance(value, str):
             return None
@@ -82,7 +84,7 @@ class RegistryName(StrEnum):
         return next((member for member in cls if cls._fold(member.value) == folded), None)
 
     @classmethod
-    def lookup(cls, name: 'Any') -> 'Self | Any':
+    def lookup(cls, name: Any) -> Self | Any:
         """The member ``name`` names, or ``name`` as given where none does.
 
         Args:
@@ -97,7 +99,7 @@ class RegistryName(StrEnum):
         return name if member is None else member
 
     @classmethod
-    def extend(cls, name: 'Any') -> 'Self | Any':
+    def extend(cls, name: Any) -> Self | Any:
         """The member ``name`` names, added where it is new, as a key registered under it.
 
         The member added is named ``name`` upper-cased, with a ``_2``, ``_3`` and on
@@ -124,7 +126,7 @@ class RegistryName(StrEnum):
             return cls.lookup(name)
         return name
 
-def same_entry(entry: 'Any', other: 'Any') -> 'bool':
+def same_entry(entry: Any, other: Any) -> bool:
     """Tell whether two registry entries name the same class.
 
     An entry is a class or a :class:`~pcapkit.corekit.module.ModuleDescriptor`.
@@ -158,7 +160,7 @@ def same_entry(entry: 'Any', other: 'Any') -> 'bool':
     return module is not None and getattr(module, entry.name, None) is other
 
 
-def restore_shipped(registry: 'dict[str, Any]', key: 'str', shipped: 'Any', kind: 'str') -> 'None':
+def restore_shipped(registry: dict[str, Any], key: str, shipped: Any, kind: str) -> None:
     """Put the entry ``registry`` shipped with back under ``key``.
 
     The public registrars call this when handed the built-in that shipped under
@@ -186,8 +188,8 @@ def restore_shipped(registry: 'dict[str, Any]', key: 'str', shipped: 'Any', kind
     registry[key] = shipped
 
 
-def restore_shipped_dumper(registry: 'dict[str, Any]', format: 'str',  # pylint: disable=redefined-builtin
-                           shipped: 'tuple[Any, str | None]', ext: 'str') -> 'None':
+def restore_shipped_dumper(registry: dict[str, Any], format: str,  # pylint: disable=redefined-builtin
+                           shipped: tuple[Any, str | None], ext: str) -> None:
     """Put the dumper ``registry`` shipped with back under ``format``.
 
     The ``__output__`` counterpart of :func:`restore_shipped`: an entry is a

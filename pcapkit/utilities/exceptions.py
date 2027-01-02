@@ -11,6 +11,8 @@ when an exception is raised on user's operation.
 .. [*] See |tbtrim|_ project for Pythonic implementation.
 
 """
+from __future__ import annotations
+
 import contextvars
 import inspect
 import io
@@ -66,7 +68,7 @@ __all__ = [
 logger = get_logger(__name__)
 
 
-def stacklevel() -> 'int':
+def stacklevel() -> int:
     """Stack level of the innermost frame outside :mod:`pcapkit`.
 
     The value is a *relative* level, in the sense both :func:`warnings.warn` and
@@ -213,15 +215,15 @@ class CaughtByCaller:
 
     __slots__ = ('_types', '_token')
 
-    def __init__(self, *types: 'Type[BaseException]') -> 'None':
+    def __init__(self, *types: Type[BaseException]) -> None:
         self._types = types
 
-    def __enter__(self) -> 'None':
+    def __enter__(self) -> None:
         # NOTE: set here rather than in ``__init__``, since a token exists only
         # once the variable has been set, which is what entering the block does.
         self._token = _caught_here.set(self._types)  # pylint: disable=attribute-defined-outside-init
 
-    def __exit__(self, *exc_info: 'object') -> 'None':
+    def __exit__(self, *exc_info: object) -> None:
         _caught_here.reset(self._token)
 
 
@@ -289,7 +291,7 @@ class BaseError(Exception):
 
     """
 
-    def __init__(self, *args: 'Any', quiet: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __init__(self, *args: Any, quiet: bool = False, **kwargs: Any) -> None:
         """Log the error, unless it is quiet, and initialise the exception.
 
         A loud error logs at ``CRITICAL`` and, unless ``PCAPKIT_DEVMODE`` turns
@@ -349,8 +351,8 @@ _previous_excepthook = None  # type: Optional[Callable[..., None]]
 _excepthook_running = False
 
 
-def _excepthook(etype: 'Type[BaseException]', value: 'BaseException',
-                tb: 'Optional[TracebackType]') -> 'None':
+def _excepthook(etype: Type[BaseException], value: BaseException,
+                tb: Optional[TracebackType]) -> None:
     """Print a loud :class:`BaseError` tersely; chain through everything else.
 
     Installed by :func:`_install_excepthook`, which is also what records
@@ -425,7 +427,7 @@ _previous_threading_excepthook = None  # type: Optional[Callable[..., object]]
 _threading_hook_state = threading.local()
 
 
-def _threading_excepthook(args: 'ExceptHookArgs') -> 'None':
+def _threading_excepthook(args: ExceptHookArgs) -> None:
     """Thread analogue of :func:`_excepthook`; same contract, one argument.
 
     :func:`threading.excepthook` is called with a single
@@ -476,7 +478,7 @@ def _threading_excepthook(args: 'ExceptHookArgs') -> 'None':
 _threading_excepthook.installed_by_pcapkit = True  # type: ignore[attr-defined]
 
 
-def _install_excepthook() -> 'None':
+def _install_excepthook() -> None:
     """Install :func:`_excepthook` and :func:`_threading_excepthook`, once each.
 
     Called from :class:`BaseError`'s constructor, outside development mode, the
@@ -751,7 +753,7 @@ class VendorNotImplemented(BaseError, NotImplementedError):
 class StructError(BaseError, struct.error):
     """Unpack failed."""
 
-    def __init__(self, *args: 'Any', eof: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __init__(self, *args: Any, eof: bool = False, **kwargs: Any) -> None:
         self.eof = eof
         super().__init__(*args, **kwargs)
 

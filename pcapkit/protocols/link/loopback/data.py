@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for BSD loopback encapsulation"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -17,9 +18,9 @@ class Loopback(Protocol):
     """Data model for BSD loopback encapsulation."""
 
     #: Address family (internet layer).
-    family: 'int'
+    family: int
     #: Byte order the address family was written in.
-    byteorder: 'Literal["big", "little"]'
+    byteorder: Literal["big", "little"]
 
     if TYPE_CHECKING:
-        def __init__(self, family: 'int', byteorder: 'Literal["big", "little"]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, family: int, byteorder: Literal["big", "little"]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

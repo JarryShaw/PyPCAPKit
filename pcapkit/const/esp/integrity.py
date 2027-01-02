@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Transform Type 3 - Integrity
 which is automatically generated from :class:`pcapkit.vendor.esp.integrity.Integrity`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -114,7 +115,7 @@ class Integrity(EnumRegistry, IntEnum):
     HMAC_SHA2_512_256 = 14
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -138,7 +139,7 @@ class Integrity(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'Integrity':
+    def _missing_(cls, value: int) -> Integrity:
         """Lookup function used when value is not found.
 
         Args:

@@ -10,6 +10,8 @@ The reassembly and flow tracing adapters return the data their
 cannot be used for it.
 
 """
+from __future__ import annotations
+
 import copy
 import decimal
 import ipaddress
@@ -102,23 +104,23 @@ class RecordTimestamp:
 
     if TYPE_CHECKING:
         #: Exact timestamp, in seconds since the UNIX epoch.
-        exact: 'Decimal'
+        exact: Decimal
         #: Timestamp resolution of the record, in units per second.
-        resolution: 'int'
+        resolution: int
         #: Original length of the packet, or :data:`None` if unknown.
-        orig_len: 'Optional[int]'
+        orig_len: Optional[int]
 
-    def __reduce__(self) -> 'tuple[Any, ...]':
+    def __reduce__(self) -> tuple[Any, ...]:
         raise NotImplementedError(f'{type(self).__name__} does not say how it is rebuilt')
 
-    def __reduce_ex__(self, protocol: 'Any') -> 'tuple[Any, ...]':
+    def __reduce_ex__(self, protocol: Any) -> tuple[Any, ...]:
         return self.__reduce__()
 
-    def __copy__(self) -> 'Any':
+    def __copy__(self) -> Any:
         factory, args = self.__reduce__()
         return factory(*args)
 
-    def __deepcopy__(self, memo: 'Any') -> 'Any':
+    def __deepcopy__(self, memo: Any) -> Any:
         factory, args = self.__reduce__()
         return factory(*copy.deepcopy(args, memo))
 
@@ -136,15 +138,15 @@ class Timestamp(RecordTimestamp, float):
 
     __slots__ = ('exact', 'resolution', 'orig_len')
 
-    def __new__(cls, value: 'Any' = 0.0, exact: 'Optional[Decimal]' = None,
-                resolution: 'int' = RESOLUTION[False], orig_len: 'Optional[int]' = None) -> 'Timestamp':
+    def __new__(cls, value: Any = 0.0, exact: Optional[Decimal] = None,
+                resolution: int = RESOLUTION[False], orig_len: Optional[int] = None) -> Timestamp:
         self = super().__new__(cls, value)
         self.exact = decimal.Decimal(float(self)) if exact is None else exact
         self.resolution = resolution
         self.orig_len = orig_len
         return self
 
-    def __reduce__(self) -> 'tuple[Any, ...]':
+    def __reduce__(self) -> tuple[Any, ...]:
         return type(self), (float(self), self.exact, self.resolution, self.orig_len)
 
 
@@ -162,19 +164,19 @@ class DecimalTimestamp(RecordTimestamp, decimal.Decimal):
 
     __slots__ = ('exact', 'resolution', 'orig_len')
 
-    def __new__(cls, value: 'Any' = '0', resolution: 'int' = RESOLUTION[True],
-                orig_len: 'Optional[int]' = None) -> 'DecimalTimestamp':
+    def __new__(cls, value: Any = '0', resolution: int = RESOLUTION[True],
+                orig_len: Optional[int] = None) -> DecimalTimestamp:
         self = super().__new__(cls, value)
         self.exact = decimal.Decimal(self)
         self.resolution = resolution
         self.orig_len = orig_len
         return self
 
-    def __reduce__(self) -> 'tuple[Any, ...]':
+    def __reduce__(self) -> tuple[Any, ...]:
         return type(self), (str(self), self.resolution, self.orig_len)
 
 
-def attach_timestamp(packet: 'Packet', timestamp: 'float') -> 'None':
+def attach_timestamp(packet: Packet, timestamp: float) -> None:
     """Stash a frame's capture timestamp on the frame.
 
     Args:
@@ -186,7 +188,7 @@ def attach_timestamp(packet: 'Packet', timestamp: 'float') -> 'None':
     setattr(packet, TIMESTAMP_ATTR, timestamp)
 
 
-def packet2timestamp(packet: 'Packet') -> 'float':
+def packet2timestamp(packet: Packet) -> float:
     """Read back the capture timestamp of a DPKT packet.
 
     Args:
@@ -216,7 +218,7 @@ def packet2timestamp(packet: 'Packet') -> 'float':
     return cast('float', timestamp)
 
 
-def _capture_time(timestamp: 'float | Decimal') -> 'float':
+def _capture_time(timestamp: float | Decimal) -> float:
     """The capture timestamp reassembly and flow tracing are handed.
 
     Args:
@@ -237,7 +239,7 @@ def _capture_time(timestamp: 'float | Decimal') -> 'float':
     return float(timestamp)
 
 
-def attach_buffer(packet: 'Packet', buffer: 'bytes') -> 'None':
+def attach_buffer(packet: Packet, buffer: bytes) -> None:
     """Stash a frame's record octets on the frame.
 
     Args:
@@ -249,7 +251,7 @@ def attach_buffer(packet: 'Packet', buffer: 'bytes') -> 'None':
     setattr(packet, BUFFER_ATTR, bytes(buffer))
 
 
-def packet2bytes(packet: 'Packet') -> 'bytes':
+def packet2bytes(packet: Packet) -> bytes:
     """Fetch the octets of a DPKT packet without modifying it.
 
     Args:
@@ -269,8 +271,8 @@ def packet2bytes(packet: 'Packet') -> 'bytes':
     return copy.deepcopy(packet).pack()
 
 
-def packet2frame(packet: 'Packet', timestamp: 'float | Decimal', *,
-                 data_link: 'Enum_LinkType') -> 'FrameRecord':
+def packet2frame(packet: Packet, timestamp: float | Decimal, *,
+                 data_link: Enum_LinkType) -> FrameRecord:
     """Report a DPKT packet to the flow tracer, with its PCAP frame record.
 
     Args:
@@ -329,7 +331,7 @@ def packet2frame(packet: 'Packet', timestamp: 'float | Decimal', *,
     )
 
 
-def _ipv6_ext_hdrs(ipv6: 'IP6') -> 'list[Any]':
+def _ipv6_ext_hdrs(ipv6: IP6) -> list[Any]:
     """Fetch an IPv6 packet's extension headers, in the order they were parsed.
 
     Args:
@@ -348,7 +350,7 @@ def _ipv6_ext_hdrs(ipv6: 'IP6') -> 'list[Any]':
     return list(getattr(ipv6, 'extension_hdrs', {}).values())
 
 
-def _fragment_header(ipv6: 'IP6') -> 'Optional[IP6FragmentHeader]':
+def _fragment_header(ipv6: IP6) -> Optional[IP6FragmentHeader]:
     """Fetch the IPv6 Fragment header of a DPKT IPv6 packet, if any.
 
     Args:
@@ -380,7 +382,7 @@ def _fragment_header(ipv6: 'IP6') -> 'Optional[IP6FragmentHeader]':
                  if isinstance(ext_hdr, dpkt.ip6.IP6FragmentHeader)), None)
 
 
-def _wire_hdr_len(packet: 'Packet', payload: 'Packet') -> 'int':
+def _wire_hdr_len(packet: Packet, payload: Packet) -> int:
     """Calculate the octets a layer occupies before its payload begins.
 
     Args:
@@ -416,7 +418,7 @@ def _wire_hdr_len(packet: 'Packet', payload: 'Packet') -> 'int':
     return len(packet) - len(payload)
 
 
-def _layer2bytes(packet: 'Packet', layer: 'Packet') -> 'tuple[bytes, bool]':
+def _layer2bytes(packet: Packet, layer: Packet) -> tuple[bytes, bool]:
     """Fetch the octets of a layer of a DPKT packet, from its first octet on.
 
     Args:
@@ -462,7 +464,7 @@ def _layer2bytes(packet: 'Packet', layer: 'Packet') -> 'tuple[bytes, bool]':
     return packet2bytes(layer), False
 
 
-def _network(packet: 'Packet') -> 'Optional[IP | IP6]':
+def _network(packet: Packet) -> Optional[IP | IP6]:
     """Fetch the network layer of a DPKT packet.
 
     Args:
@@ -484,7 +486,7 @@ def _network(packet: 'Packet') -> 'Optional[IP | IP6]':
     return getattr(packet, 'ip6', None)
 
 
-def _later_fragment(ip: 'IP | IP6') -> 'bool':
+def _later_fragment(ip: IP | IP6) -> bool:
     """Tell whether a DPKT IP layer is a later fragment.
 
     Args:
@@ -519,7 +521,7 @@ def _later_fragment(ip: 'IP | IP6') -> 'bool':
     return isinstance(ip, dpkt.ip.IP) and ip.offset != 0
 
 
-def ipv6_hdr_len(ipv6: 'IP6') -> 'int':
+def ipv6_hdr_len(ipv6: IP6) -> int:
     """Calculate length of headers before IPv6 Fragment header.
 
     Args:
@@ -549,7 +551,7 @@ def ipv6_hdr_len(ipv6: 'IP6') -> 'int':
     return hdr_len
 
 
-def packet2chain(packet: 'Packet') -> 'str':
+def packet2chain(packet: Packet) -> str:
     """Fetch DPKT packet protocol chain.
 
     Args:
@@ -568,8 +570,8 @@ def packet2chain(packet: 'Packet') -> 'str':
     return ':'.join(chain)
 
 
-def packet2dict(packet: 'Packet', timestamp: 'float', *,
-                data_link: 'Enum_LinkType') -> 'dict[str, Any]':
+def packet2dict(packet: Packet, timestamp: float, *,
+                data_link: Enum_LinkType) -> dict[str, Any]:
     """Convert DPKT packet into :obj:`dict`.
 
     Args:
@@ -587,7 +589,7 @@ def packet2dict(packet: 'Packet', timestamp: 'float', *,
         maps to an empty :obj:`dict`.
 
     """
-    def wrapper(packet: 'Packet') -> 'dict[str, Any]':
+    def wrapper(packet: Packet) -> dict[str, Any]:
         dict_ = {}  # type: dict[str, Any]
         for field in getattr(packet, '__hdr_fields__', ()):
             dict_[field] = getattr(packet, field, None)
@@ -603,7 +605,7 @@ def packet2dict(packet: 'Packet', timestamp: 'float', *,
     }
 
 
-def _fragment(packet: 'Packet', version: 'int') -> 'Optional[IP | IP6]':
+def _fragment(packet: Packet, version: int) -> Optional[IP | IP6]:
     """Fetch the IPv4 or IPv6 layer of a DPKT packet that IP reassembly reads.
 
     Args:
@@ -647,8 +649,8 @@ def _fragment(packet: 'Packet', version: 'int') -> 'Optional[IP | IP6]':
     return network
 
 
-def ipv4_reassembly(packet: 'Packet', timestamp: 'float', *,
-                    count: 'int' = -1) -> 'IP_Packet[IPv4Address] | None':
+def ipv4_reassembly(packet: Packet, timestamp: float, *,
+                    count: int = -1) -> IP_Packet[IPv4Address] | None:
     """Make data for IPv4 reassembly.
 
     A packet can be reassembled if it has an IPv4 layer (:class:`dpkt.ip.IP`) whose
@@ -747,8 +749,8 @@ def ipv4_reassembly(packet: 'Packet', timestamp: 'float', *,
     return None
 
 
-def ipv6_reassembly(packet: 'Packet', timestamp: 'float', *,
-                    count: 'int' = -1) -> 'IP_Packet[IPv6Address] | None':
+def ipv6_reassembly(packet: Packet, timestamp: float, *,
+                    count: int = -1) -> IP_Packet[IPv6Address] | None:
     """Make data for IPv6 reassembly.
 
     A packet can be reassembled if it has an IPv6 layer (:class:`dpkt.ip6.IP6`) with an
@@ -828,7 +830,7 @@ def ipv6_reassembly(packet: 'Packet', timestamp: 'float', *,
     return None
 
 
-def _tcp_flags(tcp: 'TCP') -> 'tuple[bool, bool, bool]':
+def _tcp_flags(tcp: TCP) -> tuple[bool, bool, bool]:
     """Read the RST, SYN and FIN flags of a DPKT TCP segment.
 
     Args:
@@ -851,8 +853,8 @@ def _tcp_flags(tcp: 'TCP') -> 'tuple[bool, bool, bool]':
     return bool(flags & TH_RST), bool(flags & TH_SYN), bool(flags & TH_FIN)
 
 
-def tcp_reassembly(packet: 'Packet', timestamp: 'float', *,
-                   count: 'int' = -1) -> 'TCP_Packet | None':
+def tcp_reassembly(packet: Packet, timestamp: float, *,
+                   count: int = -1) -> TCP_Packet | None:
     """Make data for TCP reassembly.
 
     A packet can be reassembled if its network layer carries a TCP layer
@@ -927,7 +929,7 @@ def tcp_reassembly(packet: 'Packet', timestamp: 'float', *,
     return None
 
 
-def _sctp_carrier(packet: 'Packet') -> 'Optional[tuple[IP | IP6, SCTP | bytes]]':
+def _sctp_carrier(packet: Packet) -> Optional[tuple[IP | IP6, SCTP | bytes]]:
     """Fetch the SCTP layer of a DPKT packet, and the IP layer that carries it.
 
     Args:
@@ -969,8 +971,8 @@ def _sctp_carrier(packet: 'Packet') -> 'Optional[tuple[IP | IP6, SCTP | bytes]]'
     return None
 
 
-def _sctp_chunks(packet: 'Packet', ip: 'IP | IP6',
-                 sctp: 'SCTP | bytes') -> 'Optional[tuple[tuple[int, int, int], list[Chunk]]]':
+def _sctp_chunks(packet: Packet, ip: IP | IP6,
+                 sctp: SCTP | bytes) -> Optional[tuple[tuple[int, int, int], list[Chunk]]]:
     """Fetch the buffer ID and the chunks of an SCTP packet.
 
     Args:
@@ -1037,9 +1039,9 @@ def _sctp_chunks(packet: 'Packet', ip: 'IP | IP6',
     return cast('tuple[int, int, int]', struct.unpack_from('!HHI', octets)), walked
 
 
-def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4Address | IPv6Address',
-                   dst: 'IPv4Address | IPv6Address', num: 'int', timestamp: 'float',
-                   whole: 'bool' = False) -> 'Optional[SCTP_Packet]':
+def _sctp_fragment(chunk: Chunk, *, bufid: tuple[int, int, int], src: IPv4Address | IPv6Address,
+                   dst: IPv4Address | IPv6Address, num: int, timestamp: float,
+                   whole: bool = False) -> Optional[SCTP_Packet]:
     """Make data for SCTP user-message reassembly from a DPKT SCTP chunk.
 
     Args:
@@ -1115,8 +1117,8 @@ def _sctp_fragment(chunk: 'Chunk', *, bufid: 'tuple[int, int, int]', src: 'IPv4A
     )
 
 
-def sctp_reassembly(packet: 'Packet', timestamp: 'float', *,
-                    count: 'int' = -1) -> 'Optional[tuple[SCTP_Packet, ...]]':
+def sctp_reassembly(packet: Packet, timestamp: float, *,
+                    count: int = -1) -> Optional[tuple[SCTP_Packet, ...]]:
     """Make data for SCTP user-message reassembly.
 
     A packet can be reassembled if an IPv4 or IPv6 layer carries an SCTP packet
@@ -1165,7 +1167,7 @@ def sctp_reassembly(packet: 'Packet', timestamp: 'float', *,
     return tuple(packets) or None
 
 
-def tls_reassembly(packet: 'Packet', timestamp: 'float', *, count: 'int' = -1) -> 'TCP_Packet | None':
+def tls_reassembly(packet: Packet, timestamp: float, *, count: int = -1) -> TCP_Packet | None:
     """Make data for TLS record reassembly.
 
     A packet can be reassembled if it can be for TCP reassembly (see
@@ -1191,8 +1193,8 @@ def tls_reassembly(packet: 'Packet', timestamp: 'float', *, count: 'int' = -1) -
     return _tls_segment(tcp_reassembly(packet, timestamp, count=count))
 
 
-def tcp_traceflow(packet: 'Packet', timestamp: 'float', *,
-                  data_link: 'Enum_LinkType', count: 'int' = -1) -> 'TF_TCP_Packet | None':
+def tcp_traceflow(packet: Packet, timestamp: float, *,
+                  data_link: Enum_LinkType, count: int = -1) -> TF_TCP_Packet | None:
     """Trace packet flow for TCP.
 
     A packet can be traced if its network layer carries a TCP layer
@@ -1261,8 +1263,8 @@ def tcp_traceflow(packet: 'Packet', timestamp: 'float', *,
     return None
 
 
-def udp_traceflow(packet: 'Packet', timestamp: 'float', *,
-                  data_link: 'Enum_LinkType', count: 'int' = -1) -> 'TF_UDP_Packet | None':
+def udp_traceflow(packet: Packet, timestamp: float, *,
+                  data_link: Enum_LinkType, count: int = -1) -> TF_UDP_Packet | None:
     """Trace packet flow for UDP.
 
     A packet can be traced if its network layer carries a UDP layer
@@ -1310,8 +1312,8 @@ def udp_traceflow(packet: 'Packet', timestamp: 'float', *,
     )
 
 
-def ip_traceflow(packet: 'Packet', timestamp: 'float', *,
-                 data_link: 'Enum_LinkType', count: 'int' = -1) -> 'TF_IP_Packet | None':
+def ip_traceflow(packet: Packet, timestamp: float, *,
+                 data_link: Enum_LinkType, count: int = -1) -> TF_IP_Packet | None:
     """Trace packet flow for IP conversations.
 
     A packet can be traced if it has a network layer (see :func:`_network`), the
@@ -1347,8 +1349,8 @@ def ip_traceflow(packet: 'Packet', timestamp: 'float', *,
     )
 
 
-def sctp_traceflow(packet: 'Packet', timestamp: 'float', *,
-                   data_link: 'Enum_LinkType', count: 'int' = -1) -> 'TF_SCTP_Packet | None':
+def sctp_traceflow(packet: Packet, timestamp: float, *,
+                   data_link: Enum_LinkType, count: int = -1) -> TF_SCTP_Packet | None:
     """Trace packet flow for SCTP associations.
 
     A packet can be traced if an IPv4 or IPv6 layer carries an SCTP packet (see

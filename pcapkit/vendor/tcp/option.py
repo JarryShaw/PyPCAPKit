@@ -8,6 +8,7 @@ This module contains the vendor crawler for **TCP Option Kind Numbers**,
 which is automatically generating :class:`pcapkit.const.tcp.option.Option`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -30,7 +31,7 @@ class Option(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tcp-parameters/tcp-parameters-1.csv'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -44,7 +45,7 @@ class Option(Vendor):
         next(reader)  # header
         return collections.Counter(map(lambda item: self.safe_name(item[2]), reader))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

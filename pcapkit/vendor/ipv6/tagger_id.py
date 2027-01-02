@@ -8,6 +8,7 @@ This module contains the vendor crawler for **TaggerID Types**,
 which is automatically generating :class:`pcapkit.const.ipv6.tagger_id.TaggerID`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class TaggerID(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ipv6-parameters/taggerId-types.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

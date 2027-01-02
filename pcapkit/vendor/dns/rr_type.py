@@ -16,6 +16,7 @@ every later RFC use on the wire and in master files, with ``-`` read as ``_``
 (``NSAP_PTR``); IANA's ``*`` (255) is ``ANY``, the name :rfc:`8482` gives it.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -38,7 +39,7 @@ class RRType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/dns-parameters/dns-parameters-4.csv'
 
-    def clean_name(self, raw: 'str') -> 'str':
+    def clean_name(self, raw: str) -> str:
         """Turn an IANA ``TYPE`` cell into a member identifier.
 
         Args:
@@ -51,7 +52,7 @@ class RRType(Vendor):
         """
         return 'ANY' if raw.strip() == '*' else raw
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -68,7 +69,7 @@ class RRType(Vendor):
             for item in reader if len(item[1].split('-')) != 2
         )
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Mobile Node Group Identifier Type 
 which is automatically generating :class:`pcapkit.const.mh.mn_group_id.MNGroupID`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class MNGroupID(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/mobile-node-group-id-type.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -39,6 +39,8 @@ cannot be used for it.
    reimplementation.
 
 """
+from __future__ import annotations
+
 import binascii
 import collections
 import ctypes
@@ -119,7 +121,7 @@ IPV4_EXTENSION_HEADERS = frozenset((
 IP_TUNNELS = {Enum_TransType.IPv4: 4, Enum_TransType.IPv6: 6}
 
 
-def packet2timestamp(packet: 'Packet') -> 'float':
+def packet2timestamp(packet: Packet) -> float:
     """Calculate the timestamp of a PyPCAPFile packet.
 
     Args:
@@ -145,7 +147,7 @@ def packet2timestamp(packet: 'Packet') -> 'float':
     return (packet.timestamp * divisor + packet.timestamp_us) / divisor
 
 
-def _parse_ipv4_address(value: 'Any') -> 'IPv4Address':
+def _parse_ipv4_address(value: Any) -> IPv4Address:
     """Parse a raw PyPCAPFile IPv4 ``src``/``dst`` field.
 
     Args:
@@ -185,7 +187,7 @@ def _parse_ipv4_address(value: 'Any') -> 'IPv4Address':
         raise ProtocolError(f'{_ENGINE}: invalid IPv4 address: {value!r}') from error
 
 
-def _parse_mac_address(value: 'Any') -> 'str':
+def _parse_mac_address(value: Any) -> str:
     """Parse a raw PyPCAPFile Ethernet ``src``/``dst`` field.
 
     Args:
@@ -221,7 +223,7 @@ def _parse_mac_address(value: 'Any') -> 'str':
         raise ProtocolError(f'{_ENGINE}: invalid MAC address: {value!r}') from error
 
 
-def _maybe_unhex(value: 'bytes') -> 'bytes':
+def _maybe_unhex(value: bytes) -> bytes:
     """Undo :func:`binascii.hexlify`, if ``value`` looks hex-encoded.
 
     Args:
@@ -260,7 +262,7 @@ def _maybe_unhex(value: 'bytes') -> 'bytes':
         return value
 
 
-def ipv4_header(ipv4: 'IP') -> 'bytes':
+def ipv4_header(ipv4: IP) -> bytes:
     """Rebuild the raw header bytes of a PyPCAPFile IPv4 packet.
 
     Args:
@@ -294,7 +296,7 @@ def ipv4_header(ipv4: 'IP') -> 'bytes':
     ) + _maybe_unhex(bytes(ipv4.opt))
 
 
-def _is_raw(layer: 'Any') -> 'TypeIs[bytes | bytearray | memoryview]':
+def _is_raw(layer: Any) -> TypeIs[bytes | bytearray | memoryview]:
     """Test if a decoded layer is in fact undecoded raw bytes.
 
     Args:
@@ -304,7 +306,7 @@ def _is_raw(layer: 'Any') -> 'TypeIs[bytes | bytearray | memoryview]':
     return isinstance(layer, (bytes, bytearray, memoryview))
 
 
-def _network(packet: 'Packet') -> 'Optional[IP]':
+def _network(packet: Packet) -> Optional[IP]:
     """Fetch the decoded IPv4 layer of a PyPCAPFile packet, if any.
 
     Args:
@@ -335,7 +337,7 @@ def _network(packet: 'Packet') -> 'Optional[IP]':
     return payload
 
 
-def _ipv6_carries_tcp(packet: 'Packet') -> 'bool':
+def _ipv6_carries_tcp(packet: Packet) -> bool:
     """Test if a PyPCAPFile frame is an IPv6 packet carrying TCP.
 
     Args:
@@ -364,7 +366,7 @@ def _ipv6_carries_tcp(packet: 'Packet') -> 'bool':
             and data[Module_IPHeader.IPV6_NEXT_HEADER_OFFSET] == Enum_TransType.TCP)
 
 
-def _capture_of(packet: 'Packet') -> 'tuple[int, Any]':
+def _capture_of(packet: Packet) -> tuple[int, Any]:
     """Identify the capture a PyPCAPFile packet was read from.
 
     Args:
@@ -392,7 +394,7 @@ def _capture_of(packet: 'Packet') -> 'tuple[int, Any]':
         return id(anchor), anchor
 
 
-def _decline_ipv6_tcp(packet: 'Packet', count: 'int') -> 'None':
+def _decline_ipv6_tcp(packet: Packet, count: int) -> None:
     """Warn that a frame carrying TCP over IPv6 is left out, once per capture.
 
     Args:
@@ -425,7 +427,7 @@ def _decline_ipv6_tcp(packet: 'Packet', count: 'int') -> 'None':
          'left out without another warning', AttributeWarning, stacklevel=stacklevel())
 
 
-def _transport(ipv4: 'IP') -> 'Optional[bytes]':
+def _transport(ipv4: IP) -> Optional[bytes]:
     """Fetch the verbatim TCP segment carried by a PyPCAPFile IPv4 packet.
 
     Args:
@@ -464,7 +466,7 @@ def _transport(ipv4: 'IP') -> 'Optional[bytes]':
 
 
 @functools.lru_cache(maxsize=2)
-def _default_accepts(name: 'str', header: 'bytes') -> 'bool':
+def _default_accepts(name: str, header: bytes) -> bool:
     """Test if pcapkit's own IPv4 or TCP parser accepts a header.
 
     Args:
@@ -496,7 +498,7 @@ def _default_accepts(name: 'str', header: 'bytes') -> 'bool':
 
 
 @functools.lru_cache(maxsize=8)
-def _default_extension_header(protocol: 'int', data: 'bytes') -> 'Optional[tuple[int, int]]':
+def _default_extension_header(protocol: int, data: bytes) -> Optional[tuple[int, int]]:
     """Read an extension header inside IPv4 with pcapkit's own parser.
 
     Args:
@@ -534,7 +536,7 @@ def _default_extension_header(protocol: 'int', data: 'bytes') -> 'Optional[tuple
     return int(nxt), header.length
 
 
-def _walk_extension_headers(protocol: 'int', data: 'bytes') -> 'Optional[tuple[int, bytes, int]]':
+def _walk_extension_headers(protocol: int, data: bytes) -> Optional[tuple[int, bytes, int]]:
     """Step over the headers in :data:`IPV4_EXTENSION_HEADERS` at the head of an IPv4 payload.
 
     Args:
@@ -574,7 +576,7 @@ def _walk_extension_headers(protocol: 'int', data: 'bytes') -> 'Optional[tuple[i
     return protocol, data, depth
 
 
-def _ethernet2dict(link: 'Any') -> 'dict[str, Any]':
+def _ethernet2dict(link: Any) -> dict[str, Any]:
     """Convert a PyPCAPFile Ethernet frame into :obj:`dict`.
 
     Args:
@@ -592,7 +594,7 @@ def _ethernet2dict(link: 'Any') -> 'dict[str, Any]':
     }
 
 
-def _ipv4_2dict(ipv4: 'IP') -> 'dict[str, Any]':
+def _ipv4_2dict(ipv4: IP) -> dict[str, Any]:
     """Convert a PyPCAPFile IPv4 packet into :obj:`dict`.
 
     Args:
@@ -616,7 +618,7 @@ def _ipv4_2dict(ipv4: 'IP') -> 'dict[str, Any]':
     }
 
 
-def _layer2dict(layer: 'Any') -> 'dict[str, Any]':
+def _layer2dict(layer: Any) -> dict[str, Any]:
     """Convert a decoded PyPCAPFile layer into :obj:`dict`, recursively.
 
     Args:
@@ -657,7 +659,7 @@ def _layer2dict(layer: 'Any') -> 'dict[str, Any]':
     return dict_
 
 
-def packet2chain(packet: 'Packet', *, data_link: 'Enum_LinkType') -> 'str':
+def packet2chain(packet: Packet, *, data_link: Enum_LinkType) -> str:
     """Fetch PyPCAPFile packet protocol chain.
 
     Args:
@@ -685,7 +687,7 @@ def packet2chain(packet: 'Packet', *, data_link: 'Enum_LinkType') -> 'str':
     return ':'.join(chain)
 
 
-def packet2dict(packet: 'Packet', *, data_link: 'Enum_LinkType') -> 'dict[str, Any]':
+def packet2dict(packet: Packet, *, data_link: Enum_LinkType) -> dict[str, Any]:
     """Convert PyPCAPFile packet into :obj:`dict`.
 
     Args:
@@ -719,7 +721,7 @@ def packet2dict(packet: 'Packet', *, data_link: 'Enum_LinkType') -> 'dict[str, A
     }
 
 
-def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Address] | None':
+def ipv4_reassembly(packet: Packet, *, count: int = -1) -> IP_Packet[IPv4Address] | None:
     """Make data for IPv4 reassembly.
 
     A packet can be reassembled if it contains an IPv4 layer
@@ -774,7 +776,7 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     )
 
 
-def ipv6_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv6Address] | None':
+def ipv6_reassembly(packet: Packet, *, count: int = -1) -> IP_Packet[IPv6Address] | None:
     """Make data for IPv6 reassembly.
 
     Args:
@@ -790,7 +792,7 @@ def ipv6_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv6Ad
                           'can be read')
 
 
-def tcp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None':
+def tcp_reassembly(packet: Packet, *, count: int = -1) -> TCP_Packet | None:
     """Make data for TCP reassembly.
 
     A packet can be reassembled if it contains an IPv4 layer carrying a TCP segment (see
@@ -858,7 +860,7 @@ def tcp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None
     )
 
 
-def tls_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None':
+def tls_reassembly(packet: Packet, *, count: int = -1) -> TCP_Packet | None:
     """Make data for TLS record reassembly.
 
     A packet can be reassembled if it can be for TCP reassembly (see
@@ -883,8 +885,8 @@ def tls_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None
     return _tls_segment(tcp_reassembly(packet, count=count))
 
 
-def tcp_traceflow(packet: 'Packet', *, data_link: 'Enum_LinkType',
-                  count: 'int' = -1) -> 'TF_TCP_Packet | None':
+def tcp_traceflow(packet: Packet, *, data_link: Enum_LinkType,
+                  count: int = -1) -> TF_TCP_Packet | None:
     """Trace packet flow for TCP.
 
     A packet can be traced if it contains an IPv4 layer carrying a TCP segment (see
@@ -948,8 +950,8 @@ def tcp_traceflow(packet: 'Packet', *, data_link: 'Enum_LinkType',
     )
 
 
-def udp_traceflow(packet: 'Packet', *, data_link: 'Enum_LinkType',
-                  count: 'int' = -1) -> 'TF_UDP_Packet | None':
+def udp_traceflow(packet: Packet, *, data_link: Enum_LinkType,
+                  count: int = -1) -> TF_UDP_Packet | None:
     """Trace packet flow for UDP.
 
     A packet can be traced if it contains an IPv4 layer carrying a whole UDP header:
@@ -1005,8 +1007,8 @@ def udp_traceflow(packet: 'Packet', *, data_link: 'Enum_LinkType',
     )
 
 
-def ip_traceflow(packet: 'Packet', *, data_link: 'Enum_LinkType',
-                 count: 'int' = -1) -> 'TF_IP_Packet | None':
+def ip_traceflow(packet: Packet, *, data_link: Enum_LinkType,
+                 count: int = -1) -> TF_IP_Packet | None:
     """Trace packet flow for IP conversations.
 
     A packet can be traced if it contains an IPv4 layer (see :func:`_network`); IPv6

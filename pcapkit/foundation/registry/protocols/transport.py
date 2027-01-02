@@ -14,6 +14,8 @@ This module provides the registries of the transport layer protocols in
    this module's functions (:issue:`2578`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.dccp.option import Option as DCCP_Option
@@ -88,8 +90,8 @@ logger = get_logger(__name__)
 ###############################################################################
 
 
-def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
-                     transport: 'TransportProtocol | str | Sequence[TransportProtocol | str] | None' = None) -> 'None':
+def register_apptype(code: int | Enum_AppType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase], *,
+                     transport: TransportProtocol | str | Sequence[TransportProtocol | str] | None = None) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -179,7 +181,7 @@ def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Pro
 
     # NOTE: coerce up front, by case-insensitive member name via ``__members__`` so a miss is a
     # ``RegistryError`` (#806, #808); a bare ``int`` is refused, or it would half-register the port.
-    coerced: 'list[TransportProtocol]' = []
+    coerced: list[TransportProtocol] = []
     for proto in transport:
         if isinstance(proto, str):
             # NOTE: the error formats ``proto`` itself, not the lowercased key, so a name such
@@ -229,7 +231,7 @@ def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Pro
 
 
 # NOTE: pcapkit.protocols.transport.tcp.protocol.TCP.__proto__
-def register_tcp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_tcp(code: int | Enum_AppType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -274,8 +276,8 @@ def register_tcp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
 
 
 # NOTE: pcapkit.protocols.transport.tcp.protocol.TCP.__option__
-def register_tcp_option(code: 'TCP_Option', meth: 'str | tuple[TCP_OptionParser, TCP_OptionConstructor]', *,
-                        schema: 'Optional[Type[Schema_TCP_Option]]' = None) -> 'None':
+def register_tcp_option(code: TCP_Option, meth: str | tuple[TCP_OptionParser, TCP_OptionConstructor], *,
+                        schema: Optional[Type[Schema_TCP_Option]] = None) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -317,8 +319,8 @@ def register_tcp_option(code: 'TCP_Option', meth: 'str | tuple[TCP_OptionParser,
 
 
 # NOTE: pcapkit.protocols.transport.tcp.protocol.TCP.__mp_option__
-def register_tcp_mp_option(code: 'TCP_MPTCPOption', meth: 'str | tuple[TCP_MPOptionParser, TCP_MPOptionConstructor]', *,
-                           schema: 'Optional[Type[Schema_TCP_MPTCP]]' = None) -> 'None':
+def register_tcp_mp_option(code: TCP_MPTCPOption, meth: str | tuple[TCP_MPOptionParser, TCP_MPOptionConstructor], *,
+                           schema: Optional[Type[Schema_TCP_MPTCP]] = None) -> None:
     """Register an MPTCP option parser.
 
     The function will register the given option parser to the
@@ -360,7 +362,7 @@ def register_tcp_mp_option(code: 'TCP_MPTCPOption', meth: 'str | tuple[TCP_MPOpt
 
 
 # NOTE: pcapkit.protocols.transport.udp.protocol.UDP.__proto__
-def register_udp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_udp(code: int | Enum_AppType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -405,8 +407,8 @@ def register_udp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
 
 
 # NOTE: pcapkit.protocols.transport.udp.protocol.UDP.__dstport__
-def register_udp_dstport(code: 'int | Enum_AppType',
-                         protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_udp_dstport(code: int | Enum_AppType,
+                         protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class for a destination port.
 
     The function will register the given protocol class to the
@@ -437,8 +439,8 @@ def register_udp_dstport(code: 'int | Enum_AppType',
 
 
 # NOTE: pcapkit.protocols.transport.udp.protocol.UDP.__option__
-def register_udp_option(code: 'UDP_Option', meth: 'str | tuple[UDP_OptionParser, UDP_OptionConstructor]', *,
-                        schema: 'Optional[Type[Schema_UDP_Option]]' = None) -> 'None':
+def register_udp_option(code: UDP_Option, meth: str | tuple[UDP_OptionParser, UDP_OptionConstructor], *,
+                        schema: Optional[Type[Schema_UDP_Option]] = None) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -477,7 +479,7 @@ def register_udp_option(code: 'UDP_Option', meth: 'str | tuple[UDP_OptionParser,
 
 
 # NOTE: pcapkit.protocols.transport.t2.protocol.T2.__proto__
-def register_t2(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_t2(code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -514,8 +516,8 @@ def register_t2(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[Pr
 
 
 # NOTE: pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__
-def register_sctp(code: 'int | SCTP_PayloadProtocolIdentifier',
-                  protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_sctp(code: int | SCTP_PayloadProtocolIdentifier,
+                  protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -566,8 +568,8 @@ def register_sctp(code: 'int | SCTP_PayloadProtocolIdentifier',
 
 
 # NOTE: pcapkit.protocols.transport.sctp.protocol.SCTP.__chunk__
-def register_sctp_chunk(code: 'SCTP_Chunk', meth: 'str | tuple[SCTP_ChunkParser, SCTP_ChunkConstructor]', *,
-                        schema: 'Optional[Type[Schema_SCTP_Chunk]]' = None) -> 'None':
+def register_sctp_chunk(code: SCTP_Chunk, meth: str | tuple[SCTP_ChunkParser, SCTP_ChunkConstructor], *,
+                        schema: Optional[Type[Schema_SCTP_Chunk]] = None) -> None:
     """Register a chunk parser.
 
     The function will register the given chunk parser to the
@@ -611,9 +613,9 @@ def register_sctp_chunk(code: 'SCTP_Chunk', meth: 'str | tuple[SCTP_ChunkParser,
 
 
 # NOTE: pcapkit.protocols.transport.sctp.protocol.SCTP.__parameter__
-def register_sctp_parameter(code: 'SCTP_Parameter',
-                            meth: 'str | tuple[SCTP_ParameterParser, SCTP_ParameterConstructor]', *,
-                            schema: 'Optional[Type[Schema_SCTP_Parameter]]' = None) -> 'None':
+def register_sctp_parameter(code: SCTP_Parameter,
+                            meth: str | tuple[SCTP_ParameterParser, SCTP_ParameterConstructor], *,
+                            schema: Optional[Type[Schema_SCTP_Parameter]] = None) -> None:
     """Register a chunk parameter parser.
 
     The function will register the given chunk parameter parser to the
@@ -657,8 +659,8 @@ def register_sctp_parameter(code: 'SCTP_Parameter',
 
 
 # NOTE: pcapkit.protocols.transport.sctp.protocol.SCTP.__cause__
-def register_sctp_cause(code: 'SCTP_CauseCode', meth: 'str | tuple[SCTP_CauseParser, SCTP_CauseConstructor]', *,
-                        schema: 'Optional[Type[Schema_SCTP_ErrorCause]]' = None) -> 'None':
+def register_sctp_cause(code: SCTP_CauseCode, meth: str | tuple[SCTP_CauseParser, SCTP_CauseConstructor], *,
+                        schema: Optional[Type[Schema_SCTP_ErrorCause]] = None) -> None:
     """Register an error cause parser.
 
     The function will register the given error cause parser to the
@@ -702,8 +704,8 @@ def register_sctp_cause(code: 'SCTP_CauseCode', meth: 'str | tuple[SCTP_CausePar
 
 
 # NOTE: pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__
-def register_dccp(code: 'int | Enum_AppType',
-                  protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_dccp(code: int | Enum_AppType,
+                  protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -750,8 +752,8 @@ def register_dccp(code: 'int | Enum_AppType',
 
 
 # NOTE: pcapkit.protocols.transport.dccp.protocol.DCCP.__option__
-def register_dccp_option(code: 'DCCP_Option', meth: 'str | tuple[DCCP_OptionParser, DCCP_OptionConstructor]', *,
-                         schema: 'Optional[Type[Schema_DCCP_Option]]' = None) -> 'None':
+def register_dccp_option(code: DCCP_Option, meth: str | tuple[DCCP_OptionParser, DCCP_OptionConstructor], *,
+                         schema: Optional[Type[Schema_DCCP_Option]] = None) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the

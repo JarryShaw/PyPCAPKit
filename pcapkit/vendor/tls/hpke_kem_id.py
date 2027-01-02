@@ -20,6 +20,7 @@ in hex, and the members keep it. A name keeps its parenthetical, so
 ``DHKEM``.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -34,7 +35,7 @@ if TYPE_CHECKING:
 __all__ = ['HpkeKemId']
 
 
-def hexlify(code: 'int') -> 'str':
+def hexlify(code: int) -> str:
     """Convert code to hex form."""
     return f'0x{code:04X}'
 
@@ -50,7 +51,7 @@ class HpkeKemId(Vendor):
     #: Column of the ``Reference`` cell.
     REFERENCE = 7
 
-    def safe_name(self, name: 'str') -> 'str':
+    def safe_name(self, name: str) -> str:
         """Convert an IANA name cell to a member identifier.
 
         Args:
@@ -63,7 +64,7 @@ class HpkeKemId(Vendor):
         """
         return super().safe_name(re.sub(r'[()]', ' ', name))
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -77,7 +78,7 @@ class HpkeKemId(Vendor):
         next(reader)  # header
         return collections.Counter(self.safe_name(item[1]) for item in reader if len(item[0].split('-')) != 2)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -431,17 +431,30 @@ Annotation Spelling
 rather than ``Optional``, ``Union``, ``List`` or the other :mod:`typing` aliases.
 Ruled by the owner on :issue:`4269`; every interpreter the ``requires-python`` floor
 of :file:`pyproject.toml` admits evaluates them at run time. The spelling sits inside
-the package's idiom from :issue:`642`: an annotation is a string, a name only an
-annotation uses is imported under ``if TYPE_CHECKING:``, and
-:file:`tests/project/test_annotation_names.py` checks that every name such a string
-uses is one its module binds. The rule binds new and edited annotations; the
-existing ones are rewritten on :issue:`4271`. One reader tells the spellings apart:
+the package's idiom from :issue:`642`, as :issue:`4493` revised it: every module that
+annotates opens with ``from __future__ import annotations`` (:pep:`563`), so an
+annotation is stored as its source text and is written without quotes, and a name
+only an annotation uses is imported under ``if TYPE_CHECKING:``. Below a module's
+docstring the import goes on the next line, with no blank line between them and one
+after it, as ruled by the owner in review of :pr:`4515` (:issue:`4493`). A module with
+no docstring takes it as its first line, or one blank line below the comments that
+open the module, with one blank line after it. The :mod:`pcapkit.vendor` templates
+render the import so into each :mod:`pcapkit.const` module.
+:file:`tests/project/test_future_annotations_4493_unit.py` checks the import, where it
+sits, and that no annotation is quoted, and
+:file:`tests/project/test_annotation_names.py` that every name an annotation uses is
+one its module binds. The rule binds new and edited annotations; the existing ones
+are rewritten on :issue:`4271`. One reader tells the spellings apart:
 :meth:`Info.from_dict <pcapkit.corekit.infoclass.Info.from_dict>` resolves
 annotations at run time, where a name imported only for type checking is absent, so
-it rebuilds a nested :class:`~pcapkit.corekit.infoclass.Info` from ``'X | None'``
-but not from ``'Optional[X]'``, and from neither ``'list[X]'`` nor ``'List[X]'``. So
-changing an :class:`~pcapkit.corekit.infoclass.Info` field's annotation between
-``'Optional[X]'`` and ``'X | None'`` changes what ``from_dict`` returns for that
-field, and such an edit must keep
+it rebuilds a nested :class:`~pcapkit.corekit.infoclass.Info` from ``X | None`` but
+not from ``Optional[X]``, and from neither ``list[X]`` nor ``List[X]``. So changing
+an :class:`~pcapkit.corekit.infoclass.Info` field's annotation between
+``Optional[X]`` and ``X | None`` changes what ``from_dict`` returns for that field,
+and such an edit must keep
 :file:`tests/corekit/test_info_annotation_spelling_4269_unit.py`, which pins those
-cases, and the field's own round-trip tests green.
+cases, and the field's own round-trip tests green. A class's own annotations are read
+with :func:`inspect.get_annotations`, not off its ``__annotations__`` attribute, which
+for a class annotating nothing under a metaclass that annotates is its base's dict;
+the documentation build gives such a class a dict of its own
+(``unshare_annotations`` in :file:`docs/source/conf.py`).

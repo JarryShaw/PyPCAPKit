@@ -25,6 +25,8 @@ which is a base class for link layer protocols, e.g.
 :class:`~pcapkit.protocols.link.vlan.protocol.VLAN`.
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING, Generic
 
@@ -135,7 +137,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
     #: its own. A class keeping its own registry, such as
     #: :class:`~pcapkit.protocols.link.loopback.protocol.Loopback`, declares its own
     #: pairing or none (:issue:`2268`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_EtherType, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_EtherType, False)
 
     ##########################################################################
     # Properties.
@@ -143,7 +145,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
 
     # protocol layer
     @property
-    def layer(self) -> 'Layer':
+    def layer(self) -> Layer:
         """Protocol layer.
 
         .. versionchanged:: 1.13.0
@@ -159,7 +161,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
     ##########################################################################
 
     @classmethod
-    def register(cls, code: 'Enum_EtherType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # type: ignore[override]
+    def register(cls, code: Enum_EtherType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # type: ignore[override]
         r"""Register a new protocol class.
 
         Notes:
@@ -203,7 +205,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         cls.__proto__[code] = entry
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: _PT | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         Args:
@@ -222,8 +224,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
     # Data models.
     ##########################################################################
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -244,7 +246,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
     # Utilities.
     ##########################################################################
 
-    def _read_protos(self, size: int) -> 'Enum_EtherType':
+    def _read_protos(self, size: int) -> Enum_EtherType:
         """Read next layer protocol type.
 
         Arguments:
@@ -258,9 +260,9 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         _prot = Enum_EtherType.get(_byte)
         return _prot
 
-    def _import_llc(self, proto: 'Any', length: 'Optional[int]' = None, *,
-                    packet: 'Optional[dict[str, Any]]' = None, padded_to: 'int | None' = None,
-                    site: 'Site | None' = None, args: 'tuple[Any, ...]' = ()) -> 'ProtocolBase':
+    def _import_llc(self, proto: Any, length: Optional[int] = None, *,
+                    packet: Optional[dict[str, Any]] = None, padded_to: int | None = None,
+                    site: Site | None = None, args: tuple[Any, ...] = ()) -> ProtocolBase:
         """Import the next layer as :class:`~pcapkit.protocols.link.llc.protocol.LLC`.
 
         For a frame that carries an LLC PDU with no code naming it: an
@@ -291,7 +293,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
 
         """
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
 
         state = {} if padded_to is None else {'padded_to': padded_to}
         file_ = self._get_payload()
@@ -313,9 +315,9 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
                                       layer=self._exlayer, protocol=self._exproto,
                                       context=self._exctx, **state)
 
-    def _import_ethertype(self, proto: 'Any', length: 'Optional[int]' = None, *, site: 'Site',
-                          packet: 'Optional[dict[str, Any]]' = None,
-                          padded_to: 'Optional[int]' = None) -> 'ProtocolBase':
+    def _import_ethertype(self, proto: Any, length: Optional[int] = None, *, site: Site,
+                          packet: Optional[dict[str, Any]] = None,
+                          padded_to: Optional[int] = None) -> ProtocolBase:
         """Import the next layer an EtherType names.
 
         The class :attr:`Link.__proto__` registers for ``proto``, but
@@ -345,7 +347,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
 
         """
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
 
         state = {} if padded_to is None else {'padded_to': padded_to}
         file_ = self._get_payload()

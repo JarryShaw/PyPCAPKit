@@ -50,6 +50,8 @@ per-VLAN variants, which no public specification defines, are not dissected.
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 import abc
 import collections.abc
 from typing import TYPE_CHECKING, Generic, cast, overload
@@ -140,23 +142,23 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
 
     @property
     @abc.abstractmethod
-    def version(self) -> 'Literal[0, 2, 3]':
+    def version(self) -> Literal[0, 2, 3]:
         """Version of the member, the Protocol Version Identifier its BPDUs take."""
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol, ``'STP'``, ``'RSTP'`` or ``'MSTP'``."""
         return self.id()[0]
 
     #: NOTE: On the base, as OSPF's is, so a consumer finds ``stp`` whichever
     #: member read the BPDU.
     @property
-    def info_name(self) -> 'Literal["stp"]':
+    def info_name(self) -> Literal["stp"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'stp'
 
     @property
-    def type(self) -> 'Enum_BPDUType':
+    def type(self) -> Enum_BPDUType:
         """BPDU Type."""
         return self._info.type  # type: ignore[attr-defined]
 
@@ -165,7 +167,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["STP"], Literal["RSTP"], Literal["MSTP"]]':
+    def id(cls) -> tuple[Literal["STP"], Literal["RSTP"], Literal["MSTP"]]:
         """Index ID of the protocol.
 
         :ieee:`802.1D-2004` names the version 0 protocol ``STP``, without a version,
@@ -180,7 +182,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return ('STP', 'RSTP', 'MSTP')
 
     @classmethod
-    def index_member(cls) -> 'Enum_LSAP':
+    def index_member(cls) -> Enum_LSAP:
         """Registry member of the protocol.
 
         Returns:
@@ -195,7 +197,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object.
 
         The longest member's fixed part, an MST BPDU with no MSTI, as
@@ -210,24 +212,24 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[0, 2, 3]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[0, 2, 3]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[0, 2, 3]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[0, 2, 3]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[0, 2, 3]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[0, 2, 3]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -270,7 +272,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[VersionedBase]':  # pylint: disable=unused-argument
+    def _member_of_octets(cls, head: bytes, context: Any) -> Type[VersionedBase]:  # pylint: disable=unused-argument
         """The member that parses the BPDU ``head``, as :meth:`_classify` picks it.
 
         Args:
@@ -291,7 +293,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return cls._member_of_version(version)
 
     @classmethod
-    def _classify(cls, data: 'bytes') -> 'Literal[-1, 0, 2, 3]':
+    def _classify(cls, data: bytes) -> Literal[-1, 0, 2, 3]:
         """Validate a received BPDU as :ieee:`802.1Q-2022` clause 14.4 does.
 
         With a Protocol Identifier of zero, a BPDU Type of ``0x00`` and 35 octets
@@ -329,7 +331,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return 3 if version == 3 else -1
 
     @staticmethod
-    def _is_mst(data: 'bytes') -> 'bool':
+    def _is_mst(data: bytes) -> bool:
         """Whether a BPDU of version 3 or more holds what an MST BPDU does.
 
         It holds 102 octets or more, a Version 1 Length of zero, and a Version 3
@@ -349,7 +351,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return extra >= 0 and extra % 16 == 0 and extra // 16 <= 64
 
     @staticmethod
-    def _rebuilt_version(data: 'Any', own: 'int') -> 'int':
+    def _rebuilt_version(data: Any, own: int) -> int:
         """The version a rebuild of ``data`` writes: its own, or ``own`` if the capture ended first.
 
         A capture that ends before the Protocol Version Identifier leaves it zero,
@@ -371,8 +373,8 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             return own
         return data.protocol_version
 
-    def _check_bpdu(self, schema: 'Schema', *, types: 'tuple[int, ...]', least: 'int' = 0,
-                    most: 'int' = 0xFF) -> 'None':
+    def _check_bpdu(self, schema: Schema, *, types: tuple[int, ...], least: int = 0,
+                    most: int = 0xFF) -> None:
         """Refuse a BPDU another member reads, or one no member does.
 
         Its Protocol Identifier must be zero, its BPDU Type one of ``types`` and its
@@ -398,7 +400,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if not cut_on_its_own(schema, 'type') and type_ not in types:
             raise ProtocolError(f'{self.alias}: invalid BPDU Type: {int(type_):#04x}')
 
-    def _read_bridge_id(self, octets: 'bytes') -> 'Data_BridgeID':
+    def _read_bridge_id(self, octets: bytes) -> Data_BridgeID:
         """Read a Bridge Identifier.
 
         Args:
@@ -416,7 +418,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             address=self._read_mac_addr(octets[2:8]),
         )
 
-    def _make_bridge_id(self, value: 'Data_BridgeID | bytes', *, name: 'str') -> 'bytes':
+    def _make_bridge_id(self, value: Data_BridgeID | bytes, *, name: str) -> bytes:
         """Make a Bridge Identifier.
 
         Args:
@@ -445,7 +447,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return (priority | extension).to_bytes(2, 'big') + address
 
     @staticmethod
-    def _read_port_id(value: 'int') -> 'Data_PortID':
+    def _read_port_id(value: int) -> Data_PortID:
         """Read a Port Identifier.
 
         Args:
@@ -460,7 +462,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             number=value & 0x0FFF,
         )
 
-    def _make_port_id(self, value: 'Data_PortID | int', *, name: 'str') -> 'int':
+    def _make_port_id(self, value: Data_PortID | int, *, name: str) -> int:
         """Make a Port Identifier.
 
         Args:
@@ -484,7 +486,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return priority << 8 | self._make_uint(value['number'], bits=12, name=f'{name} number')
 
     @staticmethod
-    def _read_flags(value: 'int') -> 'Data_Flags':
+    def _read_flags(value: int) -> Data_Flags:
         """Read the flags of an RST or MST BPDU.
 
         Args:
@@ -504,7 +506,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             tc_ack=bool(value & 0x80),
         )
 
-    def _make_flags(self, value: 'Data_Flags | int') -> 'int':
+    def _make_flags(self, value: Data_Flags | int) -> int:
         """Make the flags of an RST or MST BPDU.
 
         Args:
@@ -523,7 +525,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             return self._make_uint(value, bits=8, name='flags')
         return self._make_role_flags(value, last='tc_ack', name='Topology Change Acknowledgment flag')
 
-    def _make_role_flags(self, value: 'Mapping[str, Any]', *, last: 'str', name: 'str') -> 'int':
+    def _make_role_flags(self, value: Mapping[str, Any], *, last: str, name: str) -> int:
         """Make a flags octet carrying a Port Role, the CIST's or an MSTI's.
 
         Args:
@@ -549,7 +551,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                 | self._make_uint(value[last], bits=1, name=name) << 7)
 
     @staticmethod
-    def _read_timer(value: 'int') -> 'float':
+    def _read_timer(value: int) -> float:
         """Read a timer, in units of 1/256 of a second (:ieee:`802.1D-2004` clause 9).
 
         Args:
@@ -561,7 +563,7 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         """
         return value / 256
 
-    def _make_timer(self, value: 'float | int', *, name: 'str') -> 'int':
+    def _make_timer(self, value: float | int, *, name: str) -> int:
         """Make a timer, in units of 1/256 of a second.
 
         Args:
@@ -582,8 +584,8 @@ class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                 return int(ticks)
         raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}')
 
-    def _make_protocol_version(self, value: 'Enum_ProtocolVersion | int', *, least: 'int',
-                               most: 'int' = 0xFF) -> 'int':
+    def _make_protocol_version(self, value: Enum_ProtocolVersion | int, *, least: int,
+                               most: int = 0xFF) -> int:
         """Check a Protocol Version Identifier this member writes.
 
         Args:

@@ -8,6 +8,7 @@
    after its module (:issue:`2529`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -36,26 +37,26 @@ class HTTPv1(Protocol):
     """Data model for HTTP/1.* protocol."""
 
     #: HTTP receipt.
-    receipt: 'Header'
+    receipt: Header
     #: HTTP header.
-    header: 'OrderedMultiInfo[str, str]'
+    header: OrderedMultiInfo[str, str]
     #: HTTP body.
-    body: 'Any'
+    body: Any
     #: HTTP field lines as received, CRLF excluded and ``obs-fold``
     #: continuations kept: one per field in :attr:`header`, in order, with each
     #: line of the field section that is no field line, which :attr:`header`
     #: leaves out, in its place (:issue:`3273`).
-    raw_header: 'tuple[bytes, ...]'
+    raw_header: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, receipt: 'Header', header: 'OrderedMultiDict[str, str]', body: 'Any', raw_header: 'tuple[bytes, ...]') -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, receipt: Header, header: OrderedMultiDict[str, str], body: Any, raw_header: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class Header(Data):
     """Data model for HTTP/1.* header line."""
 
     #: Receipt type.
-    type: 'HTTP_Type'
+    type: HTTP_Type
 
 
 @info_final
@@ -63,20 +64,20 @@ class RequestHeader(Header):
     """Data model for HTTP/1.* request header line."""
 
     #: HTTP request header line.
-    type: 'HTTP_Type'
+    type: HTTP_Type
     #: HTTP method.
-    method: 'Enum_Method'
+    method: Enum_Method
     #: HTTP request URI.
-    uri: 'str'
+    uri: str
     #: HTTP request version.
-    version: 'str'
+    version: str
     #: Charset to encode :attr:`uri` with, :obj:`None` for UTF-8.
-    charset: 'Optional[str]'
+    charset: Optional[str]
     #: HTTP request line as received, CRLF excluded.
-    raw_line: 'bytes'
+    raw_line: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'HTTP_Type', method: 'Enum_Method', uri: 'str', version: 'str', charset: 'Optional[str]', raw_line: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: HTTP_Type, method: Enum_Method, uri: str, version: str, charset: Optional[str], raw_line: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -84,17 +85,17 @@ class ResponseHeader(Header):
     """Data model for HTTP/1.* response header line."""
 
     #: HTTP response header line.
-    type: 'HTTP_Type'
+    type: HTTP_Type
     #: HTTP response version.
-    version: 'str'
+    version: str
     #: HTTP response status.
-    status: 'Enum_StatusCode'
+    status: Enum_StatusCode
     #: HTTP response status message.
-    message: 'str'
+    message: str
     #: Charset to encode :attr:`message` with, :obj:`None` for UTF-8.
-    charset: 'Optional[str]'
+    charset: Optional[str]
     #: HTTP status line as received, CRLF excluded.
-    raw_line: 'bytes'
+    raw_line: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'HTTP_Type', version: 'str', status: 'Enum_StatusCode', message: 'str', charset: 'Optional[str]', raw_line: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: HTTP_Type, version: str, status: Enum_StatusCode, message: str, charset: Optional[str], raw_line: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

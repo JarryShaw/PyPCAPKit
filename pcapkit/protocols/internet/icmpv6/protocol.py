@@ -24,6 +24,8 @@ Octets      Bits        Name                    Description
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 import hashlib
 import ipaddress
@@ -306,8 +308,8 @@ if TYPE_CHECKING:
 __all__ = ['ICMPv6']
 
 
-def _read_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':
+def _read_cover(layer: ICMPv6, octets: bytes, schema: Schema_ICMPv6,  # pylint: disable=unused-argument
+                context: Context) -> Cover | ChecksumStatus:
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -327,8 +329,8 @@ def _read_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # py
     return Cover(octets)
 
 
-def _make_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':
+def _make_cover(layer: ICMPv6, octets: bytes, schema: Schema_ICMPv6,  # pylint: disable=unused-argument
+                context: Context) -> Optional[Cover]:
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -716,17 +718,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internet Control Message Protocol for IPv6"]':
+    def name(self) -> Literal["Internet Control Message Protocol for IPv6"]:
         """Name of current protocol."""
         return 'Internet Control Message Protocol for IPv6'
 
     @property
-    def alias(self) -> 'Literal["ICMPv6"]':
+    def alias(self) -> Literal["ICMPv6"]:
         """Acronym of corresponding protocol."""
         return 'ICMPv6'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.length
 
@@ -735,7 +737,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ICMPv6"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["ICMPv6"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -744,7 +746,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         return ('ICMPv6',)
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> Data_ICMPv6:
         """Unpack (parse) packet data.
 
         Args:
@@ -910,8 +912,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 parsed = _unpack_like_scapy(self, super().unpack, length, whole, **kwargs)
         return parsed
 
-    def read(self, length: 'Optional[int]' = None, *,
-             __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *,
+             __packet__: Optional[dict[str, Any]] = None, **kwargs: Any) -> Data_ICMPv6:  # pylint: disable=unused-argument
         """Read Internet Control Message Protocol for IPv6 (ICMPv6).
 
         Structure of ICMPv6 header [:rfc:`4443`]:
@@ -999,13 +1001,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return icmpv6
 
     def make(self, *,
-             type: 'Enum_Type | int' = Enum_Type.Echo_Request,  # pylint: disable=redefined-builtin
-             code: 'int' = 0,
-             checksum: 'Optional[bytes]' = None,
+             type: Enum_Type | int = Enum_Type.Echo_Request,  # pylint: disable=redefined-builtin
+             code: int = 0,
+             checksum: Optional[bytes] = None,
              # Echo identifier and sequence number, the shortest body.
-             body: 'bytes | Data_ICMPv6 | Schema_ICMPv6Type | dict[str, Any]' = b'\x00\x00\x00\x00',
-             pseudo: 'Optional[IP_Pseudo]' = None,
-             **kwargs: 'Any') -> 'Schema_ICMPv6':
+             body: bytes | Data_ICMPv6 | Schema_ICMPv6Type | dict[str, Any] = b'\x00\x00\x00\x00',
+             pseudo: Optional[IP_Pseudo] = None,
+             **kwargs: Any) -> Schema_ICMPv6:
         """Make (construct) packet data.
 
         Args:
@@ -1157,7 +1159,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return schema
 
     @classmethod
-    def register_type(cls, code: 'Enum_Type', meth: 'str | tuple[TypeParser, TypeConstructor]') -> 'None':
+    def register_type(cls, code: Enum_Type, meth: str | tuple[TypeParser, TypeConstructor]) -> None:
         """Register a message body parser.
 
         Args:
@@ -1179,7 +1181,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         cls.__type__[code] = meth
 
     @classmethod
-    def register_option(cls, code: 'Enum_NDOption', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_NDOption, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register a Neighbor Discovery option parser.
 
         Args:
@@ -1203,7 +1205,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         cls.__option__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -1221,7 +1223,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
@@ -1230,7 +1232,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_ICMPv6') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_ICMPv6) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -1250,7 +1252,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return {**super()._make_data(data), 'body': data}
 
     @staticmethod
-    def _fixed_part(kind: 'Optional[int]', data: 'bytes') -> 'int':
+    def _fixed_part(kind: Optional[int], data: bytes) -> int:
         """Octets of a SEND, FMIPv6 or Duplicate Address message ahead of its options.
 
         Args:
@@ -1280,8 +1282,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             return DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(data[1] & 0x0F if len(data) > 1 else 0, 0)
         return 0
 
-    def _read_data_type_none(self, schema: 'Schema_Unknown', *, header: 'Schema_ICMPv6',
-                             length: 'int') -> 'Data_Unknown':
+    def _read_data_type_none(self, schema: Schema_Unknown, *, header: Schema_ICMPv6,
+                             length: int) -> Data_Unknown:
         """Read ICMPv6 message of unknown type.
 
         Args:
@@ -1301,9 +1303,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_destination_unreachable(self, schema: 'Schema_DestinationUnreachable', *,
-                                                header: 'Schema_ICMPv6',
-                                                length: 'int') -> 'Data_DestinationUnreachable':
+    def _read_data_type_destination_unreachable(self, schema: Schema_DestinationUnreachable, *,
+                                                header: Schema_ICMPv6,
+                                                length: int) -> Data_DestinationUnreachable:
         """Read ICMPv6 Destination Unreachable message.
 
         Structure of ICMPv6 Destination Unreachable message [:rfc:`4884#section-4.4`]:
@@ -1353,8 +1355,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             extension=extension,
         )
 
-    def _read_data_type_packet_too_big(self, schema: 'Schema_PacketTooBig', *, header: 'Schema_ICMPv6',
-                                       length: 'int') -> 'Data_PacketTooBig':
+    def _read_data_type_packet_too_big(self, schema: Schema_PacketTooBig, *, header: Schema_ICMPv6,
+                                       length: int) -> Data_PacketTooBig:
         """Read ICMPv6 Packet Too Big message.
 
         Structure of ICMPv6 Packet Too Big message [:rfc:`4443`]:
@@ -1391,8 +1393,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_time_exceeded(self, schema: 'Schema_TimeExceeded', *, header: 'Schema_ICMPv6',
-                                      length: 'int') -> 'Data_TimeExceeded':
+    def _read_data_type_time_exceeded(self, schema: Schema_TimeExceeded, *, header: Schema_ICMPv6,
+                                      length: int) -> Data_TimeExceeded:
         """Read ICMPv6 Time Exceeded message.
 
         Structure of ICMPv6 Time Exceeded message [:rfc:`4884#section-4.5`] is
@@ -1426,9 +1428,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             extension=extension,
         )
 
-    def _read_data_type_parameter_problem(self, schema: 'Schema_ParameterProblem', *,
-                                          header: 'Schema_ICMPv6',
-                                          length: 'int') -> 'Data_ParameterProblem':
+    def _read_data_type_parameter_problem(self, schema: Schema_ParameterProblem, *,
+                                          header: Schema_ICMPv6,
+                                          length: int) -> Data_ParameterProblem:
         """Read ICMPv6 Parameter Problem message.
 
         Structure of ICMPv6 Parameter Problem message [:rfc:`4443`]:
@@ -1465,8 +1467,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_echo(self, schema: 'Schema_Echo', *, header: 'Schema_ICMPv6',
-                             length: 'int') -> 'Data_Echo':
+    def _read_data_type_echo(self, schema: Schema_Echo, *, header: Schema_ICMPv6,
+                             length: int) -> Data_Echo:
         """Read ICMPv6 Echo Request/Reply message.
 
         Structure of ICMPv6 Echo Request/Reply message [:rfc:`4443`]:
@@ -1503,8 +1505,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_mld_query(self, schema: 'Schema_MLDQuery', *, header: 'Schema_ICMPv6',
-                                  length: 'int') -> 'Data_MLDv1 | Data_MLDv2Query':
+    def _read_data_type_mld_query(self, schema: Schema_MLDQuery, *, header: Schema_ICMPv6,
+                                  length: int) -> Data_MLDv1 | Data_MLDv2Query:
         """Read MLD Multicast Listener Query message.
 
         Structure of MLDv2 Multicast Listener Query message [:rfc:`9777`], whose
@@ -1616,8 +1618,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=ext.data,
         )
 
-    def _read_data_type_mldv1(self, schema: 'Schema_MLDv1', *, header: 'Schema_ICMPv6',
-                              length: 'int') -> 'Data_MLDv1':
+    def _read_data_type_mldv1(self, schema: Schema_MLDv1, *, header: Schema_ICMPv6,
+                              length: int) -> Data_MLDv1:
         """Read MLDv1 Multicast Listener Report/Done message.
 
         Structure of MLDv1 message [:rfc:`2710`]:
@@ -1661,9 +1663,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_router_solicitation(self, schema: 'Schema_RouterSolicitation', *,
-                                            header: 'Schema_ICMPv6',
-                                            length: 'int') -> 'Data_RouterSolicitation':
+    def _read_data_type_router_solicitation(self, schema: Schema_RouterSolicitation, *,
+                                            header: Schema_ICMPv6,
+                                            length: int) -> Data_RouterSolicitation:
         """Read Neighbor Discovery Router Solicitation message.
 
         Structure of Router Solicitation message [:rfc:`4861#section-4.1`]:
@@ -1712,9 +1714,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_router_advertisement(self, schema: 'Schema_RouterAdvertisement', *,
-                                             header: 'Schema_ICMPv6',
-                                             length: 'int') -> 'Data_RouterAdvertisement':
+    def _read_data_type_router_advertisement(self, schema: Schema_RouterAdvertisement, *,
+                                             header: Schema_ICMPv6,
+                                             length: int) -> Data_RouterAdvertisement:
         """Read Neighbor Discovery Router Advertisement message.
 
         Structure of Router Advertisement message [:rfc:`4861#section-4.2`], its
@@ -1780,9 +1782,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_neighbor_solicitation(self, schema: 'Schema_NeighborSolicitation', *,
-                                              header: 'Schema_ICMPv6',
-                                              length: 'int') -> 'Data_NeighborSolicitation':
+    def _read_data_type_neighbor_solicitation(self, schema: Schema_NeighborSolicitation, *,
+                                              header: Schema_ICMPv6,
+                                              length: int) -> Data_NeighborSolicitation:
         """Read Neighbor Discovery Neighbor Solicitation message.
 
         Structure of Neighbor Solicitation message [:rfc:`4861#section-4.3`]:
@@ -1840,9 +1842,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_neighbor_advertisement(self, schema: 'Schema_NeighborAdvertisement', *,
-                                               header: 'Schema_ICMPv6',
-                                               length: 'int') -> 'Data_NeighborAdvertisement':
+    def _read_data_type_neighbor_advertisement(self, schema: Schema_NeighborAdvertisement, *,
+                                               header: Schema_ICMPv6,
+                                               length: int) -> Data_NeighborAdvertisement:
         """Read Neighbor Discovery Neighbor Advertisement message.
 
         Structure of Neighbor Advertisement message [:rfc:`4861#section-4.4`]:
@@ -1904,8 +1906,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_redirect(self, schema: 'Schema_Redirect', *, header: 'Schema_ICMPv6',
-                                 length: 'int') -> 'Data_Redirect':
+    def _read_data_type_redirect(self, schema: Schema_Redirect, *, header: Schema_ICMPv6,
+                                 length: int) -> Data_Redirect:
         """Read Neighbor Discovery Redirect message.
 
         Structure of Redirect message [:rfc:`4861#section-4.5`]:
@@ -1972,8 +1974,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_router_renumbering(self, schema: 'Schema_RouterRenumbering', *, header: 'Schema_ICMPv6',
-                                           length: 'int') -> 'Data_RouterRenumbering':
+    def _read_data_type_router_renumbering(self, schema: Schema_RouterRenumbering, *, header: Schema_ICMPv6,
+                                           length: int) -> Data_RouterRenumbering:
         """Read ICMPv6 Router Renumbering message.
 
         Structure of ICMPv6 Router Renumbering message [:rfc:`2894#section-3.1`]:
@@ -2151,9 +2153,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data[offset:],
         )
 
-    def _read_data_type_node_information_query(self, schema: 'Schema_NodeInformation', *,
-                                               header: 'Schema_ICMPv6',
-                                               length: 'int') -> 'Data_NodeInformationQuery':
+    def _read_data_type_node_information_query(self, schema: Schema_NodeInformation, *,
+                                               header: Schema_ICMPv6,
+                                               length: int) -> Data_NodeInformationQuery:
         """Read ICMPv6 Node Information Query message.
 
         Structure of ICMPv6 Node Information Query message [:rfc:`4620#section-4`]:
@@ -2254,9 +2256,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _read_data_type_node_information_response(self, schema: 'Schema_NodeInformation', *,
-                                                  header: 'Schema_ICMPv6',
-                                                  length: 'int') -> 'Data_NodeInformationResponse':
+    def _read_data_type_node_information_response(self, schema: Schema_NodeInformation, *,
+                                                  header: Schema_ICMPv6,
+                                                  length: int) -> Data_NodeInformationResponse:
         """Read ICMPv6 Node Information Reply message.
 
         A Reply is laid out as a Query, see
@@ -2365,9 +2367,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _read_data_type_inverse_neighbor_discovery(self, schema: 'Schema_InverseNeighborDiscovery', *,
-                                                   header: 'Schema_ICMPv6',
-                                                   length: 'int') -> 'Data_InverseNeighborDiscovery':
+    def _read_data_type_inverse_neighbor_discovery(self, schema: Schema_InverseNeighborDiscovery, *,
+                                                   header: Schema_ICMPv6,
+                                                   length: int) -> Data_InverseNeighborDiscovery:
         """Read Inverse Neighbor Discovery Solicitation or Advertisement message.
 
         Structure of Inverse Neighbor Discovery message [:rfc:`3122#section-2`]:
@@ -2432,8 +2434,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=options,
         )
 
-    def _read_data_type_mldv2_report(self, schema: 'Schema_MLDv2Report', *, header: 'Schema_ICMPv6',
-                                     length: 'int') -> 'Data_MLDv2Report':
+    def _read_data_type_mldv2_report(self, schema: Schema_MLDv2Report, *, header: Schema_ICMPv6,
+                                     length: int) -> Data_MLDv2Report:
         """Read MLDv2 Version 2 Multicast Listener Report message.
 
         Structure of MLDv2 Report message [:rfc:`9777`]:
@@ -2626,9 +2628,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_haad_request(self, schema: 'Schema_HomeAgentAddressDiscoveryRequest', *,
-                                     header: 'Schema_ICMPv6',
-                                     length: 'int') -> 'Data_HomeAgentAddressDiscoveryRequest':
+    def _read_data_type_haad_request(self, schema: Schema_HomeAgentAddressDiscoveryRequest, *,
+                                     header: Schema_ICMPv6,
+                                     length: int) -> Data_HomeAgentAddressDiscoveryRequest:
         """Read Mobile IPv6 Home Agent Address Discovery Request message.
 
         Structure of Home Agent Address Discovery Request message
@@ -2666,9 +2668,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_haad_reply(self, schema: 'Schema_HomeAgentAddressDiscoveryReply', *,
-                                   header: 'Schema_ICMPv6',
-                                   length: 'int') -> 'Data_HomeAgentAddressDiscoveryReply':
+    def _read_data_type_haad_reply(self, schema: Schema_HomeAgentAddressDiscoveryReply, *,
+                                   header: Schema_ICMPv6,
+                                   length: int) -> Data_HomeAgentAddressDiscoveryReply:
         """Read Mobile IPv6 Home Agent Address Discovery Reply message.
 
         Structure of Home Agent Address Discovery Reply message
@@ -2730,9 +2732,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_mp_solicitation(self, schema: 'Schema_MobilePrefixSolicitation', *,
-                                        header: 'Schema_ICMPv6',
-                                        length: 'int') -> 'Data_MobilePrefixSolicitation':
+    def _read_data_type_mp_solicitation(self, schema: Schema_MobilePrefixSolicitation, *,
+                                        header: Schema_ICMPv6,
+                                        length: int) -> Data_MobilePrefixSolicitation:
         """Read Mobile IPv6 Mobile Prefix Solicitation message.
 
         Structure of Mobile Prefix Solicitation message [:rfc:`6275#section-6.7`]:
@@ -2778,9 +2780,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data if engine_verdict(MIMIC_RULES.mps_options) == Verdict.ABSENT else None,
         )
 
-    def _read_data_type_mp_advertisement(self, schema: 'Schema_MobilePrefixAdvertisement', *,
-                                         header: 'Schema_ICMPv6',
-                                         length: 'int') -> 'Data_MobilePrefixAdvertisement':
+    def _read_data_type_mp_advertisement(self, schema: Schema_MobilePrefixAdvertisement, *,
+                                         header: Schema_ICMPv6,
+                                         length: int) -> Data_MobilePrefixAdvertisement:
         """Read Mobile IPv6 Mobile Prefix Advertisement message.
 
         Structure of Mobile Prefix Advertisement message [:rfc:`6275#section-6.8`]:
@@ -2820,9 +2822,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_cp_solicitation(self, schema: 'Schema_CertificationPathSolicitation', *,
-                                        header: 'Schema_ICMPv6',
-                                        length: 'int') -> 'Data_CertificationPathSolicitation':
+    def _read_data_type_cp_solicitation(self, schema: Schema_CertificationPathSolicitation, *,
+                                        header: Schema_ICMPv6,
+                                        length: int) -> Data_CertificationPathSolicitation:
         """Read SEND Certification Path Solicitation message.
 
         Structure of Certification Path Solicitation message [:rfc:`3971#section-6.4.1`]:
@@ -2886,9 +2888,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_cp_advertisement(self, schema: 'Schema_CertificationPathAdvertisement', *,
-                                         header: 'Schema_ICMPv6',
-                                         length: 'int') -> 'Data_CertificationPathAdvertisement':
+    def _read_data_type_cp_advertisement(self, schema: Schema_CertificationPathAdvertisement, *,
+                                         header: Schema_ICMPv6,
+                                         length: int) -> Data_CertificationPathAdvertisement:
         """Read SEND Certification Path Advertisement message.
 
         Structure of Certification Path Advertisement message [:rfc:`3971#section-6.4.2`]:
@@ -2949,9 +2951,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(schema.options),
         )
 
-    def _read_data_type_experimental_mobility(self, schema: 'Schema_ExperimentalMobility', *,
-                                              header: 'Schema_ICMPv6',
-                                              length: 'int') -> 'Data_ExperimentalMobility':
+    def _read_data_type_experimental_mobility(self, schema: Schema_ExperimentalMobility, *,
+                                              header: Schema_ICMPv6,
+                                              length: int) -> Data_ExperimentalMobility:
         """Read ICMPv6 message utilized by experimental mobility protocols.
 
         Structure of ICMPv6 Experimental Mobility message [:rfc:`4065#section-8`]:
@@ -2997,9 +2999,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _read_data_type_multicast_router_advertisement(self, schema: 'Schema_MulticastRouterAdvertisement', *,
-                                                       header: 'Schema_ICMPv6',
-                                                       length: 'int') -> 'Data_MulticastRouterAdvertisement':
+    def _read_data_type_multicast_router_advertisement(self, schema: Schema_MulticastRouterAdvertisement, *,
+                                                       header: Schema_ICMPv6,
+                                                       length: int) -> Data_MulticastRouterAdvertisement:
         """Read ICMPv6 Multicast Router Advertisement message.
 
         Structure of ICMPv6 Multicast Router Advertisement message [:rfc:`4286#section-3.2`]:
@@ -3049,9 +3051,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_multicast_router_discovery(self, schema: 'Schema_MulticastRouterDiscovery', *,
-                                                   header: 'Schema_ICMPv6',
-                                                   length: 'int') -> 'Data_MulticastRouterDiscovery':
+    def _read_data_type_multicast_router_discovery(self, schema: Schema_MulticastRouterDiscovery, *,
+                                                   header: Schema_ICMPv6,
+                                                   length: int) -> Data_MulticastRouterDiscovery:
         """Read ICMPv6 Multicast Router Solicitation or Termination message.
 
         Structure of ICMPv6 Multicast Router Solicitation and Termination
@@ -3088,8 +3090,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_fmipv6(self, schema: 'Schema_FMIPv6', *, header: 'Schema_ICMPv6',
-                               length: 'int') -> 'Data_FMIPv6':
+    def _read_data_type_fmipv6(self, schema: Schema_FMIPv6, *, header: Schema_ICMPv6,
+                               length: int) -> Data_FMIPv6:
         """Read FMIPv6 message.
 
         Structure of FMIPv6 message [:rfc:`5568#section-6.1`]:
@@ -3155,9 +3157,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_data_type_ilnpv6_locator_update(self, schema: 'Schema_ILNPv6LocatorUpdate', *,
-                                              header: 'Schema_ICMPv6',
-                                              length: 'int') -> 'Data_ILNPv6LocatorUpdate':
+    def _read_data_type_ilnpv6_locator_update(self, schema: Schema_ILNPv6LocatorUpdate, *,
+                                              header: Schema_ICMPv6,
+                                              length: int) -> Data_ILNPv6LocatorUpdate:
         """Read ICMPv6 ILNPv6 Locator Update message.
 
         Structure of ICMPv6 ILNPv6 Locator Update message [:rfc:`6743#section-2`]:
@@ -3228,8 +3230,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _read_data_type_duplicate_address(self, schema: 'Schema_DuplicateAddress', *, header: 'Schema_ICMPv6',
-                                          length: 'int') -> 'Data_DuplicateAddressRequest | Data_DuplicateAddressConfirmation':  # pylint: disable=line-too-long
+    def _read_data_type_duplicate_address(self, schema: Schema_DuplicateAddress, *, header: Schema_ICMPv6,
+                                          length: int) -> Data_DuplicateAddressRequest | Data_DuplicateAddressConfirmation:  # pylint: disable=line-too-long
         """Read 6LoWPAN Duplicate Address Request or Confirmation message.
 
         Structure of Duplicate Address message [:rfc:`6775#section-4.4`,
@@ -3351,8 +3353,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             **common,
         )
 
-    def _read_data_type_mpl_control_message(self, schema: 'Schema_MPLControlMessage', *, header: 'Schema_ICMPv6',
-                                            length: 'int') -> 'Data_MPLControlMessage':
+    def _read_data_type_mpl_control_message(self, schema: Schema_MPLControlMessage, *, header: Schema_ICMPv6,
+                                            length: int) -> Data_MPLControlMessage:
         """Read ICMPv6 MPL Control Message.
 
         Structure of ICMPv6 MPL Control Message [:rfc:`7731#section-6.2`], and
@@ -3432,9 +3434,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data[offset:],
         )
 
-    def _read_data_type_extended_echo_request(self, schema: 'Schema_ExtendedEchoRequest', *,
-                                              header: 'Schema_ICMPv6',
-                                              length: 'int') -> 'Data_ExtendedEchoRequest':
+    def _read_data_type_extended_echo_request(self, schema: Schema_ExtendedEchoRequest, *,
+                                              header: Schema_ICMPv6,
+                                              length: int) -> Data_ExtendedEchoRequest:
         """Read ICMPv6 Extended Echo Request message.
 
         Structure of ICMPv6 Extended Echo Request message [:rfc:`8335#section-2`]:
@@ -3483,9 +3485,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _read_data_type_extended_echo_reply(self, schema: 'Schema_ExtendedEchoReply', *,
-                                            header: 'Schema_ICMPv6',
-                                            length: 'int') -> 'Data_ExtendedEchoReply':
+    def _read_data_type_extended_echo_reply(self, schema: Schema_ExtendedEchoReply, *,
+                                            header: Schema_ICMPv6,
+                                            length: int) -> Data_ExtendedEchoReply:
         """Read ICMPv6 Extended Echo Reply message.
 
         Structure of ICMPv6 Extended Echo Reply message [:rfc:`8335#section-3`]:
@@ -3530,8 +3532,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_opt_none(self, schema: 'Schema_UnknownOption', *,
-                       options: 'NDOptions') -> 'Data_UnknownOption':  # pylint: disable=unused-argument
+    def _read_opt_none(self, schema: Schema_UnknownOption, *,
+                       options: NDOptions) -> Data_UnknownOption:  # pylint: disable=unused-argument
         """Read ND option of a type not decoded.
 
         Structure of ND option [:rfc:`4861#section-4.6`]:
@@ -3560,8 +3562,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_opt_link_layer_address(self, schema: 'Schema_LinkLayerAddressOption', *,
-                                     options: 'NDOptions') -> 'Data_LinkLayerAddressOption':  # pylint: disable=unused-argument
+    def _read_opt_link_layer_address(self, schema: Schema_LinkLayerAddressOption, *,
+                                     options: NDOptions) -> Data_LinkLayerAddressOption:  # pylint: disable=unused-argument
         """Read ND Source or Target Link-layer Address option.
 
         Structure of Link-layer Address option [:rfc:`4861#section-4.6.1`]:
@@ -3588,8 +3590,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             link_layer_address=schema.link_layer_address,
         )
 
-    def _read_opt_prefix_information(self, schema: 'Schema_PrefixInformationOption', *,
-                                     options: 'NDOptions') -> 'Data_PrefixInformationOption':  # pylint: disable=unused-argument
+    def _read_opt_prefix_information(self, schema: Schema_PrefixInformationOption, *,
+                                     options: NDOptions) -> Data_PrefixInformationOption:  # pylint: disable=unused-argument
         """Read ND Prefix Information option.
 
         Structure of Prefix Information option [:rfc:`4861#section-4.6.2`], its
@@ -3642,8 +3644,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=schema.prefix,
         )
 
-    def _read_opt_redirected_header(self, schema: 'Schema_RedirectedHeaderOption', *,
-                                    options: 'NDOptions') -> 'Data_RedirectedHeaderOption':  # pylint: disable=unused-argument
+    def _read_opt_redirected_header(self, schema: Schema_RedirectedHeaderOption, *,
+                                    options: NDOptions) -> Data_RedirectedHeaderOption:  # pylint: disable=unused-argument
         """Read ND Redirected Header option.
 
         Structure of Redirected Header option [:rfc:`4861#section-4.6.3`]:
@@ -3677,8 +3679,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=schema.data,
         )
 
-    def _read_opt_mtu(self, schema: 'Schema_MTUOption', *,
-                      options: 'NDOptions') -> 'Data_MTUOption':  # pylint: disable=unused-argument
+    def _read_opt_mtu(self, schema: Schema_MTUOption, *,
+                      options: NDOptions) -> Data_MTUOption:  # pylint: disable=unused-argument
         """Read ND MTU option.
 
         Structure of MTU option [:rfc:`4861#section-4.6.4`]:
@@ -3708,8 +3710,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             mtu=schema.mtu,
         )
 
-    def _read_opt_advertisement_interval(self, schema: 'Schema_AdvertisementIntervalOption', *,
-                                         options: 'NDOptions') -> 'Data_AdvertisementIntervalOption':  # pylint: disable=unused-argument
+    def _read_opt_advertisement_interval(self, schema: Schema_AdvertisementIntervalOption, *,
+                                         options: NDOptions) -> Data_AdvertisementIntervalOption:  # pylint: disable=unused-argument
         """Read ND Advertisement Interval option.
 
         Structure of Advertisement Interval option [:rfc:`6275#section-7.3`]:
@@ -3739,8 +3741,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             interval=schema.interval,
         )
 
-    def _read_opt_home_agent_information(self, schema: 'Schema_HomeAgentInformationOption', *,
-                                         options: 'NDOptions') -> 'Data_HomeAgentInformationOption':  # pylint: disable=unused-argument
+    def _read_opt_home_agent_information(self, schema: Schema_HomeAgentInformationOption, *,
+                                         options: NDOptions) -> Data_HomeAgentInformationOption:  # pylint: disable=unused-argument
         """Read ND Home Agent Information option.
 
         Structure of Home Agent Information option [:rfc:`6275#section-7.4`]:
@@ -3771,8 +3773,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime=schema.lifetime,
         )
 
-    def _read_opt_address_list(self, schema: 'Schema_AddressListOption', *,
-                               options: 'NDOptions') -> 'Data_AddressListOption':  # pylint: disable=unused-argument
+    def _read_opt_address_list(self, schema: Schema_AddressListOption, *,
+                               options: NDOptions) -> Data_AddressListOption:  # pylint: disable=unused-argument
         """Read ND Source or Target Address List option.
 
         Structure of Source and Target Address List options [:rfc:`3122#section-3.1`]:
@@ -3837,8 +3839,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=(*schema.addresses, *(ipaddress.IPv6Address(0),) * missing),
         )
 
-    def _read_opt_cga(self, schema: 'Schema_CGAOption', *,
-                      options: 'NDOptions') -> 'Data_CGAOption':  # pylint: disable=unused-argument
+    def _read_opt_cga(self, schema: Schema_CGAOption, *,
+                      options: NDOptions) -> Data_CGAOption:  # pylint: disable=unused-argument
         """Read ND CGA option.
 
         Structure of CGA option [:rfc:`3971#section-5.1`]:
@@ -3954,8 +3956,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=padding,
         )
 
-    def _read_opt_signature(self, schema: 'Schema_SignatureOption', *,
-                            options: 'NDOptions') -> 'Data_SignatureOption':  # pylint: disable=unused-argument
+    def _read_opt_signature(self, schema: Schema_SignatureOption, *,
+                            options: NDOptions) -> Data_SignatureOption:  # pylint: disable=unused-argument
         """Read ND RSA Signature or Proxy Signature option.
 
         Structure of RSA Signature option [:rfc:`3971#section-5.2`], which a
@@ -4005,8 +4007,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             signature=schema.signature,
         )
 
-    def _read_opt_timestamp(self, schema: 'Schema_TimestampOption', *,
-                            options: 'NDOptions') -> 'Data_TimestampOption':  # pylint: disable=unused-argument
+    def _read_opt_timestamp(self, schema: Schema_TimestampOption, *,
+                            options: NDOptions) -> Data_TimestampOption:  # pylint: disable=unused-argument
         """Read ND Timestamp option.
 
         Structure of Timestamp option [:rfc:`3971#section-5.3.1`]:
@@ -4043,8 +4045,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             fraction=schema.timestamp['fraction'],
         )
 
-    def _read_opt_nonce(self, schema: 'Schema_NonceOption', *,
-                        options: 'NDOptions') -> 'Data_NonceOption':  # pylint: disable=unused-argument
+    def _read_opt_nonce(self, schema: Schema_NonceOption, *,
+                        options: NDOptions) -> Data_NonceOption:  # pylint: disable=unused-argument
         """Read ND Nonce option.
 
         Structure of Nonce option [:rfc:`3971#section-5.3.2`]:
@@ -4074,8 +4076,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             nonce=schema.nonce,
         )
 
-    def _read_opt_trust_anchor(self, schema: 'Schema_TrustAnchorOption', *,
-                               options: 'NDOptions') -> 'Data_TrustAnchorOption':  # pylint: disable=unused-argument
+    def _read_opt_trust_anchor(self, schema: Schema_TrustAnchorOption, *,
+                               options: NDOptions) -> Data_TrustAnchorOption:  # pylint: disable=unused-argument
         """Read ND Trust Anchor option.
 
         Structure of Trust Anchor option [:rfc:`3971#section-6.4.3`]:
@@ -4174,8 +4176,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=padding,
         )
 
-    def _read_opt_certificate(self, schema: 'Schema_CertificateOption', *,
-                              options: 'NDOptions') -> 'Data_CertificateOption':  # pylint: disable=unused-argument
+    def _read_opt_certificate(self, schema: Schema_CertificateOption, *,
+                              options: NDOptions) -> Data_CertificateOption:  # pylint: disable=unused-argument
         """Read ND Certificate option.
 
         Structure of Certificate option [:rfc:`3971#section-6.4.4`]:
@@ -4247,8 +4249,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=padding,
         )
 
-    def _read_opt_route_information(self, schema: 'Schema_RouteInformationOption', *,
-                                    options: 'NDOptions') -> 'Data_RouteInformationOption':  # pylint: disable=unused-argument
+    def _read_opt_route_information(self, schema: Schema_RouteInformationOption, *,
+                                    options: NDOptions) -> Data_RouteInformationOption:  # pylint: disable=unused-argument
         """Read ND Route Information option.
 
         Structure of Route Information option [:rfc:`4191#section-2.3`]:
@@ -4293,8 +4295,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=ipaddress.IPv6Address(schema.prefix.ljust(16, b'\x00')),
         )
 
-    def _read_opt_rdnss(self, schema: 'Schema_RDNSSOption', *,
-                        options: 'NDOptions') -> 'Data_RDNSSOption':  # pylint: disable=unused-argument
+    def _read_opt_rdnss(self, schema: Schema_RDNSSOption, *,
+                        options: NDOptions) -> Data_RDNSSOption:  # pylint: disable=unused-argument
         """Read ND Recursive DNS Server option.
 
         Structure of RDNSS option [:rfc:`8106#section-5.1`]:
@@ -4350,8 +4352,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=(*schema.addresses, *(ipaddress.IPv6Address(0),) * missing),
         )
 
-    def _read_opt_ra_flags_extension(self, schema: 'Schema_RAFlagsExtensionOption', *,
-                                     options: 'NDOptions') -> 'Data_RAFlagsExtensionOption':  # pylint: disable=unused-argument
+    def _read_opt_ra_flags_extension(self, schema: Schema_RAFlagsExtensionOption, *,
+                                     options: NDOptions) -> Data_RAFlagsExtensionOption:  # pylint: disable=unused-argument
         """Read ND RA Flags Extension option.
 
         Structure of RA Flags Extension option [:rfc:`5175#section-4`]:
@@ -4380,8 +4382,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             bits=schema.bits,
         )
 
-    def _read_opt_dnssl(self, schema: 'Schema_DNSSLOption', *,
-                        options: 'NDOptions') -> 'Data_DNSSLOption':
+    def _read_opt_dnssl(self, schema: Schema_DNSSLOption, *,
+                        options: NDOptions) -> Data_DNSSLOption:
         """Read ND DNS Search List option.
 
         Structure of DNSSL option [:rfc:`8106#section-5.2`]:
@@ -4535,8 +4537,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=field[pos:],
         )
 
-    def _read_opt_address_registration(self, schema: 'Schema_AddressRegistrationOption', *,
-                                       options: 'NDOptions') -> 'Data_AddressRegistrationOption':  # pylint: disable=unused-argument
+    def _read_opt_address_registration(self, schema: Schema_AddressRegistrationOption, *,
+                                       options: NDOptions) -> Data_AddressRegistrationOption:  # pylint: disable=unused-argument
         """Read ND Address Registration option.
 
         Structure of Address Registration option [:rfc:`8505#section-4.1`]:
@@ -4636,8 +4638,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             rovr=schema.rovr,
         )
 
-    def _read_opt_sixlowpan_context(self, schema: 'Schema_SixLoWPANContextOption', *,
-                                    options: 'NDOptions') -> 'Data_SixLoWPANContextOption':  # pylint: disable=unused-argument
+    def _read_opt_sixlowpan_context(self, schema: Schema_SixLoWPANContextOption, *,
+                                    options: NDOptions) -> Data_SixLoWPANContextOption:  # pylint: disable=unused-argument
         """Read ND 6LoWPAN Context option.
 
         Structure of 6LoWPAN Context option [:rfc:`6775#section-4.2`]:
@@ -4698,8 +4700,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=ipaddress.IPv6Address(schema.prefix.ljust(16, b'\x00')),
         )
 
-    def _read_opt_authoritative_border_router(self, schema: 'Schema_AuthoritativeBorderRouterOption', *,
-                                              options: 'NDOptions') -> 'Data_AuthoritativeBorderRouterOption':  # pylint: disable=unused-argument
+    def _read_opt_authoritative_border_router(self, schema: Schema_AuthoritativeBorderRouterOption, *,
+                                              options: NDOptions) -> Data_AuthoritativeBorderRouterOption:  # pylint: disable=unused-argument
         """Read ND Authoritative Border Router option.
 
         Structure of Authoritative Border Router option [:rfc:`6775#section-4.3`]:
@@ -4741,8 +4743,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             address=schema.address,
         )
 
-    def _read_opt_sixlowpan_capability(self, schema: 'Schema_SixLoWPANCapabilityIndicationOption', *,
-                                       options: 'NDOptions') -> 'Data_SixLoWPANCapabilityIndicationOption':  # pylint: disable=unused-argument
+    def _read_opt_sixlowpan_capability(self, schema: Schema_SixLoWPANCapabilityIndicationOption, *,
+                                       options: NDOptions) -> Data_SixLoWPANCapabilityIndicationOption:  # pylint: disable=unused-argument
         """Read ND 6LoWPAN Capability Indication option.
 
         Structure of 6LoWPAN Capability Indication option
@@ -4811,8 +4813,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             f_flag=flags[8],
         )
 
-    def _read_opt_captive_portal(self, schema: 'Schema_CaptivePortalOption', *,
-                                 options: 'NDOptions') -> 'Data_CaptivePortalOption':  # pylint: disable=unused-argument
+    def _read_opt_captive_portal(self, schema: Schema_CaptivePortalOption, *,
+                                 options: NDOptions) -> Data_CaptivePortalOption:  # pylint: disable=unused-argument
         """Read ND Captive-Portal option.
 
         Structure of Captive-Portal option [:rfc:`8910#section-2.3`]:
@@ -4846,8 +4848,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=nul + padding,
         )
 
-    def _read_opt_pref64(self, schema: 'Schema_PREF64Option', *,
-                         options: 'NDOptions') -> 'Data_PREF64Option':  # pylint: disable=unused-argument
+    def _read_opt_pref64(self, schema: Schema_PREF64Option, *,
+                         options: NDOptions) -> Data_PREF64Option:  # pylint: disable=unused-argument
         """Read ND PREF64 option.
 
         Structure of PREF64 option [:rfc:`8781#section-4`]:
@@ -4885,8 +4887,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=ipaddress.IPv6Address(schema.prefix + bytes(4)),
         )
 
-    def _read_opt_crypto_id_parameters(self, schema: 'Schema_CryptoIDParametersOption', *,
-                                       options: 'NDOptions') -> 'Data_CryptoIDParametersOption':  # pylint: disable=unused-argument
+    def _read_opt_crypto_id_parameters(self, schema: Schema_CryptoIDParametersOption, *,
+                                       options: NDOptions) -> Data_CryptoIDParametersOption:  # pylint: disable=unused-argument
         """Read ND Crypto-ID Parameters option.
 
         Structure of Crypto-ID Parameters option [:rfc:`8928#section-4.3`]:
@@ -4944,8 +4946,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=field[size:],
         )
 
-    def _read_opt_ndp_signature(self, schema: 'Schema_NDPSignatureOption', *,
-                                options: 'NDOptions') -> 'Data_NDPSignatureOption':  # pylint: disable=unused-argument
+    def _read_opt_ndp_signature(self, schema: Schema_NDPSignatureOption, *,
+                                options: NDOptions) -> Data_NDPSignatureOption:  # pylint: disable=unused-argument
         """Read ND NDP Signature option.
 
         Structure of NDP Signature option [:rfc:`8928#section-4.4`]:
@@ -5001,8 +5003,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=field[size:],
         )
 
-    def _make_data_type_none(self, type: 'Enum_Type', message: 'Optional[Data_Unknown]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                             data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_Unknown':
+    def _make_data_type_none(self, type: Enum_Type, message: Optional[Data_Unknown] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                             data: bytes = b'', **kwargs: Any) -> Schema_Unknown:
         """Make ICMPv6 message of unknown type.
 
         Args:
@@ -5025,13 +5027,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Schema_Unknown(data=data)
 
     @_computes('datagram_length')
-    def _make_data_type_destination_unreachable(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                message: 'Optional[Data_DestinationUnreachable]' = None, /, *,
-                                                datagram_length: 'Optional[int]' = None,
-                                                unused: 'bytes' = b'\x00\x00\x00',
-                                                data: 'bytes' = b'',
-                                                extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
-                                                **kwargs: 'Any') -> 'Schema_DestinationUnreachable':
+    def _make_data_type_destination_unreachable(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                message: Optional[Data_DestinationUnreachable] = None, /, *,
+                                                datagram_length: Optional[int] = None,
+                                                unused: bytes = b'\x00\x00\x00',
+                                                data: bytes = b'',
+                                                extension: Optional[Data_Extension | Mapping[str, Any]] = None,
+                                                **kwargs: Any) -> Schema_DestinationUnreachable:
         """Make ICMPv6 Destination Unreachable message.
 
         Args:
@@ -5078,10 +5080,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                              unused=self._make_octets(unused, size=3, name='unused octets'),
                                              data=octets)
 
-    def _make_data_type_packet_too_big(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                       message: 'Optional[Data_PacketTooBig]' = None, /, *,
-                                       mtu: 'int' = 0, data: 'bytes' = b'',
-                                       **kwargs: 'Any') -> 'Schema_PacketTooBig':
+    def _make_data_type_packet_too_big(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                       message: Optional[Data_PacketTooBig] = None, /, *,
+                                       mtu: int = 0, data: bytes = b'',
+                                       **kwargs: Any) -> Schema_PacketTooBig:
         """Make ICMPv6 Packet Too Big message.
 
         Args:
@@ -5107,12 +5109,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Schema_PacketTooBig(mtu=mtu, data=data)
 
     @_computes('datagram_length')
-    def _make_data_type_time_exceeded(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                      message: 'Optional[Data_TimeExceeded]' = None, /, *,
-                                      datagram_length: 'Optional[int]' = None, unused: 'bytes' = b'\x00\x00\x00',
-                                      data: 'bytes' = b'',
-                                      extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
-                                      **kwargs: 'Any') -> 'Schema_TimeExceeded':
+    def _make_data_type_time_exceeded(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                      message: Optional[Data_TimeExceeded] = None, /, *,
+                                      datagram_length: Optional[int] = None, unused: bytes = b'\x00\x00\x00',
+                                      data: bytes = b'',
+                                      extension: Optional[Data_Extension | Mapping[str, Any]] = None,
+                                      **kwargs: Any) -> Schema_TimeExceeded:
         """Make ICMPv6 Time Exceeded message.
 
         Args:
@@ -5158,10 +5160,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Schema_TimeExceeded(length=words, unused=self._make_octets(unused, size=3, name='unused octets'),
                                    data=octets)
 
-    def _make_data_type_parameter_problem(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                          message: 'Optional[Data_ParameterProblem]' = None, /, *,
-                                          pointer: 'int' = 0, data: 'bytes' = b'',
-                                          **kwargs: 'Any') -> 'Schema_ParameterProblem':
+    def _make_data_type_parameter_problem(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                          message: Optional[Data_ParameterProblem] = None, /, *,
+                                          pointer: int = 0, data: bytes = b'',
+                                          **kwargs: Any) -> Schema_ParameterProblem:
         """Make ICMPv6 Parameter Problem message.
 
         Args:
@@ -5187,9 +5189,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data = message.data
         return Schema_ParameterProblem(pointer=pointer, data=data)
 
-    def _make_data_type_echo(self, type: 'Enum_Type', message: 'Optional[Data_Echo]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                             id: 'int' = 0, seq: 'int' = 0, data: 'bytes' = b'',  # pylint: disable=redefined-builtin
-                             **kwargs: 'Any') -> 'Schema_Echo':
+    def _make_data_type_echo(self, type: Enum_Type, message: Optional[Data_Echo] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                             id: int = 0, seq: int = 0, data: bytes = b'',  # pylint: disable=redefined-builtin
+                             **kwargs: Any) -> Schema_Echo:
         """Make ICMPv6 Echo Request/Reply message.
 
         Args:
@@ -5216,22 +5218,22 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data = message.data
         return Schema_Echo(id=id, seq=seq, data=data)
 
-    def _make_data_type_mld_query(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                  message: 'Optional[Data_MLDv1 | Data_MLDv2Query]' = None, /, *,
-                                  version: 'Optional[int]' = None,
-                                  max_resp_code: 'Optional[int]' = None,
-                                  max_resp_delay: 'int' = 0,
-                                  reserved: 'bytes' = b'\x00\x00',
-                                  multicast_address: 'IPv6Address | str | bytes | int' = '::',
-                                  flags: 'Optional[int]' = None,
-                                  s_flag: 'Optional[bool]' = None,
-                                  qrv: 'Optional[int]' = None,
-                                  qqic: 'Optional[int]' = None,
-                                  qqi: 'Optional[int]' = None,
-                                  num_sources: 'Optional[int]' = None,
-                                  sources: 'Optional[Iterable[IPv6Address | str | bytes | int]]' = None,
-                                  data: 'bytes' = b'',
-                                  **kwargs: 'Any') -> 'Schema_MLDQuery':
+    def _make_data_type_mld_query(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                  message: Optional[Data_MLDv1 | Data_MLDv2Query] = None, /, *,
+                                  version: Optional[int] = None,
+                                  max_resp_code: Optional[int] = None,
+                                  max_resp_delay: int = 0,
+                                  reserved: bytes = b'\x00\x00',
+                                  multicast_address: IPv6Address | str | bytes | int = '::',
+                                  flags: Optional[int] = None,
+                                  s_flag: Optional[bool] = None,
+                                  qrv: Optional[int] = None,
+                                  qqic: Optional[int] = None,
+                                  qqi: Optional[int] = None,
+                                  num_sources: Optional[int] = None,
+                                  sources: Optional[Iterable[IPv6Address | str | bytes | int]] = None,
+                                  data: bytes = b'',
+                                  **kwargs: Any) -> Schema_MLDQuery:
         """Make MLD Multicast Listener Query message.
 
         Args:
@@ -5362,13 +5364,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=b'',
         )
 
-    def _make_data_type_mldv1(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                              message: 'Optional[Data_MLDv1]' = None, /, *,
-                              max_resp_delay: 'int' = 0,
-                              reserved: 'bytes' = b'\x00\x00',
-                              multicast_address: 'IPv6Address | str | bytes | int' = '::',
-                              data: 'bytes' = b'',
-                              **kwargs: 'Any') -> 'Schema_MLDv1':
+    def _make_data_type_mldv1(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                              message: Optional[Data_MLDv1] = None, /, *,
+                              max_resp_delay: int = 0,
+                              reserved: bytes = b'\x00\x00',
+                              multicast_address: IPv6Address | str | bytes | int = '::',
+                              data: bytes = b'',
+                              **kwargs: Any) -> Schema_MLDv1:
         """Make MLDv1 Multicast Listener Report/Done message.
 
         Args:
@@ -5406,11 +5408,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _make_data_type_router_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                            message: 'Optional[Data_RouterSolicitation]' = None, /, *,
-                                            reserved: 'bytes' = b'\x00\x00\x00\x00',
-                                            options: 'Optional[NDOptionsLike]' = None,
-                                            **kwargs: 'Any') -> 'Schema_RouterSolicitation':
+    def _make_data_type_router_solicitation(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                            message: Optional[Data_RouterSolicitation] = None, /, *,
+                                            reserved: bytes = b'\x00\x00\x00\x00',
+                                            options: Optional[NDOptionsLike] = None,
+                                            **kwargs: Any) -> Schema_RouterSolicitation:
         """Make Neighbor Discovery Router Solicitation message.
 
         Args:
@@ -5441,21 +5443,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_router_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                             message: 'Optional[Data_RouterAdvertisement]' = None, /, *,
-                                             cur_hop_limit: 'int' = 0,
-                                             m_flag: 'bool' = False,
-                                             o_flag: 'bool' = False,
-                                             h_flag: 'bool' = False,
-                                             prf: 'Enum_RouterPreference | int' = Enum_RouterPreference.Medium,
-                                             p_flag: 'bool' = False,
-                                             s_flag: 'bool' = False,
-                                             reserved: 'int' = 0,
-                                             router_lifetime: 'int' = 0,
-                                             reachable_time: 'int' = 0,
-                                             retrans_timer: 'int' = 0,
-                                             options: 'Optional[NDOptionsLike]' = None,
-                                             **kwargs: 'Any') -> 'Schema_RouterAdvertisement':
+    def _make_data_type_router_advertisement(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                             message: Optional[Data_RouterAdvertisement] = None, /, *,
+                                             cur_hop_limit: int = 0,
+                                             m_flag: bool = False,
+                                             o_flag: bool = False,
+                                             h_flag: bool = False,
+                                             prf: Enum_RouterPreference | int = Enum_RouterPreference.Medium,
+                                             p_flag: bool = False,
+                                             s_flag: bool = False,
+                                             reserved: int = 0,
+                                             router_lifetime: int = 0,
+                                             reachable_time: int = 0,
+                                             retrans_timer: int = 0,
+                                             options: Optional[NDOptionsLike] = None,
+                                             **kwargs: Any) -> Schema_RouterAdvertisement:
         """Make Neighbor Discovery Router Advertisement message.
 
         Args:
@@ -5518,12 +5520,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_neighbor_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                              message: 'Optional[Data_NeighborSolicitation]' = None, /, *,
-                                              reserved: 'bytes' = b'\x00\x00\x00\x00',
-                                              target_address: 'IPv6Address | str | bytes | int' = '::',
-                                              options: 'Optional[NDOptionsLike]' = None,
-                                              **kwargs: 'Any') -> 'Schema_NeighborSolicitation':
+    def _make_data_type_neighbor_solicitation(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                              message: Optional[Data_NeighborSolicitation] = None, /, *,
+                                              reserved: bytes = b'\x00\x00\x00\x00',
+                                              target_address: IPv6Address | str | bytes | int = '::',
+                                              options: Optional[NDOptionsLike] = None,
+                                              **kwargs: Any) -> Schema_NeighborSolicitation:
         """Make Neighbor Discovery Neighbor Solicitation message.
 
         Args:
@@ -5557,15 +5559,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_neighbor_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                               message: 'Optional[Data_NeighborAdvertisement]' = None, /, *,
-                                               r_flag: 'bool' = False,
-                                               s_flag: 'bool' = False,
-                                               o_flag: 'bool' = False,
-                                               reserved: 'int' = 0,
-                                               target_address: 'IPv6Address | str | bytes | int' = '::',
-                                               options: 'Optional[NDOptionsLike]' = None,
-                                               **kwargs: 'Any') -> 'Schema_NeighborAdvertisement':
+    def _make_data_type_neighbor_advertisement(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                               message: Optional[Data_NeighborAdvertisement] = None, /, *,
+                                               r_flag: bool = False,
+                                               s_flag: bool = False,
+                                               o_flag: bool = False,
+                                               reserved: int = 0,
+                                               target_address: IPv6Address | str | bytes | int = '::',
+                                               options: Optional[NDOptionsLike] = None,
+                                               **kwargs: Any) -> Schema_NeighborAdvertisement:
         """Make Neighbor Discovery Neighbor Advertisement message.
 
         Args:
@@ -5610,13 +5612,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_redirect(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                 message: 'Optional[Data_Redirect]' = None, /, *,
-                                 reserved: 'bytes' = b'\x00\x00\x00\x00',
-                                 target_address: 'IPv6Address | str | bytes | int' = '::',
-                                 destination_address: 'IPv6Address | str | bytes | int' = '::',
-                                 options: 'Optional[NDOptionsLike]' = None,
-                                 **kwargs: 'Any') -> 'Schema_Redirect':
+    def _make_data_type_redirect(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                 message: Optional[Data_Redirect] = None, /, *,
+                                 reserved: bytes = b'\x00\x00\x00\x00',
+                                 target_address: IPv6Address | str | bytes | int = '::',
+                                 destination_address: IPv6Address | str | bytes | int = '::',
+                                 options: Optional[NDOptionsLike] = None,
+                                 **kwargs: Any) -> Schema_Redirect:
         """Make Neighbor Discovery Redirect message.
 
         Args:
@@ -5653,16 +5655,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_router_renumbering(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                           message: 'Optional[Data_RouterRenumbering]' = None, /, *,
-                                           seq: 'int' = 0, segment: 'int' = 0, t_flag: 'bool' = False,
-                                           r_flag: 'bool' = False, a_flag: 'bool' = False, s_flag: 'bool' = False,
-                                           p_flag: 'bool' = False, res: 'int' = 0, max_delay: 'int' = 0,
-                                           reserved: 'bytes' = b'\x00\x00\x00\x00',
-                                           operations: 'Optional[Iterable[dict[str, Any] | Data_PrefixControlOperation]]' = None,  # pylint: disable=line-too-long
-                                           reports: 'Optional[Iterable[dict[str, Any] | Data_MatchReport]]' = None,
-                                           data: 'bytes' = b'',
-                                           **kwargs: 'Any') -> 'Schema_RouterRenumbering':
+    def _make_data_type_router_renumbering(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                           message: Optional[Data_RouterRenumbering] = None, /, *,
+                                           seq: int = 0, segment: int = 0, t_flag: bool = False,
+                                           r_flag: bool = False, a_flag: bool = False, s_flag: bool = False,
+                                           p_flag: bool = False, res: int = 0, max_delay: int = 0,
+                                           reserved: bytes = b'\x00\x00\x00\x00',
+                                           operations: Optional[Iterable[dict[str, Any] | Data_PrefixControlOperation]] = None,  # pylint: disable=line-too-long
+                                           reports: Optional[Iterable[dict[str, Any] | Data_MatchReport]] = None,
+                                           data: bytes = b'',
+                                           **kwargs: Any) -> Schema_RouterRenumbering:
         """Make ICMPv6 Router Renumbering message.
 
         Args:
@@ -5743,16 +5745,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=b''.join(octets) + bytes(data),
         )
 
-    def _make_data_type_node_information_query(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                               message: 'Optional[Data_NodeInformationQuery]' = None, /, *,
-                                               qtype: 'Enum_Qtype | int' = Enum_Qtype.NOOP,
-                                               g_flag: 'Optional[bool]' = None, s_flag: 'Optional[bool]' = None,
-                                               l_flag: 'Optional[bool]' = None, c_flag: 'Optional[bool]' = None,
-                                               a_flag: 'Optional[bool]' = None, unused: 'int' = 0,
-                                               nonce: 'bytes' = bytes(8),
-                                               subject: 'Optional[IPv6Address | IPv4Address | Data_NodeName | Mapping[str, Any] | str]' = None,  # pylint: disable=line-too-long
-                                               data: 'bytes' = b'',
-                                               **kwargs: 'Any') -> 'Schema_NodeInformation':
+    def _make_data_type_node_information_query(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                               message: Optional[Data_NodeInformationQuery] = None, /, *,
+                                               qtype: Enum_Qtype | int = Enum_Qtype.NOOP,
+                                               g_flag: Optional[bool] = None, s_flag: Optional[bool] = None,
+                                               l_flag: Optional[bool] = None, c_flag: Optional[bool] = None,
+                                               a_flag: Optional[bool] = None, unused: int = 0,
+                                               nonce: bytes = bytes(8),
+                                               subject: Optional[IPv6Address | IPv4Address | Data_NodeName | Mapping[str, Any] | str] = None,  # pylint: disable=line-too-long
+                                               data: bytes = b'',
+                                               **kwargs: Any) -> Schema_NodeInformation:
         """Make ICMPv6 Node Information Query message.
 
         Args:
@@ -5802,18 +5804,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=octets + bytes(data),
         )
 
-    def _make_data_type_node_information_response(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                  message: 'Optional[Data_NodeInformationResponse]' = None, /, *,
-                                                  qtype: 'Enum_Qtype | int' = Enum_Qtype.NOOP,
-                                                  g_flag: 'Optional[bool]' = None, s_flag: 'Optional[bool]' = None,
-                                                  l_flag: 'Optional[bool]' = None, c_flag: 'Optional[bool]' = None,
-                                                  a_flag: 'Optional[bool]' = None, t_flag: 'Optional[bool]' = None,
-                                                  unused: 'int' = 0, nonce: 'bytes' = bytes(8),
-                                                  ttl: 'Optional[int]' = None,
-                                                  names: 'Iterable[Data_NodeName | Mapping[str, Any] | str]' = (),
-                                                  addresses: 'Iterable[Data_NodeAddress | Mapping[str, Any] | IPv6Address | IPv4Address | str]' = (),  # pylint: disable=line-too-long
-                                                  data: 'bytes' = b'',
-                                                  **kwargs: 'Any') -> 'Schema_NodeInformation':
+    def _make_data_type_node_information_response(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                  message: Optional[Data_NodeInformationResponse] = None, /, *,
+                                                  qtype: Enum_Qtype | int = Enum_Qtype.NOOP,
+                                                  g_flag: Optional[bool] = None, s_flag: Optional[bool] = None,
+                                                  l_flag: Optional[bool] = None, c_flag: Optional[bool] = None,
+                                                  a_flag: Optional[bool] = None, t_flag: Optional[bool] = None,
+                                                  unused: int = 0, nonce: bytes = bytes(8),
+                                                  ttl: Optional[int] = None,
+                                                  names: Iterable[Data_NodeName | Mapping[str, Any] | str] = (),
+                                                  addresses: Iterable[Data_NodeAddress | Mapping[str, Any] | IPv6Address | IPv4Address | str] = (),  # pylint: disable=line-too-long
+                                                  data: bytes = b'',
+                                                  **kwargs: Any) -> Schema_NodeInformation:
         """Make ICMPv6 Node Information Reply message.
 
         The Code given to :meth:`make` is 0 for the Data to be read back as
@@ -5884,11 +5886,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=octets + bytes(data),
         )
 
-    def _make_data_type_inverse_neighbor_discovery(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                   message: 'Optional[Data_InverseNeighborDiscovery]' = None, /, *,
-                                                   reserved: 'bytes' = b'\x00\x00\x00\x00',
-                                                   options: 'Optional[NDOptionsLike]' = None,
-                                                   **kwargs: 'Any') -> 'Schema_InverseNeighborDiscovery':
+    def _make_data_type_inverse_neighbor_discovery(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                   message: Optional[Data_InverseNeighborDiscovery] = None, /, *,
+                                                   reserved: bytes = b'\x00\x00\x00\x00',
+                                                   options: Optional[NDOptionsLike] = None,
+                                                   **kwargs: Any) -> Schema_InverseNeighborDiscovery:
         """Make Inverse Neighbor Discovery Solicitation or Advertisement message.
 
         Args:
@@ -5921,13 +5923,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_mldv2_report(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                     message: 'Optional[Data_MLDv2Report]' = None, /, *,
-                                     flags: 'int' = 0,
-                                     num_records: 'Optional[int]' = None,
-                                     records: 'Optional[Iterable[dict[str, Any] | Data_MulticastAddressRecord]]' = None,  # pylint: disable=line-too-long
-                                     data: 'bytes' = b'',
-                                     **kwargs: 'Any') -> 'Schema_MLDv2Report':
+    def _make_data_type_mldv2_report(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                     message: Optional[Data_MLDv2Report] = None, /, *,
+                                     flags: int = 0,
+                                     num_records: Optional[int] = None,
+                                     records: Optional[Iterable[dict[str, Any] | Data_MulticastAddressRecord]] = None,  # pylint: disable=line-too-long
+                                     data: bytes = b'',
+                                     **kwargs: Any) -> Schema_MLDv2Report:
         """Make MLDv2 Version 2 Multicast Listener Report message.
 
         Args:
@@ -6042,11 +6044,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _make_data_type_haad_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                     message: 'Optional[Data_HomeAgentAddressDiscoveryRequest]' = None, /, *,
-                                     id: 'int' = 0, r_flag: 'bool' = False, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
-                                     data: 'bytes' = b'',
-                                     **kwargs: 'Any') -> 'Schema_HomeAgentAddressDiscoveryRequest':
+    def _make_data_type_haad_request(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                     message: Optional[Data_HomeAgentAddressDiscoveryRequest] = None, /, *,
+                                     id: int = 0, r_flag: bool = False, reserved: int = 0,  # pylint: disable=redefined-builtin
+                                     data: bytes = b'',
+                                     **kwargs: Any) -> Schema_HomeAgentAddressDiscoveryRequest:
         """Make Mobile IPv6 Home Agent Address Discovery Request message.
 
         Args:
@@ -6078,12 +6080,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data),
         )
 
-    def _make_data_type_haad_reply(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                   message: 'Optional[Data_HomeAgentAddressDiscoveryReply]' = None, /, *,
-                                   id: 'int' = 0, r_flag: 'bool' = False, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
-                                   addresses: 'Iterable[IPv6Address | str | bytes | int]' = (),
-                                   data: 'bytes' = b'',
-                                   **kwargs: 'Any') -> 'Schema_HomeAgentAddressDiscoveryReply':
+    def _make_data_type_haad_reply(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                   message: Optional[Data_HomeAgentAddressDiscoveryReply] = None, /, *,
+                                   id: int = 0, r_flag: bool = False, reserved: int = 0,  # pylint: disable=redefined-builtin
+                                   addresses: Iterable[IPv6Address | str | bytes | int] = (),
+                                   data: bytes = b'',
+                                   **kwargs: Any) -> Schema_HomeAgentAddressDiscoveryReply:
         """Make Mobile IPv6 Home Agent Address Discovery Reply message.
 
         Args:
@@ -6119,12 +6121,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data),
         )
 
-    def _make_data_type_mp_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                        message: 'Optional[Data_MobilePrefixSolicitation]' = None, /, *,
-                                        id: 'int' = 0, reserved: 'bytes' = b'\x00\x00',  # pylint: disable=redefined-builtin
-                                        options: 'Optional[NDOptionsLike]' = None,
-                                        data: 'Optional[bytes]' = None,
-                                        **kwargs: 'Any') -> 'Schema_MobilePrefixSolicitation':
+    def _make_data_type_mp_solicitation(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                        message: Optional[Data_MobilePrefixSolicitation] = None, /, *,
+                                        id: int = 0, reserved: bytes = b'\x00\x00',  # pylint: disable=redefined-builtin
+                                        options: Optional[NDOptionsLike] = None,
+                                        data: Optional[bytes] = None,
+                                        **kwargs: Any) -> Schema_MobilePrefixSolicitation:
         """Make Mobile IPv6 Mobile Prefix Solicitation message.
 
         Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
@@ -6171,11 +6173,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data or b'') if engines else b'',
         )
 
-    def _make_data_type_mp_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                         message: 'Optional[Data_MobilePrefixAdvertisement]' = None, /, *,
-                                         id: 'int' = 0, m_flag: 'bool' = False, o_flag: 'bool' = False,  # pylint: disable=redefined-builtin
-                                         reserved: 'int' = 0, options: 'Optional[NDOptionsLike]' = None,
-                                         **kwargs: 'Any') -> 'Schema_MobilePrefixAdvertisement':
+    def _make_data_type_mp_advertisement(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                         message: Optional[Data_MobilePrefixAdvertisement] = None, /, *,
+                                         id: int = 0, m_flag: bool = False, o_flag: bool = False,  # pylint: disable=redefined-builtin
+                                         reserved: int = 0, options: Optional[NDOptionsLike] = None,
+                                         **kwargs: Any) -> Schema_MobilePrefixAdvertisement:
         """Make Mobile IPv6 Mobile Prefix Advertisement message.
 
         Args:
@@ -6211,11 +6213,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_cp_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                        message: 'Optional[Data_CertificationPathSolicitation]' = None, /, *,
-                                        id: 'int' = 0, component: 'int' = 0,  # pylint: disable=redefined-builtin
-                                        options: 'Optional[NDOptionsLike]' = None,
-                                        **kwargs: 'Any') -> 'Schema_CertificationPathSolicitation':
+    def _make_data_type_cp_solicitation(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                        message: Optional[Data_CertificationPathSolicitation] = None, /, *,
+                                        id: int = 0, component: int = 0,  # pylint: disable=redefined-builtin
+                                        options: Optional[NDOptionsLike] = None,
+                                        **kwargs: Any) -> Schema_CertificationPathSolicitation:
         """Make SEND Certification Path Solicitation message.
 
         Args:
@@ -6245,11 +6247,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_cp_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                         message: 'Optional[Data_CertificationPathAdvertisement]' = None, /, *,
-                                         id: 'int' = 0, all_components: 'int' = 0, component: 'int' = 0,  # pylint: disable=redefined-builtin
-                                         reserved: 'bytes' = b'\x00\x00', options: 'Optional[NDOptionsLike]' = None,
-                                         **kwargs: 'Any') -> 'Schema_CertificationPathAdvertisement':
+    def _make_data_type_cp_advertisement(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                         message: Optional[Data_CertificationPathAdvertisement] = None, /, *,
+                                         id: int = 0, all_components: int = 0, component: int = 0,  # pylint: disable=redefined-builtin
+                                         reserved: bytes = b'\x00\x00', options: Optional[NDOptionsLike] = None,
+                                         **kwargs: Any) -> Schema_CertificationPathAdvertisement:
         """Make SEND Certification Path Advertisement message.
 
         Args:
@@ -6283,13 +6285,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._make_nd_options(options),
         )
 
-    def _make_data_type_experimental_mobility(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                              message: 'Optional[Data_ExperimentalMobility]' = None, /, *,
-                                              subtype: 'Enum_MobilitySubtype | int' = Enum_MobilitySubtype.CARD,
-                                              reserved: 'bytes' = b'\x00\x00\x00',
-                                              body: 'Optional[Data_MobilityMessage | Mapping[str, Any]]' = None,
-                                              data: 'bytes' = b'',
-                                              **kwargs: 'Any') -> 'Schema_ExperimentalMobility':
+    def _make_data_type_experimental_mobility(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                              message: Optional[Data_ExperimentalMobility] = None, /, *,
+                                              subtype: Enum_MobilitySubtype | int = Enum_MobilitySubtype.CARD,
+                                              reserved: bytes = b'\x00\x00\x00',
+                                              body: Optional[Data_MobilityMessage | Mapping[str, Any]] = None,
+                                              data: bytes = b'',
+                                              **kwargs: Any) -> Schema_ExperimentalMobility:
         """Make ICMPv6 message utilized by experimental mobility protocols.
 
         Args:
@@ -6325,11 +6327,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                            reserved=self._make_octets(reserved, size=3, name='reserved octets'),
                                            data=octets + bytes(data))
 
-    def _make_data_type_multicast_router_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                       message: 'Optional[Data_MulticastRouterAdvertisement]' = None,
-                                                       /, *, query_interval: 'int' = 0, robustness: 'int' = 0,
-                                                       data: 'bytes' = b'',
-                                                       **kwargs: 'Any') -> 'Schema_MulticastRouterAdvertisement':
+    def _make_data_type_multicast_router_advertisement(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                       message: Optional[Data_MulticastRouterAdvertisement] = None,
+                                                       /, *, query_interval: int = 0, robustness: int = 0,
+                                                       data: bytes = b'',
+                                                       **kwargs: Any) -> Schema_MulticastRouterAdvertisement:
         """Make ICMPv6 Multicast Router Advertisement message.
 
         Its Advertisement Interval is the Code, which :meth:`make` takes as
@@ -6360,10 +6362,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _make_data_type_multicast_router_discovery(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                   message: 'Optional[Data_MulticastRouterDiscovery]' = None, /, *,
-                                                   data: 'bytes' = b'',
-                                                   **kwargs: 'Any') -> 'Schema_MulticastRouterDiscovery':
+    def _make_data_type_multicast_router_discovery(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                   message: Optional[Data_MulticastRouterDiscovery] = None, /, *,
+                                                   data: bytes = b'',
+                                                   **kwargs: Any) -> Schema_MulticastRouterDiscovery:
         """Make ICMPv6 Multicast Router Solicitation or Termination message.
 
         Its Reserved field is the Code, which :meth:`make` takes as ``code``.
@@ -6384,13 +6386,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data = message.data
         return Schema_MulticastRouterDiscovery(data=data)
 
-    def _make_data_type_fmipv6(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                               message: 'Optional[Data_FMIPv6]' = None, /, *,
-                               subtype: 'Enum_FMIPv6MessageType | int' = Enum_FMIPv6MessageType.RtSolPr,
-                               s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
-                               reserved: 'Optional[int]' = None, id: 'Optional[int]' = None,  # pylint: disable=redefined-builtin
-                               options: 'Optional[NDOptionsLike]' = None, data: 'bytes' = b'',
-                               **kwargs: 'Any') -> 'Schema_FMIPv6':
+    def _make_data_type_fmipv6(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                               message: Optional[Data_FMIPv6] = None, /, *,
+                               subtype: Enum_FMIPv6MessageType | int = Enum_FMIPv6MessageType.RtSolPr,
+                               s_flag: Optional[bool] = None, u_flag: Optional[bool] = None,
+                               reserved: Optional[int] = None, id: Optional[int] = None,  # pylint: disable=redefined-builtin
+                               options: Optional[NDOptionsLike] = None, data: bytes = b'',
+                               **kwargs: Any) -> Schema_FMIPv6:
         """Make FMIPv6 message.
 
         Args:
@@ -6446,13 +6448,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=b'',
         )
 
-    def _make_data_type_ilnpv6_locator_update(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                              message: 'Optional[Data_ILNPv6LocatorUpdate]' = None, /, *,
-                                              num_locs: 'Optional[int]' = None, operation: 'int' = 1,
-                                              reserved: 'bytes' = b'\x00\x00',
-                                              locators: 'Optional[Iterable[dict[str, Any] | Data_ILNPLocator]]' = None,
-                                              data: 'bytes' = b'',
-                                              **kwargs: 'Any') -> 'Schema_ILNPv6LocatorUpdate':
+    def _make_data_type_ilnpv6_locator_update(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                              message: Optional[Data_ILNPv6LocatorUpdate] = None, /, *,
+                                              num_locs: Optional[int] = None, operation: int = 1,
+                                              reserved: bytes = b'\x00\x00',
+                                              locators: Optional[Iterable[dict[str, Any] | Data_ILNPLocator]] = None,
+                                              data: bytes = b'',
+                                              **kwargs: Any) -> Schema_ILNPv6LocatorUpdate:
         """Make ICMPv6 ILNPv6 Locator Update message.
 
         Args:
@@ -6506,21 +6508,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=b''.join(octets) + bytes(data),
         )
 
-    def _make_data_type_duplicate_address(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                          message: 'Optional[Data_DuplicateAddressRequest | Data_DuplicateAddressConfirmation]' = None, /, *,  # pylint: disable=line-too-long
-                                          status: 'Optional[Enum_AROStatus | int]' = None,
-                                          p_field: 'Optional[Enum_PField | int]' = None,
-                                          reserved: 'Optional[int]' = None,
-                                          tid: 'Optional[int]' = None,
-                                          lifetime: 'Optional[int]' = None,
-                                          rovr: 'Optional[bytes]' = None,
-                                          address: 'Optional[IPv6Address | str | bytes | int]' = None,
-                                          prefix: 'Optional[IPv6Address | str | bytes | int]' = None,
-                                          prefix_reserved: 'Optional[int]' = None,
-                                          prefix_length: 'Optional[int]' = None,
-                                          options: 'Optional[NDOptionsLike]' = None,
-                                          data: 'Optional[bytes]' = None,
-                                          **kwargs: 'Any') -> 'Schema_DuplicateAddress':
+    def _make_data_type_duplicate_address(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                          message: Optional[Data_DuplicateAddressRequest | Data_DuplicateAddressConfirmation] = None, /, *,  # pylint: disable=line-too-long
+                                          status: Optional[Enum_AROStatus | int] = None,
+                                          p_field: Optional[Enum_PField | int] = None,
+                                          reserved: Optional[int] = None,
+                                          tid: Optional[int] = None,
+                                          lifetime: Optional[int] = None,
+                                          rovr: Optional[bytes] = None,
+                                          address: Optional[IPv6Address | str | bytes | int] = None,
+                                          prefix: Optional[IPv6Address | str | bytes | int] = None,
+                                          prefix_reserved: Optional[int] = None,
+                                          prefix_length: Optional[int] = None,
+                                          options: Optional[NDOptionsLike] = None,
+                                          data: Optional[bytes] = None,
+                                          **kwargs: Any) -> Schema_DuplicateAddress:
         """Make 6LoWPAN Duplicate Address Request or Confirmation message.
 
         The fields given choose the layout, and the Code must give the same,
@@ -6633,11 +6635,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data or b''),
         )
 
-    def _make_data_type_mpl_control_message(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                            message: 'Optional[Data_MPLControlMessage]' = None, /, *,
-                                            seeds: 'Optional[Iterable[dict[str, Any] | Data_MPLSeedInfo]]' = None,
-                                            data: 'bytes' = b'',
-                                            **kwargs: 'Any') -> 'Schema_MPLControlMessage':
+    def _make_data_type_mpl_control_message(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                            message: Optional[Data_MPLControlMessage] = None, /, *,
+                                            seeds: Optional[Iterable[dict[str, Any] | Data_MPLSeedInfo]] = None,
+                                            data: bytes = b'',
+                                            **kwargs: Any) -> Schema_MPLControlMessage:
         """Make ICMPv6 MPL Control Message.
 
         Args:
@@ -6676,13 +6678,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 'their place given')
         return Schema_MPLControlMessage(data=b''.join(octets) + bytes(data))
 
-    def _make_data_type_extended_echo_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                              message: 'Optional[Data_ExtendedEchoRequest]' = None, /, *,
-                                              id: 'int' = 0, seq: 'int' = 0, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
-                                              local: 'bool' = False,
-                                              extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
-                                              data: 'bytes' = b'',
-                                              **kwargs: 'Any') -> 'Schema_ExtendedEchoRequest':
+    def _make_data_type_extended_echo_request(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                              message: Optional[Data_ExtendedEchoRequest] = None, /, *,
+                                              id: int = 0, seq: int = 0, reserved: int = 0,  # pylint: disable=redefined-builtin
+                                              local: bool = False,
+                                              extension: Optional[Data_Extension | Mapping[str, Any]] = None,
+                                              data: bytes = b'',
+                                              **kwargs: Any) -> Schema_ExtendedEchoRequest:
         """Make ICMPv6 Extended Echo Request message.
 
         Args:
@@ -6724,12 +6726,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data) if extension is None else self._make_extension(extension, message=type),
         )
 
-    def _make_data_type_extended_echo_reply(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                            message: 'Optional[Data_ExtendedEchoReply]' = None, /, *,
-                                            id: 'int' = 0, seq: 'int' = 0, state: 'int' = 0,  # pylint: disable=redefined-builtin
-                                            reserved: 'int' = 0, active: 'bool' = False, ipv4: 'bool' = False,
-                                            ipv6: 'bool' = False, data: 'bytes' = b'',
-                                            **kwargs: 'Any') -> 'Schema_ExtendedEchoReply':
+    def _make_data_type_extended_echo_reply(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                            message: Optional[Data_ExtendedEchoReply] = None, /, *,
+                                            id: int = 0, seq: int = 0, state: int = 0,  # pylint: disable=redefined-builtin
+                                            reserved: int = 0, active: bool = False, ipv4: bool = False,
+                                            ipv6: bool = False, data: bytes = b'',
+                                            **kwargs: Any) -> Schema_ExtendedEchoReply:
         """Make ICMPv6 Extended Echo Reply message.
 
         Args:
@@ -6770,9 +6772,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data,
         )
 
-    def _make_opt_none(self, type: 'Enum_NDOption', option: 'Optional[Data_UnknownOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                       data: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
-                       **kwargs: 'Any') -> 'Schema_UnknownOption':
+    def _make_opt_none(self, type: Enum_NDOption, option: Optional[Data_UnknownOption] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                       data: bytes = b'\x00\x00\x00\x00\x00\x00',
+                       **kwargs: Any) -> Schema_UnknownOption:
         """Make ND option of a type not decoded.
 
         It also writes back an option of any type the capture cut before its
@@ -6818,10 +6820,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data),
         )
 
-    def _make_opt_link_layer_address(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                     option: 'Optional[Data_LinkLayerAddressOption]' = None, /, *,
-                                     link_layer_address: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
-                                     **kwargs: 'Any') -> 'Schema_LinkLayerAddressOption':
+    def _make_opt_link_layer_address(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                     option: Optional[Data_LinkLayerAddressOption] = None, /, *,
+                                     link_layer_address: bytes = b'\x00\x00\x00\x00\x00\x00',
+                                     **kwargs: Any) -> Schema_LinkLayerAddressOption:
         """Make ND Source or Target Link-layer Address option.
 
         Args:
@@ -6886,19 +6888,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             link_layer_address=bytes(link_layer_address),
         )
 
-    def _make_opt_prefix_information(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                     option: 'Optional[Data_PrefixInformationOption]' = None, /, *,
-                                     prefix_length: 'int' = 0,
-                                     l_flag: 'bool' = False,
-                                     a_flag: 'bool' = False,
-                                     r_flag: 'bool' = False,
-                                     p_flag: 'bool' = False,
-                                     reserved1: 'int' = 0,
-                                     valid_lifetime: 'int' = 0,
-                                     preferred_lifetime: 'int' = 0,
-                                     reserved2: 'bytes' = b'\x00\x00\x00\x00',
-                                     prefix: 'IPv6Address | str | bytes | int' = '::',
-                                     **kwargs: 'Any') -> 'Schema_PrefixInformationOption':
+    def _make_opt_prefix_information(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                     option: Optional[Data_PrefixInformationOption] = None, /, *,
+                                     prefix_length: int = 0,
+                                     l_flag: bool = False,
+                                     a_flag: bool = False,
+                                     r_flag: bool = False,
+                                     p_flag: bool = False,
+                                     reserved1: int = 0,
+                                     valid_lifetime: int = 0,
+                                     preferred_lifetime: int = 0,
+                                     reserved2: bytes = b'\x00\x00\x00\x00',
+                                     prefix: IPv6Address | str | bytes | int = '::',
+                                     **kwargs: Any) -> Schema_PrefixInformationOption:
         """Make ND Prefix Information option.
 
         Args:
@@ -6957,11 +6959,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=prefix,
         )
 
-    def _make_opt_redirected_header(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                    option: 'Optional[Data_RedirectedHeaderOption]' = None, /, *,
-                                    reserved: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
-                                    data: 'bytes' = b'',
-                                    **kwargs: 'Any') -> 'Schema_RedirectedHeaderOption':
+    def _make_opt_redirected_header(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                    option: Optional[Data_RedirectedHeaderOption] = None, /, *,
+                                    reserved: bytes = b'\x00\x00\x00\x00\x00\x00',
+                                    data: bytes = b'',
+                                    **kwargs: Any) -> Schema_RedirectedHeaderOption:
         """Make ND Redirected Header option.
 
         Args:
@@ -6997,10 +6999,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=bytes(data),
         )
 
-    def _make_opt_mtu(self, type: 'Enum_NDOption', option: 'Optional[Data_MTUOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                      reserved: 'bytes' = b'\x00\x00',
-                      mtu: 'int' = 1280,
-                      **kwargs: 'Any') -> 'Schema_MTUOption':
+    def _make_opt_mtu(self, type: Enum_NDOption, option: Optional[Data_MTUOption] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                      reserved: bytes = b'\x00\x00',
+                      mtu: int = 1280,
+                      **kwargs: Any) -> Schema_MTUOption:
         """Make ND MTU option.
 
         Args:
@@ -7034,11 +7036,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             mtu=self._make_uint(mtu, bits=32, name='mtu'),
         )
 
-    def _make_opt_advertisement_interval(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                         option: 'Optional[Data_AdvertisementIntervalOption]' = None, /, *,
-                                         reserved: 'bytes' = b'\x00\x00',
-                                         interval: 'int' = 0,
-                                         **kwargs: 'Any') -> 'Schema_AdvertisementIntervalOption':
+    def _make_opt_advertisement_interval(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                         option: Optional[Data_AdvertisementIntervalOption] = None, /, *,
+                                         reserved: bytes = b'\x00\x00',
+                                         interval: int = 0,
+                                         **kwargs: Any) -> Schema_AdvertisementIntervalOption:
         """Make ND Advertisement Interval option.
 
         Args:
@@ -7072,12 +7074,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             interval=self._make_uint(interval, bits=32, name='interval'),
         )
 
-    def _make_opt_home_agent_information(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                         option: 'Optional[Data_HomeAgentInformationOption]' = None, /, *,
-                                         reserved: 'bytes' = b'\x00\x00',
-                                         preference: 'int' = 0,
-                                         lifetime: 'int' = 0,
-                                         **kwargs: 'Any') -> 'Schema_HomeAgentInformationOption':
+    def _make_opt_home_agent_information(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                         option: Optional[Data_HomeAgentInformationOption] = None, /, *,
+                                         reserved: bytes = b'\x00\x00',
+                                         preference: int = 0,
+                                         lifetime: int = 0,
+                                         **kwargs: Any) -> Schema_HomeAgentInformationOption:
         """Make ND Home Agent Information option.
 
         Args:
@@ -7113,11 +7115,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime=self._make_uint(lifetime, bits=16, name='lifetime'),
         )
 
-    def _make_opt_address_list(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                               option: 'Optional[Data_AddressListOption]' = None, /, *,
-                               reserved: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
-                               addresses: 'Iterable[IPv6Address | str | bytes | int]' = ('::',),
-                               **kwargs: 'Any') -> 'Schema_AddressListOption':
+    def _make_opt_address_list(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                               option: Optional[Data_AddressListOption] = None, /, *,
+                               reserved: bytes = b'\x00\x00\x00\x00\x00\x00',
+                               addresses: Iterable[IPv6Address | str | bytes | int] = ('::',),
+                               **kwargs: Any) -> Schema_AddressListOption:
         """Make ND Source or Target Address List option.
 
         Args:
@@ -7156,13 +7158,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=address_list,
         )
 
-    def _make_opt_cga(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                      option: 'Optional[Data_CGAOption]' = None, /, *,
-                      pad_length: 'Optional[int]' = None,
-                      reserved: 'bytes' = bytes(1),
-                      parameters: 'Optional[Data_CGAParameters | Mapping[str, Any] | bytes]' = None,
-                      padding: 'Optional[bytes]' = None,
-                      **kwargs: 'Any') -> 'Schema_CGAOption':
+    def _make_opt_cga(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                      option: Optional[Data_CGAOption] = None, /, *,
+                      pad_length: Optional[int] = None,
+                      reserved: bytes = bytes(1),
+                      parameters: Optional[Data_CGAParameters | Mapping[str, Any] | bytes] = None,
+                      padding: Optional[bytes] = None,
+                      **kwargs: Any) -> Schema_CGAOption:
         """Make ND CGA option.
 
         Args:
@@ -7233,12 +7235,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             parameters=octets + bytes(padding),
         )
 
-    def _make_opt_signature(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                            option: 'Optional[Data_SignatureOption]' = None, /, *,
-                            reserved: 'bytes' = bytes(2),
-                            key_hash: 'bytes' = bytes(16),
-                            signature: 'bytes' = bytes(4),
-                            **kwargs: 'Any') -> 'Schema_SignatureOption':
+    def _make_opt_signature(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                            option: Optional[Data_SignatureOption] = None, /, *,
+                            reserved: bytes = bytes(2),
+                            key_hash: bytes = bytes(16),
+                            signature: bytes = bytes(4),
+                            **kwargs: Any) -> Schema_SignatureOption:
         """Make ND RSA Signature or Proxy Signature option.
 
         Args:
@@ -7274,12 +7276,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             signature=bytes(signature),
         )
 
-    def _make_opt_timestamp(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                            option: 'Optional[Data_TimestampOption]' = None, /, *,
-                            reserved: 'bytes' = bytes(6),
-                            seconds: 'int' = 0,
-                            fraction: 'int' = 0,
-                            **kwargs: 'Any') -> 'Schema_TimestampOption':
+    def _make_opt_timestamp(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                            option: Optional[Data_TimestampOption] = None, /, *,
+                            reserved: bytes = bytes(6),
+                            seconds: int = 0,
+                            fraction: int = 0,
+                            **kwargs: Any) -> Schema_TimestampOption:
         """Make ND Timestamp option.
 
         Args:
@@ -7314,9 +7316,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             },
         )
 
-    def _make_opt_nonce(self, type: 'Enum_NDOption', option: 'Optional[Data_NonceOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                        nonce: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
-                        **kwargs: 'Any') -> 'Schema_NonceOption':
+    def _make_opt_nonce(self, type: Enum_NDOption, option: Optional[Data_NonceOption] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                        nonce: bytes = b'\x00\x00\x00\x00\x00\x00',
+                        **kwargs: Any) -> Schema_NonceOption:
         """Make ND Nonce option.
 
         Args:
@@ -7348,13 +7350,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             nonce=bytes(nonce),
         )
 
-    def _make_opt_trust_anchor(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                               option: 'Optional[Data_TrustAnchorOption]' = None, /, *,
-                               name_type: 'int' = 1,
-                               pad_length: 'Optional[int]' = None,
-                               name: 'bytes' = bytes.fromhex('3000'),
-                               padding: 'Optional[bytes]' = None,
-                               **kwargs: 'Any') -> 'Schema_TrustAnchorOption':
+    def _make_opt_trust_anchor(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                               option: Optional[Data_TrustAnchorOption] = None, /, *,
+                               name_type: int = 1,
+                               pad_length: Optional[int] = None,
+                               name: bytes = bytes.fromhex('3000'),
+                               padding: Optional[bytes] = None,
+                               **kwargs: Any) -> Schema_TrustAnchorOption:
         """Make ND Trust Anchor option.
 
         Args:
@@ -7401,13 +7403,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             name=bytes(name) + bytes(padding),
         )
 
-    def _make_opt_certificate(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                              option: 'Optional[Data_CertificateOption]' = None, /, *,
-                              cert_type: 'int' = 1,
-                              reserved: 'bytes' = bytes(1),
-                              certificate: 'bytes' = bytes.fromhex('3000'),
-                              padding: 'Optional[bytes]' = None,
-                              **kwargs: 'Any') -> 'Schema_CertificateOption':
+    def _make_opt_certificate(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                              option: Optional[Data_CertificateOption] = None, /, *,
+                              cert_type: int = 1,
+                              reserved: bytes = bytes(1),
+                              certificate: bytes = bytes.fromhex('3000'),
+                              padding: Optional[bytes] = None,
+                              **kwargs: Any) -> Schema_CertificateOption:
         """Make ND Certificate option.
 
         Args:
@@ -7451,16 +7453,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             certificate=bytes(certificate) + bytes(padding),
         )
 
-    def _make_opt_route_information(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                    option: 'Optional[Data_RouteInformationOption]' = None, /, *,
-                                    length: 'Optional[int]' = None,
-                                    prefix_length: 'int' = 0,
-                                    reserved1: 'int' = 0,
-                                    prf: 'Enum_RouterPreference | int' = Enum_RouterPreference.Medium,
-                                    reserved2: 'int' = 0,
-                                    lifetime: 'int' = 0,
-                                    prefix: 'IPv6Address | str | bytes | int' = '::',
-                                    **kwargs: 'Any') -> 'Schema_RouteInformationOption':
+    def _make_opt_route_information(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                    option: Optional[Data_RouteInformationOption] = None, /, *,
+                                    length: Optional[int] = None,
+                                    prefix_length: int = 0,
+                                    reserved1: int = 0,
+                                    prf: Enum_RouterPreference | int = Enum_RouterPreference.Medium,
+                                    reserved2: int = 0,
+                                    lifetime: int = 0,
+                                    prefix: IPv6Address | str | bytes | int = '::',
+                                    **kwargs: Any) -> Schema_RouteInformationOption:
         """Make ND Route Information option.
 
         Args:
@@ -7539,11 +7541,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=octets[:length - 8],
         )
 
-    def _make_opt_rdnss(self, type: 'Enum_NDOption', option: 'Optional[Data_RDNSSOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                        reserved: 'bytes' = b'\x00\x00',
-                        lifetime: 'int' = 0,
-                        addresses: 'Iterable[IPv6Address | str | bytes | int]' = ('::',),
-                        **kwargs: 'Any') -> 'Schema_RDNSSOption':
+    def _make_opt_rdnss(self, type: Enum_NDOption, option: Optional[Data_RDNSSOption] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                        reserved: bytes = b'\x00\x00',
+                        lifetime: int = 0,
+                        addresses: Iterable[IPv6Address | str | bytes | int] = ('::',),
+                        **kwargs: Any) -> Schema_RDNSSOption:
         """Make ND Recursive DNS Server option.
 
         Args:
@@ -7589,10 +7591,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=address_list,
         )
 
-    def _make_opt_ra_flags_extension(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                     option: 'Optional[Data_RAFlagsExtensionOption]' = None, /, *,
-                                     bits: 'bytes' = b'\x00\x00\x00\x00\x00\x00',
-                                     **kwargs: 'Any') -> 'Schema_RAFlagsExtensionOption':
+    def _make_opt_ra_flags_extension(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                     option: Optional[Data_RAFlagsExtensionOption] = None, /, *,
+                                     bits: bytes = b'\x00\x00\x00\x00\x00\x00',
+                                     **kwargs: Any) -> Schema_RAFlagsExtensionOption:
         """Make ND RA Flags Extension option.
 
         Args:
@@ -7625,12 +7627,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             bits=bytes(bits),
         )
 
-    def _make_opt_dnssl(self, type: 'Enum_NDOption', option: 'Optional[Data_DNSSLOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                        reserved: 'bytes' = b'\x00\x00',
-                        lifetime: 'int' = 0,
-                        domain_names: 'Iterable[str | Data_CompressedName | Data_RawName | dict[str, Any]]' = (),
-                        padding: 'Optional[bytes]' = None,
-                        **kwargs: 'Any') -> 'Schema_DNSSLOption':
+    def _make_opt_dnssl(self, type: Enum_NDOption, option: Optional[Data_DNSSLOption] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                        reserved: bytes = b'\x00\x00',
+                        lifetime: int = 0,
+                        domain_names: Iterable[str | Data_CompressedName | Data_RawName | dict[str, Any]] = (),
+                        padding: Optional[bytes] = None,
+                        **kwargs: Any) -> Schema_DNSSLOption:
         """Make ND DNS Search List option.
 
         Args:
@@ -7792,23 +7794,23 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             names=names + bytes(padding),
         )
 
-    def _make_opt_address_registration(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                       option: 'Optional[Data_AddressRegistrationOption]' = None, /, *,
-                                       status: 'Optional[Enum_AROStatus | int]' = 0,
-                                       reserved1: 'Optional[int]' = None,
-                                       f_flag: 'Optional[bool]' = None,
-                                       prefix_length: 'Optional[int]' = None,
-                                       opaque: 'int' = 0,
-                                       reserved2: 'int' = 0,
-                                       c_flag: 'bool' = False,
-                                       p_field: 'Enum_PField | int' = 0,
-                                       i_field: 'int' = 0,
-                                       r_flag: 'bool' = False,
-                                       t_flag: 'bool' = False,
-                                       tid: 'int' = 0,
-                                       lifetime: 'int' = 0,
-                                       rovr: 'bytes' = bytes(8),
-                                       **kwargs: 'Any') -> 'Schema_AddressRegistrationOption':
+    def _make_opt_address_registration(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                       option: Optional[Data_AddressRegistrationOption] = None, /, *,
+                                       status: Optional[Enum_AROStatus | int] = 0,
+                                       reserved1: Optional[int] = None,
+                                       f_flag: Optional[bool] = None,
+                                       prefix_length: Optional[int] = None,
+                                       opaque: int = 0,
+                                       reserved2: int = 0,
+                                       c_flag: bool = False,
+                                       p_field: Enum_PField | int = 0,
+                                       i_field: int = 0,
+                                       r_flag: bool = False,
+                                       t_flag: bool = False,
+                                       tid: int = 0,
+                                       lifetime: int = 0,
+                                       rovr: bytes = bytes(8),
+                                       **kwargs: Any) -> Schema_AddressRegistrationOption:
         """Make ND Address Registration option.
 
         Args:
@@ -7895,17 +7897,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             rovr=rovr,
         )
 
-    def _make_opt_sixlowpan_context(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                    option: 'Optional[Data_SixLoWPANContextOption]' = None, /, *,
-                                    length: 'Optional[int]' = None,
-                                    context_length: 'int' = 0,
-                                    reserved1: 'int' = 0,
-                                    c_flag: 'bool' = False,
-                                    cid: 'int' = 0,
-                                    reserved2: 'bytes' = bytes(2),
-                                    lifetime: 'int' = 0,
-                                    prefix: 'IPv6Address | str | bytes | int' = '::',
-                                    **kwargs: 'Any') -> 'Schema_SixLoWPANContextOption':
+    def _make_opt_sixlowpan_context(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                    option: Optional[Data_SixLoWPANContextOption] = None, /, *,
+                                    length: Optional[int] = None,
+                                    context_length: int = 0,
+                                    reserved1: int = 0,
+                                    c_flag: bool = False,
+                                    cid: int = 0,
+                                    reserved2: bytes = bytes(2),
+                                    lifetime: int = 0,
+                                    prefix: IPv6Address | str | bytes | int = '::',
+                                    **kwargs: Any) -> Schema_SixLoWPANContextOption:
         """Make ND 6LoWPAN Context option.
 
         Args:
@@ -7966,12 +7968,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=packed[:length - 8],
         )
 
-    def _make_opt_authoritative_border_router(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                              option: 'Optional[Data_AuthoritativeBorderRouterOption]' = None, /, *,
-                                              version: 'int' = 0,
-                                              lifetime: 'int' = 0,
-                                              address: 'IPv6Address | str | bytes | int' = '::',
-                                              **kwargs: 'Any') -> 'Schema_AuthoritativeBorderRouterOption':
+    def _make_opt_authoritative_border_router(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                              option: Optional[Data_AuthoritativeBorderRouterOption] = None, /, *,
+                                              version: int = 0,
+                                              lifetime: int = 0,
+                                              address: IPv6Address | str | bytes | int = '::',
+                                              **kwargs: Any) -> Schema_AuthoritativeBorderRouterOption:
         """Make ND Authoritative Border Router option.
 
         Args:
@@ -8007,20 +8009,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             address=address,
         )
 
-    def _make_opt_sixlowpan_capability(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                       option: 'Optional[Data_SixLoWPANCapabilityIndicationOption]' = None, /, *,
-                                       bits: 'Optional[bytes]' = None,
-                                       experimental: 'int' = 0,
-                                       x_flag: 'bool' = False,
-                                       a_flag: 'bool' = False,
-                                       d_flag: 'bool' = False,
-                                       l_flag: 'bool' = False,
-                                       b_flag: 'bool' = False,
-                                       p_flag: 'bool' = False,
-                                       e_flag: 'bool' = False,
-                                       g_flag: 'bool' = False,
-                                       f_flag: 'bool' = False,
-                                       **kwargs: 'Any') -> 'Schema_SixLoWPANCapabilityIndicationOption':
+    def _make_opt_sixlowpan_capability(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                       option: Optional[Data_SixLoWPANCapabilityIndicationOption] = None, /, *,
+                                       bits: Optional[bytes] = None,
+                                       experimental: int = 0,
+                                       x_flag: bool = False,
+                                       a_flag: bool = False,
+                                       d_flag: bool = False,
+                                       l_flag: bool = False,
+                                       b_flag: bool = False,
+                                       p_flag: bool = False,
+                                       e_flag: bool = False,
+                                       g_flag: bool = False,
+                                       f_flag: bool = False,
+                                       **kwargs: Any) -> Schema_SixLoWPANCapabilityIndicationOption:
         """Make ND 6LoWPAN Capability Indication option.
 
         Args:
@@ -8067,11 +8069,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             bits=bytes(bits),
         )
 
-    def _make_opt_captive_portal(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                 option: 'Optional[Data_CaptivePortalOption]' = None, /, *,
-                                 uri: 'bytes' = b'',
-                                 padding: 'Optional[bytes]' = None,
-                                 **kwargs: 'Any') -> 'Schema_CaptivePortalOption':
+    def _make_opt_captive_portal(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                 option: Optional[Data_CaptivePortalOption] = None, /, *,
+                                 uri: bytes = b'',
+                                 padding: Optional[bytes] = None,
+                                 **kwargs: Any) -> Schema_CaptivePortalOption:
         """Make ND Captive-Portal option.
 
         Args:
@@ -8111,13 +8113,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             uri=bytes(uri) + bytes(padding),
         )
 
-    def _make_opt_pref64(self, type: 'Enum_NDOption', option: 'Optional[Data_PREF64Option]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                         scaled_lifetime: 'Optional[int]' = None,
-                         lifetime: 'int' = 0,
-                         plc: 'Optional[int]' = None,
-                         prefix_length: 'int' = 96,
-                         prefix: 'IPv6Address | str | bytes | int' = '64:ff9b::',
-                         **kwargs: 'Any') -> 'Schema_PREF64Option':
+    def _make_opt_pref64(self, type: Enum_NDOption, option: Optional[Data_PREF64Option] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                         scaled_lifetime: Optional[int] = None,
+                         lifetime: int = 0,
+                         plc: Optional[int] = None,
+                         prefix_length: int = 96,
+                         prefix: IPv6Address | str | bytes | int = '64:ff9b::',
+                         **kwargs: Any) -> Schema_PREF64Option:
         """Make ND PREF64 option.
 
         Args:
@@ -8175,16 +8177,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix=octets[:12],
         )
 
-    def _make_opt_crypto_id_parameters(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                       option: 'Optional[Data_CryptoIDParametersOption]' = None, /, *,
-                                       reserved1: 'int' = 0,
-                                       key_length: 'Optional[int]' = None,
-                                       crypto_type: 'int' = 0,
-                                       modifier: 'int' = 0,
-                                       earo_length: 'int' = 0,
-                                       public_key: 'bytes' = b'',
-                                       padding: 'Optional[bytes]' = None,
-                                       **kwargs: 'Any') -> 'Schema_CryptoIDParametersOption':
+    def _make_opt_crypto_id_parameters(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                       option: Optional[Data_CryptoIDParametersOption] = None, /, *,
+                                       reserved1: int = 0,
+                                       key_length: Optional[int] = None,
+                                       crypto_type: int = 0,
+                                       modifier: int = 0,
+                                       earo_length: int = 0,
+                                       public_key: bytes = b'',
+                                       padding: Optional[bytes] = None,
+                                       **kwargs: Any) -> Schema_CryptoIDParametersOption:
         """Make ND Crypto-ID Parameters option.
 
         Args:
@@ -8239,14 +8241,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             key=bytes(public_key) + bytes(padding),
         )
 
-    def _make_opt_ndp_signature(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
-                                option: 'Optional[Data_NDPSignatureOption]' = None, /, *,
-                                reserved1: 'int' = 0,
-                                signature_length: 'Optional[int]' = None,
-                                reserved2: 'bytes' = bytes(4),
-                                signature: 'bytes' = b'',
-                                padding: 'Optional[bytes]' = None,
-                                **kwargs: 'Any') -> 'Schema_NDPSignatureOption':
+    def _make_opt_ndp_signature(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin,unused-argument
+                                option: Optional[Data_NDPSignatureOption] = None, /, *,
+                                reserved1: int = 0,
+                                signature_length: Optional[int] = None,
+                                reserved2: bytes = bytes(4),
+                                signature: bytes = b'',
+                                padding: Optional[bytes] = None,
+                                **kwargs: Any) -> Schema_NDPSignatureOption:
         """Make ND NDP Signature option.
 
         Args:
@@ -8296,14 +8298,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             signature=bytes(signature) + bytes(padding),
         )
 
-    def _make_address_record(self, record: 'Optional[Data_MulticastAddressRecord]' = None, *,  # pylint: disable=unused-argument
-                             record_type: 'Enum_RecordType | int' = Enum_RecordType.MODE_IS_INCLUDE,
-                             aux_data_len: 'Optional[int]' = None,
-                             num_sources: 'Optional[int]' = None,
-                             multicast_address: 'IPv6Address | str | bytes | int' = '::',
-                             sources: 'Optional[Iterable[IPv6Address | str | bytes | int]]' = None,
-                             aux_data: 'Optional[bytes]' = None,
-                             **kwargs: 'Any') -> 'Schema_MulticastAddressRecord':
+    def _make_address_record(self, record: Optional[Data_MulticastAddressRecord] = None, *,  # pylint: disable=unused-argument
+                             record_type: Enum_RecordType | int = Enum_RecordType.MODE_IS_INCLUDE,
+                             aux_data_len: Optional[int] = None,
+                             num_sources: Optional[int] = None,
+                             multicast_address: IPv6Address | str | bytes | int = '::',
+                             sources: Optional[Iterable[IPv6Address | str | bytes | int]] = None,
+                             aux_data: Optional[bytes] = None,
+                             **kwargs: Any) -> Schema_MulticastAddressRecord:
         """Make an MLDv2 multicast address record (:rfc:`9777#section-5.2`).
 
         Args:
@@ -8405,9 +8407,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             aux_data=aux_data,
         )
 
-    def _make_ilnp_locator(self, entry: 'Optional[Data_ILNPLocator]' = None, *,  # pylint: disable=unused-argument
-                           locator: 'int' = 0, preference: 'int' = 0, lifetime: 'int' = 0,
-                           **kwargs: 'Any') -> 'bytes':
+    def _make_ilnp_locator(self, entry: Optional[Data_ILNPLocator] = None, *,  # pylint: disable=unused-argument
+                           locator: int = 0, preference: int = 0, lifetime: int = 0,
+                           **kwargs: Any) -> bytes:
         """Make a locator of an ILNPv6 Locator Update (:rfc:`6743#section-2`).
 
         Args:
@@ -8434,10 +8436,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + self._make_pack(self._make_uint(preference, bits=16, name='preference'), size=2)
                 + self._make_pack(self._make_uint(lifetime, bits=16, name='lifetime'), size=2))
 
-    def _make_mpl_seed(self, seed: 'Optional[Data_MPLSeedInfo]' = None, *,  # pylint: disable=unused-argument
-                       min_seqno: 'int' = 0, seed_type: 'Optional[Enum_SeedID | int]' = None,
-                       seed_id: 'Optional[int]' = None, buffered: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'bytes':
+    def _make_mpl_seed(self, seed: Optional[Data_MPLSeedInfo] = None, *,  # pylint: disable=unused-argument
+                       min_seqno: int = 0, seed_type: Optional[Enum_SeedID | int] = None,
+                       seed_id: Optional[int] = None, buffered: bytes = b'',
+                       **kwargs: Any) -> bytes:
         """Make an MPL Seed Info (:rfc:`7731#section-6.3`).
 
         Args:
@@ -8488,14 +8490,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + (self._make_pack(self._make_uint(seed_id, bits=8 * size, name='seed-id'), size=size) if size else b'')
                 + bytes(buffered))
 
-    def _make_prefix_control_operation(self, operation: 'Optional[Data_PrefixControlOperation]' = None, *,  # pylint: disable=unused-argument
-                                       opcode: 'int' = 1, oplength: 'Optional[int]' = None, ordinal: 'int' = 0,
-                                       match_len: 'int' = 0, min_len: 'int' = 0, max_len: 'int' = 0,
-                                       reserved: 'bytes' = b'\x00\x00',
-                                       match_prefix: 'IPv6Address | str | bytes | int' = '::',
-                                       use_prefixes: 'Optional[Iterable[dict[str, Any] | Data_UsePrefixPart]]' = None,
-                                       data: 'bytes' = b'',
-                                       **kwargs: 'Any') -> 'bytes':
+    def _make_prefix_control_operation(self, operation: Optional[Data_PrefixControlOperation] = None, *,  # pylint: disable=unused-argument
+                                       opcode: int = 1, oplength: Optional[int] = None, ordinal: int = 0,
+                                       match_len: int = 0, min_len: int = 0, max_len: int = 0,
+                                       reserved: bytes = b'\x00\x00',
+                                       match_prefix: IPv6Address | str | bytes | int = '::',
+                                       use_prefixes: Optional[Iterable[dict[str, Any] | Data_UsePrefixPart]] = None,
+                                       data: bytes = b'',
+                                       **kwargs: Any) -> bytes:
         """Make a Prefix Control Operation of a Router Renumbering message (:rfc:`2894#section-3.2.1`).
 
         Args:
@@ -8560,12 +8562,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + parse_ip_address(match_prefix, f'{self.alias}: MatchPrefix', 6).packed
                 + b''.join(octets) + bytes(data))
 
-    def _make_use_prefix_part(self, part: 'Optional[Data_UsePrefixPart]' = None, *,  # pylint: disable=unused-argument
-                              use_len: 'int' = 0, keep_len: 'int' = 0, flag_mask: 'int' = 0, ra_flags: 'int' = 0,
-                              valid_lifetime: 'int' = 0, preferred_lifetime: 'int' = 0, v_flag: 'bool' = False,
-                              p_flag: 'bool' = False, reserved: 'int' = 0,
-                              use_prefix: 'IPv6Address | str | bytes | int' = '::',
-                              **kwargs: 'Any') -> 'bytes':
+    def _make_use_prefix_part(self, part: Optional[Data_UsePrefixPart] = None, *,  # pylint: disable=unused-argument
+                              use_len: int = 0, keep_len: int = 0, flag_mask: int = 0, ra_flags: int = 0,
+                              valid_lifetime: int = 0, preferred_lifetime: int = 0, v_flag: bool = False,
+                              p_flag: bool = False, reserved: int = 0,
+                              use_prefix: IPv6Address | str | bytes | int = '::',
+                              **kwargs: Any) -> bytes:
         """Make a Use-Prefix Part of a Prefix Control Operation (:rfc:`2894#section-3.2.1.2`).
 
         Args:
@@ -8609,11 +8611,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + self._make_pack(flags, size=4)
                 + parse_ip_address(use_prefix, f'{self.alias}: UsePrefix', 6).packed)
 
-    def _make_match_report(self, report: 'Optional[Data_MatchReport]' = None, *,  # pylint: disable=unused-argument
-                           reserved: 'int' = 0, b_flag: 'bool' = False, f_flag: 'bool' = False, ordinal: 'int' = 0,
-                           matched_len: 'int' = 0, interface_index: 'int' = 0,
-                           matched_prefix: 'IPv6Address | str | bytes | int' = '::',
-                           **kwargs: 'Any') -> 'bytes':
+    def _make_match_report(self, report: Optional[Data_MatchReport] = None, *,  # pylint: disable=unused-argument
+                           reserved: int = 0, b_flag: bool = False, f_flag: bool = False, ordinal: int = 0,
+                           matched_len: int = 0, interface_index: int = 0,
+                           matched_prefix: IPv6Address | str | bytes | int = '::',
+                           **kwargs: Any) -> bytes:
         """Make a Match Report of a Router Renumbering Result message (:rfc:`2894#section-3.3`).
 
         Args:
@@ -8651,7 +8653,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 + self._make_pack(self._make_uint(interface_index, bits=32, name='InterfaceIndex'), size=4)
                 + parse_ip_address(matched_prefix, f'{self.alias}: MatchedPrefix', 6).packed)
 
-    def _read_nd_options(self, options_schema: 'list[Schema_NDOption]') -> 'NDOptions':
+    def _read_nd_options(self, options_schema: list[Schema_NDOption]) -> NDOptions:
         """Read Neighbor Discovery options.
 
         Structure of ND option [:rfc:`4861#section-4.6`]:
@@ -8739,7 +8741,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options.add(code, keep_declared(data, declared))
         return options
 
-    def _make_nd_options(self, options: 'Optional[NDOptionsLike]') -> 'list[Schema_NDOption | bytes]':
+    def _make_nd_options(self, options: Optional[NDOptionsLike]) -> list[Schema_NDOption | bytes]:
         """Make Neighbor Discovery options.
 
         Args:
@@ -8827,7 +8829,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options_list.append(maker(code, option))
         return options_list
 
-    def _reread_nd_option(self, octets: 'bytes') -> 'Optional[Data_NDOption]':
+    def _reread_nd_option(self, octets: bytes) -> Optional[Data_NDOption]:
         """Read the octets of one option as a Router Solicitation holding them alone reads them.
 
         Args:
@@ -8845,7 +8847,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         options = cast('Data_RouterSolicitation', message.info).options
         return next((option for _, option in options.items(multi=True)), None)
 
-    def _nd_option_maker(self, code: 'Enum_NDOption') -> 'OptionConstructor':
+    def _nd_option_maker(self, code: Enum_NDOption) -> OptionConstructor:
         """The maker :attr:`__option__` names for an option type.
 
         Args:
@@ -8861,7 +8863,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             return cast('OptionConstructor', getattr(self, f'_make_opt_{name}', self._make_opt_none))
         return name[1]
 
-    def _make_nd_length(self, octets: 'int', *, type: 'Enum_NDOption') -> 'int':  # pylint: disable=redefined-builtin
+    def _make_nd_length(self, octets: int, *, type: Enum_NDOption) -> int:  # pylint: disable=redefined-builtin
         """The Length of an option of ``octets`` octets.
 
         Args:
@@ -8881,7 +8883,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 'is no whole number of 8-octet units up to 255')
         return octets // 8
 
-    def _check_nd_code(self, header: 'Schema_ICMPv6') -> 'None':
+    def _check_nd_code(self, header: Schema_ICMPv6) -> None:
         """Check that a Neighbor Discovery message's Code is zero.
 
         A receiver discards a Router Solicitation, Router Advertisement,
@@ -8912,8 +8914,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
                    verdict=engine_verdict(MIMIC_RULES.nd_code))
 
-    def _read_dnssl_name(self, schema: 'Schema_DNSSLOption', pos: 'int', *,
-                         options: 'NDOptions') -> 'tuple[str | Data_CompressedName | Data_RawName, int]':
+    def _read_dnssl_name(self, schema: Schema_DNSSLOption, pos: int, *,
+                         options: NDOptions) -> tuple[str | Data_CompressedName | Data_RawName, int]:
         """Read a DNS Search List name as Wireshark reads it.
 
         :meth:`_read_opt_dnssl` calls this under
@@ -9035,7 +9037,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             return Data_CompressedName(name=name, labels=tuple(cast('list[bytes]', labels)), pointer=first), end - base
         return Data_RawName(name=name, data=schema.names[pos:end - base]), end - base
 
-    def _read_dnssl_labels(self, data: 'bytes', cur: 'int') -> 'tuple[list[bytes | str], int]':
+    def _read_dnssl_labels(self, data: bytes, cur: int) -> tuple[list[bytes | str], int]:
         """Read the labels at ``cur`` in ``data``, up to the octet ending them, as Wireshark reads them.
 
         ``expand_dns_name`` reads a ``0x41`` bitstring label
@@ -9080,7 +9082,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             cur += 1 + size
         return found, cur
 
-    def _read_dnssl_m2i(self, field: 'bytes', pos: 'int') -> 'tuple[Data_RawName, int]':
+    def _read_dnssl_m2i(self, field: bytes, pos: int) -> tuple[Data_RawName, int]:
         """Read a DNS Search List name as Scapy reads it.
 
         :meth:`_read_opt_dnssl` calls this under
@@ -9131,7 +9133,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         name = name_to_text([item.encode('utf-8') for item in labels])
         return Data_RawName(name=name, data=field[pos:end]), end
 
-    def _aro_eui64_short(self, schema: 'Schema_AddressRegistrationOption') -> 'bool':
+    def _aro_eui64_short(self, schema: Schema_AddressRegistrationOption) -> bool:
         """Whether the message ends fewer than 8 octets past an ARO of Length 1.
 
         tshark 5.0.1 reads such an ARO's EUI-64 from the 8 octets after it,
@@ -9160,7 +9162,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             return False
         return sum(len(bytes(entry)) for entry in listed[index + 1:]) < 8
 
-    def _read_ni_flags(self, qtype: 'Enum_Qtype', flags: 'int', *, reply: 'bool') -> 'dict[str, Any]':
+    def _read_ni_flags(self, qtype: Enum_Qtype, flags: int, *, reply: bool) -> dict[str, Any]:
         """Read the Flags field of a Node Information message.
 
         Only the flags the Qtype defines are decoded, as
@@ -9187,8 +9189,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         result['unused'] = flags & ~sum(defined.values())
         return result
 
-    def _make_ni_flags(self, qtype: 'Enum_Qtype | int', unused: 'int', *, reply: 'bool',
-                       **flags: 'Optional[bool]') -> 'int':
+    def _make_ni_flags(self, qtype: Enum_Qtype | int, unused: int, *, reply: bool,
+                       **flags: Optional[bool]) -> int:
         """Make the Flags field of a Node Information message, as :meth:`_read_ni_flags` reads it.
 
         Args:
@@ -9221,7 +9223,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 value |= defined[name] * self._make_uint(flag, bits=1, name=name)
         return value
 
-    def _read_node_name(self, data: 'bytes', pos: 'int', *, message: 'int') -> 'tuple[Data_NodeName, int]':
+    def _read_node_name(self, data: bytes, pos: int, *, message: int) -> tuple[Data_NodeName, int]:
         """Read a name of a Node Information message (:rfc:`4620#section-4`).
 
         A Reply's compression pointers count from the Data field's first octet
@@ -9263,7 +9265,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         query = message == Enum_Type.ICMP_Node_Information_Query
         seen, looped = set(), False  # type: set[int], bool
 
-        def follow(offset: 'int', target: 'int') -> 'bool':  # pylint: disable=unused-argument
+        def follow(offset: int, target: int) -> bool:  # pylint: disable=unused-argument
             nonlocal looped
             looped = target in seen or len(seen) >= _WIRESHARK_MAX_DNAME_LEN
             seen.add(target)
@@ -9286,7 +9288,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Data_NodeName(name=text if qualified or text is None else text[:-1], labels=labels, literal=literal,
                              pointer=pointer, qualified=qualified), end + (not qualified)
 
-    def _make_node_name(self, name: 'Data_NodeName | Mapping[str, Any] | str') -> 'bytes':
+    def _make_node_name(self, name: Data_NodeName | Mapping[str, Any] | str) -> bytes:
         """Make a name of a Node Information message, as :meth:`_read_node_name` reads it.
 
         Args:
@@ -9321,8 +9323,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 f'and pointer {pointer!r}')
         return make_name(labels, literal=literal, pointer=pointer, alias=self.alias) + b'\x00' * (not qualified)
 
-    def _read_mobility_rtsolpr(self, data: 'bytes', *,
-                               message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+    def _read_mobility_rtsolpr(self, data: bytes, *,
+                               message: int) -> tuple[Optional[Data_MobilityMessage], bytes]:
         """Read the body of an FMIPv6 Router Solicitation for Proxy Advertisement message (:rfc:`4068#section-6.1.1`).
 
         Args:
@@ -9337,8 +9339,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.RtSolPr, message=message)
 
-    def _read_mobility_prrtadv(self, data: 'bytes', *,
-                               message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+    def _read_mobility_prrtadv(self, data: bytes, *,
+                               message: int) -> tuple[Optional[Data_MobilityMessage], bytes]:
         """Read the body of an FMIPv6 Proxy Router Advertisement message (:rfc:`4068#section-6.1.2`).
 
         Args:
@@ -9353,8 +9355,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.PrRtAdv, message=message)
 
-    def _read_mobility_hi(self, data: 'bytes', *,
-                          message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+    def _read_mobility_hi(self, data: bytes, *,
+                          message: int) -> tuple[Optional[Data_MobilityMessage], bytes]:
         """Read the body of an FMIPv6 Handover Initiate message (:rfc:`4068#section-6.2.1`).
 
         Args:
@@ -9369,8 +9371,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.HI_Deprecated, message=message)
 
-    def _read_mobility_hack(self, data: 'bytes', *,
-                            message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+    def _read_mobility_hack(self, data: bytes, *,
+                            message: int) -> tuple[Optional[Data_MobilityMessage], bytes]:
         """Read the body of an FMIPv6 Handover Acknowledge message (:rfc:`4068#section-6.2.2`).
 
         Args:
@@ -9385,11 +9387,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.HAck_Deprecated, message=message)
 
-    def _make_mobility_rtsolpr(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
-                               message: 'Optional[Data_FMIPv6Message]' = None, /, *,
-                               s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
-                               reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
-                               options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+    def _make_mobility_rtsolpr(self, code: Enum_MobilitySubtype,  # pylint: disable=unused-argument
+                               message: Optional[Data_FMIPv6Message] = None, /, *,
+                               s_flag: Optional[bool] = None, u_flag: Optional[bool] = None,
+                               reserved: int = 0, id: int = 0,  # pylint: disable=redefined-builtin
+                               options: Optional[NDOptionsLike] = None, **kwargs: Any) -> bytes:
         """Make the body of an FMIPv6 Router Solicitation for Proxy Advertisement message (:rfc:`4068#section-6.1.1`).
 
         Args:
@@ -9412,11 +9414,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
                                       options=options)
 
-    def _make_mobility_prrtadv(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
-                               message: 'Optional[Data_FMIPv6Message]' = None, /, *,
-                               s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
-                               reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
-                               options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+    def _make_mobility_prrtadv(self, code: Enum_MobilitySubtype,  # pylint: disable=unused-argument
+                               message: Optional[Data_FMIPv6Message] = None, /, *,
+                               s_flag: Optional[bool] = None, u_flag: Optional[bool] = None,
+                               reserved: int = 0, id: int = 0,  # pylint: disable=redefined-builtin
+                               options: Optional[NDOptionsLike] = None, **kwargs: Any) -> bytes:
         """Make the body of an FMIPv6 Proxy Router Advertisement message (:rfc:`4068#section-6.1.2`).
 
         Args:
@@ -9439,11 +9441,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
                                       options=options)
 
-    def _make_mobility_hi(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
-                          message: 'Optional[Data_FMIPv6Message]' = None, /, *,
-                          s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
-                          reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
-                          options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+    def _make_mobility_hi(self, code: Enum_MobilitySubtype,  # pylint: disable=unused-argument
+                          message: Optional[Data_FMIPv6Message] = None, /, *,
+                          s_flag: Optional[bool] = None, u_flag: Optional[bool] = None,
+                          reserved: int = 0, id: int = 0,  # pylint: disable=redefined-builtin
+                          options: Optional[NDOptionsLike] = None, **kwargs: Any) -> bytes:
         """Make the body of an FMIPv6 Handover Initiate message (:rfc:`4068#section-6.2.1`).
 
         Args:
@@ -9466,11 +9468,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
                                       options=options)
 
-    def _make_mobility_hack(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
-                            message: 'Optional[Data_FMIPv6Message]' = None, /, *,
-                            s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
-                            reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
-                            options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+    def _make_mobility_hack(self, code: Enum_MobilitySubtype,  # pylint: disable=unused-argument
+                            message: Optional[Data_FMIPv6Message] = None, /, *,
+                            s_flag: Optional[bool] = None, u_flag: Optional[bool] = None,
+                            reserved: int = 0, id: int = 0,  # pylint: disable=redefined-builtin
+                            options: Optional[NDOptionsLike] = None, **kwargs: Any) -> bytes:
         """Make the body of an FMIPv6 Handover Acknowledge message (:rfc:`4068#section-6.2.2`).
 
         Args:
@@ -9493,8 +9495,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
                                       options=options)
 
-    def _read_fmipv6_body(self, data: 'bytes', *, subtype: 'Enum_FMIPv6MessageType | int',
-                          message: 'int') -> 'tuple[Optional[Data_FMIPv6Message], bytes]':
+    def _read_fmipv6_body(self, data: bytes, *, subtype: Enum_FMIPv6MessageType | int,
+                          message: int) -> tuple[Optional[Data_FMIPv6Message], bytes]:
         """Read the body of an FMIPv6 message of type 150 as :meth:`_read_data_type_fmipv6` reads one of type 154.
 
         Structure of the message [:rfc:`4068#section-6`]:
@@ -9557,9 +9559,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             options=self._read_nd_options(cast('list[Schema_NDOption]', schema.options)),
         ), b''
 
-    def _make_fmipv6_body(self, code: 'Enum_MobilitySubtype', message: 'Optional[Data_FMIPv6Message]', *,
-                          s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None, reserved: 'int' = 0,
-                          id: 'int' = 0, options: 'Optional[NDOptionsLike]' = None) -> 'bytes':  # pylint: disable=redefined-builtin
+    def _make_fmipv6_body(self, code: Enum_MobilitySubtype, message: Optional[Data_FMIPv6Message], *,
+                          s_flag: Optional[bool] = None, u_flag: Optional[bool] = None, reserved: int = 0,
+                          id: int = 0, options: Optional[NDOptionsLike] = None) -> bytes:  # pylint: disable=redefined-builtin
         """Make the body of an FMIPv6 message of type 150 as :meth:`_make_data_type_fmipv6` makes one of type 154.
 
         Args:
@@ -9590,7 +9592,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         )
         return schema.pack()[1:]
 
-    def _read_card_nd_option(self, octets: 'bytes', *, message: 'int') -> 'Optional[Data_SignatureOption]':
+    def _read_card_nd_option(self, octets: bytes, *, message: int) -> Optional[Data_SignatureOption]:
         """Read SEND's RSA Signature option, Neighbor Discovery option 12, where a CARD message carries it.
 
         An access router signs a CARD Reply with it (:rfc:`4066#section-6.3`), and
@@ -9625,7 +9627,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             octets, len(octets), {}))
         return self._read_opt_signature(schema, options=OrderedMultiDict())
 
-    def _make_card_nd_option(self, item: 'Any') -> 'Optional[bytes]':
+    def _make_card_nd_option(self, item: Any) -> Optional[bytes]:
         """Make SEND's RSA Signature option, Neighbor Discovery option 12, among the options of a CARD message.
 
         Args:
@@ -9657,8 +9659,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         self._check_builder(self._make_opt_signature, fields, name=f'[CARD {code}]')
         return self._make_opt_signature(code, **fields).pack()
 
-    def _make_cga_extension(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin
-                            extension: 'Data_CGAExtension | Mapping[str, Any]') -> 'bytes':
+    def _make_cga_extension(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin
+                            extension: Data_CGAExtension | Mapping[str, Any]) -> bytes:
         """Make an Extension Field of the CGA Parameters of a CGA option.
 
         Args:
@@ -9700,16 +9702,16 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         self._check_keywords(extension, ('type', 'length', *fields, '__declared__'),
                              name=f'[OptNo {type}] [CGA Ext {code}]')
 
-        def reread(octets: 'bytes') -> 'Optional[Data_CGAExtension]':
+        def reread(octets: bytes) -> Optional[Data_CGAExtension]:
             return next((data for _, data in read_extension_fields(octets, self.alias).items(multi=True)), None)
 
         declared = check_declared(extension, f'{self.alias}: [OptNo {type}] [CGA Ext {code}]', reread,
                                   lambda read: self._make_cga_extension_fields(type, code, read))
         return self._make_cga_extension_fields(type, code, extension) if declared is None else declared
 
-    def _make_cga_extension_fields(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin
-                                   code: 'Enum_CGAExtension',
-                                   extension: 'Data_CGAExtension | Mapping[str, Any]') -> 'bytes':
+    def _make_cga_extension_fields(self, type: Enum_NDOption,  # pylint: disable=redefined-builtin
+                                   code: Enum_CGAExtension,
+                                   extension: Data_CGAExtension | Mapping[str, Any]) -> bytes:
         """Make an Extension Field of the CGA Parameters of a CGA option from its fields.
 
         Args:

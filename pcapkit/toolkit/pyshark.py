@@ -15,6 +15,8 @@ cannot be used for it.
    no user data.
 
 """
+from __future__ import annotations
+
 import decimal
 import functools
 import ipaddress
@@ -366,7 +368,7 @@ FILTER_NAME_TO_LINKTYPE = cast('dict[str, Enum_LinkType]', {
 _BOOLEAN_FIELD = {'1': True, '0': False, 'True': True, 'False': False}  # type: dict[str, bool]
 
 
-def _parse_flag(value: 'Any', name: 'str') -> 'bool':
+def _parse_flag(value: Any, name: str) -> bool:
     """Parse a boolean PyShark field, such as ``tcp.flags_syn``.
 
     Args:
@@ -389,7 +391,7 @@ def _parse_flag(value: 'Any', name: 'str') -> 'bool':
     raise ProtocolError(f'{_ENGINE}: invalid boolean field {name}: {value!r}')
 
 
-def _parse_epoch(value: 'Any') -> 'float':
+def _parse_epoch(value: Any) -> float:
     """Parse PyShark's ``frame.time_epoch``, such as ``'1500000000.000638000'``.
 
     Args:
@@ -408,7 +410,7 @@ def _parse_epoch(value: 'Any') -> 'float':
         raise ProtocolError(f'{_ENGINE}: invalid frame.time_epoch: {value!r}') from None
 
 
-def _absolute(tcp: 'Any', name: 'str') -> 'int':
+def _absolute(tcp: Any, name: str) -> int:
     """Read the absolute TCP sequence or acknowledgement number.
 
     Args:
@@ -434,7 +436,7 @@ def _absolute(tcp: 'Any', name: 'str') -> 'int':
     return int(value)
 
 
-def _frame_layer(packet: 'Packet') -> 'Any':
+def _frame_layer(packet: Packet) -> Any:
     """Find the ``frame`` layer of a PyShark packet.
 
     Args:
@@ -456,7 +458,7 @@ def _frame_layer(packet: 'Packet') -> 'Any':
     return None
 
 
-def packet2dict(packet: 'Packet') -> 'dict[str, Any]':
+def packet2dict(packet: Packet) -> dict[str, Any]:
     """Convert PyShark packet into :obj:`dict`.
 
     Args:
@@ -492,7 +494,7 @@ def packet2dict(packet: 'Packet') -> 'dict[str, Any]':
     return dict_
 
 
-def packet2timestamp(packet: 'Packet') -> 'float':
+def packet2timestamp(packet: Packet) -> float:
     """Read the capture timestamp of a PyShark packet.
 
     Args:
@@ -518,7 +520,7 @@ def packet2timestamp(packet: 'Packet') -> 'float':
     return _parse_epoch(epoch)
 
 
-def _carrier(packet: 'Packet', transport: 'str' = 'tcp') -> 'tuple[Any, Any]':
+def _carrier(packet: Packet, transport: str = 'tcp') -> tuple[Any, Any]:
     """Fetch the TCP, UDP or SCTP layer of a PyShark packet and the IP layer that carries it.
 
     Args:
@@ -556,7 +558,7 @@ def _carrier(packet: 'Packet', transport: 'str' = 'tcp') -> 'tuple[Any, Any]':
     return ip, None
 
 
-def _has_fixed_header(tcp: 'Any') -> 'bool':
+def _has_fixed_header(tcp: Any) -> bool:
     """Whether tshark dissected the whole fixed TCP header of a PyShark TCP layer.
 
     Args:
@@ -586,7 +588,7 @@ def _has_fixed_header(tcp: 'Any') -> 'bool':
     return 'urgent_pointer' in tcp.field_names
 
 
-def _has_addresses(ip: 'Any') -> 'bool':
+def _has_addresses(ip: Any) -> bool:
     """Whether tshark reported both addresses of a PyShark IP layer.
 
     Args:
@@ -608,7 +610,7 @@ def _has_addresses(ip: 'Any') -> 'bool':
 
 
 @functools.cache
-def _tshark_version() -> 'tuple[int, ...]':
+def _tshark_version() -> tuple[int, ...]:
     """Read the release of the :program:`tshark` that |pyshark|_ runs.
 
     Returns:
@@ -628,7 +630,7 @@ def _tshark_version() -> 'tuple[int, ...]':
     return tuple(get_tshark_version().release)
 
 
-def _encap_linktype(encap_type: 'int', version: 'Callable[[], tuple[int, ...]]') -> 'Enum_LinkType':
+def _encap_linktype(encap_type: int, version: Callable[[], tuple[int, ...]]) -> Enum_LinkType:
     """Resolve a ``frame.encap_type`` key to a link type, by the :program:`tshark` release that read it.
 
     Args:
@@ -654,7 +656,7 @@ def _encap_linktype(encap_type: 'int', version: 'Callable[[], tuple[int, ...]]')
     return ENCAP_TYPE_TO_LINKTYPE[encap_type]
 
 
-def _linktype(packet: 'Packet') -> 'Enum_LinkType':
+def _linktype(packet: Packet) -> Enum_LinkType:
     """Resolve the data link type of a PyShark packet, for a flow tracing record.
 
     Args:
@@ -699,7 +701,7 @@ def _linktype(packet: 'Packet') -> 'Enum_LinkType':
         raise MissingKeyError('frame.encap_type=%s' % encap_type) from None
 
 
-def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | None':
+def tcp_traceflow(packet: Packet, *, count: int = -1) -> TF_TCP_Packet | None:
     """Trace packet flow for TCP.
 
     A packet can be traced if it contains a TCP layer with a whole fixed header (see
@@ -763,7 +765,7 @@ def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | No
     return None
 
 
-def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | None':
+def udp_traceflow(packet: Packet, *, count: int = -1) -> TF_UDP_Packet | None:
     """Trace packet flow for UDP.
 
     A packet can be traced if it contains a UDP layer whose ports tshark reports,
@@ -811,7 +813,7 @@ def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | No
     )
 
 
-def _values(layer: 'Any', name: 'str') -> 'list[str]':
+def _values(layer: Any, name: str) -> list[str]:
     """Read every value tshark reports for a field of a PyShark layer.
 
     Args:
@@ -841,7 +843,7 @@ _SCTP_FIELDS = {
 }  # type: dict[int, str]
 
 
-def sctp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_SCTP_Packet | None':
+def sctp_traceflow(packet: Packet, *, count: int = -1) -> TF_SCTP_Packet | None:
     """Trace packet flow for SCTP associations.
 
     A packet can be traced if it contains an SCTP layer whose ports and
@@ -920,7 +922,7 @@ def sctp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_SCTP_Packet | 
     )
 
 
-def ip_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_IP_Packet | None':
+def ip_traceflow(packet: Packet, *, count: int = -1) -> TF_IP_Packet | None:
     """Trace packet flow for IP conversations.
 
     A packet can be traced if its first ``ip`` or ``ipv6`` layer, the outermost,

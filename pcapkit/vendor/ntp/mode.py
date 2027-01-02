@@ -12,6 +12,7 @@ fixed by Figure 10 of :rfc:`5905#section-7.3`, and IANA publishes no registry fo
 them.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -45,7 +46,7 @@ class Mode(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0 <= value <= 7'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -55,7 +56,7 @@ class Mode(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -67,7 +68,7 @@ class Mode(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

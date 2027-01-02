@@ -24,11 +24,12 @@ not part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
    :mod:`pcapkit.corekit.schema.ext_len` (:issue:`3153`).
 
 """
+from __future__ import annotations
 
 __all__ = ['ext_len_to_octets', 'octets_to_ext_len']
 
 
-def ext_len_to_octets(ext_len: 'int') -> 'int':
+def ext_len_to_octets(ext_len: int) -> int:
     """Octets of a header whose length field is ``ext_len``.
 
     Args:
@@ -46,7 +47,7 @@ def ext_len_to_octets(ext_len: 'int') -> 'int':
     return (ext_len + 1) * 8
 
 
-def octets_to_ext_len(length: 'int') -> 'int':
+def octets_to_ext_len(length: int) -> int:
     """Length field of a header of ``length`` octets, the inverse of :func:`ext_len_to_octets`.
 
     Args:

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Group IDs**,
 which is automatically generating :class:`pcapkit.const.hip.group.Group`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class Group(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/hip-parameters/hip-parameters-5.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -28,6 +28,8 @@ is described as below:
 .. [*] https://en.wikipedia.org/wiki/Point-to-Point_Protocol
 
 """
+from __future__ import annotations
+
 import collections
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
@@ -140,7 +142,7 @@ class PPPContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def short_sequence(self) -> 'bool':
+    def short_sequence(self) -> bool:
         """Whether the Multilink headers are in the short sequence number format."""
         return self.__short_sequence__
 
@@ -149,7 +151,7 @@ class PPPContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["PPP"]]':
+    def protocol(cls) -> tuple[Literal["PPP"]]:
         """Index ID of the protocol this context applies to."""
         return ('PPP',)
 
@@ -157,12 +159,12 @@ class PPPContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, short_sequence: 'bool' = False) -> 'None':
+    def __init__(self, short_sequence: bool = False) -> None:
         if not isinstance(short_sequence, bool):
             raise ProtocolError(f'PPP: invalid short sequence flag: {short_sequence!r}')
         self.__short_sequence__ = short_sequence
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, naming its format."""
         return f'{type(self).__name__}(short_sequence={self.__short_sequence__!r})'
 
@@ -312,7 +314,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
     #: The enum the protocol map is keyed by, and that a bare int is no key,
     #: as :attr:`Link.__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>`
     #: describes.
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_Protocol, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_Protocol, False)
 
     #: Protocol number to control packet method mapping, see :meth:`read` and
     #: :meth:`make`. A :obj:`str` value names the methods ``_read_control_${name}``
@@ -362,12 +364,12 @@ class PPP(Link[Data_PPP, Schema_PPP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Point-to-Point Protocol"]':
+    def name(self) -> Literal["Point-to-Point Protocol"]:
         """Name of current protocol."""
         return 'Point-to-Point Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, a Multilink header or a control packet included."""
         info = self._info
         size = (0 if info.address is None else 2) + (1 if info.pfc else 2)
@@ -380,7 +382,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         return size
 
     @property
-    def protocol(self) -> 'Enum_Protocol':
+    def protocol(self) -> Enum_Protocol:
         """Protocol number of next layer protocol."""
         return self._info.protocol
 
@@ -388,8 +390,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, alias: 'Optional[int]' = None,
-             **kwargs: 'Any') -> 'Data_PPP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, alias: Optional[int] = None,
+             **kwargs: Any) -> Data_PPP:  # pylint: disable=unused-argument
         """Read Point-to-Point Protocol.
 
         Structure of PPP frame [:rfc:`1661`][:rfc:`1662`]:
@@ -491,13 +493,13 @@ class PPP(Link[Data_PPP, Schema_PPP],
         return self._decode_next_layer(ppp, proto, length - self.length)
 
     def make(self, *,
-             protocol: 'Enum_Protocol | int' = Enum_Protocol.Internet_Protocol_version_4,
-             acfc: 'bool' = False,
-             pfc: 'bool' = False,
-             multilink: 'Optional[Data_MultilinkHeader | Mapping[str, Any]]' = None,
-             control_packet: 'Optional[Any]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_PPP':  # pylint: disable=unused-argument
+             protocol: Enum_Protocol | int = Enum_Protocol.Internet_Protocol_version_4,
+             acfc: bool = False,
+             pfc: bool = False,
+             multilink: Optional[Data_MultilinkHeader | Mapping[str, Any]] = None,
+             control_packet: Optional[Any] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_PPP:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -616,7 +618,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         )
 
     @classmethod
-    def register(cls, code: 'Enum_Protocol', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # type: ignore[override]
+    def register(cls, code: Enum_Protocol, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # type: ignore[override]
         r"""Register a new protocol class for a PPP protocol number.
 
         Notes:
@@ -656,7 +658,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         cls.__proto__[code] = entry
 
     @classmethod
-    def register_control(cls, code: 'Enum_Protocol', meth: 'str | tuple[ControlParser, ControlConstructor]') -> 'None':
+    def register_control(cls, code: Enum_Protocol, meth: str | tuple[ControlParser, ControlConstructor]) -> None:
         """Register a control packet parser.
 
         Args:
@@ -680,7 +682,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         cls.__control__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -706,19 +708,19 @@ class PPP(Link[Data_PPP, Schema_PPP],
         # NOTE: ``protocol`` stops a parse and is a field of a construction, so each
         # shape types it as such (#3081); the ``__init__`` called is the inherited one.
         @overload
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload
-        def __init__(self, *, protocol: 'Enum_Protocol | int' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
-        def __init__(self, *args: 'Any', **kwargs: 'Any') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, *, protocol: Enum_Protocol | int = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
+        def __init__(self, *args: Any, **kwargs: Any) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         The Multilink header format reaches the schema in the packet context,
@@ -744,7 +746,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         kwargs['__packet__'] = {**kwargs.get('__packet__', {}), '__short_sequence__': bool(short)}
         super().__post_init__(file, length, **kwargs)
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
@@ -752,7 +754,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
     # Utilities.
     ##########################################################################
 
-    def _lookup_control(self, protocol: 'Enum_Protocol') -> 'tuple[ControlParser, ControlConstructor]':
+    def _lookup_control(self, protocol: Enum_Protocol) -> tuple[ControlParser, ControlConstructor]:
         """Look up the parser and constructor of a protocol number's control packets.
 
         Args:
@@ -775,7 +777,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             raise ProtocolError(f'{self.alias}: no control packet methods named {name!r}')
         return parser, constructor
 
-    def _read_multilink(self, schema: 'Schema_PPP') -> 'Optional[Data_MultilinkHeader]':
+    def _read_multilink(self, schema: Schema_PPP) -> Optional[Data_MultilinkHeader]:
         """Read a Multilink header.
 
         Args:
@@ -804,7 +806,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             short_sequence=short,
         )
 
-    def _make_multilink(self, multilink: 'Data_MultilinkHeader | Mapping[str, Any]') -> 'tuple[bool, MultilinkFields]':
+    def _make_multilink(self, multilink: Data_MultilinkHeader | Mapping[str, Any]) -> tuple[bool, MultilinkFields]:
         """Make a Multilink header.
 
         Args:
@@ -833,8 +835,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                                         name='sequence number'),
         }
 
-    def _read_control_header(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                             packet: 'Schema_ControlHeader') -> 'Data_ControlPacket':
+    def _read_control_header(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                             packet: Schema_ControlHeader) -> Data_ControlPacket:
         """Read a control packet at header level.
 
         Args:
@@ -852,8 +854,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             data=packet.data,
         )
 
-    def _read_control_osinlcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                              packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_osinlcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                              packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an OSINLCP packet (:rfc:`1377#section-2`).
 
         Args:
@@ -867,8 +869,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_OSINLCPOption)
 
-    def _read_control_xnscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_xnscp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an XNSCP packet (:rfc:`1764#section-2`).
 
         Args:
@@ -881,8 +883,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, None)
 
-    def _read_control_dncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_dncp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read a DNCP packet (:rfc:`1762#section-3`).
 
         Args:
@@ -895,8 +897,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, None)
 
-    def _read_control_atcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_atcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an ATCP packet (:rfc:`1378#section-2`).
 
         Args:
@@ -910,8 +912,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_ATCPOption)
 
-    def _read_control_ipxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_ipxcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an IPXCP packet (:rfc:`1552#section-2`).
 
         Args:
@@ -925,8 +927,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_IPXCPOption)
 
-    def _read_control_bcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_bcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read a BCP packet (:rfc:`3518#section-4`).
 
         Args:
@@ -940,8 +942,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_BCPOption)
 
-    def _read_control_bvcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_bvcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read a BVCP packet (:rfc:`1763#section-2`).
 
         Args:
@@ -955,8 +957,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_BVCPOption)
 
-    def _read_control_nbfcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_nbfcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an NBFCP packet (:rfc:`2097#section-2`).
 
         Args:
@@ -970,8 +972,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_NBFCPOption)
 
-    def _read_control_sdcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_sdcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an SDCP packet (:rfc:`1963#section-3`).
 
         Args:
@@ -985,8 +987,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_SDCPOption)
 
-    def _read_control_snacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_snacp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an SNACP packet, over LLC 802.2 or not (:rfc:`2043#section-2`).
 
         Args:
@@ -999,8 +1001,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, None)
 
-    def _read_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_ecp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an ECP packet (:rfc:`1968#section-2`).
 
         Args:
@@ -1014,8 +1016,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_ECPOption)
 
-    def _read_control_pppmuxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                               packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_pppmuxcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                               packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read a PPPMuxCP packet (:rfc:`3153#section-2`).
 
         Args:
@@ -1029,8 +1031,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_PPPMuxCPOption)
 
-    def _read_control_vsncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Schema_VSNCPPacket') -> 'Data_VSNCPPacket':
+    def _read_control_vsncp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Schema_VSNCPPacket) -> Data_VSNCPPacket:
         """Read a VSNCP packet (:rfc:`3772#section-2.1`).
 
         Args:
@@ -1057,8 +1059,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             data=packet.data,
         )
 
-    def _read_control_tncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_tncp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read a TNCP packet (:rfc:`6361#section-2.1`).
 
         Args:
@@ -1072,8 +1074,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_TNCPOption)
 
-    def _read_control_ccp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_ccp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read a CCP packet (:rfc:`1962#section-2`).
 
         Args:
@@ -1087,8 +1089,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_CCPOption)
 
-    def _read_control_mplscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                             packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_mplscp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                             packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read an MPLSCP packet (:rfc:`3032#section-4.2`).
 
         Args:
@@ -1102,8 +1104,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, None)
 
-    def _read_control_lqr(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Schema_LinkQualityReport') -> 'Data_LinkQualityReport':
+    def _read_control_lqr(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Schema_LinkQualityReport) -> Data_LinkQualityReport:
         """Read a Link-Quality-Report packet (:rfc:`1989#section-2.6`).
 
         Args:
@@ -1116,8 +1118,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return Data_LinkQualityReport(**{name: getattr(packet, name) for name in Schema_LinkQualityReport.__fields__})
 
-    def _read_control_cbcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Schema_CBCPPacket') -> 'Data_CBCPPacket':
+    def _read_control_cbcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Schema_CBCPPacket) -> Data_CBCPPacket:
         """Read a CBCP packet ([MS-CBCP] section 2.2.4).
 
         Args:
@@ -1160,8 +1162,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             data=packet.data,
         )
 
-    def _read_control_bacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
+    def _read_control_bacp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Schema_LCPFormatPacket) -> Data_LCPFormatPacket:
         """Read a BACP packet (:rfc:`2125#section-3`).
 
         Args:
@@ -1175,8 +1177,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._read_lcp_format(packet, Enum_BACPOption)
 
-    def _read_control_bap(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Schema_BAPPacket') -> 'Data_BAPPacket':
+    def _read_control_bap(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Schema_BAPPacket) -> Data_BAPPacket:
         """Read a BAP datagram (:rfc:`2125#section-5.5`).
 
         Args:
@@ -1208,8 +1210,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                                        max(packet.length - (4 if packet.response_code is None else 5), 0)),
         )
 
-    def _make_control_header(self, protocol: 'Enum_Protocol',
-                             packet: 'Data_ControlPacket | Mapping[str, Any]') -> 'Schema_ControlPacket':
+    def _make_control_header(self, protocol: Enum_Protocol,
+                             packet: Data_ControlPacket | Mapping[str, Any]) -> Schema_ControlPacket:
         """Make a control packet at header level.
 
         Args:
@@ -1246,8 +1248,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         layout = Schema_ControlPacket.registry[protocol]  # pylint: disable=unsubscriptable-object
         return layout(code=code, identifier=identifier, length=length, data=data)
 
-    def _make_control_osinlcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                              packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_osinlcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                              packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an OSINLCP packet.
 
         Args:
@@ -1261,8 +1263,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_OSINLCPOption)
 
-    def _make_control_xnscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_xnscp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an XNSCP packet.
 
         Args:
@@ -1276,8 +1278,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, None)
 
-    def _make_control_dncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_dncp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make a DNCP packet.
 
         Args:
@@ -1291,8 +1293,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, None)
 
-    def _make_control_atcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_atcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an ATCP packet.
 
         Args:
@@ -1306,8 +1308,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_ATCPOption)
 
-    def _make_control_ipxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_ipxcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an IPXCP packet.
 
         Args:
@@ -1321,8 +1323,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_IPXCPOption)
 
-    def _make_control_bcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_bcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make a BCP packet.
 
         Args:
@@ -1336,8 +1338,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_BCPOption)
 
-    def _make_control_bvcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_bvcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make a BVCP packet.
 
         Args:
@@ -1351,8 +1353,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_BVCPOption)
 
-    def _make_control_nbfcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_nbfcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an NBFCP packet.
 
         Args:
@@ -1366,8 +1368,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_NBFCPOption)
 
-    def _make_control_sdcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_sdcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an SDCP packet.
 
         Args:
@@ -1381,8 +1383,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_SDCPOption)
 
-    def _make_control_snacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_snacp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an SNACP packet, over LLC 802.2 or not.
 
         Args:
@@ -1396,8 +1398,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, None)
 
-    def _make_control_ecp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_ecp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an ECP packet.
 
         Args:
@@ -1411,8 +1413,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_ECPOption)
 
-    def _make_control_pppmuxcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                               packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_pppmuxcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                               packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make a PPPMuxCP packet.
 
         Args:
@@ -1426,8 +1428,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_PPPMuxCPOption)
 
-    def _make_control_vsncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                            packet: 'Data_VSNCPPacket | Mapping[str, Any]') -> 'Schema_VSNCPPacket':
+    def _make_control_vsncp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                            packet: Data_VSNCPPacket | Mapping[str, Any]) -> Schema_VSNCPPacket:
         """Make a VSNCP packet.
 
         Args:
@@ -1453,8 +1455,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         return Schema_VSNCPPacket(code=made.code, identifier=made.identifier, length=made.length,
                                   oui=oui, options=made.options, data=made.data)
 
-    def _make_control_tncp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_tncp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make a TNCP packet.
 
         Args:
@@ -1468,8 +1470,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_TNCPOption)
 
-    def _make_control_ccp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_ccp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make a CCP packet.
 
         Args:
@@ -1483,8 +1485,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_CCPOption)
 
-    def _make_control_mplscp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                             packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_mplscp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                             packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make an MPLSCP packet.
 
         Args:
@@ -1498,8 +1500,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, None)
 
-    def _make_control_lqr(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Data_LinkQualityReport | Mapping[str, Any]') -> 'Schema_LinkQualityReport':
+    def _make_control_lqr(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Data_LinkQualityReport | Mapping[str, Any]) -> Schema_LinkQualityReport:
         """Make a Link-Quality-Report packet.
 
         Args:
@@ -1519,8 +1521,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             for name in Schema_LinkQualityReport.__fields__
         })
 
-    def _make_control_cbcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Data_CBCPPacket | Mapping[str, Any]') -> 'Schema_CBCPPacket':
+    def _make_control_cbcp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Data_CBCPPacket | Mapping[str, Any]) -> Schema_CBCPPacket:
         """Make a CBCP packet.
 
         Args:
@@ -1538,8 +1540,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         return Schema_CBCPPacket(code=made.code, identifier=made.identifier, length=made.length,
                                  options=made.options, data=made.data)
 
-    def _make_control_bacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                           packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
+    def _make_control_bacp(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                           packet: Data_LCPFormatPacket | Mapping[str, Any]) -> Schema_LCPFormatPacket:
         """Make a BACP packet.
 
         Args:
@@ -1553,8 +1555,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return self._make_lcp_format(packet, Enum_BACPOption)
 
-    def _make_control_bap(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
-                          packet: 'Data_BAPPacket | Mapping[str, Any]') -> 'Schema_BAPPacket':
+    def _make_control_bap(self, protocol: Enum_Protocol,  # pylint: disable=unused-argument
+                          packet: Data_BAPPacket | Mapping[str, Any]) -> Schema_BAPPacket:
         """Make a BAP datagram.
 
         Args:
@@ -1590,8 +1592,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         return Schema_BAPPacket(type=type_, identifier=identifier, length=length,
                                 response_code=response_code if response else None, options=options)
 
-    def _read_lcp_format(self, packet: 'Schema_LCPFormatPacket',
-                         namespace: 'Optional[OptionNamespace]') -> 'Data_LCPFormatPacket':
+    def _read_lcp_format(self, packet: Schema_LCPFormatPacket,
+                         namespace: Optional[OptionNamespace]) -> Data_LCPFormatPacket:
         """Read a packet in LCP's packet format (:rfc:`1661#section-5`).
 
         Args:
@@ -1613,10 +1615,10 @@ class PPP(Link[Data_PPP, Schema_PPP],
             data=packet.data,
         )
 
-    def _make_lcp_format(self, packet: 'Data_LCPFormatPacket | Mapping[str, Any]',
-                         namespace: 'Optional[OptionNamespace]', *, extra: 'int' = 0,
-                         codes: 'Type[Enum_Code | Enum_CBCPCode]' = Enum_Code,
-                         carrying: 'tuple[int, ...]' = PPP_CONFIGURE_CODES) -> 'Schema_LCPFormatPacket':
+    def _make_lcp_format(self, packet: Data_LCPFormatPacket | Mapping[str, Any],
+                         namespace: Optional[OptionNamespace], *, extra: int = 0,
+                         codes: Type[Enum_Code | Enum_CBCPCode] = Enum_Code,
+                         carrying: tuple[int, ...] = PPP_CONFIGURE_CODES) -> Schema_LCPFormatPacket:
         """Make a packet in LCP's packet format.
 
         Args:
@@ -1662,8 +1664,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         return Schema_LCPFormatPacket(code=code, identifier=identifier, length=length, options=made,
                                       data=None if made is not None else data)
 
-    def _read_options(self, options: 'list[Schema_Option]', namespace: 'Optional[OptionNamespace]',
-                      size: 'int', *, rejected: 'bool' = False) -> 'tuple[Data_Option, ...]':
+    def _read_options(self, options: list[Schema_Option], namespace: Optional[OptionNamespace],
+                      size: int, *, rejected: bool = False) -> tuple[Data_Option, ...]:
         """Read the options of a control packet.
 
         Args:
@@ -1749,7 +1751,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         return read
 
     @staticmethod
-    def _cbcp_address_runs_past(data: 'bytes') -> 'bool':
+    def _cbcp_address_runs_past(data: bytes) -> bool:
         """Whether a CBCP callback option's Addresses run past its data.
 
         Args:
@@ -1769,7 +1771,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             offset = end + 1
         return False
 
-    def _check_callback_address(self, option: 'Data_Option', *, request: 'bool') -> 'None':
+    def _check_callback_address(self, option: Data_Option, *, request: bool) -> None:
         """Check a CBCP User-Specified Number's Callback Address ([MS-CBCP] sections 2.2.2 and 2.2.3).
 
         Args:
@@ -1804,8 +1806,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         if request and end > 2:
             report(f'{name} Address is not empty in a Callback Request', verdict=verdict)
 
-    def _make_options(self, options: 'Optional[Iterable[OptionArg]]',
-                      namespace: 'Optional[OptionNamespace]') -> 'list[Schema_Option]':
+    def _make_options(self, options: Optional[Iterable[OptionArg]],
+                      namespace: Optional[OptionNamespace]) -> list[Schema_Option]:
         """Make the options of a control packet.
 
         Args:
@@ -1860,7 +1862,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             made.append(Schema_Option(type=code, length=length, data=bytes(data)))
         return made
 
-    def _check_control_length(self, length: 'Optional[int]', size: 'int') -> 'int':
+    def _check_control_length(self, length: Optional[int], size: int) -> int:
         """Check a control packet's Length against the octets of its fields.
 
         Args:

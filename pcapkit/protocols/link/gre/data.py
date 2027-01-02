@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for Generic Routing Encapsulation (GRE) frames"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -20,11 +21,11 @@ class GRE(Protocol):
     """Data model for a Generic Routing Encapsulation (GRE) frame."""
 
     #: Checksum Present bit (``C``), :rfc:`2784`.
-    checksum_present: 'bool'
+    checksum_present: bool
     #: Key Present bit (``K``), :rfc:`2890`.
-    key_present: 'bool'
+    key_present: bool
     #: Sequence Number Present bit (``S``), :rfc:`2890`.
-    sequence_present: 'bool'
+    sequence_present: bool
     #: Reserved bits of the flags word outside ``C``/``K``/``S``/``Ver``, in
     #: their on-wire positions. :rfc:`2784` calls the whole 12-bit span (before
     #: :rfc:`2890` carved ``K``/``S`` out of it) ``Reserved0``. A parse refuses
@@ -33,36 +34,36 @@ class GRE(Protocol):
     #: :envvar:`PCAPKIT_MIMIC` unset, and bits 4 to 12 (``0x0FF8``) under an
     #: engine. Those it keeps warn unless an engine is mimicked, and are carried
     #: so a rebuild reproduces the word as it arrived.
-    reserved: 'int'
+    reserved: int
     #: Version Number; :rfc:`2784` requires this to be ``0``.
-    version: 'int'
+    version: int
     #: Protocol Type -- the EtherType of the encapsulated payload.
-    protocol_type: 'EtherType'
+    protocol_type: EtherType
     #: Checksum, present only when :attr:`checksum_present` is set.
-    checksum: 'Optional[int]'
+    checksum: Optional[int]
     #: Reserved1, present only when :attr:`checksum_present` is set;
     #: :rfc:`2784` requires it sent as zero, so a nonzero one is warned of
     #: (:ref:`mimic-mode-gre`) and carried verbatim.
-    reserved1: 'Optional[int]'
+    reserved1: Optional[int]
     #: Key, present only when :attr:`key_present` is set, :rfc:`2890`.
-    key: 'Optional[int]'
+    key: Optional[int]
     #: Sequence Number, present only when :attr:`sequence_present` is set,
     #: :rfc:`2890`.
-    sequence_number: 'Optional[int]'
+    sequence_number: Optional[int]
     #: Header length, in octets -- ``4``, plus ``4`` more for each of
     #: :attr:`checksum_present`, :attr:`key_present` and
     #: :attr:`sequence_present` that is set.
-    len: 'int'
+    len: int
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on;
         #: :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`
         #: when :attr:`checksum_present` is clear.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, checksum_present: 'bool', key_present: 'bool',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     sequence_present: 'bool', reserved: 'int', version: 'int',  # pylint: disable=unused-argument
-                     protocol_type: 'EtherType', checksum: 'Optional[int]',  # pylint: disable=unused-argument
-                     reserved1: 'Optional[int]', key: 'Optional[int]',  # pylint: disable=unused-argument
-                     sequence_number: 'Optional[int]', len: 'int') -> 'None': ...  # pylint: disable=unused-argument,redefined-builtin
+        def __init__(self, checksum_present: bool, key_present: bool,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     sequence_present: bool, reserved: int, version: int,  # pylint: disable=unused-argument
+                     protocol_type: EtherType, checksum: Optional[int],  # pylint: disable=unused-argument
+                     reserved1: Optional[int], key: Optional[int],  # pylint: disable=unused-argument
+                     sequence_number: Optional[int], len: int) -> None: ...  # pylint: disable=unused-argument,redefined-builtin

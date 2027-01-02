@@ -10,6 +10,7 @@ automatically generating :class:`pcapkit.const.icmp.echo_code.EchoCode`.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.icmp.type import Type
 

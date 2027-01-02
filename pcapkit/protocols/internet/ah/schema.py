@@ -8,6 +8,7 @@
    :data:`pcapkit.corekit.const.ip_header.AH_HEADER_LEN` (:issue:`2883`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -36,22 +37,22 @@ class AH(Schema):
     """
 
     #: Next header.
-    next: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    next: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Payload length.
-    len: 'int' = UInt8Field()
+    len: int = UInt8Field()
     #: Reserved.
-    reserved: 'int' = UInt16Field()
+    reserved: int = UInt16Field()
     #: Security parameters index.
-    spi: 'int' = UInt32Field()
+    spi: int = UInt32Field()
     #: Sequence number field.
-    seq: 'int' = UInt32Field()
+    seq: int = UInt32Field()
     #: Integrity check value, with the padding :rfc:`4302#section-2.6` aligns
     #: the header with.
-    icv: 'bytes' = BytesField(length=lambda pkt: (pkt['len'] + 2) * 4 - AH_HEADER_LEN)
+    icv: bytes = BytesField(length=lambda pkt: (pkt['len'] + 2) * 4 - AH_HEADER_LEN)
     #: Payload.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'Enum_TransType', len: 'int', reserved: 'int', spi: 'int',
-                     seq: 'int', icv: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, next: Enum_TransType, len: int, reserved: int, spi: int,
+                     seq: int, icv: bytes,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **ECDSA_LOW Curve Label**,
 which is automatically generating :class:`pcapkit.const.hip.ecdsa_low_curve.ECDSALowCurve`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

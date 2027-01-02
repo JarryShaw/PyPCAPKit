@@ -56,6 +56,8 @@ own:
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import inspect
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
@@ -169,12 +171,12 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["MQTT Version 5.0"]':
+    def name(self) -> Literal["MQTT Version 5.0"]:
         """Name of current protocol."""
         return 'MQTT Version 5.0'
 
     @property
-    def alias(self) -> 'Literal["MQTT v5.0"]':
+    def alias(self) -> Literal["MQTT v5.0"]:
         """Acronym of current protocol, as section 1.8.2 of MQTT Version 5.0 names it.
 
         .. versionchanged:: 1.12.0
@@ -189,7 +191,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["MQTTv5"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["MQTTv5"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -198,7 +200,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """
         return ('MQTTv5',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_MQTTv5':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_MQTTv5:  # pylint: disable=unused-argument
         """Read MQTT Version 5.0.
 
         Structure of an MQTT Control Packet's fixed header (section 2.1.1):
@@ -242,36 +244,36 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         return self._decode_next_layer(mqtt, -1, length - len(data))
 
     def make(self, *,
-             type: 'Optional[Enum_PacketType | int]' = None,  # pylint: disable=redefined-builtin
-             flags: 'Optional[int]' = None,
-             clean_start: 'Optional[bool]' = None,
-             will_qos: 'Optional[Enum_QoS | int]' = None,
-             will_retain: 'Optional[bool]' = None,
-             reserved: 'Optional[bool | int]' = None,
-             keep_alive: 'Optional[int]' = None,
-             properties: 'Optional[Iterable[Data_Property | Mapping[str, Any] | tuple[Any, Any]]]' = None,
-             properties_width: 'Optional[int]' = None,
-             client_id: 'Optional[str | bytes]' = None,
-             will_properties: 'Optional[Iterable[Data_Property | Mapping[str, Any] | tuple[Any, Any]]]' = None,
-             will_properties_width: 'Optional[int]' = None,
-             will_topic: 'Optional[str | bytes]' = None,
-             will_message: 'Optional[bytes]' = None,
-             username: 'Optional[str | bytes]' = None,
-             password: 'Optional[bytes]' = None,
-             session_present: 'Optional[bool]' = None,
-             reason: 'Optional[Enum_ReasonCode | int]' = None,
-             dup: 'Optional[bool]' = None,
-             qos: 'Optional[Enum_QoS | int]' = None,
-             retain: 'Optional[bool]' = None,
-             topic: 'Optional[str | bytes]' = None,
-             packet_id: 'Optional[int]' = None,
-             message: 'Optional[bytes]' = None,
-             subscriptions: 'Optional[Iterable[Data_Subscription | Mapping[str, Any] | tuple[Any, ...]]]' = None,
-             reasons: 'Optional[Iterable[Enum_ReasonCode | int]]' = None,
-             topic_filters: 'Optional[Iterable[str | bytes]]' = None,
-             length_width: 'Optional[int]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_MQTT':
+             type: Optional[Enum_PacketType | int] = None,  # pylint: disable=redefined-builtin
+             flags: Optional[int] = None,
+             clean_start: Optional[bool] = None,
+             will_qos: Optional[Enum_QoS | int] = None,
+             will_retain: Optional[bool] = None,
+             reserved: Optional[bool | int] = None,
+             keep_alive: Optional[int] = None,
+             properties: Optional[Iterable[Data_Property | Mapping[str, Any] | tuple[Any, Any]]] = None,
+             properties_width: Optional[int] = None,
+             client_id: Optional[str | bytes] = None,
+             will_properties: Optional[Iterable[Data_Property | Mapping[str, Any] | tuple[Any, Any]]] = None,
+             will_properties_width: Optional[int] = None,
+             will_topic: Optional[str | bytes] = None,
+             will_message: Optional[bytes] = None,
+             username: Optional[str | bytes] = None,
+             password: Optional[bytes] = None,
+             session_present: Optional[bool] = None,
+             reason: Optional[Enum_ReasonCode | int] = None,
+             dup: Optional[bool] = None,
+             qos: Optional[Enum_QoS | int] = None,
+             retain: Optional[bool] = None,
+             topic: Optional[str | bytes] = None,
+             packet_id: Optional[int] = None,
+             message: Optional[bytes] = None,
+             subscriptions: Optional[Iterable[Data_Subscription | Mapping[str, Any] | tuple[Any, ...]]] = None,
+             reasons: Optional[Iterable[Enum_ReasonCode | int]] = None,
+             topic_filters: Optional[Iterable[str | bytes]] = None,
+             length_width: Optional[int] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_MQTT:
         """Make (construct) packet data.
 
         ``type`` names the packet, and takes the keywords of its data model, every
@@ -372,7 +374,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_MQTTv5') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_MQTTv5) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -398,7 +400,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         fields['payload'] = cls._make_payload(data)
         return fields
 
-    def _read_control_packet(self, data: 'bytes') -> 'Data_MQTTv5':
+    def _read_control_packet(self, data: bytes) -> Data_MQTTv5:
         """Read the Control Packet ``data`` holds.
 
         Args:
@@ -434,8 +436,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             return self._read_reason_packet(type_, flags, body, width)
         raise ProtocolError(f'MQTT v5.0: invalid packet type: {int(type_)}, reserved')
 
-    def _make_control_packet(self, type_: 'Enum_PacketType', flags: 'Optional[int]',
-                             given: 'dict[str, Any]', width: 'Optional[int]' = None) -> 'bytes':
+    def _make_control_packet(self, type_: Enum_PacketType, flags: Optional[int],
+                             given: dict[str, Any], width: Optional[int] = None) -> bytes:
         """Make a Control Packet with the maker of its packet type.
 
         Args:
@@ -462,7 +464,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         return self._make_fixed_header(type_, made_flags, body, width)
 
     @classmethod
-    def _maker_of(cls, type_: 'Enum_PacketType | int') -> 'Optional[Callable[..., tuple[int, bytes]]]':
+    def _maker_of(cls, type_: Enum_PacketType | int) -> Optional[Callable[..., tuple[int, bytes]]]:
         """The maker of a packet type, whose keywords are the fields of its data model.
 
         Args:
@@ -493,7 +495,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             return cls._make_reason_packet
         return None
 
-    def _read_connect(self, type_: 'Enum_PacketType', flags: 'int', body: 'bytes', width: 'int') -> 'Data_Connect':
+    def _read_connect(self, type_: Enum_PacketType, flags: int, body: bytes, width: int) -> Data_Connect:
         """Read a CONNECT packet (section 3.1).
 
         Args:
@@ -560,14 +562,14 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             password=password,
         )
 
-    def _make_connect(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,
-                      clean_start: 'bool' = True, will_qos: 'Enum_QoS | int' = 0, will_retain: 'bool' = False,
-                      reserved: 'bool | int' = False, keep_alive: 'int' = 0, properties: 'Any' = (),
-                      properties_width: 'Optional[int]' = None, client_id: 'str | bytes' = '',
-                      will_properties: 'Any' = None, will_properties_width: 'Optional[int]' = None,
-                      will_topic: 'Optional[str | bytes]' = None, will_message: 'Optional[bytes]' = None,
-                      username: 'Optional[str | bytes]' = None,
-                      password: 'Optional[bytes]' = None) -> 'tuple[int, bytes]':
+    def _make_connect(self, type_: Enum_PacketType, flags: Optional[int], *,
+                      clean_start: bool = True, will_qos: Enum_QoS | int = 0, will_retain: bool = False,
+                      reserved: bool | int = False, keep_alive: int = 0, properties: Any = (),
+                      properties_width: Optional[int] = None, client_id: str | bytes = '',
+                      will_properties: Any = None, will_properties_width: Optional[int] = None,
+                      will_topic: Optional[str | bytes] = None, will_message: Optional[bytes] = None,
+                      username: Optional[str | bytes] = None,
+                      password: Optional[bytes] = None) -> tuple[int, bytes]:
         """Make a CONNECT packet; its Will Flag is set where ``will_properties``,
         ``will_topic`` or ``will_message`` is given, the others then empty.
 
@@ -622,7 +624,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             body += self._make_binary_data(password, 'Password')
         return self._make_flags(type_, flags), body
 
-    def _read_connack(self, type_: 'Enum_PacketType', flags: 'int', body: 'bytes', width: 'int') -> 'Data_ConnAck':
+    def _read_connack(self, type_: Enum_PacketType, flags: int, body: bytes, width: int) -> Data_ConnAck:
         """Read a CONNACK packet (section 3.2).
 
         Args:
@@ -659,10 +661,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             properties_width=properties_width,
         )
 
-    def _make_connack(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,
-                      session_present: 'bool' = False, reserved: 'int' = 0,
-                      reason: 'Enum_ReasonCode | int' = 0, properties: 'Any' = (),
-                      properties_width: 'Optional[int]' = None) -> 'tuple[int, bytes]':
+    def _make_connack(self, type_: Enum_PacketType, flags: Optional[int], *,
+                      session_present: bool = False, reserved: int = 0,
+                      reason: Enum_ReasonCode | int = 0, properties: Any = (),
+                      properties_width: Optional[int] = None) -> tuple[int, bytes]:
         """Make a CONNACK packet.
 
         Args:
@@ -684,7 +686,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         return self._make_flags(type_, flags), (bytes([acknowledge, int(code)])
                                                 + self._make_properties(properties, width=properties_width))
 
-    def _read_publish(self, type_: 'Enum_PacketType', flags: 'int', body: 'bytes', width: 'int') -> 'Data_Publish':
+    def _read_publish(self, type_: Enum_PacketType, flags: int, body: bytes, width: int) -> Data_Publish:
         """Read a PUBLISH packet (section 3.3).
 
         A packet of QoS 3, reserved, is read with a Packet Identifier, as Wireshark
@@ -731,10 +733,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             message=body[offset:],
         )
 
-    def _make_publish(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,  # pylint: disable=unused-argument
-                      dup: 'bool' = False, qos: 'Enum_QoS | int' = 0, retain: 'bool' = False,
-                      topic: 'str | bytes' = '', packet_id: 'Optional[int]' = None, properties: 'Any' = (),
-                      properties_width: 'Optional[int]' = None, message: 'bytes' = b'') -> 'tuple[int, bytes]':
+    def _make_publish(self, type_: Enum_PacketType, flags: Optional[int], *,  # pylint: disable=unused-argument
+                      dup: bool = False, qos: Enum_QoS | int = 0, retain: bool = False,
+                      topic: str | bytes = '', packet_id: Optional[int] = None, properties: Any = (),
+                      properties_width: Optional[int] = None, message: bytes = b'') -> tuple[int, bytes]:
         """Make a PUBLISH packet.
 
         Args:
@@ -771,8 +773,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         return made, (body + self._make_properties(properties, width=properties_width)
                       + self._make_bytes(message, 'Application Message'))
 
-    def _read_publish_response(self, type_: 'Enum_PacketType', flags: 'int',
-                               body: 'bytes', width: 'int') -> 'Data_PublishResponse':
+    def _read_publish_response(self, type_: Enum_PacketType, flags: int,
+                               body: bytes, width: int) -> Data_PublishResponse:
         """Read a PUBACK, PUBREC, PUBREL or PUBCOMP packet (sections 3.4 to 3.7).
 
         A Remaining Length of 2 omits the Reason Code, for Success, and one under 4
@@ -817,10 +819,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             properties_width=properties_width,
         )
 
-    def _make_publish_response(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,
-                               packet_id: 'Optional[int]' = None, reason: 'Optional[Enum_ReasonCode | int]' = None,
-                               properties: 'Any' = None,
-                               properties_width: 'Optional[int]' = None) -> 'tuple[int, bytes]':
+    def _make_publish_response(self, type_: Enum_PacketType, flags: Optional[int], *,
+                               packet_id: Optional[int] = None, reason: Optional[Enum_ReasonCode | int] = None,
+                               properties: Any = None,
+                               properties_width: Optional[int] = None) -> tuple[int, bytes]:
         """Make a PUBACK, PUBREC, PUBREL or PUBCOMP packet.
 
         Args:
@@ -839,7 +841,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         return self._make_flags(type_, flags), (self._make_packet_id(type_, packet_id)
                                                 + self._make_reason(reason, properties, properties_width))
 
-    def _read_subscribe(self, type_: 'Enum_PacketType', flags: 'int', body: 'bytes', width: 'int') -> 'Data_Subscribe':
+    def _read_subscribe(self, type_: Enum_PacketType, flags: int, body: bytes, width: int) -> Data_Subscribe:
         """Read a SUBSCRIBE packet (section 3.8).
 
         Args:
@@ -898,11 +900,11 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             subscriptions=tuple(subscriptions),
         )
 
-    def _make_subscribe(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,
-                        packet_id: 'Optional[int]' = None, properties: 'Any' = (),
-                        properties_width: 'Optional[int]' = None,
-                        subscriptions: 'Iterable[Data_Subscription | Mapping[str, Any] | tuple[Any, ...]]' = (),
-                        ) -> 'tuple[int, bytes]':
+    def _make_subscribe(self, type_: Enum_PacketType, flags: Optional[int], *,
+                        packet_id: Optional[int] = None, properties: Any = (),
+                        properties_width: Optional[int] = None,
+                        subscriptions: Iterable[Data_Subscription | Mapping[str, Any] | tuple[Any, ...]] = (),
+                        ) -> tuple[int, bytes]:
         """Make a SUBSCRIBE packet.
 
         Args:
@@ -942,8 +944,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             body += self._make_utf8(topic_filter, 'Topic Filter') + bytes([options])
         return self._make_flags(type_, flags), body
 
-    def _read_subscribe_response(self, type_: 'Enum_PacketType', flags: 'int',
-                                 body: 'bytes', width: 'int') -> 'Data_SubAck | Data_UnsubAck':
+    def _read_subscribe_response(self, type_: Enum_PacketType, flags: int,
+                                 body: bytes, width: int) -> Data_SubAck | Data_UnsubAck:
         """Read a SUBACK or UNSUBACK packet (sections 3.9 and 3.11).
 
         Args:
@@ -980,10 +982,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             reasons=tuple(Enum_ReasonCode.get(code) for code in codes),
         )
 
-    def _make_subscribe_response(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,
-                                 packet_id: 'Optional[int]' = None, properties: 'Any' = (),
-                                 properties_width: 'Optional[int]' = None,
-                                 reasons: 'Iterable[Enum_ReasonCode | int]' = ()) -> 'tuple[int, bytes]':
+    def _make_subscribe_response(self, type_: Enum_PacketType, flags: Optional[int], *,
+                                 packet_id: Optional[int] = None, properties: Any = (),
+                                 properties_width: Optional[int] = None,
+                                 reasons: Iterable[Enum_ReasonCode | int] = ()) -> tuple[int, bytes]:
         """Make a SUBACK or UNSUBACK packet.
 
         Args:
@@ -1003,8 +1005,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         return self._make_flags(type_, flags), (self._make_packet_id(type_, packet_id)
                                                 + self._make_properties(properties, width=properties_width) + codes)
 
-    def _read_unsubscribe(self, type_: 'Enum_PacketType', flags: 'int', body: 'bytes',
-                          width: 'int') -> 'Data_Unsubscribe':
+    def _read_unsubscribe(self, type_: Enum_PacketType, flags: int, body: bytes,
+                          width: int) -> Data_Unsubscribe:
         """Read an UNSUBSCRIBE packet (section 3.10).
 
         Args:
@@ -1044,10 +1046,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             topic_filters=tuple(self._decode_utf8(topic_filter, 'Topic Filter') for topic_filter in topic_filters),
         )
 
-    def _make_unsubscribe(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,
-                          packet_id: 'Optional[int]' = None, properties: 'Any' = (),
-                          properties_width: 'Optional[int]' = None,
-                          topic_filters: 'Iterable[str | bytes]' = ()) -> 'tuple[int, bytes]':
+    def _make_unsubscribe(self, type_: Enum_PacketType, flags: Optional[int], *,
+                          packet_id: Optional[int] = None, properties: Any = (),
+                          properties_width: Optional[int] = None,
+                          topic_filters: Iterable[str | bytes] = ()) -> tuple[int, bytes]:
         """Make an UNSUBSCRIBE packet.
 
         Args:
@@ -1067,7 +1069,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             body += self._make_utf8(topic_filter, 'Topic Filter')
         return self._make_flags(type_, flags), body
 
-    def _read_empty(self, type_: 'Enum_PacketType', flags: 'int', body: 'bytes', width: 'int') -> 'Data_Empty':
+    def _read_empty(self, type_: Enum_PacketType, flags: int, body: bytes, width: int) -> Data_Empty:
         """Read a PINGREQ or PINGRESP packet (sections 3.12 and 3.13).
 
         Args:
@@ -1093,7 +1095,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             flags=flags,
         )
 
-    def _make_empty(self, type_: 'Enum_PacketType', flags: 'Optional[int]') -> 'tuple[int, bytes]':
+    def _make_empty(self, type_: Enum_PacketType, flags: Optional[int]) -> tuple[int, bytes]:
         """Make a PINGREQ or PINGRESP packet.
 
         Args:
@@ -1106,8 +1108,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """
         return self._make_flags(type_, flags), b''
 
-    def _read_reason_packet(self, type_: 'Enum_PacketType', flags: 'int',
-                            body: 'bytes', width: 'int') -> 'Data_Disconnect | Data_Auth':
+    def _read_reason_packet(self, type_: Enum_PacketType, flags: int,
+                            body: bytes, width: int) -> Data_Disconnect | Data_Auth:
         """Read a DISCONNECT or AUTH packet (sections 3.14 and 3.15).
 
         A Remaining Length of 0 omits the Reason Code, for Success, and one under 2
@@ -1154,10 +1156,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             properties_width=properties_width,
         )
 
-    def _make_reason_packet(self, type_: 'Enum_PacketType', flags: 'Optional[int]', *,
-                            reason: 'Optional[Enum_ReasonCode | int]' = None,
-                            properties: 'Any' = None,
-                            properties_width: 'Optional[int]' = None) -> 'tuple[int, bytes]':
+    def _make_reason_packet(self, type_: Enum_PacketType, flags: Optional[int], *,
+                            reason: Optional[Enum_ReasonCode | int] = None,
+                            properties: Any = None,
+                            properties_width: Optional[int] = None) -> tuple[int, bytes]:
         """Make a DISCONNECT or AUTH packet.
 
         Args:
@@ -1174,8 +1176,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """
         return self._make_flags(type_, flags), self._make_reason(reason, properties, properties_width)
 
-    def _read_properties(self, body: 'bytes',
-                         offset: 'int') -> 'tuple[list[tuple[int, Any, int, Optional[int]]], int, int]':
+    def _read_properties(self, body: bytes,
+                         offset: int) -> tuple[list[tuple[int, Any, int, Optional[int]]], int, int]:
         """Read the properties at ``offset`` of ``body``, their Property Length first
         (section 2.2.2).
 
@@ -1230,7 +1232,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             found.append((identifier, value, mark - head, value_width))
         return found, width, end
 
-    def _make_properties(self, value: 'Any', name: 'str' = 'properties', width: 'Optional[int]' = None) -> 'bytes':
+    def _make_properties(self, value: Any, name: str = 'properties', width: Optional[int] = None) -> bytes:
         """Make properties, their Property Length first.
 
         Args:
@@ -1287,10 +1289,10 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             octets += self._make_variable_integer(code, 'Property Identifier', identifier_width) + made
         return self._make_variable_integer(len(octets), 'Property Length', width) + octets
 
-    def _check_properties(self, packet: 'str', allowed: 'frozenset[Enum_PropertyIdentifier]',
-                          found: 'list[tuple[int, Any, int, Optional[int]]]', *,
-                          repeatable: 'frozenset[Enum_PropertyIdentifier]' = MQTTV5_PAIR,
-                          ) -> 'tuple[Data_Property, ...]':
+    def _check_properties(self, packet: str, allowed: frozenset[Enum_PropertyIdentifier],
+                          found: list[tuple[int, Any, int, Optional[int]]], *,
+                          repeatable: frozenset[Enum_PropertyIdentifier] = MQTTV5_PAIR,
+                          ) -> tuple[Data_Property, ...]:
         """Check and decode the properties :meth:`_read_properties` read.
 
         Args:
@@ -1326,8 +1328,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
                                             identifier_width=identifier_width, value_width=value_width))
         return tuple(properties)
 
-    def _make_reason(self, reason: 'Optional[Enum_ReasonCode | int]', properties: 'Any',
-                     width: 'Optional[int]' = None) -> 'bytes':
+    def _make_reason(self, reason: Optional[Enum_ReasonCode | int], properties: Any,
+                     width: Optional[int] = None) -> bytes:
         """Make a Reason Code and properties either may omit.
 
         Args:
@@ -1351,7 +1353,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         code = self._make_index(0 if reason is None else reason, Enum_ReasonCode, bits=8, name='Reason Code')
         return bytes([int(code)]) + (b'' if properties is None else self._make_properties(properties, width=width))
 
-    def _check_reason(self, type_: 'Enum_PacketType', code: 'int', allowed: 'frozenset[int]') -> 'None':
+    def _check_reason(self, type_: Enum_PacketType, code: int, allowed: frozenset[int]) -> None:
         """Check a Reason Code, which must be one Table 2-6 gives its packet.
 
         Args:

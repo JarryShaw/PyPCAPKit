@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """declared extent field class"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple, cast
 
@@ -51,11 +52,11 @@ class TrailerBlock(NamedTuple):
     """
 
     #: What the block is, for a dissector of it to key on.
-    name: 'str'
+    name: str
     #: Whether the block is present, given the schema.
-    when: 'Callable[[Schema], bool]'
+    when: Callable[[Schema], bool]
     #: Its octets, or how many, given the schema and the trailer from its start.
-    size: 'int | Callable[[Schema, bytes], int]'
+    size: int | Callable[[Schema, bytes], int]
 
 
 class Extent:
@@ -101,24 +102,24 @@ class Extent:
 
     if TYPE_CHECKING:
         #: Name of the Length field.
-        field: 'str'
+        field: str
         #: What the Length counts.
-        covers: 'Covers'
+        covers: Covers
         #: Fewest octets the Length declares.
-        minimum: 'int'
+        minimum: int
         #: The blocks a specification places in the trailer, in its order.
-        trailing: 'tuple[TrailerBlock, ...]'
+        trailing: tuple[TrailerBlock, ...]
         #: Name of the trailer field, set as the schema class is created.
-        name: 'str'
+        name: str
         #: The schema class it is declared in, or :data:`None` before that.
-        owner: 'Optional[Type[Schema]]'
+        owner: Optional[Type[Schema]]
         #: Offset of the first octet the Length counts, set as the schema class is
         #: created: 0 where it counts the packet, and :data:`None` where a field
         #: before those it counts varies in length.
-        origin: 'Optional[int]'
+        origin: Optional[int]
 
-    def __init__(self, field: 'str', covers: 'Covers | Literal["packet", "payload", "rest"]',
-                 minimum: 'int', trailing: 'tuple[TrailerBlock, ...]' = ()) -> 'None':
+    def __init__(self, field: str, covers: Covers | Literal["packet", "payload", "rest"],
+                 minimum: int, trailing: tuple[TrailerBlock, ...] = ()) -> None:
         if not isinstance(field, str):
             raise TypeError(f'Extent: field must be a str, not {field!r}')
         if not isinstance(covers, str):
@@ -139,10 +140,10 @@ class Extent:
         self.trailing = trailing
         self.owner = None
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'Extent({self.field!r}, {self.covers.value!r}, {self.minimum!r})'
 
-    def __set_name__(self, owner: 'Type[Schema]', name: 'str') -> 'None':
+    def __set_name__(self, owner: Type[Schema], name: str) -> None:
         """Put the trailer field in the schema where the extent is declared.
 
         An extent already declared in another schema is left as it is, for
@@ -161,7 +162,7 @@ class Extent:
         trailer.__set_name__(owner, name)
         setattr(owner, name, trailer)
 
-    def _bind(self, owner: 'Type[Schema]') -> 'None':
+    def _bind(self, owner: Type[Schema]) -> None:
         """Size the fields the Length counts by it, once the schema class exists.
 
         Args:
@@ -203,7 +204,7 @@ class Extent:
         owner.__extent__ = self  # type: ignore[attr-defined]
 
 
-def _width(field: 'FieldBase') -> 'Optional[int]':
+def _width(field: FieldBase) -> Optional[int]:
     """Octets a field takes from the data whatever the packet, or :data:`None` where they vary.
 
     No field class says whether its width is fixed: a wrapper hides its field's

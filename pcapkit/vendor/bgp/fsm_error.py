@@ -10,6 +10,7 @@ which is automatically generating :class:`pcapkit.const.bgp.fsm_error.FSMError`.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

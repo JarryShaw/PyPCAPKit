@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -35,18 +36,18 @@ class SIMCO(Protocol):
     """
 
     #: Basic Type.
-    type: 'int'
+    type: int
     #: Sub-Type.
-    subtype: 'int'
+    subtype: int
     #: Message Length, of the message without its header.
-    length: 'int'
+    length: int
     #: Transaction Identifier (TID).
-    tid: 'int'
+    tid: int
     #: Attributes, in order.
-    attributes: 'tuple[Attribute, ...]'
+    attributes: tuple[Attribute, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', subtype: 'int', length: 'int', tid: 'int', attributes: 'tuple[Attribute, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, subtype: int, length: int, tid: int, attributes: tuple[Attribute, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class Attribute(Data):
@@ -57,9 +58,9 @@ class Attribute(Data):
     """
 
     #: Attribute type.
-    type: 'int'
+    type: int
     #: Attribute length, of its value.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -71,14 +72,14 @@ class VersionAttribute(Attribute):
     """
 
     #: Major version number.
-    major: 'int'
+    major: int
     #: Minor version number.
-    minor: 'int'
+    minor: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', major: 'int', minor: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, major: int, minor: int, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -91,10 +92,10 @@ class OctetsAttribute(Attribute):
     """
 
     #: Challenge, authentication token or owner.
-    value: 'bytes'
+    value: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, value: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -106,26 +107,26 @@ class CapabilitiesAttribute(Attribute):
     """
 
     #: MB type, its bits as captured.
-    mb_type: 'int'
+    mb_type: int
     #: I, internal IP address wildcard support.
-    internal_wildcard: 'bool'
+    internal_wildcard: bool
     #: E, external IP address wildcard support.
-    external_wildcard: 'bool'
+    external_wildcard: bool
     #: P, port wildcard support.
-    port_wildcard: 'bool'
+    port_wildcard: bool
     #: S, persistent storage of policy rules.
-    persistent: 'bool'
+    persistent: bool
     #: IIV, internal IP version.
-    internal_version: 'int'
+    internal_version: int
     #: EIV, external IP version.
-    external_version: 'int'
+    external_version: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Max policy rule lifetime.
-    lifetime: 'int'
+    lifetime: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', mb_type: 'int', internal_wildcard: 'bool', external_wildcard: 'bool', port_wildcard: 'bool', persistent: 'bool', internal_version: 'int', external_version: 'int', reserved: 'int', lifetime: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, mb_type: int, internal_wildcard: bool, external_wildcard: bool, port_wildcard: bool, persistent: bool, internal_version: int, external_version: int, reserved: int, lifetime: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -138,10 +139,10 @@ class IntegerAttribute(Attribute):
     """
 
     #: Policy rule identifier (PID), group identifier (GID) or policy rule lifetime.
-    value: 'int'
+    value: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, value: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -153,25 +154,25 @@ class AddressTupleAttribute(Attribute):
     """
 
     #: The first field, ``0`` for full addresses and ``1`` for protocols only.
-    kind: 'int'
+    kind: int
     #: IP version, ``1`` for IPv4 and ``2`` for IPv6.
-    version: 'int'
+    version: int
     #: Prefix length.
-    prefix: 'int'
+    prefix: int
     #: Transport protocol.
-    protocol: 'Enum_TransType'
+    protocol: Enum_TransType
     #: Location.
-    location: 'int'
+    location: int
 
     if TYPE_CHECKING:
         #: Port number, of full addresses.
-        port: 'int'
+        port: int
         #: Port range, of full addresses.
-        port_range: 'int'
+        port_range: int
         #: IPv4 or IPv6 address, of full addresses.
-        address: 'IPAddress'
+        address: IPAddress
 
-        def __init__(self, type: 'int', length: 'int', kind: 'int', version: 'int', prefix: 'int', protocol: 'Enum_TransType', location: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, kind: int, version: int, prefix: int, protocol: Enum_TransType, location: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -183,20 +184,20 @@ class PRRParameterSetAttribute(Attribute):
     """
 
     #: NM, NAT mode.
-    nat_mode: 'int'
+    nat_mode: int
     #: PP, port parity.
-    parity: 'int'
+    parity: int
     #: IPi, inside IP version.
-    inside_version: 'int'
+    inside_version: int
     #: IPo, outside IP version.
-    outside_version: 'int'
+    outside_version: int
     #: Transport protocol.
-    protocol: 'Enum_TransType'
+    protocol: Enum_TransType
     #: Port range.
-    port_range: 'int'
+    port_range: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', nat_mode: 'int', parity: 'int', inside_version: 'int', outside_version: 'int', protocol: 'Enum_TransType', port_range: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, nat_mode: int, parity: int, inside_version: int, outside_version: int, protocol: Enum_TransType, port_range: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -208,14 +209,14 @@ class PERParameterSetAttribute(Attribute):
     """
 
     #: Port parity.
-    parity: 'int'
+    parity: int
     #: Direction.
-    direction: 'int'
+    direction: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', parity: 'int', direction: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, parity: int, direction: int, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -227,7 +228,7 @@ class UnknownAttribute(Attribute):
     """
 
     #: Value, as captured.
-    value: 'bytes'
+    value: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, length: int, value: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

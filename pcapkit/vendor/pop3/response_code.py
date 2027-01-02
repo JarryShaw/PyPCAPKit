@@ -14,6 +14,7 @@ ignores the levels it does not know (:rfc:`2449#section-8`), so the generated
 names, and only a code no such prefix names to an unregistered member.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -41,6 +42,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 import re
 from typing import TYPE_CHECKING
@@ -63,7 +65,7 @@ class {NAME}(EnumRegistry, StrEnum):
     {ENUM}
 
     @classmethod
-    def get(cls, key: 'Any', default: 'Any' = NO_DEFAULT) -> '{NAME}':
+    def get(cls, key: Any, default: Any = NO_DEFAULT) -> {NAME}:
         """Resolve ``key`` to a member, folding a :class:`str` to upper case.
 
         A response code is read case-insensitively (:rfc:`2449#section-8`),
@@ -89,7 +91,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return super().get(key, default)
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a code, as :meth:`_missing_` does.
 
         Args:
@@ -105,7 +107,7 @@ class {NAME}(EnumRegistry, StrEnum):
             raise EnumValueError(f'{{value!r}} is not a valid {{cls.__name__}}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> '{NAME}':
+    def _missing_(cls, value: str) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -134,7 +136,7 @@ class ResponseCode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/pop3-extension-mechanism/pop3-extension-mechanism-2.csv'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -148,7 +150,7 @@ class ResponseCode(Vendor):
         next(reader)  # header
         return collections.Counter(map(lambda item: self.safe_name(item[0]), reader))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -183,7 +185,7 @@ class ResponseCode(Vendor):
             enum.append(f'#: {desc}\n    {self.safe_name(code)} = {code!r}')
         return enum, []
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

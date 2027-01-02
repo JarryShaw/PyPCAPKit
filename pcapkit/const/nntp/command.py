@@ -9,6 +9,7 @@ This module contains the constant enumeration for **NNTP Command**,
 which is automatically generated from :class:`pcapkit.vendor.nntp.command.Command`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -105,7 +106,7 @@ class Command(EnumRegistry, StrEnum):
     COMPRESS = 'COMPRESS'
 
     @classmethod
-    def get(cls, key: 'Any', default: 'Any' = NO_DEFAULT) -> 'Command':
+    def get(cls, key: Any, default: Any = NO_DEFAULT) -> Command:
         """Resolve ``key`` to a member, folding a :class:`str` to upper case.
 
         Command keywords are not case-sensitive (:rfc:`3977#section-3.1`), and
@@ -131,7 +132,7 @@ class Command(EnumRegistry, StrEnum):
         return super().get(key, default)
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, as :meth:`_missing_` does.
 
         Args:
@@ -145,7 +146,7 @@ class Command(EnumRegistry, StrEnum):
             raise EnumValueError(f'{value!r} is not a valid {cls.__name__}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> 'Command':
+    def _missing_(cls, value: str) -> Command:
         """Lookup function used when value is not found.
 
         Args:

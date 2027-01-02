@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HTTP/2 Settings**,
 which is automatically generating :class:`pcapkit.const.http.setting.Setting`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -17,7 +18,7 @@ from pcapkit.vendor.default import Vendor
 __all__ = ['Setting']
 
 
-def hexlify(code: 'int') -> 'str':
+def hexlify(code: int) -> str:
     """Convert code to hex form."""
     return f'0x{hex(code)[2:].upper().zfill(4)}'
 
@@ -30,7 +31,7 @@ class Setting(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/http2-parameters/settings.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

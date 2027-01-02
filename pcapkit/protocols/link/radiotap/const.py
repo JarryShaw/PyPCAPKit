@@ -4,6 +4,7 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
 
 __all__ = []  # type: list[str]
 

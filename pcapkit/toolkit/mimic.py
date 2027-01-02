@@ -9,6 +9,8 @@ tables for the adapters of :mod:`pcapkit.toolkit`, which
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 

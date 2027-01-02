@@ -14,6 +14,8 @@ algorithm, replacing ``RCVBT``, but this implementation
 uses the elder one.
 
 """
+from __future__ import annotations
+
 import bisect
 import sys
 from functools import partial
@@ -135,7 +137,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
     """
     if TYPE_CHECKING:
-        protocol: 'Type[IP_Protocol]'
+        protocol: Type[IP_Protocol]
 
     #: bool: Whether a datagram with fragment offset zero and **MF** clear is
     #: reassembled in isolation from the buffer its BUFID names. If not, it is a
@@ -150,7 +152,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
     #: offset (:issue:`3231`). IPv6 overrides this, since :rfc:`6946#section-4`
     #: processes an atomic fragment in isolation and keeps its buffer intact
     #: (:issue:`2270`).
-    __isolate_atomic__: 'bool' = False
+    __isolate_atomic__: bool = False
 
     #: bool: Whether a fragment overlapping another of its datagram abandons
     #: that datagram, reported as
@@ -175,13 +177,13 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
     #: received, as ``defragment6`` never reads **M** (:issue:`3306`).
     #:
     #: .. versionadded:: 1.6.0
-    __discard_overlap__: 'bool' = False
+    __discard_overlap__: bool = False
 
     ##########################################################################
     # Methods.
     ##########################################################################
 
-    def reassembly(self, info: 'Packet[_AT]') -> 'None':
+    def reassembly(self, info: Packet[_AT]) -> None:
         """Reassembly procedure.
 
         Arguments:
@@ -267,7 +269,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
         # initialise buffer with BUFID; the data buffer and ``RCVBT`` start
         # empty and grow with the fragments the buffer holds (#2957)
-        buf: 'Buffer[_AT]'
+        buf: Buffer[_AT]
         fresh = isolated or BUFID not in self._buffer
         if fresh:
             buf = Buffer(
@@ -505,9 +507,9 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         elif self._is_complete(buf):
             self._release(self._buffer.pop(BUFID), bufid=BUFID, checked=True)
 
-    def submit(self, buf: 'Buffer[_AT]', *, bufid: 'tuple[_AT, _AT, int, TransType]',  # type: ignore[override] # pylint: disable=arguments-differ
-               checked: 'bool' = False, expired: 'bool' = False,
-               overlap: 'bool' = False, store: 'bool' = False) -> 'list[Datagram[_AT]]':
+    def submit(self, buf: Buffer[_AT], *, bufid: tuple[_AT, _AT, int, TransType],  # type: ignore[override] # pylint: disable=arguments-differ
+               checked: bool = False, expired: bool = False,
+               overlap: bool = False, store: bool = False) -> list[Datagram[_AT]]:
         """Submit reassembled payload.
 
         Arguments:
@@ -679,7 +681,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
     # Utilities.
     ##########################################################################
 
-    def _rectify_header(self, header: 'bytes', proto: 'TransType') -> 'bytes':  # pylint: disable=unused-argument
+    def _rectify_header(self, header: bytes, proto: TransType) -> bytes:  # pylint: disable=unused-argument
         """Adapt a fragment's header into the reassembled datagram's header.
 
         The base implementation returns ``header`` unchanged, which is what IPv4
@@ -698,7 +700,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         """
         return header
 
-    def _header_overhead(self, length: 'int') -> 'int':
+    def _header_overhead(self, length: int) -> int:
         """Count the header octets that a datagram's length field includes.
 
         The base implementation counts them all, which is what IPv4 wants: its
@@ -715,7 +717,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         """
         return length
 
-    def _below_header(self, info: 'Packet[_AT]') -> 'bool':
+    def _below_header(self, info: Packet[_AT]) -> bool:
         """Tell whether a fragment's Total Length is less than its header length.
 
         Such a length declares no data, as IPv4's Total Length counts the header
@@ -735,7 +737,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         """
         return 0 < info.tl < info.ihl
 
-    def _is_complete(self, buf: 'Buffer[_AT]') -> 'bool':
+    def _is_complete(self, buf: Buffer[_AT]) -> bool:
         """Tell whether a buffer holds its whole datagram.
 
         Arguments:
@@ -764,7 +766,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         blocks = (TDL + 7) // 8
         return 0 <= TDL <= self._data_limit(buf) and len(buf.RCVBT) >= blocks and all(buf.RCVBT[:blocks])
 
-    def _data_limit(self, buf: 'Buffer[_AT]') -> 'int':
+    def _data_limit(self, buf: Buffer[_AT]) -> int:
         """Measure the longest data a buffer's datagram may have and be complete.
 
         Arguments:
@@ -782,8 +784,8 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         return IP_MAX_LENGTH - self._header_overhead(len(buf.header))
 
     @staticmethod
-    def _detect_conflicts(rcvbt: 'bytearray', tdl: 'int', datagram: 'bytearray', payload: 'bytearray',
-                           start: 'int', stop: 'int') -> 'list[tuple[int, int]]':
+    def _detect_conflicts(rcvbt: bytearray, tdl: int, datagram: bytearray, payload: bytearray,
+                           start: int, stop: int) -> list[tuple[int, int]]:
         """Find where an arriving fragment disagrees with already-received bytes.
 
         Arguments:
@@ -859,8 +861,8 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         return conflicts
 
     @staticmethod
-    def _find_overlap(extent: 'list[tuple[int, int, bool]]', start: 'int',
-                      stop: 'int') -> 'Optional[tuple[int, int, bool]]':
+    def _find_overlap(extent: list[tuple[int, int, bool]], start: int,
+                      stop: int) -> Optional[tuple[int, int, bool]]:
         """Find a merged fragment that an arriving one overlaps.
 
         Arguments:
@@ -889,8 +891,8 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         return None
 
     @staticmethod
-    def _find_dropped(extent: 'list[tuple[int, int, bool]]', span: 'tuple[int, int, bool]', tdl: 'int', *,
-                      moved: 'bool') -> 'Optional[tuple[int, int]]':
+    def _find_dropped(extent: list[tuple[int, int, bool]], span: tuple[int, int, bool], tdl: int, *,
+                      moved: bool) -> Optional[tuple[int, int]]:
         """Find the received octets an arriving fragment leaves past its datagram's end.
 
         Arguments:

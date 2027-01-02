@@ -9,6 +9,7 @@
    :data:`pcapkit.corekit.const.domain_name.POINTER_LIMIT` (:issue:`2934`).
 
 """
+from __future__ import annotations
 
 __all__ = ['HEADER_LENGTH']
 

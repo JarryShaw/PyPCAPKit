@@ -13,6 +13,8 @@ any other such protocol share it.
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.chardet import detect
@@ -33,7 +35,7 @@ _CRLF = b'\r\n'
 _DOT = b'.'
 
 
-def split_lines(data: 'bytes') -> 'Optional[tuple[bytes, ...]]':
+def split_lines(data: bytes) -> Optional[tuple[bytes, ...]]:
     """Cut ``data`` into its CRLF-terminated lines.
 
     Only a CRLF ends a line, so a CR or LF outside one stays in the line holding
@@ -52,7 +54,7 @@ def split_lines(data: 'bytes') -> 'Optional[tuple[bytes, ...]]':
     return tuple(data[:-len(_CRLF)].split(_CRLF))
 
 
-def join_lines(lines: 'Iterable[bytes]') -> 'bytes':
+def join_lines(lines: Iterable[bytes]) -> bytes:
     """Write each of ``lines`` followed by its CRLF, as :func:`split_lines` reads them.
 
     Args:
@@ -65,7 +67,7 @@ def join_lines(lines: 'Iterable[bytes]') -> 'bytes':
     return b''.join(line + _CRLF for line in lines)
 
 
-def closes_reply(code: 'bytes', lines: 'Sequence[bytes]', *, marked: 'bool') -> 'bool':
+def closes_reply(code: bytes, lines: Sequence[bytes], *, marked: bool) -> bool:
     """Whether ``lines`` end a multi-line reply that opened with ``code``.
 
     A multi-line reply opens with ``code`` and a hyphen, and ends at the first
@@ -95,7 +97,7 @@ def closes_reply(code: 'bytes', lines: 'Sequence[bytes]', *, marked: 'bool') -> 
     return last.startswith(closing) and not any(line.startswith(closing) for line in body)
 
 
-def block_end(lines: 'Sequence[bytes]') -> 'Optional[int]':
+def block_end(lines: Sequence[bytes]) -> Optional[int]:
     """Index of the line that ends a block of ``lines``.
 
     A block ends at a line holding a single period, as SMTP's mail data does
@@ -116,7 +118,7 @@ def block_end(lines: 'Sequence[bytes]') -> 'Optional[int]':
     return None
 
 
-def stuff(line: 'bytes') -> 'bytes':
+def stuff(line: bytes) -> bytes:
     """Dot-stuff ``line``, a line of a block, for sending.
 
     A line opening with a period is sent with one more (:rfc:`5321#section-4.5.2`).
@@ -131,7 +133,7 @@ def stuff(line: 'bytes') -> 'bytes':
     return _DOT + line if line.startswith(_DOT) else line
 
 
-def unstuff(line: 'bytes') -> 'bytes':
+def unstuff(line: bytes) -> bytes:
     """Undo the dot-stuffing of ``line``, a line of a block as sent.
 
     A line opening with a period and holding more loses that period
@@ -149,7 +151,7 @@ def unstuff(line: 'bytes') -> 'bytes':
     return line[len(_DOT):] if line.startswith(_DOT) and line != _DOT else line
 
 
-def decode_text(text: 'bytes') -> 'tuple[str, Optional[str]]':
+def decode_text(text: bytes) -> tuple[str, Optional[str]]:
     """Decode the text a line carries, recording how to encode it back.
 
     The text is decoded with the charset `chardet`_ detects, or as

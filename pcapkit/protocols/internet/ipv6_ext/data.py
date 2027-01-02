@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for generically-parsed IPv6 extension headers"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -32,21 +33,21 @@ class IPv6_Ext(Protocol):
     #: sets it so in both cases, and the class property at
     #: :attr:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext.protocol`
     #: is typed to match).
-    protocol: 'Optional[ExtensionHeader]'
+    protocol: Optional[ExtensionHeader]
     #: Next header, parsed off the wire. :data:`None` when the declared
     #: length would have overrun what remained and the walk stopped instead
     #: of trusting it.
-    next: 'Optional[TransType]'
+    next: Optional[TransType]
     #: Next header as declared on the wire. Equal to :attr:`next` except on
     #: an overrun, where :attr:`next` is :data:`None` but this keeps the
     #: octet so that a rebuild reproduces it.
-    declared_next: 'TransType'
+    declared_next: TransType
     #: Raw ``Hdr Ext Len`` octet, as on the wire.
-    len: 'int'
+    len: int
     #: Length of this extension header, in octets, actually consumed.
-    length: 'int'
+    length: int
     #: Header-specific content after the two fixed octets, as consumed.
-    data: 'bytes'
+    data: bytes
     #: Parsing error a caller passed to
     #: :meth:`read <pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext.read>`, if any.
-    error: 'Optional[Exception]'
+    error: Optional[Exception]

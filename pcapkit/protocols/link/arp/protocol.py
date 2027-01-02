@@ -43,6 +43,8 @@ below:
    class, named after it (:issue:`2529`).
 
 """
+from __future__ import annotations
+
 import ipaddress
 from functools import cached_property
 from typing import TYPE_CHECKING, cast
@@ -106,22 +108,22 @@ class ARP(Link[Data_ARP, Schema_ARP],
 
     """
     #: Name of corresponding protocol.
-    _name: 'Literal["Address Resolution Protocol", "Inverse Address Resolution Protocol", "Reverse Address Resolution Protocol", "Dynamic Reverse Address Resolution Protocol"]'  # pylint: disable=line-too-long
+    _name: Literal["Address Resolution Protocol", "Inverse Address Resolution Protocol", "Reverse Address Resolution Protocol", "Dynamic Reverse Address Resolution Protocol"]  # pylint: disable=line-too-long
     #: Acronym of corresponding protocol, by the operation :meth:`read` read; each
     #: class's own name until then.
-    _acnm: 'Literal["ARP", "InARP", "RARP", "DRARP"]' = 'ARP'
+    _acnm: Literal["ARP", "InARP", "RARP", "DRARP"] = 'ARP'
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Dynamic Reverse Address Resolution Protocol", "Inverse Address Resolution Protocol", "Reverse Address Resolution Protocol", "Address Resolution Protocol"]':  # pylint: disable=line-too-long
+    def name(self) -> Literal["Dynamic Reverse Address Resolution Protocol", "Inverse Address Resolution Protocol", "Reverse Address Resolution Protocol", "Address Resolution Protocol"]:  # pylint: disable=line-too-long
         """Name of current protocol."""
         return self._name
 
     @property
-    def alias(self) -> 'Literal["ARP", "InARP", "RARP", "DRARP"]':
+    def alias(self) -> Literal["ARP", "InARP", "RARP", "DRARP"]:
         """Acronym of corresponding protocol.
 
         .. versionchanged:: 1.12.0
@@ -132,22 +134,22 @@ class ARP(Link[Data_ARP, Schema_ARP],
         return self._acnm
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.len
 
     @cached_property
-    def src(self) -> 'Data_Address':
+    def src(self) -> Data_Address:
         """Sender hardware & protocol address."""
         return Data_Address(self._info.sha, self._info.spa)
 
     @cached_property
-    def dst(self) -> 'Data_Address':
+    def dst(self) -> Data_Address:
         """Target hardware & protocol address."""
         return Data_Address(self._info.tha, self._info.tpa)
 
     @cached_property
-    def type(self) -> 'Data_Type':
+    def type(self) -> Data_Type:
         """Hardware & protocol type."""
         return Data_Type(self._info.htype, self._info.ptype)
 
@@ -156,11 +158,11 @@ class ARP(Link[Data_ARP, Schema_ARP],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ARP"]]':
+    def id(cls) -> tuple[Literal["ARP"]]:
         """Index ID of the protocol."""
         return ('ARP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_ARP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_ARP:  # pylint: disable=unused-argument
         r"""Read Address Resolution Protocol.
 
         Data structure of ARP Request header [:rfc:`826`]:
@@ -233,17 +235,17 @@ class ARP(Link[Data_ARP, Schema_ARP],
         return self._decode_next_layer(arp, -1, length - arp.len)
 
     def make(self, *,
-             htype: 'Enum_Hardware | int' = Enum_Hardware.Ethernet,
-             ptype: 'Enum_EtherType | int' = Enum_EtherType.Internet_Protocol_version_4,
-             hlen: 'Optional[int]' = None,
-             plen: 'Optional[int]' = None,
-             oper: 'Enum_Operation | int' = Enum_Operation.REQUEST,
-             sha: 'str | bytes | bytearray' = '00:00:00:00:00:00',
-             spa: 'IPv4Address | IPv6Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
-             tha: 'str | bytes | bytearray' = '00:00:00:00:00:00',
-             tpa: 'IPv4Address | IPv6Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_ARP':
+             htype: Enum_Hardware | int = Enum_Hardware.Ethernet,
+             ptype: Enum_EtherType | int = Enum_EtherType.Internet_Protocol_version_4,
+             hlen: Optional[int] = None,
+             plen: Optional[int] = None,
+             oper: Enum_Operation | int = Enum_Operation.REQUEST,
+             sha: str | bytes | bytearray = '00:00:00:00:00:00',
+             spa: IPv4Address | IPv6Address | str | bytes | bytearray = '0.0.0.0',  # nosec: B104
+             tha: str | bytes | bytearray = '00:00:00:00:00:00',
+             tpa: IPv4Address | IPv6Address | str | bytes | bytearray = '0.0.0.0',  # nosec: B104
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_ARP:
         """Make (construct) packet data.
 
         Args:
@@ -322,7 +324,7 @@ class ARP(Link[Data_ARP, Schema_ARP],
         )
 
     @classmethod
-    def index_member(cls) -> 'Enum_EtherType':
+    def index_member(cls) -> Enum_EtherType:
         """Registry member of the protocol.
 
         Returns:
@@ -340,7 +342,7 @@ class ARP(Link[Data_ARP, Schema_ARP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[28]':
+    def __length_hint__(self) -> Literal[28]:
         """Return an estimated length for the object."""
         return 28
 
@@ -348,7 +350,7 @@ class ARP(Link[Data_ARP, Schema_ARP],
     # Utilities.
     ##########################################################################
 
-    def _read_addr_resolve(self, addr: 'bytes', htype: 'int') -> 'str':
+    def _read_addr_resolve(self, addr: bytes, htype: int) -> str:
         """Resolve hardware address according to protocol.
 
         Arguments:
@@ -364,7 +366,7 @@ class ARP(Link[Data_ARP, Schema_ARP],
             return self._read_mac_addr(addr)
         return addr.hex()
 
-    def _make_addr_resolve(self, addr: 'str | bytes | bytearray', htype: 'int') -> 'bytes':
+    def _make_addr_resolve(self, addr: str | bytes | bytearray, htype: int) -> bytes:
         """Resolve hardware address according to protocol.
 
         Arguments:
@@ -408,7 +410,7 @@ class ARP(Link[Data_ARP, Schema_ARP],
                                     f'{addr!r}') from None
         return bytes(addr)
 
-    def _read_proto_resolve(self, addr: 'bytes', ptype: 'int') -> 'str | IPv4Address | IPv6Address':
+    def _read_proto_resolve(self, addr: bytes, ptype: int) -> str | IPv4Address | IPv6Address:
         """Resolve protocol address according to protocol.
 
         Arguments:
@@ -428,8 +430,8 @@ class ARP(Link[Data_ARP, Schema_ARP],
             return ipaddress.IPv6Address(addr)
         return addr.hex()
 
-    def _make_proto_resolve(self, addr: 'IPv4Address | IPv6Address | str | bytes', ptype: 'int',
-                            plen: 'Optional[int]' = None) -> 'bytes':
+    def _make_proto_resolve(self, addr: IPv4Address | IPv6Address | str | bytes, ptype: int,
+                            plen: Optional[int] = None) -> bytes:
         """Resolve protocol address according to protocol.
 
         Arguments:

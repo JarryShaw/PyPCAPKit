@@ -12,6 +12,8 @@ the TLS records of a TCP stream, a record split across segments included
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic
 
 from pcapkit.foundation.reassembly.data import Completion, Deferred
@@ -103,7 +105,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
 
     """
     if TYPE_CHECKING:
-        protocol: 'Type[TLS_Protocol]'
+        protocol: Type[TLS_Protocol]
 
     ##########################################################################
     # Defaults.
@@ -126,7 +128,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
     # Methods.
     ##########################################################################
 
-    def reassembly(self, info: 'TCP_Packet') -> 'None':
+    def reassembly(self, info: TCP_Packet) -> None:
         """Reassembly procedure.
 
         Arguments:
@@ -191,8 +193,8 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
                                          closed=True, timestamp=TS)
             self._release(buf, bufid=BUFID)
 
-    def submit(self, buf: 'Buffer', *, bufid: 'BufferID', expired: 'bool' = False,  # type: ignore[override] # pylint: disable=arguments-differ
-               store: 'bool' = False) -> 'list[Datagram[_AT]]':
+    def submit(self, buf: Buffer, *, bufid: BufferID, expired: bool = False,  # type: ignore[override] # pylint: disable=arguments-differ
+               store: bool = False) -> list[Datagram[_AT]]:
         """Submit reassembled payload.
 
         Arguments:
@@ -257,7 +259,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
     # Utilities.
     ##########################################################################
 
-    def _read_header(self, data: 'bytes | bytearray') -> 'Optional[tuple[Enum_ContentType, int, int, int]]':
+    def _read_header(self, data: bytes | bytearray) -> Optional[tuple[Enum_ContentType, int, int, int]]:
         """Read the header of the record ``data`` opens.
 
         Arguments:
@@ -276,7 +278,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
         with CaughtByCaller(ProtocolError):
             return self.protocol.record_header(data)  # type: ignore[arg-type]
 
-    def _opens_record(self, data: 'bytes | bytearray') -> 'bool':
+    def _opens_record(self, data: bytes | bytearray) -> bool:
         """Whether a segment's payload opens a record header.
 
         Arguments:
@@ -292,7 +294,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
             return False
 
     @staticmethod
-    def _close_runs(buf: 'Buffer', end: 'int') -> 'None':
+    def _close_runs(buf: Buffer, end: int) -> None:
         """Drop the octets held at or past the FIN.
 
         Arguments:
@@ -310,7 +312,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
         buf.ind[:] = [(num, first, min(stop, end)) for (num, first, stop) in buf.ind if first < end]
 
     @staticmethod
-    def _hold_segment(buf: 'Buffer', first: 'int', payload: 'bytes', num: 'int') -> 'None':
+    def _hold_segment(buf: Buffer, first: int, payload: bytes, num: int) -> None:
         """Hold the octets of a segment that no earlier segment brought.
 
         Arguments:
@@ -349,7 +351,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
             buf.ind.append((num, start, stop))
 
     @staticmethod
-    def _hold_octets(runs: 'list[Run]', first: 'int', octets: 'bytes') -> 'None':
+    def _hold_octets(runs: list[Run], first: int, octets: bytes) -> None:
         """Add octets no run holds to the runs, merging the runs they adjoin.
 
         Arguments:
@@ -371,7 +373,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
         if index < len(runs) and run.first + len(run.raw) == runs[index].first:
             run.raw.extend(runs.pop(index).raw)
 
-    def _cut_records(self, buf: 'Buffer', bufid: 'BufferID') -> 'tuple[list[Datagram[_AT]], bool]':
+    def _cut_records(self, buf: Buffer, bufid: BufferID) -> tuple[list[Datagram[_AT]], bool]:
         """Cut the whole records held from :attr:`~Buffer.boundary` on off the stream.
 
         Arguments:
@@ -411,7 +413,7 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
         return records, True
 
     @staticmethod
-    def _stream_whole(buf: 'Buffer') -> 'bool':
+    def _stream_whole(buf: Buffer) -> bool:
         """Whether a stream has seen its FIN and every octet before it.
 
         Arguments:
@@ -429,9 +431,9 @@ class TLS(ReassemblyBase[TCP_Packet, Datagram[_AT], BufferID, Buffer], Generic[_
         return (len(buf.runs) == 1 and buf.runs[0].first == buf.boundary
                 and buf.runs[0].first + len(buf.runs[0].raw) == buf.fin)
 
-    def _make_datagram(self, buf: 'Buffer', bufid: 'BufferID', start: 'int',
-                       header: 'tuple[Enum_ContentType, int, int, int]', completion: 'Completion',
-                       fragment: 'bytes | tuple[bytes, ...]') -> 'Datagram[_AT]':
+    def _make_datagram(self, buf: Buffer, bufid: BufferID, start: int,
+                       header: tuple[Enum_ContentType, int, int, int], completion: Completion,
+                       fragment: bytes | tuple[bytes, ...]) -> Datagram[_AT]:
         """Build a :class:`~pcapkit.foundation.reassembly.tls.data.Datagram` for a record.
 
         Arguments:

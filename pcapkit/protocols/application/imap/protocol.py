@@ -13,6 +13,8 @@ non-synchronizing literals [:rfc:`7888`].
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 from collections.abc import Mapping
 from enum import auto
 from typing import TYPE_CHECKING
@@ -55,7 +57,7 @@ __all__ = ['IMAP']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
 class Type(EnumLookup, StrEnum):
@@ -203,12 +205,12 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internet Message Access Protocol"]':
+    def name(self) -> Literal["Internet Message Access Protocol"]:
         """Name of current protocol."""
         return 'Internet Message Access Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its message."""
         return len(self.__header__.data)
 
@@ -216,7 +218,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IMAP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_IMAP:  # pylint: disable=unused-argument
         """Read Internet Message Access Protocol (IMAP).
 
         Args:
@@ -259,21 +261,21 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         return self._decode_next_layer(imap, -1, length - len(data))
 
     def make(self, *,
-             type: 'Optional[Type | str]' = None,  # pylint: disable=redefined-builtin
-             tag: 'Optional[str | bytes | bytearray]' = None,
-             cmmd: 'Optional[Enum_Command | str]' = None,
-             raw_cmmd: 'Optional[bytes]' = None,
-             status: 'Optional[Status | str]' = None,
-             raw_status: 'Optional[bytes]' = None,
-             number: 'Optional[int]' = None,
-             raw_number: 'Optional[bytes]' = None,
-             name: 'Optional[str | bytes | bytearray]' = None,
-             args: 'Optional[str | bytes | bytearray]' = None,
-             literals: 'Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]]' = None,
-             text: 'Optional[str | bytes | bytearray]' = None,
-             line: 'Optional[str | bytes | bytearray]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_IMAP':
+             type: Optional[Type | str] = None,  # pylint: disable=redefined-builtin
+             tag: Optional[str | bytes | bytearray] = None,
+             cmmd: Optional[Enum_Command | str] = None,
+             raw_cmmd: Optional[bytes] = None,
+             status: Optional[Status | str] = None,
+             raw_status: Optional[bytes] = None,
+             number: Optional[int] = None,
+             raw_number: Optional[bytes] = None,
+             name: Optional[str | bytes | bytearray] = None,
+             args: Optional[str | bytes | bytearray] = None,
+             literals: Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]] = None,
+             text: Optional[str | bytes | bytearray] = None,
+             line: Optional[str | bytes | bytearray] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_IMAP:
         """Make (construct) packet data.
 
         A command takes ``tag``, ``cmmd``, ``raw_cmmd``, ``args`` and
@@ -373,7 +375,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         return Schema_IMAP(data=data, payload=payload)
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -393,7 +395,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IMAP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IMAP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -423,7 +425,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             'payload': cls._make_payload(data),
         }
 
-    def _read_continue_req(self, line: 'bytes') -> 'Data_ContinueReq':
+    def _read_continue_req(self, line: bytes) -> Data_ContinueReq:
         """Read ``line`` as a command continuation request.
 
         Args:
@@ -445,7 +447,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             code_args=code_args,
         )
 
-    def _make_continue_req(self, text: 'Optional[str | bytes | bytearray]') -> 'bytes':
+    def _make_continue_req(self, text: Optional[str | bytes | bytearray]) -> bytes:
         """Make a command continuation request.
 
         Args:
@@ -461,7 +463,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         first = b'+' if text is None else b'+ ' + self._make_text(text)
         return self._make_message(Type.CONTINUE_REQ, first)
 
-    def _read_status(self, line: 'bytes') -> 'Data_Status':
+    def _read_status(self, line: bytes) -> Data_Status:
         """Read ``line`` as a status response.
 
         Args:
@@ -487,8 +489,8 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             code_args=code_args,
         )
 
-    def _make_status(self, tag: 'Optional[str | bytes | bytearray]', status: 'Optional[Status | str]',
-                     raw_status: 'Optional[bytes]', text: 'Optional[str | bytes | bytearray]') -> 'bytes':
+    def _make_status(self, tag: Optional[str | bytes | bytearray], status: Optional[Status | str],
+                     raw_status: Optional[bytes], text: Optional[str | bytes | bytearray]) -> bytes:
         """Make a status response.
 
         Args:
@@ -515,8 +517,8 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
 
         return self._make_message(Type.STATUS, first)
 
-    def _read_server_data(self, lines: 'tuple[bytes, ...]', literals: 'tuple[Optional[bytes], ...]',
-                          ) -> 'Data_ServerData':
+    def _read_server_data(self, lines: tuple[bytes, ...], literals: tuple[Optional[bytes], ...],
+                          ) -> Data_ServerData:
         """Read ``lines`` and ``literals`` as server data.
 
         Args:
@@ -551,10 +553,10 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             literals=self._read_literals(lines, literals, server=True),
         )
 
-    def _make_server_data(self, number: 'Optional[int]', raw_number: 'Optional[bytes]',
-                          name: 'Optional[str | bytes | bytearray]', args: 'Optional[str | bytes | bytearray]',
-                          literals: 'Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]]',
-                          ) -> 'bytes':
+    def _make_server_data(self, number: Optional[int], raw_number: Optional[bytes],
+                          name: Optional[str | bytes | bytearray], args: Optional[str | bytes | bytearray],
+                          literals: Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]],
+                          ) -> bytes:
         """Make server data.
 
         Args:
@@ -597,7 +599,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             raise ProtocolError(f'IMAP: invalid server data: {first!r}')
         return made
 
-    def _read_command(self, lines: 'tuple[bytes, ...]', literals: 'tuple[Optional[bytes], ...]') -> 'Data_Command':
+    def _read_command(self, lines: tuple[bytes, ...], literals: tuple[Optional[bytes], ...]) -> Data_Command:
         """Read ``lines`` and ``literals`` as a command.
 
         Args:
@@ -619,10 +621,10 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             literals=self._read_literals(lines, literals, server=False),
         )
 
-    def _make_command(self, tag: 'Optional[str | bytes | bytearray]', cmmd: 'Optional[Enum_Command | str]',
-                      raw_cmmd: 'Optional[bytes]', args: 'Optional[str | bytes | bytearray]',
-                      literals: 'Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]]',
-                      ) -> 'bytes':
+    def _make_command(self, tag: Optional[str | bytes | bytearray], cmmd: Optional[Enum_Command | str],
+                      raw_cmmd: Optional[bytes], args: Optional[str | bytes | bytearray],
+                      literals: Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]],
+                      ) -> bytes:
         """Make a command.
 
         Args:
@@ -657,7 +659,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             raise ProtocolError(f'IMAP: invalid command line: {first!r}')
         return made
 
-    def _read_continuation(self, line: 'bytes') -> 'Data_Continuation':
+    def _read_continuation(self, line: bytes) -> Data_Continuation:
         """Read ``line`` as a client's continuation line.
 
         Args:
@@ -672,7 +674,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             line=line.decode('ascii'),
         )
 
-    def _make_continuation(self, line: 'Optional[str | bytes | bytearray]') -> 'bytes':
+    def _make_continuation(self, line: Optional[str | bytes | bytearray]) -> bytes:
         """Make a client's continuation line.
 
         Args:
@@ -690,8 +692,8 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             raise ProtocolError('IMAP: invalid continuation: no line')
         return self._make_message(Type.CONTINUATION, self._make_text(line))
 
-    def _read_literals(self, lines: 'tuple[bytes, ...]', literals: 'tuple[Optional[bytes], ...]', *,
-                       server: 'bool') -> 'tuple[Data_StringLiteral, ...]':
+    def _read_literals(self, lines: tuple[bytes, ...], literals: tuple[Optional[bytes], ...], *,
+                       server: bool) -> tuple[Data_StringLiteral, ...]:
         """Read each literal of a message, and the line after it.
 
         Args:
@@ -732,8 +734,8 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             ))
         return tuple(items)
 
-    def _make_literals(self, literals: 'Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]]',
-                       ) -> 'tuple[Optional[tuple[bytes, bytes]], ...]':
+    def _make_literals(self, literals: Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]],
+                       ) -> tuple[Optional[tuple[bytes, bytes]], ...]:
         """Check the literals of a message.
 
         Args:
@@ -773,9 +775,9 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
                 raise ProtocolError(f'IMAP: invalid literal: data must be bytes or bytearray, not {octets!r}')
         return tuple(pairs)
 
-    def _make_message(self, kind: 'Type', first: 'bytes',
-                      literals: 'Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]]' = None,
-                      ) -> 'bytes':
+    def _make_message(self, kind: Type, first: bytes,
+                      literals: Optional[Iterable[Data_StringLiteral | Mapping[str, Any] | tuple[Any, Any]]] = None,
+                      ) -> bytes:
         """Make a message of ``first`` and ``literals``, checking that it reads back as made.
 
         Args:
@@ -805,7 +807,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             raise ProtocolError(f'IMAP: invalid {kind.value}: {made!r}')
         return made
 
-    def _read_resp_code(self, text: 'Optional[bytes]') -> 'tuple[Optional[Enum_ResponseCode], Optional[str]]':
+    def _read_resp_code(self, text: Optional[bytes]) -> tuple[Optional[Enum_ResponseCode], Optional[str]]:
         """Read the response code ``text`` opens with.
 
         Args:
@@ -822,7 +824,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         args = match.group('args')
         return Enum_ResponseCode(match.group('code').decode('ascii')), None if args is None else args.decode('ascii')
 
-    def _decode_text(self, text: 'bytes') -> 'str | bytes':
+    def _decode_text(self, text: bytes) -> str | bytes:
         """Read a line's text, keeping octets that are not UTF-8 as :class:`bytes`.
 
         Args:
@@ -841,7 +843,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             return text
 
     @staticmethod
-    def _make_text(text: 'str | bytes | bytearray') -> 'bytes':
+    def _make_text(text: str | bytes | bytearray) -> bytes:
         """Encode a text; :class:`bytes` and a :class:`bytearray` are written verbatim.
 
         Args:
@@ -864,7 +866,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         except UnicodeError as error:
             raise ProtocolError(f'IMAP: cannot encode {text!r} as UTF-8') from error
 
-    def _make_tag(self, tag: 'str | bytes | bytearray') -> 'bytes':
+    def _make_tag(self, tag: str | bytes | bytearray) -> bytes:
         """Encode a tag.
 
         Args:
@@ -883,8 +885,8 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             raise ProtocolError(f'IMAP: invalid tag: {tag!r}')
         return sent
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further message, or the rest undissected.
 
         A TCP segment may carry several messages, as server data and the status
@@ -917,8 +919,8 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_message(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                             packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_message(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                             packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further message :meth:`_import_next_layer` found.
 
         Arguments:

@@ -17,6 +17,7 @@ range rows cover every value of it, so the generated ``_missing_`` names each
 unlisted number after the range holding it.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

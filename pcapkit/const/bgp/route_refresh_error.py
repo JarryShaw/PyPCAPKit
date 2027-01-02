@@ -9,6 +9,7 @@ This module contains the constant enumeration for **BGP ROUTE-REFRESH Message Er
 which is automatically generated from :class:`pcapkit.vendor.bgp.route_refresh_error.RouteRefreshError`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -33,7 +34,7 @@ class RouteRefreshError(EnumRegistry, IntEnum):
     Invalid_Message_Length = 1
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -57,7 +58,7 @@ class RouteRefreshError(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'RouteRefreshError':
+    def _missing_(cls, value: int) -> RouteRefreshError:
         """Lookup function used when value is not found.
 
         Args:

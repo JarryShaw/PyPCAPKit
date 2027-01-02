@@ -9,6 +9,8 @@ like class :class:`~pcapkit.corekit.module.ModuleDescriptor`,
 a ``(module, name)`` pair.
 
 """
+from __future__ import annotations
+
 import collections
 import importlib
 import sys
@@ -38,10 +40,10 @@ class ModuleDescriptor(collections.namedtuple('ModuleDescriptor', ['module', 'na
     module: str
     #: Class name, or :data:`~pcapkit.corekit.sentinels.NULL` when whatever
     #: built this descriptor never got one -- see :attr:`klass`.
-    name: 'str | NullType'
+    name: str | NullType
 
     @property
-    def klass(self) -> 'Type[_T]':
+    def klass(self) -> Type[_T]:
         """Import class from module.
 
         .. versionchanged:: 1.5.0

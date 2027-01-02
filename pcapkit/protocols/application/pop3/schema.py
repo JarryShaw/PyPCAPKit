@@ -5,6 +5,7 @@
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -19,7 +20,7 @@ class POP3(Schema):
     """Header schema for POP3 packet."""
 
     #: Packet data.
-    data: 'bytes' = BytesField(lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...

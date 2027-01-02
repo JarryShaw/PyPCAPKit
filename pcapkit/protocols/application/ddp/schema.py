@@ -5,6 +5,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -27,7 +28,7 @@ class DDP(Schema):
     """
 
     #: The chunk or the message.
-    data: 'bytes' = BytesField(lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...

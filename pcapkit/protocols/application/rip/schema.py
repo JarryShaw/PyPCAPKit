@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from typing import Any
 
 
-def rip_route(pkt: 'dict[str, Any]') -> 'bool':
+def rip_route(pkt: dict[str, Any]) -> bool:
     """Test function for the route fields of an entry: whether its family's is an
     IPv4 route, as IP's and Unspecified's are (:rfc:`1058#section-3.1`).
 
@@ -33,7 +34,7 @@ def rip_route(pkt: 'dict[str, Any]') -> 'bool':
     return pkt['afi'] in RIP_IP_FAMILIES
 
 
-def rip_entries_length(pkt: 'dict[str, Any]') -> 'int':
+def rip_entries_length(pkt: dict[str, Any]) -> int:
     """Length of the entries of a RIPv1 or RIPv2 message without cryptographic
     authentication.
 
@@ -59,14 +60,14 @@ class Trigger(Schema):
     """
 
     #: Sequence Number.
-    sequence: 'int' = UInt16Field()
+    sequence: int = UInt16Field()
     #: Fragment Number.
-    fragment: 'int' = UInt8Field()
+    fragment: int = UInt8Field()
     #: Number of Fragments.
-    fragments: 'int' = UInt8Field()
+    fragments: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, sequence: 'int', fragment: 'int', fragments: 'int') -> 'None': ...
+        def __init__(self, sequence: int, fragment: int, fragments: int) -> None: ...
 
 
 @schema_final
@@ -77,12 +78,12 @@ class UpdateRequest(Schema):
     """
 
     #: Version of the update header.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Must be zero.
-    reserved: 'int' = NumberField(length=3, signed=False)
+    reserved: int = NumberField(length=3, signed=False)
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', reserved: 'int') -> 'None': ...
+        def __init__(self, version: int, reserved: int) -> None: ...
 
 
 @schema_final
@@ -93,11 +94,11 @@ class Update(Schema):
     """
 
     #: Version of the update header.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Flush flag.
-    flush: 'int' = UInt8Field()
+    flush: int = UInt8Field()
     #: Sequence Number.
-    sequence: 'int' = UInt16Field()
+    sequence: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', flush: 'int', sequence: 'int') -> 'None': ...
+        def __init__(self, version: int, flush: int, sequence: int) -> None: ...

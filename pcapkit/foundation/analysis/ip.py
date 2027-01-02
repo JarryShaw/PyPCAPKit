@@ -13,6 +13,8 @@ payload of an IPv4 or IPv6 datagram that
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from ipaddress import IPv6Address
 from typing import TYPE_CHECKING
 
@@ -31,10 +33,10 @@ if TYPE_CHECKING:
 __all__ = ['ip_datagram']
 
 
-def ip_datagram(datagram: 'IP_Datagram', *,
-                layer: 'Optional[str]' = None,
-                protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
-                context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None) -> 'Optional[ProtocolBase]':  # pylint: disable=line-too-long
+def ip_datagram(datagram: IP_Datagram, *,
+                layer: Optional[str] = None,
+                protocol: Optional[str | ProtocolBase | Type[ProtocolBase]] = None,
+                context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None) -> Optional[ProtocolBase]:  # pylint: disable=line-too-long
     """Parse the payload of an IP datagram reassembled by
     :class:`~pcapkit.foundation.reassembly.ipv4.reassembly.IPv4` or
     :class:`~pcapkit.foundation.reassembly.ipv6.reassembly.IPv6`.
@@ -92,9 +94,9 @@ def ip_datagram(datagram: 'IP_Datagram', *,
                             packet={'src': datagram.id.src, 'dst': datagram.id.dst}, **kwargs)
 
 
-def _analyze_payload(protocol: 'Type[IP_Protocol]', proto: 'TransType',
-                     payload: 'bytes', /, *, packet: 'Optional[Mapping[str, Any]]' = None,
-                     **kwargs: 'Any') -> 'ProtocolBase':
+def _analyze_payload(protocol: Type[IP_Protocol], proto: TransType,
+                     payload: bytes, /, *, packet: Optional[Mapping[str, Any]] = None,
+                     **kwargs: Any) -> ProtocolBase:
     """Parse a reassembled payload by its payload protocol type.
 
     :func:`ip_datagram` runs this, and so does the

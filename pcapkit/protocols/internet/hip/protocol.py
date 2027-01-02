@@ -51,6 +51,8 @@ protocol-keyed context channel of :mod:`pcapkit.corekit.context`, as
 .. [*] https://en.wikipedia.org/wiki/Host_Identity_Protocol
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import datetime
@@ -278,8 +280,8 @@ if TYPE_CHECKING:
 __all__ = ['HIP', 'HIPAuthStatus', 'HIPIdentity', 'HIPAssociation', 'HIPRegistration', 'HIPContext']
 
 
-def _read_cover(layer: 'HIP', octets: 'bytes', schema: 'Schema_HIP',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':
+def _read_cover(layer: HIP, octets: bytes, schema: Schema_HIP,  # pylint: disable=unused-argument
+                context: Context) -> Cover:
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -296,8 +298,8 @@ def _read_cover(layer: 'HIP', octets: 'bytes', schema: 'Schema_HIP',  # pylint: 
     return Cover(octets, {'length': layer.length})
 
 
-def _make_cover(layer: 'HIP', octets: 'bytes', schema: 'Schema_HIP',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':
+def _make_cover(layer: HIP, octets: bytes, schema: Schema_HIP,  # pylint: disable=unused-argument
+                context: Context) -> Cover:
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -322,19 +324,19 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         """Locator dictionary type."""
 
         #: Traffic type.
-        traffic: 'int'
+        traffic: int
         #: Locator type.
-        type: 'int'
+        type: int
         #: Preferred flag.
-        preferred: 'bool'
+        preferred: bool
         #: Reserved bits of the flags octet.
-        reserved: 'NotRequired[int]'
+        reserved: NotRequired[int]
         #: Lifetime.
-        lifetime: 'timedelta | int'
+        lifetime: timedelta | int
         #: IP address.
-        ip: 'IPv6Address | bytes | int | str'
+        ip: IPv6Address | bytes | int | str
         #: SPI.
-        spi: 'NotRequired[int]'
+        spi: NotRequired[int]
 
 
 ##############################################################################
@@ -377,7 +379,7 @@ class HIPAuthStatus(EnumLookup, IntEnum):
 _CRYPTO = NotImplemented  # type: Any
 
 
-def _load_cryptography() -> 'Optional[types.SimpleNamespace]':
+def _load_cryptography() -> Optional[types.SimpleNamespace]:
     """Load the optional |cryptography|_ primitives a signature needs.
 
     Returns:
@@ -408,7 +410,7 @@ def _load_cryptography() -> 'Optional[types.SimpleNamespace]':
     return _CRYPTO
 
 
-def _hit_value(value: 'IPv6Address | str | int | bytes', name: 'str') -> 'int':
+def _hit_value(value: IPv6Address | str | int | bytes, name: str) -> int:
     """Read a HIT given as an IPv6 address, its text, an :class:`int` or 16 octets.
 
     Args:
@@ -430,7 +432,7 @@ def _hit_value(value: 'IPv6Address | str | int | bytes', name: 'str') -> 'int':
     raise ProtocolError(f'HIP: invalid {name}: {value!r} is no HIT')
 
 
-def _enum_value(registry: 'Any', value: 'Any', table: 'Mapping[Any, Any]') -> 'Any':
+def _enum_value(registry: Any, value: Any, table: Mapping[Any, Any]) -> Any:
     """Resolve a member or an :class:`int` code that ``table`` lists.
 
     Args:
@@ -482,12 +484,12 @@ class HIPIdentity:
     ##########################################################################
 
     @property
-    def hit(self) -> 'IPv6Address':
+    def hit(self) -> IPv6Address:
         """The host's HIT."""
         return ipaddress.IPv6Address(self.__hit__)
 
     @property
-    def host_id(self) -> 'Data_HostIDParameter':
+    def host_id(self) -> Data_HostIDParameter:
         """The host's ``HOST_ID`` parameter."""
         return self.__host_id__
 
@@ -495,8 +497,8 @@ class HIPIdentity:
     # Methods.
     ##########################################################################
 
-    def verify(self, algorithm: 'Enum_HIAlgorithm', signature: 'bytes',
-               data: 'bytes') -> 'tuple[HIPAuthStatus, Optional[str]]':
+    def verify(self, algorithm: Enum_HIAlgorithm, signature: bytes,
+               data: bytes) -> tuple[HIPAuthStatus, Optional[str]]:
         """Verify a signature the host made.
 
         Args:
@@ -540,14 +542,14 @@ class HIPIdentity:
     # Data models.
     ##########################################################################
 
-    def __init__(self, hit: 'IPv6Address | str | int | bytes',
-                 host_id: 'Data_HostIDParameter') -> 'None':
+    def __init__(self, hit: IPv6Address | str | int | bytes,
+                 host_id: Data_HostIDParameter) -> None:
         if not isinstance(host_id, Data_HostIDParameter):
             raise ProtocolError(f'HIP: invalid host_id: {host_id!r} is no parsed HOST_ID parameter')
         self.__hit__ = _hit_value(hit, 'hit')
         self.__host_id__ = host_id
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the identity."""
         return f'<HIPIdentity hit={self.hit} algorithm={self.__host_id__.algorithm.name}>'
 
@@ -555,8 +557,8 @@ class HIPIdentity:
     # Utilities.
     ##########################################################################
 
-    def _verify_signature(self, crypto: 'types.SimpleNamespace', signature: 'bytes',
-                          data: 'bytes') -> 'tuple[HIPAuthStatus, Optional[str]]':
+    def _verify_signature(self, crypto: types.SimpleNamespace, signature: bytes,
+                          data: bytes) -> tuple[HIPAuthStatus, Optional[str]]:
         """Verify a signature with |cryptography|_.
 
         Args:
@@ -616,9 +618,9 @@ class HIPIdentity:
                                                'is not implemented')
         return HIPAuthStatus.VALID, None
 
-    def _verify_ecdsa(self, crypto: 'types.SimpleNamespace', hi: 'Data_HostIdentity',
-                      signature: 'bytes', data: 'bytes',
-                      digest: 'Any') -> 'tuple[HIPAuthStatus, Optional[str]]':
+    def _verify_ecdsa(self, crypto: types.SimpleNamespace, hi: Data_HostIdentity,
+                      signature: bytes, data: bytes,
+                      digest: Any) -> tuple[HIPAuthStatus, Optional[str]]:
         """Verify an ECDSA signature with |cryptography|_.
 
         Args:
@@ -660,7 +662,7 @@ class HIPIdentity:
         return HIPAuthStatus.VALID, None
 
     @staticmethod
-    def _rsa_numbers(hi: 'Data_HostIdentity | bytes') -> 'tuple[int, int]':
+    def _rsa_numbers(hi: Data_HostIdentity | bytes) -> tuple[int, int]:
         """Read the exponent and the modulus of an RSA Host Identity (:rfc:`3110#section-2`).
 
         Args:
@@ -682,7 +684,7 @@ class HIPIdentity:
         return int.from_bytes(exponent, 'big'), int.from_bytes(modulus, 'big')
 
     @staticmethod
-    def _dsa_numbers(hi: 'Data_HostIdentity | bytes') -> 'tuple[int, int, int, int]':
+    def _dsa_numbers(hi: Data_HostIdentity | bytes) -> tuple[int, int, int, int]:
         """Read P, Q, G and Y of a DSA Host Identity (:rfc:`2536#section-2`).
 
         Args:
@@ -706,7 +708,7 @@ class HIPIdentity:
         return prime, int.from_bytes(hi[1:21], 'big'), base, public
 
     @staticmethod
-    def _ecdsa_points(pubkey: 'bytes', size: 'int') -> 'list[bytes]':
+    def _ecdsa_points(pubkey: bytes, size: int) -> list[bytes]:
         """Encode an ECDSA public key as the SEC 1 points it may be.
 
         Args:
@@ -771,27 +773,27 @@ class HIPAssociation:
     ##########################################################################
 
     @property
-    def initiator(self) -> 'IPv6Address':
+    def initiator(self) -> IPv6Address:
         """The Initiator's HIT."""
         return ipaddress.IPv6Address(self.__initiator__)
 
     @property
-    def responder(self) -> 'IPv6Address':
+    def responder(self) -> IPv6Address:
         """The Responder's HIT."""
         return ipaddress.IPv6Address(self.__responder__)
 
     @property
-    def suite(self) -> 'Enum_HITSuite':
+    def suite(self) -> Enum_HITSuite:
         """The Responder's HIT Suite, whose hash is RHASH."""
         return self.__suite__
 
     @property
-    def integrity_gl(self) -> 'bytes':
+    def integrity_gl(self) -> bytes:
         """The HIP-gl integrity key, of HOST_g's packets."""
         return self.__integrity_gl__
 
     @property
-    def integrity_lg(self) -> 'bytes':
+    def integrity_lg(self) -> bytes:
         """The HIP-lg integrity key, of HOST_l's packets."""
         return self.__integrity_lg__
 
@@ -800,11 +802,11 @@ class HIPAssociation:
     ##########################################################################
 
     @classmethod
-    def from_keymat(cls, initiator: 'IPv6Address | str | int | bytes',
-                    responder: 'IPv6Address | str | int | bytes', *,
-                    kij: 'bytes', random_i: 'bytes | int', random_j: 'bytes | int',
-                    cipher: 'Enum_Cipher | int',
-                    suite: 'Optional[Enum_HITSuite | int]' = None) -> 'HIPAssociation':
+    def from_keymat(cls, initiator: IPv6Address | str | int | bytes,
+                    responder: IPv6Address | str | int | bytes, *,
+                    kij: bytes, random_i: bytes | int, random_j: bytes | int,
+                    cipher: Enum_Cipher | int,
+                    suite: Optional[Enum_HITSuite | int] = None) -> HIPAssociation:
         """Derive the integrity keys from the Diffie-Hellman session key Kij.
 
         KEYMAT is HKDF (:rfc:`5869`) with RHASH, over the input keying material Kij,
@@ -861,8 +863,8 @@ class HIPAssociation:
                    integrity_gl=keymat[key_len:key_len + hash_len],
                    integrity_lg=keymat[2 * key_len + hash_len:])
 
-    def matches(self, sender: 'IPv6Address | str | int | bytes',
-                receiver: 'IPv6Address | str | int | bytes') -> 'bool':
+    def matches(self, sender: IPv6Address | str | int | bytes,
+                receiver: IPv6Address | str | int | bytes) -> bool:
         """Whether a packet from ``sender`` to ``receiver`` belongs to the association.
 
         Args:
@@ -876,7 +878,7 @@ class HIPAssociation:
         return {_hit_value(sender, 'sender'), _hit_value(receiver, 'receiver')} \
             == {self.__initiator__, self.__responder__}
 
-    def compute_hmac(self, sender: 'IPv6Address | str | int | bytes', data: 'bytes') -> 'bytes':
+    def compute_hmac(self, sender: IPv6Address | str | int | bytes, data: bytes) -> bytes:
         """Compute the HMAC ``sender`` sends over ``data``.
 
         Args:
@@ -895,10 +897,10 @@ class HIPAssociation:
     # Data models.
     ##########################################################################
 
-    def __init__(self, initiator: 'IPv6Address | str | int | bytes',
-                 responder: 'IPv6Address | str | int | bytes', *,
-                 integrity_gl: 'bytes', integrity_lg: 'bytes',
-                 suite: 'Optional[Enum_HITSuite | int]' = None) -> 'None':
+    def __init__(self, initiator: IPv6Address | str | int | bytes,
+                 responder: IPv6Address | str | int | bytes, *,
+                 integrity_gl: bytes, integrity_lg: bytes,
+                 suite: Optional[Enum_HITSuite | int] = None) -> None:
         self.__initiator__ = _hit_value(initiator, 'initiator')
         self.__responder__ = _hit_value(responder, 'responder')
         if self.__initiator__ == self.__responder__:
@@ -914,7 +916,7 @@ class HIPAssociation:
         self.__integrity_gl__ = integrity_gl
         self.__integrity_lg__ = integrity_lg
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the association, free of any key material."""
         return (f'<HIPAssociation initiator={self.initiator} responder={self.responder} '
                 f'suite={self.__suite__.name}>')
@@ -924,7 +926,7 @@ class HIPAssociation:
     ##########################################################################
 
     @staticmethod
-    def _resolve_suite(responder: 'int', suite: 'Optional[Enum_HITSuite | int]') -> 'Enum_HITSuite':
+    def _resolve_suite(responder: int, suite: Optional[Enum_HITSuite | int]) -> Enum_HITSuite:
         """Resolve the Responder's HIT Suite.
 
         Args:
@@ -952,7 +954,7 @@ class HIPAssociation:
         return member
 
     @staticmethod
-    def _hkdf(digest: 'str', salt: 'bytes', ikm: 'bytes', info: 'bytes', length: 'int') -> 'bytes':
+    def _hkdf(digest: str, salt: bytes, ikm: bytes, info: bytes, length: int) -> bytes:
         """Derive ``length`` octets with HKDF (:rfc:`5869#section-2`).
 
         Args:
@@ -1010,22 +1012,22 @@ class HIPRegistration:
     ##########################################################################
 
     @property
-    def association(self) -> 'HIPAssociation':
+    def association(self) -> HIPAssociation:
         """The association of the requester and the registrar."""
         return self.__association__
 
     @property
-    def requester(self) -> 'IPv6Address':
+    def requester(self) -> IPv6Address:
         """The requester's HIT."""
         return ipaddress.IPv6Address(self.__requester__)
 
     @property
-    def registrar(self) -> 'IPv6Address':
+    def registrar(self) -> IPv6Address:
         """The registrar's HIT."""
         return ipaddress.IPv6Address(self.__registrar__)
 
     @property
-    def reg_type(self) -> 'tuple[Enum_Registration, ...]':
+    def reg_type(self) -> tuple[Enum_Registration, ...]:
         """The Registration Types granted."""
         return self.__reg_type__
 
@@ -1033,8 +1035,8 @@ class HIPRegistration:
     # Methods.
     ##########################################################################
 
-    def matches(self, sender: 'IPv6Address | str | int | bytes',
-                receiver: 'IPv6Address | str | int | bytes') -> 'bool':
+    def matches(self, sender: IPv6Address | str | int | bytes,
+                receiver: IPv6Address | str | int | bytes) -> bool:
         """Whether a packet from ``sender`` to ``receiver`` flows through the registration.
 
         Args:
@@ -1048,8 +1050,8 @@ class HIPRegistration:
         """
         return self.__requester__ in (_hit_value(sender, 'sender'), _hit_value(receiver, 'receiver'))
 
-    def compute_hmac(self, sender: 'IPv6Address | str | int | bytes',
-                     receiver: 'IPv6Address | str | int | bytes', data: 'bytes') -> 'bytes':
+    def compute_hmac(self, sender: IPv6Address | str | int | bytes,
+                     receiver: IPv6Address | str | int | bytes, data: bytes) -> bytes:
         """Compute the HMAC protecting a packet from ``sender`` to ``receiver``.
 
         Args:
@@ -1079,9 +1081,9 @@ class HIPRegistration:
     # Data models.
     ##########################################################################
 
-    def __init__(self, association: 'HIPAssociation', *,
-                 registrar: 'IPv6Address | str | int | bytes',
-                 reg_type: 'Iterable[Enum_Registration | int]') -> 'None':
+    def __init__(self, association: HIPAssociation, *,
+                 registrar: IPv6Address | str | int | bytes,
+                 reg_type: Iterable[Enum_Registration | int]) -> None:
         if not isinstance(association, HIPAssociation):
             raise ProtocolError(f'HIP: invalid association: {association!r} is no HIPAssociation')
         self.__association__ = association
@@ -1106,7 +1108,7 @@ class HIPRegistration:
             members.append(member)
         self.__reg_type__ = tuple(members)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the registration, free of any key material."""
         return (f'<HIPRegistration requester={self.requester} registrar={self.registrar} '
                 f'reg_type={",".join(member.name for member in self.__reg_type__)}>')
@@ -1142,17 +1144,17 @@ class HIPContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def identities(self) -> 'tuple[HIPIdentity, ...]':
+    def identities(self) -> tuple[HIPIdentity, ...]:
         """Registered Host Identities."""
         return tuple(self.__identities__)
 
     @property
-    def associations(self) -> 'tuple[HIPAssociation, ...]':
+    def associations(self) -> tuple[HIPAssociation, ...]:
         """Registered associations."""
         return tuple(self.__associations__)
 
     @property
-    def registrations(self) -> 'tuple[HIPRegistration, ...]':
+    def registrations(self) -> tuple[HIPRegistration, ...]:
         """Registered registrations with a rendezvous server or a relay."""
         return tuple(self.__registrations__)
 
@@ -1161,11 +1163,11 @@ class HIPContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["HIP"]]':
+    def protocol(cls) -> tuple[Literal["HIP"]]:
         """Index ID of the protocol this context applies to."""
         return ('HIP',)
 
-    def register(self, key: 'HIPIdentity | HIPAssociation | HIPRegistration') -> 'None':
+    def register(self, key: HIPIdentity | HIPAssociation | HIPRegistration) -> None:
         """Add a key to the context.
 
         Args:
@@ -1184,7 +1186,7 @@ class HIPContext(ProtocolContext):
         else:
             raise ProtocolError(f'HIP: not a HIP key: {key!r}')
 
-    def match_identity(self, hit: 'IPv6Address | str | int | bytes') -> 'Optional[HIPIdentity]':
+    def match_identity(self, hit: IPv6Address | str | int | bytes) -> Optional[HIPIdentity]:
         """Find the Host Identity of a HIT.
 
         Args:
@@ -1200,8 +1202,8 @@ class HIPContext(ProtocolContext):
                 return identity
         return None
 
-    def match_association(self, sender: 'IPv6Address | str | int | bytes',
-                          receiver: 'IPv6Address | str | int | bytes') -> 'Optional[HIPAssociation]':  # pylint: disable=line-too-long
+    def match_association(self, sender: IPv6Address | str | int | bytes,
+                          receiver: IPv6Address | str | int | bytes) -> Optional[HIPAssociation]:  # pylint: disable=line-too-long
         """Find the association a packet belongs to.
 
         Args:
@@ -1218,9 +1220,9 @@ class HIPContext(ProtocolContext):
                 return association
         return None
 
-    def match_registrations(self, sender: 'IPv6Address | str | int | bytes',
-                            receiver: 'IPv6Address | str | int | bytes', *,
-                            reg_type: 'Iterable[Enum_Registration | int]') -> 'tuple[HIPRegistration, ...]':  # pylint: disable=line-too-long
+    def match_registrations(self, sender: IPv6Address | str | int | bytes,
+                            receiver: IPv6Address | str | int | bytes, *,
+                            reg_type: Iterable[Enum_Registration | int]) -> tuple[HIPRegistration, ...]:  # pylint: disable=line-too-long
         """Find every registration a packet may flow through.
 
         A packet's HITs need not tell them apart: a registrar serving both its
@@ -1246,14 +1248,14 @@ class HIPContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *keys: 'HIPIdentity | HIPAssociation | HIPRegistration') -> 'None':
+    def __init__(self, *keys: HIPIdentity | HIPAssociation | HIPRegistration) -> None:
         self.__identities__ = []  # type: list[HIPIdentity]
         self.__associations__ = []  # type: list[HIPAssociation]
         self.__registrations__ = []  # type: list[HIPRegistration]
         for key in keys:
             self.register(key)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, free of any key material."""
         return (f'<HIPContext identities={len(self.__identities__)} '
                 f'associations={len(self.__associations__)} '
@@ -1588,12 +1590,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Host Identity Protocol"]':
+    def name(self) -> Literal["Host Identity Protocol"]:
         """Name of current protocol."""
         return 'Host Identity Protocol'
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of corresponding protocol, by the version read; ``'HIP'`` before.
 
         .. versionchanged:: 1.12.0
@@ -1608,12 +1610,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return f'HIPv{version}'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.length
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -1625,7 +1627,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return self._next
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -1637,7 +1639,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return super().protocol
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -1652,7 +1654,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, extension: bool = False, **kwargs: 'Any') -> 'Data_HIP':  # pylint: disable=arguments-differ,unused-argument
+    def read(self, length: Optional[int] = None, *, extension: bool = False, **kwargs: Any) -> Data_HIP:  # pylint: disable=arguments-differ,unused-argument
         """Read Host Identity Protocol.
 
         Structure of HIP header [:rfc:`5201`][:rfc:`7401`]:
@@ -1752,21 +1754,21 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return self._decode_next_layer(hip, schema.next, length - hip.length, packet=kwargs.get('packet'))
 
     def make(self, *,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,
-             packet: 'Enum_Packet | int' = Enum_Packet.HIP_DATA,
-             packet_fixed: 'int' = 0,
-             version: 'int' = 2,
-             version_reserved: 'int' = 0,
-             version_fixed: 'int' = 1,
-             checksum: 'Optional[bytes]' = None,
-             controls_anonymous: 'bool' = False,
-             controls_reserved: 'int' = 0,
-             shit: 'int' = 0,
-             rhit: 'int' = 0,
-             parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, Data_Parameter | dict[str, Any]] | bytes] | Parameter]' = None,  # pylint: disable=line-too-long
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             pseudo: 'Optional[IP_Pseudo]' = None,
-             **kwargs: 'Any') -> 'Schema_HIP':
+             next: Enum_TransType | int = Enum_TransType.UDP,
+             packet: Enum_Packet | int = Enum_Packet.HIP_DATA,
+             packet_fixed: int = 0,
+             version: int = 2,
+             version_reserved: int = 0,
+             version_fixed: int = 1,
+             checksum: Optional[bytes] = None,
+             controls_anonymous: bool = False,
+             controls_reserved: int = 0,
+             shit: int = 0,
+             rhit: int = 0,
+             parameters: Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, Data_Parameter | dict[str, Any]] | bytes] | Parameter] = None,  # pylint: disable=line-too-long
+             payload: bytes | ProtocolBase | Schema = b'',
+             pseudo: Optional[IP_Pseudo] = None,
+             **kwargs: Any) -> Schema_HIP:
         """Make (construct) packet data.
 
         Args:
@@ -1864,7 +1866,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return schema
 
     @classmethod
-    def register_parameter(cls, code: 'Enum_Parameter', meth: 'str | tuple[ParameterParser, ParameterConstructor]') -> 'None':
+    def register_parameter(cls, code: Enum_Parameter, meth: str | tuple[ParameterParser, ParameterConstructor]) -> None:
         """Register a parameter parser.
 
         Args:
@@ -1889,7 +1891,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         cls.__parameter__[code] = meth
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HIP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["HIP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -1899,7 +1901,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return ('HIP',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -1928,14 +1930,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     }
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      version: 'int' = ..., extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      version: int = ..., extension: bool = ..., **kwargs: Any) -> None: ...
 
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      version: 'int' = 2, extension: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      version: int = 2, extension: bool = False, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -1968,7 +1970,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         super().__post_init__(file, length, version=version,  # type: ignore[call-overload]
                               extension=extension, **kwargs)
 
-    def __length_hint__(self) -> 'Literal[40]':
+    def __length_hint__(self) -> Literal[40]:
         """Return an estimated length for the object."""
         return 40
 
@@ -1977,7 +1979,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_HIP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_HIP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -2017,7 +2019,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             # it fills with one-octet options, and no HIP parameter is one octet.
             proto = cls()
 
-            def width(code: 'Enum_Parameter', param: 'Data_Parameter') -> 'int':
+            def width(code: Enum_Parameter, param: Data_Parameter) -> int:
                 name = proto._lookup_registry(proto.__parameter__, code)
                 meth = name[1] if not isinstance(name, str) else cast(
                     'ParameterConstructor', getattr(proto, f'_make_param_{name}', proto._make_param_unassigned))
@@ -2035,7 +2037,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             parameters = OrderedMultiDict([*items, (filler.type, keep_declared(filler, bytes(fill)))])
         return {**super()._make_data(data), 'parameters': parameters}
 
-    def _read_hip_param(self, length: 'int', *, version: 'int') -> 'Parameter':  # pylint: disable=line-too-long
+    def _read_hip_param(self, length: int, *, version: int) -> Parameter:  # pylint: disable=line-too-long
         """Read HIP parameters.
 
         Arguments:
@@ -2102,8 +2104,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             raise ProtocolError(f'HIPv{version}: invalid format')
         return options
 
-    def _make_hip_param(self, parameters: 'list[Schema_Parameter | tuple[Enum_Parameter | int, Data_Parameter | dict[str, Any]] | bytes] | Parameter', *,  # pylint: disable=line-too-long
-                        version: 'int') -> 'tuple[list[Schema_Parameter | bytes], int]':
+    def _make_hip_param(self, parameters: list[Schema_Parameter | tuple[Enum_Parameter | int, Data_Parameter | dict[str, Any]] | bytes] | Parameter, *,  # pylint: disable=line-too-long
+                        version: int) -> tuple[list[Schema_Parameter | bytes], int]:
         """Make HIP parameter.
 
         A ``(code, value)`` pair carries either a mapping of keyword arguments
@@ -2217,8 +2219,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             total_length += len(made) if isinstance(made, bytes) else len(made.pack())
         return parameters_list, total_length
 
-    def _verify_hip_param(self, hip: 'Data_HIP', parameters: 'Parameter',
-                          context: 'HIPContext') -> 'None':
+    def _verify_hip_param(self, hip: Data_HIP, parameters: Parameter,
+                          context: HIPContext) -> None:
         """Verify the HMAC and signature parameters (:rfc:`7401#section-6.4`).
 
         Each ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` and ``RELAY_HMAC`` records its
@@ -2269,8 +2271,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             if reason is not None:
                 warn(f'HIPv{hip.version}: {param.type.name}: {reason}', ProtocolWarning)
 
-    def _read_param_unassigned(self, schema: 'Schema_UnassignedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                               options: 'Parameter') -> 'Data_UnassignedParameter':  # pylint: disable=unused-argument
+    def _read_param_unassigned(self, schema: Schema_UnassignedParameter, *, version: int,  # pylint: disable=unused-argument
+                               options: Parameter) -> Data_UnassignedParameter:  # pylint: disable=unused-argument
         """Read HIP unassigned parameters.
 
         Structure of HIP unassigned parameters [:rfc:`5201`][:rfc:`7401`]:
@@ -2305,8 +2307,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return unassigned
 
-    def _read_param_esp_info(self, schema: 'Schema_ESPInfoParameter', *, version: 'int',  # pylint: disable=unused-argument
-                             options: 'Parameter') -> 'Data_ESPInfoParameter':  # pylint: disable=unused-argument
+    def _read_param_esp_info(self, schema: Schema_ESPInfoParameter, *, version: int,  # pylint: disable=unused-argument
+                             options: Parameter) -> Data_ESPInfoParameter:  # pylint: disable=unused-argument
         """Read HIP ``ESP_INFO`` parameter.
 
         Structure of HIP ``ESP_INFO`` parameter [:rfc:`7402`]:
@@ -2344,8 +2346,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return esp_info
 
-    def _read_param_r1_counter(self, schema: 'Schema_R1CounterParameter', *, version: 'int',  # pylint: disable=unused-argument
-                               options: 'Parameter') -> 'Data_R1CounterParameter':  # pylint: disable=unused-argument
+    def _read_param_r1_counter(self, schema: Schema_R1CounterParameter, *, version: int,  # pylint: disable=unused-argument
+                               options: Parameter) -> Data_R1CounterParameter:  # pylint: disable=unused-argument
         """Read HIP ``R1_COUNTER`` parameter.
 
         Structure of HIP ``R1_COUNTER`` parameter [:rfc:`5201`][:rfc:`7401`]:
@@ -2388,8 +2390,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return r1_counter
 
-    def _read_param_locator_set(self, schema: 'Schema_LocatorSetParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                options: 'Parameter') -> 'Data_LocatorSetParameter':  # pylint: disable=unused-argument
+    def _read_param_locator_set(self, schema: Schema_LocatorSetParameter, *, version: int,  # pylint: disable=unused-argument
+                                options: Parameter) -> Data_LocatorSetParameter:  # pylint: disable=unused-argument
         """Read HIP ``LOCATOR_SET`` parameter.
 
         Structure of HIP ``LOCATOR_SET`` parameter [:rfc:`8046`]:
@@ -2446,7 +2448,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            octets its maker packed, which a rebuild refused (:issue:`4140`).
 
         """
-        def _read_locator(locator: 'Schema_Locator') -> 'Data_LocatorData | IPv6Address':
+        def _read_locator(locator: Schema_Locator) -> Data_LocatorData | IPv6Address:
             """Parse locator data.
 
             Args:
@@ -2510,8 +2512,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         return locator_set
 
-    def _read_param_puzzle(self, schema: 'Schema_PuzzleParameter', *, version: 'int',
-                           options: 'Parameter') -> 'Data_PuzzleParameter':  # pylint: disable=unused-argument
+    def _read_param_puzzle(self, schema: Schema_PuzzleParameter, *, version: int,
+                           options: Parameter) -> Data_PuzzleParameter:  # pylint: disable=unused-argument
         """Read HIP ``PUZZLE`` parameter.
 
         Structure of HIP ``PUZZLE`` parameter [:rfc:`5201`][:rfc:`7401`]:
@@ -2570,8 +2572,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return puzzle
 
-    def _read_param_solution(self, schema: 'Schema_SolutionParameter', *, version: 'int',
-                             options: 'Parameter') -> 'Data_SolutionParameter':  # pylint: disable=unused-argument
+    def _read_param_solution(self, schema: Schema_SolutionParameter, *, version: int,
+                             options: Parameter) -> Data_SolutionParameter:  # pylint: disable=unused-argument
         """Read HIP ``SOLUTION`` parameter.
 
         Structure of HIP ``SOLUTION`` parameter [:rfc:`5201`][:rfc:`7401`]:
@@ -2645,8 +2647,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return solution
 
-    def _read_param_seq(self, schema: 'Schema_SEQParameter', *, version: 'int',  # pylint: disable=unused-argument
-                        options: 'Parameter') -> 'Data_SEQParameter':  # pylint: disable=unused-argument
+    def _read_param_seq(self, schema: Schema_SEQParameter, *, version: int,  # pylint: disable=unused-argument
+                        options: Parameter) -> Data_SEQParameter:  # pylint: disable=unused-argument
         """Read HIP ``SEQ`` parameter.
 
         Structure of HIP ``SEQ`` parameter [:rfc:`7401`]:
@@ -2679,8 +2681,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return seq
 
-    def _read_param_ack(self, schema: 'Schema_ACKParameter', *, version: 'int',  # pylint: disable=unused-argument
-                        options: 'Parameter') -> 'Data_ACKParameter':  # pylint: disable=unused-argument
+    def _read_param_ack(self, schema: Schema_ACKParameter, *, version: int,  # pylint: disable=unused-argument
+                        options: Parameter) -> Data_ACKParameter:  # pylint: disable=unused-argument
         """Read HIP ``ACK`` parameter.
 
         Structure of HIP ``ACK`` parameter [:rfc:`7401`]:
@@ -2713,8 +2715,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return ack
 
-    def _read_param_dh_group_list(self, schema: 'Schema_DHGroupListParameter', *, version: 'int',
-                                  options: 'Parameter') -> 'Data_DHGroupListParameter':  # pylint: disable=unused-argument
+    def _read_param_dh_group_list(self, schema: Schema_DHGroupListParameter, *, version: int,
+                                  options: Parameter) -> Data_DHGroupListParameter:  # pylint: disable=unused-argument
         """Read HIP ``DH_GROUP_LIST`` parameter.
 
         Structure of HIP ``DH_GROUP_LIST`` parameter [:rfc:`7401`]:
@@ -2754,8 +2756,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return dh_group_list
 
-    def _read_param_diffie_hellman(self, schema: 'Schema_DiffieHellmanParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                   options: 'Parameter') -> 'Data_DiffieHellmanParameter':  # pylint: disable=unused-argument
+    def _read_param_diffie_hellman(self, schema: Schema_DiffieHellmanParameter, *, version: int,  # pylint: disable=unused-argument
+                                   options: Parameter) -> Data_DiffieHellmanParameter:  # pylint: disable=unused-argument
         """Read HIP ``DIFFIE_HELLMAN`` parameter.
 
         Structure of HIP ``DIFFIE_HELLMAN`` parameter [:rfc:`7401`]:
@@ -2793,8 +2795,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return diffie_hellman
 
-    def _read_param_hip_transform(self, schema: 'Schema_HIPTransformParameter', *, version: 'int',
-                                  options: 'Parameter') -> 'Data_HIPTransformParameter':  # pylint: disable=unused-argument
+    def _read_param_hip_transform(self, schema: Schema_HIPTransformParameter, *, version: int,
+                                  options: Parameter) -> Data_HIPTransformParameter:  # pylint: disable=unused-argument
         """Read HIP ``HIP_TRANSFORM`` parameter.
 
         Structure of HIP ``HIP_TRANSFORM`` parameter [:rfc:`5201`]:
@@ -2859,8 +2861,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             hip_transform.__update__([('excess', excess)])
         return hip_transform
 
-    def _read_param_hip_cipher(self, schema: 'Schema_HIPCipherParameter', *, version: 'int',
-                               options: 'Parameter') -> 'Data_HIPCipherParameter':  # pylint: disable=unused-argument
+    def _read_param_hip_cipher(self, schema: Schema_HIPCipherParameter, *, version: int,
+                               options: Parameter) -> Data_HIPCipherParameter:  # pylint: disable=unused-argument
         """Read HIP ``HIP_CIPHER`` parameter.
 
         Structure of HIP ``HIP_CIPHER`` parameter [:rfc:`7401`]:
@@ -2925,8 +2927,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             hip_cipher.__update__([('excess', excess)])
         return hip_cipher
 
-    def _read_param_nat_traversal_mode(self, schema: 'Schema_NATTraversalModeParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                       options: 'Parameter') -> 'Data_NATTraversalModeParameter':  # pylint: disable=unused-argument,line-too-long
+    def _read_param_nat_traversal_mode(self, schema: Schema_NATTraversalModeParameter, *, version: int,  # pylint: disable=unused-argument
+                                       options: Parameter) -> Data_NATTraversalModeParameter:  # pylint: disable=unused-argument,line-too-long
         """Read HIP ``NAT_TRAVERSAL_MODE`` parameter.
 
         Structure of HIP ``NAT_TRAVERSAL_MODE`` parameter [:rfc:`5770`]:
@@ -2990,8 +2992,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             nat_traversal_mode.__update__([('excess', excess)])
         return nat_traversal_mode
 
-    def _read_param_transaction_pacing(self, schema: 'Schema_TransactionPacingParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                       options: 'Parameter') -> 'Data_TransactionPacingParameter':  # pylint: disable=unused-argument,line-too-long
+    def _read_param_transaction_pacing(self, schema: Schema_TransactionPacingParameter, *, version: int,  # pylint: disable=unused-argument
+                                       options: Parameter) -> Data_TransactionPacingParameter:  # pylint: disable=unused-argument,line-too-long
         """Read HIP ``TRANSACTION_PACING`` parameter.
 
         Structure of HIP ``TRANSACTION_PACING`` parameter [:rfc:`5770`]:
@@ -3022,8 +3024,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return transaction_pacing
 
-    def _read_param_encrypted(self, schema: 'Schema_EncryptedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                              options: 'Parameter') -> 'Data_EncryptedParameter':
+    def _read_param_encrypted(self, schema: Schema_EncryptedParameter, *, version: int,  # pylint: disable=unused-argument
+                              options: Parameter) -> Data_EncryptedParameter:
         """Read HIP ``ENCRYPTED`` parameter.
 
         Structure of HIP ``ENCRYPTED`` parameter [:rfc:`7401`]:
@@ -3112,8 +3114,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return encrypted
 
-    def _read_param_host_id(self, schema: 'Schema_HostIDParameter', *, version: 'int',  # pylint: disable=unused-argument
-                            options: 'Parameter') -> 'Data_HostIDParameter':  # pylint: disable=unused-argument
+    def _read_param_host_id(self, schema: Schema_HostIDParameter, *, version: int,  # pylint: disable=unused-argument
+                            options: Parameter) -> Data_HostIDParameter:  # pylint: disable=unused-argument
         """Read HIP ``HOST_ID`` parameter.
 
         Structure of HIP ``HOST_ID`` parameter [:rfc:`7401`]:
@@ -3177,8 +3179,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return host_id
 
-    def _read_param_hit_suite_list(self, schema: 'Schema_HITSuiteListParameter', *, version: 'int',
-                                   options: 'Parameter') -> 'Data_HITSuiteListParameter':  # pylint: disable=unused-argument
+    def _read_param_hit_suite_list(self, schema: Schema_HITSuiteListParameter, *, version: int,
+                                   options: Parameter) -> Data_HITSuiteListParameter:  # pylint: disable=unused-argument
         """Read HIP ``HIT_SUITE_LIST`` parameter.
 
         Structure of HIP ``HIT_SUITE_LIST`` parameter [:rfc:`7401`]:
@@ -3218,8 +3220,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return hit_suite_list
 
-    def _read_param_cert(self, schema: 'Schema_CertParameter', *, version: 'int',  # pylint: disable=unused-argument
-                         options: 'Parameter') -> 'Data_CertParameter':  # pylint: disable=unused-argument
+    def _read_param_cert(self, schema: Schema_CertParameter, *, version: int,  # pylint: disable=unused-argument
+                         options: Parameter) -> Data_CertParameter:  # pylint: disable=unused-argument
         """Read HIP ``CERT`` parameter.
 
         Structure of HIP ``CERT`` parameter [:rfc:`8002`]:
@@ -3259,8 +3261,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return cert
 
-    def _read_param_notification(self, schema: 'Schema_NotificationParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                 options: 'Parameter') -> 'Data_NotificationParameter':  # pylint: disable=unused-argument
+    def _read_param_notification(self, schema: Schema_NotificationParameter, *, version: int,  # pylint: disable=unused-argument
+                                 options: Parameter) -> Data_NotificationParameter:  # pylint: disable=unused-argument
         """Read HIP ``NOTIFICATION`` parameter.
 
         Structure of HIP ``NOTIFICATION`` parameter [:rfc:`7401`]:
@@ -3299,8 +3301,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return notification
 
-    def _read_param_echo_request_signed(self, schema: 'Schema_EchoRequestSignedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                        options: 'Parameter') -> 'Data_EchoRequestSignedParameter':  # pylint: disable=unused-argument
+    def _read_param_echo_request_signed(self, schema: Schema_EchoRequestSignedParameter, *, version: int,  # pylint: disable=unused-argument
+                                        options: Parameter) -> Data_EchoRequestSignedParameter:  # pylint: disable=unused-argument
         """Read HIP ``ECHO_REQUEST_SIGNED`` parameter.
 
         Structure of HIP ``ECHO_REQUEST_SIGNED`` parameter [:rfc:`7401`]:
@@ -3332,8 +3334,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return echo_request_signed
 
-    def _read_param_reg_info(self, schema: 'Schema_RegInfoParameter', *, version: 'int',  # pylint: disable=unused-argument
-                             options: 'Parameter') -> 'Data_RegInfoParameter':  # pylint: disable=unused-argument
+    def _read_param_reg_info(self, schema: Schema_RegInfoParameter, *, version: int,  # pylint: disable=unused-argument
+                             options: Parameter) -> Data_RegInfoParameter:  # pylint: disable=unused-argument
         """Read HIP ``REG_INFO`` parameter.
 
         Structure of HIP ``REG_INFO`` parameter [:rfc:`8003`]:
@@ -3377,8 +3379,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return reg_info
 
-    def _read_param_reg_request(self, schema: 'Schema_RegRequestParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                options: 'Parameter') -> 'Data_RegRequestParameter':  # pylint: disable=unused-argument
+    def _read_param_reg_request(self, schema: Schema_RegRequestParameter, *, version: int,  # pylint: disable=unused-argument
+                                options: Parameter) -> Data_RegRequestParameter:  # pylint: disable=unused-argument
         """Read HIP ``REG_REQUEST`` parameter.
 
         Structure of HIP ``REG_REQUEST`` parameter [:rfc:`8003`]:
@@ -3416,8 +3418,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return reg_request
 
-    def _read_param_reg_response(self, schema: 'Schema_RegResponseParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                 options: 'Parameter') -> 'Data_RegResponseParameter':  # pylint: disable=unused-argument
+    def _read_param_reg_response(self, schema: Schema_RegResponseParameter, *, version: int,  # pylint: disable=unused-argument
+                                 options: Parameter) -> Data_RegResponseParameter:  # pylint: disable=unused-argument
         """Read HIP ``REG_RESPONSE`` parameter.
 
         Structure of HIP ``REG_RESPONSE`` parameter [:rfc:`8003`]:
@@ -3455,8 +3457,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return reg_response
 
-    def _read_param_reg_failed(self, schema: 'Schema_RegFailedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                               options: 'Parameter') -> 'Data_RegFailedParameter':  # pylint: disable=unused-argument
+    def _read_param_reg_failed(self, schema: Schema_RegFailedParameter, *, version: int,  # pylint: disable=unused-argument
+                               options: Parameter) -> Data_RegFailedParameter:  # pylint: disable=unused-argument
         """Read HIP ``REG_FAILED`` parameter.
 
         Structure of HIP ``REG_FAILED`` parameter [:rfc:`8003`]:
@@ -3493,8 +3495,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return reg_failed
 
-    def _read_param_reg_from(self, schema: 'Schema_RegFromParameter', *, version: 'int',  # pylint: disable=unused-argument
-                             options: 'Parameter') -> 'Data_RegFromParameter':  # pylint: disable=unused-argument
+    def _read_param_reg_from(self, schema: Schema_RegFromParameter, *, version: int,  # pylint: disable=unused-argument
+                             options: Parameter) -> Data_RegFromParameter:  # pylint: disable=unused-argument
         """Read HIP ``REG_FROM`` parameter.
 
         Structure of HIP ``REG_FROM`` parameter [:rfc:`5770`]:
@@ -3533,8 +3535,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return reg_from
 
-    def _read_param_echo_response_signed(self, schema: 'Schema_EchoResponseSignedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                         options: 'Parameter') -> 'Data_EchoResponseSignedParameter':  # pylint: disable=unused-argument
+    def _read_param_echo_response_signed(self, schema: Schema_EchoResponseSignedParameter, *, version: int,  # pylint: disable=unused-argument
+                                         options: Parameter) -> Data_EchoResponseSignedParameter:  # pylint: disable=unused-argument
         """Read HIP ``ECHO_RESPONSE_SIGNED`` parameter.
 
         Structure of HIP ``ECHO_RESPONSE_SIGNED`` parameter [:rfc:`7401`]:
@@ -3566,8 +3568,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return echo_response_signed
 
-    def _read_param_transport_format_list(self, schema: 'Schema_TransportFormatListParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                          options: 'Parameter') -> 'Data_TransportFormatListParameter':  # pylint: disable=unused-argument
+    def _read_param_transport_format_list(self, schema: Schema_TransportFormatListParameter, *, version: int,  # pylint: disable=unused-argument
+                                          options: Parameter) -> Data_TransportFormatListParameter:  # pylint: disable=unused-argument
         """Read HIP ``TRANSPORT_FORMAT_LIST`` parameter.
 
         Structure of HIP ``TRANSPORT_FORMAT_LIST`` parameter [:rfc:`7401`]:
@@ -3607,8 +3609,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return transport_format_list
 
-    def _read_param_esp_transform(self, schema: 'Schema_ESPTransformParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                  options: 'Parameter') -> 'Data_ESPTransformParameter':  # pylint: disable=unused-argument
+    def _read_param_esp_transform(self, schema: Schema_ESPTransformParameter, *, version: int,  # pylint: disable=unused-argument
+                                  options: Parameter) -> Data_ESPTransformParameter:  # pylint: disable=unused-argument
         """Read HIP ``ESP_TRANSFORM`` parameter.
 
         Structure of HIP ``ESP_TRANSFORM`` parameter [:rfc:`7402`]:
@@ -3667,8 +3669,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return esp_transform
 
-    def _read_param_seq_data(self, schema: 'Schema_SeqDataParameter', *, version: 'int',  # pylint: disable=unused-argument
-                             options: 'Parameter') -> 'Data_SeqDataParameter':  # pylint: disable=unused-argument
+    def _read_param_seq_data(self, schema: Schema_SeqDataParameter, *, version: int,  # pylint: disable=unused-argument
+                             options: Parameter) -> Data_SeqDataParameter:  # pylint: disable=unused-argument
         """Read HIP ``SEQ_DATA`` parameter.
 
         Structure of HIP ``SEQ_DATA`` parameter [:rfc:`6078`]:
@@ -3699,8 +3701,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return seq_data
 
-    def _read_param_ack_data(self, schema: 'Schema_AckDataParameter', *, version: 'int',  # pylint: disable=unused-argument
-                             options: 'Parameter') -> 'Data_AckDataParameter':  # pylint: disable=unused-argument
+    def _read_param_ack_data(self, schema: Schema_AckDataParameter, *, version: int,  # pylint: disable=unused-argument
+                             options: Parameter) -> Data_AckDataParameter:  # pylint: disable=unused-argument
         """Read HIP ``ACK_DATA`` parameter.
 
         Structure of HIP ``ACK_DATA`` parameter [:rfc:`6078`]:
@@ -3732,8 +3734,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return ack_data
 
-    def _read_param_payload_mic(self, schema: 'Schema_PayloadMICParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                options: 'Parameter') -> 'Data_PayloadMICParameter':  # pylint: disable=unused-argument
+    def _read_param_payload_mic(self, schema: Schema_PayloadMICParameter, *, version: int,  # pylint: disable=unused-argument
+                                options: Parameter) -> Data_PayloadMICParameter:  # pylint: disable=unused-argument
         """Read HIP ``PAYLOAD_MIC`` parameter.
 
         Structure of HIP ``PAYLOAD_MIC`` parameter [:rfc:`6078`]:
@@ -3775,8 +3777,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return payload_mic
 
-    def _read_param_transaction_id(self, schema: 'Schema_TransactionIDParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                   options: 'Parameter') -> 'Data_TransactionIDParameter':  # pylint: disable=unused-argument
+    def _read_param_transaction_id(self, schema: Schema_TransactionIDParameter, *, version: int,  # pylint: disable=unused-argument
+                                   options: Parameter) -> Data_TransactionIDParameter:  # pylint: disable=unused-argument
         """Read HIP ``TRANSACTION_ID`` parameter.
 
         Structure of HIP ``TRANSACTION_ID`` parameter [:rfc:`6078`]:
@@ -3814,8 +3816,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return transaction_id
 
-    def _read_param_overlay_id(self, schema: 'Schema_OverlayIDParameter', *, version: 'int',  # pylint: disable=unused-argument
-                               options: 'Parameter') -> 'Data_OverlayIDParameter':  # pylint: disable=unused-argument
+    def _read_param_overlay_id(self, schema: Schema_OverlayIDParameter, *, version: int,  # pylint: disable=unused-argument
+                               options: Parameter) -> Data_OverlayIDParameter:  # pylint: disable=unused-argument
         """Read HIP ``OVERLAY_ID`` parameter.
 
         Structure of HIP ``OVERLAY_ID`` parameter [:rfc:`6079`]:
@@ -3852,8 +3854,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return overlay_id
 
-    def _read_param_route_dst(self, schema: 'Schema_RouteDstParameter', *, version: 'int',  # pylint: disable=unused-argument
-                              options: 'Parameter') -> 'Data_RouteDstParameter':  # pylint: disable=unused-argument
+    def _read_param_route_dst(self, schema: Schema_RouteDstParameter, *, version: int,  # pylint: disable=unused-argument
+                              options: Parameter) -> Data_RouteDstParameter:  # pylint: disable=unused-argument
         """Read HIP ``ROUTE_DST`` parameter.
 
         Structure of HIP ``ROUTE_DST`` parameter [:rfc:`6028`]:
@@ -3904,8 +3906,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return route_dst
 
-    def _read_param_hip_transport_mode(self, schema: 'Schema_HIPTransportModeParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                       options: 'Parameter') -> 'Data_HIPTransportModeParameter':  # pylint: disable=unused-argument
+    def _read_param_hip_transport_mode(self, schema: Schema_HIPTransportModeParameter, *, version: int,  # pylint: disable=unused-argument
+                                       options: Parameter) -> Data_HIPTransportModeParameter:  # pylint: disable=unused-argument
         """Read HIP ``HIP_TRANSPORT_MODE`` parameter.
 
         Structure of HIP ``HIP_TRANSPORT_MODE`` parameter [:rfc:`6261`]:
@@ -3941,8 +3943,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return hip_transport_mode
 
-    def _read_param_hip_mac(self, schema: 'Schema_HIPMACParameter', *, version: 'int',  # pylint: disable=unused-argument
-                            options: 'Parameter') -> 'Data_HIPMACParameter':  # pylint: disable=unused-argument
+    def _read_param_hip_mac(self, schema: Schema_HIPMACParameter, *, version: int,  # pylint: disable=unused-argument
+                            options: Parameter) -> Data_HIPMACParameter:  # pylint: disable=unused-argument
         """Read HIP ``HIP_MAC`` parameter.
 
         Structure of HIP ``HIP_MAC`` parameter [:rfc:`7401`]:
@@ -3978,8 +3980,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return hip_mac
 
-    def _read_param_hip_mac_2(self, schema: 'Schema_HIPMAC2Parameter', *, version: 'int',  # pylint: disable=unused-argument
-                              options: 'Parameter') -> 'Data_HIPMAC2Parameter':  # pylint: disable=unused-argument
+    def _read_param_hip_mac_2(self, schema: Schema_HIPMAC2Parameter, *, version: int,  # pylint: disable=unused-argument
+                              options: Parameter) -> Data_HIPMAC2Parameter:  # pylint: disable=unused-argument
         """Read HIP ``HIP_MAC_2`` parameter.
 
         Structure of HIP ``HIP_MAC_2`` parameter [:rfc:`7401`]:
@@ -4015,8 +4017,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return hip_mac_2
 
-    def _read_param_hip_signature_2(self, schema: 'Schema_HIPSignature2Parameter', *, version: 'int',  # pylint: disable=unused-argument
-                                    options: 'Parameter') -> 'Data_HIPSignature2Parameter':  # pylint: disable=unused-argument
+    def _read_param_hip_signature_2(self, schema: Schema_HIPSignature2Parameter, *, version: int,  # pylint: disable=unused-argument
+                                    options: Parameter) -> Data_HIPSignature2Parameter:  # pylint: disable=unused-argument
         """Read HIP ``HIP_SIGNATURE_2`` parameter.
 
         Structure of HIP ``HIP_SIGNATURE_2`` parameter [:rfc:`7401`]:
@@ -4051,8 +4053,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return hip_signature_2
 
-    def _read_param_hip_signature(self, schema: 'Schema_HIPSignatureParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                  options: 'Parameter') -> 'Data_HIPSignatureParameter':  # pylint: disable=unused-argument
+    def _read_param_hip_signature(self, schema: Schema_HIPSignatureParameter, *, version: int,  # pylint: disable=unused-argument
+                                  options: Parameter) -> Data_HIPSignatureParameter:  # pylint: disable=unused-argument
         """Read HIP ``HIP_SIGNATURE`` parameter.
 
         Structure of HIP ``HIP_SIGNATURE`` parameter [:rfc:`7401`]:
@@ -4087,8 +4089,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return hip_signature
 
-    def _read_param_echo_response_unsigned(self, schema: 'Schema_EchoResponseUnsignedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                           options: 'Parameter') -> 'Data_EchoResponseUnsignedParameter':  # pylint: disable=unused-argument
+    def _read_param_echo_response_unsigned(self, schema: Schema_EchoResponseUnsignedParameter, *, version: int,  # pylint: disable=unused-argument
+                                           options: Parameter) -> Data_EchoResponseUnsignedParameter:  # pylint: disable=unused-argument
         """Read HIP ``ECHO_RESPONSE_UNSIGNED`` parameter.
 
         Structure of HIP ``ECHO_RESPONSE_UNSIGNED`` parameter [:rfc:`7401`]:
@@ -4120,8 +4122,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return echo_response_unsigned
 
-    def _read_param_echo_request_unsigned(self, schema: 'Schema_EchoRequestUnsignedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                          options: 'Parameter') -> 'Data_EchoRequestUnsignedParameter':  # pylint: disable=unused-argument
+    def _read_param_echo_request_unsigned(self, schema: Schema_EchoRequestUnsignedParameter, *, version: int,  # pylint: disable=unused-argument
+                                          options: Parameter) -> Data_EchoRequestUnsignedParameter:  # pylint: disable=unused-argument
         """Read HIP ``ECHO_REQUEST_UNSIGNED`` parameter.
 
         Structure of HIP ``ECHO_REQUEST_UNSIGNED`` parameter [:rfc:`7401`]:
@@ -4153,8 +4155,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return echo_request_unsigned
 
-    def _read_param_relay_from(self, schema: 'Schema_RelayFromParameter', *, version: 'int',  # pylint: disable=unused-argument
-                               options: 'Parameter') -> 'Data_RelayFromParameter':  # pylint: disable=unused-argument
+    def _read_param_relay_from(self, schema: Schema_RelayFromParameter, *, version: int,  # pylint: disable=unused-argument
+                               options: Parameter) -> Data_RelayFromParameter:  # pylint: disable=unused-argument
         """Read HIP ``RELAY_FROM`` parameter.
 
         Structure of HIP ``RELAY_FROM`` parameter [:rfc:`5770`]:
@@ -4196,8 +4198,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return relay_from
 
-    def _read_param_relay_to(self, schema: 'Schema_RelayToParameter', *, version: 'int',  # pylint: disable=unused-argument
-                             options: 'Parameter') -> 'Data_RelayToParameter':  # pylint: disable=unused-argument
+    def _read_param_relay_to(self, schema: Schema_RelayToParameter, *, version: int,  # pylint: disable=unused-argument
+                             options: Parameter) -> Data_RelayToParameter:  # pylint: disable=unused-argument
         """Read HIP ``RELAY_TO`` parameter.
 
         Structure of HIP ``RELAY_TO`` parameter [:rfc:`5770`]:
@@ -4239,8 +4241,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return relay_to
 
-    def _read_param_overlay_ttl(self, schema: 'Schema_OverlayTTLParameter', *, version: 'int',  # pylint: disable=unused-argument
-                                options: 'Parameter') -> 'Data_OverlayTTLParameter':  # pylint: disable=unused-argument
+    def _read_param_overlay_ttl(self, schema: Schema_OverlayTTLParameter, *, version: int,  # pylint: disable=unused-argument
+                                options: Parameter) -> Data_OverlayTTLParameter:  # pylint: disable=unused-argument
         """Read HIP ``OVERLAY_TTL`` parameter.
 
         Structure of HIP ``OVERLAY_TTL`` parameter [:rfc:`6079`]:
@@ -4274,8 +4276,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return overlay_ttl
 
-    def _read_param_route_via(self, schema: 'Schema_RouteViaParameter', *, version: 'int',  # pylint: disable=unused-argument
-                              options: 'Parameter') -> 'Data_RouteViaParameter':  # pylint: disable=unused-argument
+    def _read_param_route_via(self, schema: Schema_RouteViaParameter, *, version: int,  # pylint: disable=unused-argument
+                              options: Parameter) -> Data_RouteViaParameter:  # pylint: disable=unused-argument
         """Read HIP ``ROUTE_VIA`` parameter.
 
         Structure of HIP ``ROUTE_VIA`` parameter [:rfc:`6028`]:
@@ -4326,8 +4328,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return route_via
 
-    def _read_param_from(self, schema: 'Schema_FromParameter', *, version: 'int',  # pylint: disable=unused-argument
-                         options: 'Parameter') -> 'Data_FromParameter':  # pylint: disable=unused-argument
+    def _read_param_from(self, schema: Schema_FromParameter, *, version: int,  # pylint: disable=unused-argument
+                         options: Parameter) -> Data_FromParameter:  # pylint: disable=unused-argument
         """Read HIP ``FROM`` parameter.
 
         Structure of HIP ``FROM`` parameter [:rfc:`8004`]:
@@ -4361,8 +4363,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return from_
 
-    def _read_param_rvs_hmac(self, schema: 'Schema_RVSHMACParameter', *, version: 'int',  # pylint: disable=unused-argument
-                             options: 'Parameter') -> 'Data_RVSHMACParameter':  # pylint: disable=unused-argument
+    def _read_param_rvs_hmac(self, schema: Schema_RVSHMACParameter, *, version: int,  # pylint: disable=unused-argument
+                             options: Parameter) -> Data_RVSHMACParameter:  # pylint: disable=unused-argument
         """Read HIP ``RVS_HMAC`` parameter.
 
         Structure of HIP ``RVS_HMAC`` parameter [:rfc:`8004`]:
@@ -4396,8 +4398,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return rvs_hmac
 
-    def _read_param_via_rvs(self, schema: 'Schema_ViaRVSParameter', *, version: 'int',  # pylint: disable=unused-argument
-                            options: 'Parameter') -> 'Data_ViaRVSParameter':  # pylint: disable=unused-argument
+    def _read_param_via_rvs(self, schema: Schema_ViaRVSParameter, *, version: int,  # pylint: disable=unused-argument
+                            options: Parameter) -> Data_ViaRVSParameter:  # pylint: disable=unused-argument
         """Read HIP ``VIA_RVS`` parameter.
 
         Structure of HIP ``VIA_RVS`` parameter [:rfc:`8004`]:
@@ -4439,8 +4441,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return via_rvs
 
-    def _read_param_relay_hmac(self, schema: 'Schema_RelayHMACParameter', *, version: 'int',  # pylint: disable=unused-argument
-                               options: 'Parameter') -> 'Data_RelayHMACParameter':  # pylint: disable=unused-argument
+    def _read_param_relay_hmac(self, schema: Schema_RelayHMACParameter, *, version: int,  # pylint: disable=unused-argument
+                               options: Parameter) -> Data_RelayHMACParameter:  # pylint: disable=unused-argument
         """Read HIP ``RELAY_HMAC`` parameter.
 
         Structure of HIP ``RELAY_HMAC`` parameter [:rfc:`5770`]:
@@ -4474,10 +4476,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
         return relay_hmac
 
-    def _make_param_unassigned(self, code: 'Enum_Parameter', param: 'Optional[Data_UnassignedParameter]' = None, *,  # pylint: disable=unused-argument
-                               version: 'int',
-                               contents: 'bytes' = b'',
-                               **kwargs: 'Any') -> 'Schema_UnassignedParameter':
+    def _make_param_unassigned(self, code: Enum_Parameter, param: Optional[Data_UnassignedParameter] = None, *,  # pylint: disable=unused-argument
+                               version: int,
+                               contents: bytes = b'',
+                               **kwargs: Any) -> Schema_UnassignedParameter:
         """Make HIP unassigned parameter.
 
         Args:
@@ -4500,13 +4502,13 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             value=contents,
         )
 
-    def _make_param_esp_info(self, code: 'Enum_Parameter', param: 'Optional[Data_ESPInfoParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             reserved: 'int' = 0,
-                             index: 'int' = 0,
-                             old_spi: 'int' = 0,
-                             new_spi: 'int' = 0,
-                             **kwargs: 'Any') -> 'Schema_ESPInfoParameter':
+    def _make_param_esp_info(self, code: Enum_Parameter, param: Optional[Data_ESPInfoParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             reserved: int = 0,
+                             index: int = 0,
+                             old_spi: int = 0,
+                             new_spi: int = 0,
+                             **kwargs: Any) -> Schema_ESPInfoParameter:
         """Make HIP ``ESP_INFO`` parameter.
 
         Args:
@@ -4543,11 +4545,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             new_spi=self._make_uint(new_spi, bits=32, name='new SPI', alias=f'HIPv{version}'),
         )
 
-    def _make_param_r1_counter(self, code: 'Enum_Parameter', param: 'Optional[Data_R1CounterParameter]' = None, *, # pylint: disable=unused-argument
-                               version: 'int',
-                               counter: 'int' = 0,
-                               reserved: 'bytes' = b'\x00\x00\x00\x00',
-                               **kwargs: 'Any') -> 'Schema_R1CounterParameter':
+    def _make_param_r1_counter(self, code: Enum_Parameter, param: Optional[Data_R1CounterParameter] = None, *, # pylint: disable=unused-argument
+                               version: int,
+                               counter: int = 0,
+                               reserved: bytes = b'\x00\x00\x00\x00',
+                               **kwargs: Any) -> Schema_R1CounterParameter:
         """Make HIP ``R1_COUNTER`` parameter.
 
         Args:
@@ -4582,10 +4584,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                     alias=f'HIPv{version}'),
         )
 
-    def _make_param_locator_set(self, code: 'Enum_Parameter', param: 'Optional[Data_LocatorSetParameter]' = None, *,  # pylint: disable=unused-argument
-                                version: 'int',
-                                locator_set: 'Optional[list[Data_Locator | Locator]]' = None,
-                                **kwargs: 'Any') -> 'Schema_LocatorSetParameter':
+    def _make_param_locator_set(self, code: Enum_Parameter, param: Optional[Data_LocatorSetParameter] = None, *,  # pylint: disable=unused-argument
+                                version: int,
+                                locator_set: Optional[list[Data_Locator | Locator]] = None,
+                                **kwargs: Any) -> Schema_LocatorSetParameter:
         """Make HIP ``LOCATOR_SET`` parameter.
 
         Args:
@@ -4629,15 +4631,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             locators=locators,
         )
 
-    def _make_param_puzzle(self, code: 'Enum_Parameter', param: 'Optional[Data_PuzzleParameter]' = None, *,  # pylint: disable=unused-argument
-                           version: 'int',
-                           index: 'int' = 0,
-                           lifetime: 'timedelta | int' = 0,
-                           lifetime_exponent: 'Optional[int]' = None,
-                           opaque: 'bytes' = b'\x00\x00',
-                           random: 'int' = 0,
-                           rhash_len: 'Optional[int]' = None,
-                           **kwargs: 'Any') -> 'Schema_PuzzleParameter':
+    def _make_param_puzzle(self, code: Enum_Parameter, param: Optional[Data_PuzzleParameter] = None, *,  # pylint: disable=unused-argument
+                           version: int,
+                           index: int = 0,
+                           lifetime: timedelta | int = 0,
+                           lifetime_exponent: Optional[int] = None,
+                           opaque: bytes = b'\x00\x00',
+                           random: int = 0,
+                           rhash_len: Optional[int] = None,
+                           **kwargs: Any) -> Schema_PuzzleParameter:
         """Make HIP ``PUZZLE`` parameter.
 
         Args:
@@ -4702,15 +4704,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                    alias=f'HIPv{version}'),
         )
 
-    def _make_param_solution(self, code: 'Enum_Parameter', param: 'Optional[Data_SolutionParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             index: 'int' = 0,
-                             reserved: 'Optional[int]' = None,
-                             opaque: 'bytes' = b'\x00\x00',
-                             random: 'int' = 0,
-                             solution: 'int' = 0,
-                             rhash_len: 'Optional[int]' = None,
-                             **kwargs: 'Any') -> 'Schema_SolutionParameter':
+    def _make_param_solution(self, code: Enum_Parameter, param: Optional[Data_SolutionParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             index: int = 0,
+                             reserved: Optional[int] = None,
+                             opaque: bytes = b'\x00\x00',
+                             random: int = 0,
+                             solution: int = 0,
+                             rhash_len: Optional[int] = None,
+                             **kwargs: Any) -> Schema_SolutionParameter:
         """Make HIP ``SOLUTION`` parameter.
 
         Args:
@@ -4792,10 +4794,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
 
     @keyword_aliases({'id': 'update_id'})
-    def _make_param_seq(self, code: 'Enum_Parameter', param: 'Optional[Data_SEQParameter]' = None, *,  # pylint: disable=unused-argument
-                        version: 'int',
-                        update_id: 'int' = 0,
-                        **kwargs: 'Any') -> 'Schema_SEQParameter':
+    def _make_param_seq(self, code: Enum_Parameter, param: Optional[Data_SEQParameter] = None, *,  # pylint: disable=unused-argument
+                        version: int,
+                        update_id: int = 0,
+                        **kwargs: Any) -> Schema_SEQParameter:
         """Make HIP ``SEQ`` parameter.
 
         Args:
@@ -4827,10 +4829,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             update_id=self._make_uint(update_id, bits=32, name='update ID', alias=f'HIPv{version}'),
         )
 
-    def _make_param_ack(self, code: 'Enum_Parameter', param: 'Optional[Data_ACKParameter]' = None, *,  # pylint: disable=unused-argument
-                        version: 'int',
-                        update_id: 'Optional[list[int]]' = None,
-                        **kwargs: 'Any') -> 'Schema_ACKParameter':
+    def _make_param_ack(self, code: Enum_Parameter, param: Optional[Data_ACKParameter] = None, *,  # pylint: disable=unused-argument
+                        version: int,
+                        update_id: Optional[list[int]] = None,
+                        **kwargs: Any) -> Schema_ACKParameter:
         """Make HIP ``ACK`` parameter.
 
         Args:
@@ -4863,10 +4865,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             update_id=id_list,
         )
 
-    def _make_param_dh_group_list(self, code: 'Enum_Parameter', param: 'Optional[Data_DHGroupListParameter]' = None, *,  # pylint: disable=unused-argument
-                                  version: 'int',
-                                  groups: 'Optional[list[Enum_Group | int]]' = None,
-                                  **kwargs: 'Any') -> 'Schema_DHGroupListParameter':
+    def _make_param_dh_group_list(self, code: Enum_Parameter, param: Optional[Data_DHGroupListParameter] = None, *,  # pylint: disable=unused-argument
+                                  version: int,
+                                  groups: Optional[list[Enum_Group | int]] = None,
+                                  **kwargs: Any) -> Schema_DHGroupListParameter:
         """Make HIP ``DH_GROUP_LIST`` parameter.
 
         Args:
@@ -4901,11 +4903,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
 
     @keyword_aliases({'group_id': 'group'})
-    def _make_param_diffie_hellman(self, code: 'Enum_Parameter', param: 'Optional[Data_DiffieHellmanParameter]' = None, *,  # pylint: disable=unused-argument
-                                   version: 'int',
-                                   group: 'Enum_Group | int' = Enum_Group.NIST_P_256,
-                                   pub_val: 'int' = 0,
-                                   **kwargs: 'Any') -> 'Schema_DiffieHellmanParameter':
+    def _make_param_diffie_hellman(self, code: Enum_Parameter, param: Optional[Data_DiffieHellmanParameter] = None, *,  # pylint: disable=unused-argument
+                                   version: int,
+                                   group: Enum_Group | int = Enum_Group.NIST_P_256,
+                                   pub_val: int = 0,
+                                   **kwargs: Any) -> Schema_DiffieHellmanParameter:
         """Make HIP ``DIFFIE_HELLMAN`` parameter.
 
         Args:
@@ -4956,10 +4958,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                     alias=f'HIPv{version}'),
         )
 
-    def _make_param_hip_transform(self, code: 'Enum_Parameter', param: 'Optional[Data_HIPTransformParameter]' = None, *,  # pylint: disable=unused-argument
-                                  version: 'int',
-                                  suites: 'Optional[list[Enum_Suite | int]]' = None,
-                                  **kwargs: 'Any') -> 'Schema_HIPTransformParameter':
+    def _make_param_hip_transform(self, code: Enum_Parameter, param: Optional[Data_HIPTransformParameter] = None, *,  # pylint: disable=unused-argument
+                                  version: int,
+                                  suites: Optional[list[Enum_Suite | int]] = None,
+                                  **kwargs: Any) -> Schema_HIPTransformParameter:
         """Make HIP ``HIP_TRANSFORM`` parameter.
 
         Args:
@@ -5013,10 +5015,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             suites=suite_id,
         )
 
-    def _make_param_hip_cipher(self, code: 'Enum_Parameter', param: 'Optional[Data_HIPCipherParameter]' = None, *,  # pylint: disable=unused-argument
-                               version: 'int',
-                               ciphers: 'Optional[list[Enum_Cipher | int]]' = None,
-                               **kwargs: 'Any') -> 'Schema_HIPCipherParameter':
+    def _make_param_hip_cipher(self, code: Enum_Parameter, param: Optional[Data_HIPCipherParameter] = None, *,  # pylint: disable=unused-argument
+                               version: int,
+                               ciphers: Optional[list[Enum_Cipher | int]] = None,
+                               **kwargs: Any) -> Schema_HIPCipherParameter:
         """Make HIP ``HIP_CIPHER`` parameter.
 
         Args:
@@ -5065,11 +5067,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             ciphers=cipher_id,
         )
 
-    def _make_param_nat_traversal_mode(self, code: 'Enum_Parameter', param: 'Optional[Data_NATTraversalModeParameter]' = None, *,  # pylint: disable=unused-argument
-                                       version: 'int',
-                                       modes: 'Optional[list[Enum_NATTraversal | int]]' = None,
-                                       reserved: 'bytes' = b'\x00\x00',
-                                       **kwargs: 'Any') -> 'Schema_NATTraversalModeParameter':
+    def _make_param_nat_traversal_mode(self, code: Enum_Parameter, param: Optional[Data_NATTraversalModeParameter] = None, *,  # pylint: disable=unused-argument
+                                       version: int,
+                                       modes: Optional[list[Enum_NATTraversal | int]] = None,
+                                       reserved: bytes = b'\x00\x00',
+                                       **kwargs: Any) -> Schema_NATTraversalModeParameter:
         """Make HIP ``NAT_TRAVERSAL_MODE`` parameter.
 
         Args:
@@ -5117,10 +5119,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             modes=mode_id,
         )
 
-    def _make_param_transaction_pacing(self, code: 'Enum_Parameter', param: 'Optional[Data_TransactionPacingParameter]' = None, *,  # pylint: disable=unused-argument
-                                       version: 'int',
-                                       min_ta: 'int' = 0,
-                                       **kwargs: 'Any') -> 'Schema_TransactionPacingParameter':
+    def _make_param_transaction_pacing(self, code: Enum_Parameter, param: Optional[Data_TransactionPacingParameter] = None, *,  # pylint: disable=unused-argument
+                                       version: int,
+                                       min_ta: int = 0,
+                                       **kwargs: Any) -> Schema_TransactionPacingParameter:
         """Make HIP ``TRANSACTION_PACING`` parameter.
 
         Args:
@@ -5146,13 +5148,13 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             min_ta=self._make_uint(min_ta, bits=32, name='Min Ta', alias=f'HIPv{version}'),
         )
 
-    def _make_param_encrypted(self, code: 'Enum_Parameter', param: 'Optional[Data_EncryptedParameter]' = None, *,  # pylint: disable=unused-argument
-                              version: 'int',
-                              cipher: 'Enum_Cipher | int' = Enum_Cipher.NULL_ENCRYPT,
-                              iv: 'Optional[bytes]' = None,
-                              data: 'bytes' = b'',
-                              reserved: 'bytes' = b'\x00\x00\x00\x00',
-                              **kwargs: 'Any') -> 'Schema_EncryptedParameter':
+    def _make_param_encrypted(self, code: Enum_Parameter, param: Optional[Data_EncryptedParameter] = None, *,  # pylint: disable=unused-argument
+                              version: int,
+                              cipher: Enum_Cipher | int = Enum_Cipher.NULL_ENCRYPT,
+                              iv: Optional[bytes] = None,
+                              data: bytes = b'',
+                              reserved: bytes = b'\x00\x00\x00\x00',
+                              **kwargs: Any) -> Schema_EncryptedParameter:
         """Make HIP ``ENCRYPTED`` parameter.
 
         Args:
@@ -5209,15 +5211,15 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return schema
 
     @keyword_aliases({'algorithm': 'hi_algorithm'})
-    def _make_param_host_id(self, code: 'Enum_Parameter', param: 'Optional[Data_HostIDParameter]' = None, *,  # pylint: disable=unused-argument
-                            version: 'int',
-                            hi: 'Optional[Data_HostIdentity | bytes | Schema_HostIdentity]' = None,
-                            hi_curve: 'Optional[Enum_ECDSACurve | Enum_ECDSALowCurve | Enum_EdDSACurve]' = None,  # pylint: disable=line-too-long
-                            hi_pub_key: 'bytes' = b'',
-                            hi_algorithm: 'Enum_HIAlgorithm | int' = Enum_HIAlgorithm.NULL_ENCRYPT,
-                            di: 'bytes' = b'',
-                            di_type: 'Enum_DITypes | int' = Enum_DITypes.none_included,
-                            **kwargs: 'Any') -> 'Schema_HostIDParameter':
+    def _make_param_host_id(self, code: Enum_Parameter, param: Optional[Data_HostIDParameter] = None, *,  # pylint: disable=unused-argument
+                            version: int,
+                            hi: Optional[Data_HostIdentity | bytes | Schema_HostIdentity] = None,
+                            hi_curve: Optional[Enum_ECDSACurve | Enum_ECDSALowCurve | Enum_EdDSACurve] = None,  # pylint: disable=line-too-long
+                            hi_pub_key: bytes = b'',
+                            hi_algorithm: Enum_HIAlgorithm | int = Enum_HIAlgorithm.NULL_ENCRYPT,
+                            di: bytes = b'',
+                            di_type: Enum_DITypes | int = Enum_DITypes.none_included,
+                            **kwargs: Any) -> Schema_HostIDParameter:
         """Make HIP ``HOST_ID`` parameter.
 
         Args:
@@ -5342,10 +5344,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             di=di,
         )
 
-    def _make_param_hit_suite_list(self, code: 'Enum_Parameter', param: 'Optional[Data_HITSuiteListParameter]' = None, *,  # pylint: disable=unused-argument
-                                   version: 'int',
-                                   suites: 'Optional[list[Enum_HITSuite | int]]' = None,
-                                   **kwargs: 'Any') -> 'Schema_HITSuiteListParameter':
+    def _make_param_hit_suite_list(self, code: Enum_Parameter, param: Optional[Data_HITSuiteListParameter] = None, *,  # pylint: disable=unused-argument
+                                   version: int,
+                                   suites: Optional[list[Enum_HITSuite | int]] = None,
+                                   **kwargs: Any) -> Schema_HITSuiteListParameter:
         """Make HIP ``HIT_SUITE_LIST`` parameter.
 
         Args:
@@ -5379,14 +5381,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             suites=suite_id,
         )
 
-    def _make_param_cert(self, code: 'Enum_Parameter', param: 'Optional[Data_CertParameter]' = None, *,  # pylint: disable=unused-argument
-                         version: 'int',
-                         cert_group: 'int' = 0,
-                         cert_count: 'int' = 0,
-                         cert_id: 'int' = 0,
-                         cert_type: 'Enum_Certificate | int' = Enum_Certificate.X_509_v3,
-                         cert: 'bytes' = b'',
-                         **kwargs: 'Any') -> 'Schema_CertParameter':
+    def _make_param_cert(self, code: Enum_Parameter, param: Optional[Data_CertParameter] = None, *,  # pylint: disable=unused-argument
+                         version: int,
+                         cert_group: int = 0,
+                         cert_count: int = 0,
+                         cert_id: int = 0,
+                         cert_type: Enum_Certificate | int = Enum_Certificate.X_509_v3,
+                         cert: bytes = b'',
+                         **kwargs: Any) -> Schema_CertParameter:
         """Make HIP ``CERT`` parameter.
 
         Args:
@@ -5442,12 +5444,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             cert=cert,
         )
 
-    def _make_param_notification(self, code: 'Enum_Parameter', param: 'Optional[Data_NotificationParameter]' = None, *,  # pylint: disable=unused-argument
-                                 version: 'int',
-                                 msg_type: 'Enum_NotifyMessage | int' = Enum_NotifyMessage.I2_ACKNOWLEDGEMENT,
-                                 msg: 'bytes' = b'',
-                                 reserved: 'bytes' = b'\x00\x00',
-                                 **kwargs: 'Any') -> 'Schema_NotificationParameter':
+    def _make_param_notification(self, code: Enum_Parameter, param: Optional[Data_NotificationParameter] = None, *,  # pylint: disable=unused-argument
+                                 version: int,
+                                 msg_type: Enum_NotifyMessage | int = Enum_NotifyMessage.I2_ACKNOWLEDGEMENT,
+                                 msg: bytes = b'',
+                                 reserved: bytes = b'\x00\x00',
+                                 **kwargs: Any) -> Schema_NotificationParameter:
         """Make HIP ``NOTIFICATION`` parameter.
 
         Args:
@@ -5483,10 +5485,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             msg=msg,
         )
 
-    def _make_param_echo_request_signed(self, code: 'Enum_Parameter', param: 'Optional[Data_EchoRequestSignedParameter]' = None, *,  # pylint: disable=unused-argument
-                                        version: 'int',
-                                        opaque: 'bytes' = b'',
-                                        **kwargs: 'Any') -> 'Schema_EchoRequestSignedParameter':
+    def _make_param_echo_request_signed(self, code: Enum_Parameter, param: Optional[Data_EchoRequestSignedParameter] = None, *,  # pylint: disable=unused-argument
+                                        version: int,
+                                        opaque: bytes = b'',
+                                        **kwargs: Any) -> Schema_EchoRequestSignedParameter:
         """Make HIP ``ECHO_REQUEST_SIGNED`` parameter.
 
         Args:
@@ -5512,14 +5514,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     @keyword_aliases({'reg_type': 'reg_info',
                       'lifetime': {'min_exponent': 'min_lifetime_exponent',
                                    'max_exponent': 'max_lifetime_exponent'}})
-    def _make_param_reg_info(self, code: 'Enum_Parameter', param: 'Optional[Data_RegInfoParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             min_lifetime: 'timedelta | int | float' = 0,
-                             max_lifetime: 'timedelta | int | float' = 0xf,
-                             min_lifetime_exponent: 'Optional[int]' = None,
-                             max_lifetime_exponent: 'Optional[int]' = None,
-                             reg_info: 'Optional[list[Enum_Registration | int]]' = None,
-                             **kwargs: 'Any') -> 'Schema_RegInfoParameter':
+    def _make_param_reg_info(self, code: Enum_Parameter, param: Optional[Data_RegInfoParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             min_lifetime: timedelta | int | float = 0,
+                             max_lifetime: timedelta | int | float = 0xf,
+                             min_lifetime_exponent: Optional[int] = None,
+                             max_lifetime_exponent: Optional[int] = None,
+                             reg_info: Optional[list[Enum_Registration | int]] = None,
+                             **kwargs: Any) -> Schema_RegInfoParameter:
         """Make HIP ``REG_INFO`` parameter.
 
         Args:
@@ -5586,12 +5588,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             reg_info=reg_type,
         )
 
-    def _make_param_reg_request(self, code: 'Enum_Parameter', param: 'Optional[Data_RegRequestParameter]' = None, *,  # pylint: disable=unused-argument
-                                version: 'int',
-                                lifetime: 'timedelta | int | float' = 0,
-                                lifetime_exponent: 'Optional[int]' = None,
-                                reg_request: 'Optional[list[Enum_Registration | int]]' = None,
-                                **kwargs: 'Any') -> 'Schema_RegRequestParameter':
+    def _make_param_reg_request(self, code: Enum_Parameter, param: Optional[Data_RegRequestParameter] = None, *,  # pylint: disable=unused-argument
+                                version: int,
+                                lifetime: timedelta | int | float = 0,
+                                lifetime_exponent: Optional[int] = None,
+                                reg_request: Optional[list[Enum_Registration | int]] = None,
+                                **kwargs: Any) -> Schema_RegRequestParameter:
         """Make HIP ``REG_REQUEST`` parameter.
 
         Args:
@@ -5639,12 +5641,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             reg_request=reg_type,
         )
 
-    def _make_param_reg_response(self, code: 'Enum_Parameter', param: 'Optional[Data_RegResponseParameter]' = None, *,  # pylint: disable=unused-argument
-                                 version: 'int',
-                                 lifetime: 'timedelta | int | float' = 0,
-                                 lifetime_exponent: 'Optional[int]' = None,
-                                 reg_response: 'Optional[list[Enum_Registration | int]]' = None,
-                                 **kwargs: 'Any') -> 'Schema_RegResponseParameter':
+    def _make_param_reg_response(self, code: Enum_Parameter, param: Optional[Data_RegResponseParameter] = None, *,  # pylint: disable=unused-argument
+                                 version: int,
+                                 lifetime: timedelta | int | float = 0,
+                                 lifetime_exponent: Optional[int] = None,
+                                 reg_response: Optional[list[Enum_Registration | int]] = None,
+                                 **kwargs: Any) -> Schema_RegResponseParameter:
         """Make HIP ``REG_RESPONSE`` parameter.
 
         Args:
@@ -5692,11 +5694,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             reg_response=reg_type,
         )
 
-    def _make_param_reg_failed(self, code: 'Enum_Parameter', param: 'Optional[Data_RegFailedParameter]' = None, *,  # pylint: disable=unused-argument
-                               version: 'int',
-                               failure_type: 'Enum_RegistrationFailure | int' = Enum_RegistrationFailure.Registration_requires_additional_credentials,  # pylint: disable=line-too-long
-                               reg_failed: 'Optional[list[Enum_Registration | int]]' = None,
-                               **kwargs: 'Any') -> 'Schema_RegFailedParameter':
+    def _make_param_reg_failed(self, code: Enum_Parameter, param: Optional[Data_RegFailedParameter] = None, *,  # pylint: disable=unused-argument
+                               version: int,
+                               failure_type: Enum_RegistrationFailure | int = Enum_RegistrationFailure.Registration_requires_additional_credentials,  # pylint: disable=line-too-long
+                               reg_failed: Optional[list[Enum_Registration | int]] = None,
+                               **kwargs: Any) -> Schema_RegFailedParameter:
         """Make HIP ``REG_FAILED`` parameter.
 
         .. versionchanged:: 1.5.0
@@ -5738,13 +5740,13 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             reg_failed=reg_type,
         )
 
-    def _make_param_reg_from(self, code: 'Enum_Parameter', param: 'Optional[Data_RegFromParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             port: 'int' = 0,
-                             protocol: 'Enum_TransType | int' = Enum_TransType.UDP,
-                             address: 'IPv6Address | str | int | bytes' = '::',
-                             reserved: 'bytes' = b'\x00',
-                             **kwargs: 'Any') -> 'Schema_RegFromParameter':
+    def _make_param_reg_from(self, code: Enum_Parameter, param: Optional[Data_RegFromParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             port: int = 0,
+                             protocol: Enum_TransType | int = Enum_TransType.UDP,
+                             address: IPv6Address | str | int | bytes = '::',
+                             reserved: bytes = b'\x00',
+                             **kwargs: Any) -> Schema_RegFromParameter:
         """Make HIP ``REG_FROM`` parameter.
 
         Args:
@@ -5784,10 +5786,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             address=address,
         )
 
-    def _make_param_echo_response_signed(self, code: 'Enum_Parameter', param: 'Optional[Data_EchoResponseSignedParameter]' = None, *,  # pylint: disable=unused-argument
-                                         version: 'int',
-                                         opaque: 'bytes' = b'',
-                                         **kwargs: 'Any') -> 'Schema_EchoResponseSignedParameter':
+    def _make_param_echo_response_signed(self, code: Enum_Parameter, param: Optional[Data_EchoResponseSignedParameter] = None, *,  # pylint: disable=unused-argument
+                                         version: int,
+                                         opaque: bytes = b'',
+                                         **kwargs: Any) -> Schema_EchoResponseSignedParameter:
         """Make HIP ``ECHO_RESPONSE_SIGNED`` parameter.
 
         Args:
@@ -5810,10 +5812,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             opaque=opaque,
         )
 
-    def _make_param_transport_format_list(self, code: 'Enum_Parameter', param: 'Optional[Data_TransportFormatListParameter]' = None, *,  # pylint: disable=unused-argument
-                                          version: 'int',
-                                          formats: 'Optional[list[Enum_Parameter | int]]' = None,
-                                          **kwargs: 'Any') -> 'Schema_TransportFormatListParameter':
+    def _make_param_transport_format_list(self, code: Enum_Parameter, param: Optional[Data_TransportFormatListParameter] = None, *,  # pylint: disable=unused-argument
+                                          version: int,
+                                          formats: Optional[list[Enum_Parameter | int]] = None,
+                                          **kwargs: Any) -> Schema_TransportFormatListParameter:
         """Make HIP ``TRANSPORT_FORMAT_LIST`` parameter.
 
         Args:
@@ -5847,11 +5849,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             formats=tf_type,
         )
 
-    def _make_param_esp_transform(self, code: 'Enum_Parameter', param: 'Optional[Data_ESPTransformParameter]' = None, *,  # pylint: disable=unused-argument
-                                  version: 'int',
-                                  suites: 'Optional[list[Enum_ESPTransformSuite | int]]' = None,
-                                  reserved: 'bytes' = b'\x00\x00',
-                                  **kwargs: 'Any') -> 'Schema_ESPTransformParameter':
+    def _make_param_esp_transform(self, code: Enum_Parameter, param: Optional[Data_ESPTransformParameter] = None, *,  # pylint: disable=unused-argument
+                                  version: int,
+                                  suites: Optional[list[Enum_ESPTransformSuite | int]] = None,
+                                  reserved: bytes = b'\x00\x00',
+                                  **kwargs: Any) -> Schema_ESPTransformParameter:
         """Make HIP ``ESP_TRANSFORM`` parameter.
 
         Args:
@@ -5890,10 +5892,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             suites=suite_id,
         )
 
-    def _make_param_seq_data(self, code: 'Enum_Parameter', param: 'Optional[Data_SeqDataParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             seq: 'int' = 0,
-                             **kwargs: 'Any') -> 'Schema_SeqDataParameter':
+    def _make_param_seq_data(self, code: Enum_Parameter, param: Optional[Data_SeqDataParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             seq: int = 0,
+                             **kwargs: Any) -> Schema_SeqDataParameter:
         """Make HIP ``SEQ_DATA`` parameter.
 
         Args:
@@ -5919,10 +5921,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             seq=self._make_uint(seq, bits=32, name='sequence number', alias=f'HIPv{version}'),
         )
 
-    def _make_param_ack_data(self, code: 'Enum_Parameter', param: 'Optional[Data_AckDataParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             ack: 'Optional[list[int]]' = None,
-                             **kwargs: 'Any') -> 'Schema_AckDataParameter':
+    def _make_param_ack_data(self, code: Enum_Parameter, param: Optional[Data_AckDataParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             ack: Optional[list[int]] = None,
+                             **kwargs: Any) -> Schema_AckDataParameter:
         """Make HIP ``ACK_DATA`` parameter.
 
         Args:
@@ -5954,13 +5956,13 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             ack=ack,
         )
 
-    def _make_param_payload_mic(self, code: 'Enum_Parameter', param: 'Optional[Data_PayloadMICParameter]' = None, *,  # pylint: disable=unused-argument
-                                version: 'int',
-                                next: 'Enum_TransType | int' = Enum_TransType.UDP,
-                                payload: 'bytes' = b'\x00\x00\x00\x00',
-                                mic: 'bytes' = b'',
-                                reserved: 'bytes' = b'\x00\x00\x00',
-                                **kwargs: 'Any') -> 'Schema_PayloadMICParameter':
+    def _make_param_payload_mic(self, code: Enum_Parameter, param: Optional[Data_PayloadMICParameter] = None, *,  # pylint: disable=unused-argument
+                                version: int,
+                                next: Enum_TransType | int = Enum_TransType.UDP,
+                                payload: bytes = b'\x00\x00\x00\x00',
+                                mic: bytes = b'',
+                                reserved: bytes = b'\x00\x00\x00',
+                                **kwargs: Any) -> Schema_PayloadMICParameter:
         """Make HIP ``PAYLOAD_MIC`` parameter.
 
         Args:
@@ -5999,11 +6001,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             mic=mic,
         )
 
-    def _make_param_transaction_id(self, code: 'Enum_Parameter', param: 'Optional[Data_TransactionIDParameter]' = None, *,  # pylint: disable=unused-argument
-                                   version: 'int',
-                                   id: 'int' = 0,
-                                   id_len: 'Optional[int]' = None,
-                                   **kwargs: 'Any') -> 'Schema_TransactionIDParameter':
+    def _make_param_transaction_id(self, code: Enum_Parameter, param: Optional[Data_TransactionIDParameter] = None, *,  # pylint: disable=unused-argument
+                                   version: int,
+                                   id: int = 0,
+                                   id_len: Optional[int] = None,
+                                   **kwargs: Any) -> Schema_TransactionIDParameter:
         """Make HIP ``TRANSACTION_ID`` parameter.
 
         Args:
@@ -6044,11 +6046,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             id=id,
         )
 
-    def _make_param_overlay_id(self, code: 'Enum_Parameter', param: 'Optional[Data_OverlayIDParameter]' = None, *,  # pylint: disable=unused-argument
-                               version: 'int',
-                               id: 'int' = 0,
-                               id_len: 'Optional[int]' = None,
-                               **kwargs: 'Any') -> 'Schema_OverlayIDParameter':
+    def _make_param_overlay_id(self, code: Enum_Parameter, param: Optional[Data_OverlayIDParameter] = None, *,  # pylint: disable=unused-argument
+                               version: int,
+                               id: int = 0,
+                               id_len: Optional[int] = None,
+                               **kwargs: Any) -> Schema_OverlayIDParameter:
         """Make HIP ``OVERLAY_ID`` parameter.
 
         Args:
@@ -6091,14 +6093,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
     @keyword_aliases({'flags': {'symmetric': 'symmetric', 'must_follow': 'must_follow',
                                 'reserved': 'flags_reserved'}})
-    def _make_param_route_dst(self, code: 'Enum_Parameter', param: 'Optional[Data_RouteDstParameter]' = None, *,  # pylint: disable=unused-argument
-                              version: 'int',
-                              symmetric: 'bool' = False,
-                              must_follow: 'bool' = False,
-                              flags_reserved: 'int' = 0,
-                              hit: 'Optional[list[bytes | str | int | IPv6Address]]' = None,
-                              reserved: 'bytes' = b'\x00\x00',
-                              **kwargs: 'Any') -> 'Schema_RouteDstParameter':
+    def _make_param_route_dst(self, code: Enum_Parameter, param: Optional[Data_RouteDstParameter] = None, *,  # pylint: disable=unused-argument
+                              version: int,
+                              symmetric: bool = False,
+                              must_follow: bool = False,
+                              flags_reserved: int = 0,
+                              hit: Optional[list[bytes | str | int | IPv6Address]] = None,
+                              reserved: bytes = b'\x00\x00',
+                              **kwargs: Any) -> Schema_RouteDstParameter:
         """Make HIP ``ROUTE_DST`` parameter.
 
         Args:
@@ -6150,11 +6152,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             hit=hit_list,
         )
 
-    def _make_param_hip_transport_mode(self, code: 'Enum_Parameter', param: 'Optional[Data_HIPTransportModeParameter]' = None, *,  # pylint: disable=unused-argument
-                                       version: 'int',
-                                       port: 'int' = 0,
-                                       modes: 'Optional[list[Enum_Transport | int]]' = None,
-                                       **kwargs: 'Any') -> 'Schema_HIPTransportModeParameter':
+    def _make_param_hip_transport_mode(self, code: Enum_Parameter, param: Optional[Data_HIPTransportModeParameter] = None, *,  # pylint: disable=unused-argument
+                                       version: int,
+                                       port: int = 0,
+                                       modes: Optional[list[Enum_Transport | int]] = None,
+                                       **kwargs: Any) -> Schema_HIPTransportModeParameter:
         """Make HIP ``HIP_TRANSPORT_MODE`` parameter.
 
         Args:
@@ -6188,10 +6190,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             mode=mode_id,
         )
 
-    def _make_param_hip_mac(self, code: 'Enum_Parameter', param: 'Optional[Data_HIPMACParameter]' = None, *,  # pylint: disable=unused-argument
-                            version: 'int',
-                            hmac: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_HIPMACParameter':
+    def _make_param_hip_mac(self, code: Enum_Parameter, param: Optional[Data_HIPMACParameter] = None, *,  # pylint: disable=unused-argument
+                            version: int,
+                            hmac: bytes = b'',
+                            **kwargs: Any) -> Schema_HIPMACParameter:
         """Make HIP ``HIP_MAC`` parameter.
 
         Args:
@@ -6214,10 +6216,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             hmac=hmac,
         )
 
-    def _make_param_hip_mac_2(self, code: 'Enum_Parameter', param: 'Optional[Data_HIPMAC2Parameter]' = None, *,  # pylint: disable=unused-argument
-                              version: 'int',
-                              hmac: 'bytes' = b'',
-                              **kwargs: 'Any') -> 'Schema_HIPMAC2Parameter':
+    def _make_param_hip_mac_2(self, code: Enum_Parameter, param: Optional[Data_HIPMAC2Parameter] = None, *,  # pylint: disable=unused-argument
+                              version: int,
+                              hmac: bytes = b'',
+                              **kwargs: Any) -> Schema_HIPMAC2Parameter:
         """Make HIP ``HIP_MAC_2`` parameter.
 
         Args:
@@ -6240,11 +6242,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             hmac=hmac,
         )
 
-    def _make_param_hip_signature_2(self, code: 'Enum_Parameter', param: 'Optional[Data_HIPSignature2Parameter]' = None, *,  # pylint: disable=unused-argument
-                                    version: 'int',
-                                    algorithm: 'Enum_HIAlgorithm | int' = Enum_HIAlgorithm.NULL_ENCRYPT,
-                                    signature: 'bytes' = b'',
-                                    **kwargs: 'Any') -> 'Schema_HIPSignature2Parameter':
+    def _make_param_hip_signature_2(self, code: Enum_Parameter, param: Optional[Data_HIPSignature2Parameter] = None, *,  # pylint: disable=unused-argument
+                                    version: int,
+                                    algorithm: Enum_HIAlgorithm | int = Enum_HIAlgorithm.NULL_ENCRYPT,
+                                    signature: bytes = b'',
+                                    **kwargs: Any) -> Schema_HIPSignature2Parameter:
         """Make HIP ``HIP_SIGNATURE_2`` parameter.
 
         Args:
@@ -6276,11 +6278,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             signature=signature,
         )
 
-    def _make_param_hip_signature(self, code: 'Enum_Parameter', param: 'Optional[Data_HIPSignatureParameter]' = None, *,  # pylint: disable=unused-argument
-                                  version: 'int',
-                                  algorithm: 'Enum_HIAlgorithm | int' = Enum_HIAlgorithm.NULL_ENCRYPT,
-                                  signature: 'bytes' = b'',
-                                  **kwargs: 'Any') -> 'Schema_HIPSignatureParameter':
+    def _make_param_hip_signature(self, code: Enum_Parameter, param: Optional[Data_HIPSignatureParameter] = None, *,  # pylint: disable=unused-argument
+                                  version: int,
+                                  algorithm: Enum_HIAlgorithm | int = Enum_HIAlgorithm.NULL_ENCRYPT,
+                                  signature: bytes = b'',
+                                  **kwargs: Any) -> Schema_HIPSignatureParameter:
         """Make HIP ``HIP_SIGNATURE`` parameter.
 
         Args:
@@ -6312,10 +6314,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             signature=signature,
         )
 
-    def _make_param_echo_response_unsigned(self, code: 'Enum_Parameter', param: 'Optional[Data_EchoResponseUnsignedParameter]' = None, *,  # pylint: disable=unused-argument
-                                           version: 'int',
-                                           opaque: 'bytes' = b'',
-                                           **kwargs: 'Any') -> 'Schema_EchoResponseUnsignedParameter':
+    def _make_param_echo_response_unsigned(self, code: Enum_Parameter, param: Optional[Data_EchoResponseUnsignedParameter] = None, *,  # pylint: disable=unused-argument
+                                           version: int,
+                                           opaque: bytes = b'',
+                                           **kwargs: Any) -> Schema_EchoResponseUnsignedParameter:
         """Make HIP ``ECHO_RESPONSE_UNSIGNED`` parameter.
 
         Args:
@@ -6338,10 +6340,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             opaque=opaque,
         )
 
-    def _make_param_echo_request_unsigned(self, code: 'Enum_Parameter', param: 'Optional[Data_EchoRequestUnsignedParameter]' = None, *,  # pylint: disable=unused-argument
-                                          version: 'int',
-                                          opaque: 'bytes' = b'',
-                                          **kwargs: 'Any') -> 'Schema_EchoRequestUnsignedParameter':
+    def _make_param_echo_request_unsigned(self, code: Enum_Parameter, param: Optional[Data_EchoRequestUnsignedParameter] = None, *,  # pylint: disable=unused-argument
+                                          version: int,
+                                          opaque: bytes = b'',
+                                          **kwargs: Any) -> Schema_EchoRequestUnsignedParameter:
         """Make HIP ``ECHO_REQUEST_UNSIGNED`` parameter.
 
         Args:
@@ -6364,13 +6366,13 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             opaque=opaque,
         )
 
-    def _make_param_relay_from(self, code: 'Enum_Parameter', param: 'Optional[Data_RelayFromParameter]' = None, *,  # pylint: disable=unused-argument
-                               version: 'int',
-                               port: 'int' = 0,
-                               protocol: 'Enum_TransType | int' = Enum_TransType.UDP,
-                               address: 'IPv6Address | str | int | bytes' = '::',
-                               reserved: 'bytes' = b'\x00',
-                               **kwargs: 'Any') -> 'Schema_RelayFromParameter':
+    def _make_param_relay_from(self, code: Enum_Parameter, param: Optional[Data_RelayFromParameter] = None, *,  # pylint: disable=unused-argument
+                               version: int,
+                               port: int = 0,
+                               protocol: Enum_TransType | int = Enum_TransType.UDP,
+                               address: IPv6Address | str | int | bytes = '::',
+                               reserved: bytes = b'\x00',
+                               **kwargs: Any) -> Schema_RelayFromParameter:
         """Make HIP ``RELAY_FROM`` parameter.
 
         Args:
@@ -6411,13 +6413,13 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             address=address,
         )
 
-    def _make_param_relay_to(self, code: 'Enum_Parameter', param: 'Optional[Data_RelayToParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             port: 'int' = 0,
-                             protocol: 'Enum_TransType | int' = Enum_TransType.UDP,
-                             address: 'IPv6Address | str | int | bytes' = '::',
-                             reserved: 'bytes' = b'\x00',
-                             **kwargs: 'Any') -> 'Schema_RelayToParameter':
+    def _make_param_relay_to(self, code: Enum_Parameter, param: Optional[Data_RelayToParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             port: int = 0,
+                             protocol: Enum_TransType | int = Enum_TransType.UDP,
+                             address: IPv6Address | str | int | bytes = '::',
+                             reserved: bytes = b'\x00',
+                             **kwargs: Any) -> Schema_RelayToParameter:
         """Make HIP ``RELAY_TO`` parameter.
 
         Args:
@@ -6458,11 +6460,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             address=address,
         )
 
-    def _make_param_overlay_ttl(self, code: 'Enum_Parameter', param: 'Optional[Data_OverlayTTLParameter]' = None, *,  # pylint: disable=unused-argument
-                                version: 'int',
-                                ttl: 'int' = 0,
-                                reserved: 'bytes' = b'\x00\x00',
-                                **kwargs: 'Any') -> 'Schema_OverlayTTLParameter':
+    def _make_param_overlay_ttl(self, code: Enum_Parameter, param: Optional[Data_OverlayTTLParameter] = None, *,  # pylint: disable=unused-argument
+                                version: int,
+                                ttl: int = 0,
+                                reserved: bytes = b'\x00\x00',
+                                **kwargs: Any) -> Schema_OverlayTTLParameter:
         """Make HIP ``OVERLAY_TTL`` parameter.
 
         Args:
@@ -6504,14 +6506,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
     @keyword_aliases({'flags': {'symmetric': 'symmetric', 'must_follow': 'must_follow',
                                 'reserved': 'flags_reserved'}})
-    def _make_param_route_via(self, code: 'Enum_Parameter', param: 'Optional[Data_RouteViaParameter]' = None, *,  # pylint: disable=unused-argument
-                              version: 'int',
-                              symmetric: 'bool' = False,
-                              must_follow: 'bool' = False,
-                              flags_reserved: 'int' = 0,
-                              hit: 'Optional[list[IPv6Address | bytes | str | int]]' = None,
-                              reserved: 'bytes' = b'\x00\x00',
-                              **kwargs: 'Any') -> 'Schema_RouteViaParameter':
+    def _make_param_route_via(self, code: Enum_Parameter, param: Optional[Data_RouteViaParameter] = None, *,  # pylint: disable=unused-argument
+                              version: int,
+                              symmetric: bool = False,
+                              must_follow: bool = False,
+                              flags_reserved: int = 0,
+                              hit: Optional[list[IPv6Address | bytes | str | int]] = None,
+                              reserved: bytes = b'\x00\x00',
+                              **kwargs: Any) -> Schema_RouteViaParameter:
         """Make HIP ``ROUTE_VIA`` parameter.
 
         Args:
@@ -6563,10 +6565,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             hit=hit_list,
         )
 
-    def _make_param_from(self, code: 'Enum_Parameter', param: 'Optional[Data_FromParameter]' = None, *,  # pylint: disable=unused-argument
-                         version: 'int',
-                         address: 'IPv6Address | str | int | bytes' = '::',
-                         **kwargs: 'Any') -> 'Schema_FromParameter':
+    def _make_param_from(self, code: Enum_Parameter, param: Optional[Data_FromParameter] = None, *,  # pylint: disable=unused-argument
+                         version: int,
+                         address: IPv6Address | str | int | bytes = '::',
+                         **kwargs: Any) -> Schema_FromParameter:
         """Make HIP ``FROM`` parameter.
 
         Args:
@@ -6590,10 +6592,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             address=address,
         )
 
-    def _make_param_rvs_hmac(self, code: 'Enum_Parameter', param: 'Optional[Data_RVSHMACParameter]' = None, *,  # pylint: disable=unused-argument
-                             version: 'int',
-                             hmac: 'bytes' = b'',
-                             **kwargs: 'Any') -> 'Schema_RVSHMACParameter':
+    def _make_param_rvs_hmac(self, code: Enum_Parameter, param: Optional[Data_RVSHMACParameter] = None, *,  # pylint: disable=unused-argument
+                             version: int,
+                             hmac: bytes = b'',
+                             **kwargs: Any) -> Schema_RVSHMACParameter:
         """Make HIP ``RVS_HMAC`` parameter.
 
         Args:
@@ -6616,10 +6618,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             hmac=hmac,
         )
 
-    def _make_param_via_rvs(self, code: 'Enum_Parameter', param: 'Optional[Data_ViaRVSParameter]' = None, *,  # pylint: disable=unused-argument
-                            version: 'int',
-                            address: 'Optional[list[IPv6Address | bytes | str | int]]' = None,
-                            **kwargs: 'Any') -> 'Schema_ViaRVSParameter':
+    def _make_param_via_rvs(self, code: Enum_Parameter, param: Optional[Data_ViaRVSParameter] = None, *,  # pylint: disable=unused-argument
+                            version: int,
+                            address: Optional[list[IPv6Address | bytes | str | int]] = None,
+                            **kwargs: Any) -> Schema_ViaRVSParameter:
         """Make HIP ``VIA_RVS`` parameter.
 
         Args:
@@ -6644,10 +6646,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             address=addr_list,
         )
 
-    def _make_param_relay_hmac(self, code: 'Enum_Parameter', param: 'Optional[Data_RelayHMACParameter]' = None, *,  # pylint: disable=unused-argument
-                               version: 'int',
-                               hmac: 'bytes' = b'',
-                               **kwargs: 'Any') -> 'Schema_RelayHMACParameter':
+    def _make_param_relay_hmac(self, code: Enum_Parameter, param: Optional[Data_RelayHMACParameter] = None, *,  # pylint: disable=unused-argument
+                               version: int,
+                               hmac: bytes = b'',
+                               **kwargs: Any) -> Schema_RelayHMACParameter:
         """Make HIP ``RELAY_HMAC`` parameter.
 
         Args:
@@ -6671,7 +6673,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         )
 
     @staticmethod
-    def _read_puzzle_lifetime(octet: 'int') -> 'Optional[timedelta]':
+    def _read_puzzle_lifetime(octet: int) -> Optional[timedelta]:
         """Decode a ``PUZZLE`` ``Lifetime`` octet into a duration.
 
         :rfc:`7401#section-5.2.4` gives the lifetime as ``2^(value - 32)``
@@ -6693,7 +6695,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             return None
 
     @staticmethod
-    def _read_registration_lifetime(octet: 'int') -> 'timedelta':
+    def _read_registration_lifetime(octet: int) -> timedelta:
         """Decode a registration ``Lifetime`` octet into a duration.
 
         :rfc:`8003#section-4.1` encodes the registration lifetimes of
@@ -6722,8 +6724,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return datetime.timedelta(seconds=2 ** ((octet - 64) / 8))
 
     @staticmethod
-    def _make_registration_lifetime(code: 'Enum_Parameter', version: 'int',
-                                    lifetime: 'timedelta | int | float') -> 'int':
+    def _make_registration_lifetime(code: Enum_Parameter, version: int,
+                                    lifetime: timedelta | int | float) -> int:
         """Encode a registration ``Lifetime`` octet.
 
         The inverse of :meth:`_read_registration_lifetime`, rounding down to the
@@ -6772,9 +6774,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                 'one-octet Lifetime field')
         return octet
 
-    def _make_lifetime_octet(self, code: 'Enum_Parameter', version: 'int',
-                             exponent: 'Optional[int]',
-                             lifetime: 'timedelta | int | float') -> 'int':
+    def _make_lifetime_octet(self, code: Enum_Parameter, version: int,
+                             exponent: Optional[int],
+                             lifetime: timedelta | int | float) -> int:
         """Resolve a registration ``Lifetime`` octet from either input form.
 
         An explicit ``exponent`` is the octet and wins, as a parsed parameter's
@@ -6802,9 +6804,9 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             return self._make_registration_lifetime(code, version, lifetime)
         return self._make_uint(exponent, bits=8, name='lifetime', alias=f'HIPv{version}')
 
-    def _make_hip_param_data(self, meth: 'ParameterConstructor', code: 'Enum_Parameter',
-                             param: 'Data_Parameter', *,
-                             version: 'int') -> 'Schema_Parameter':
+    def _make_hip_param_data(self, meth: ParameterConstructor, code: Enum_Parameter,
+                             param: Data_Parameter, *,
+                             version: int) -> Schema_Parameter:
         """Make a HIP parameter from the data model its reader produced.
 
         The parsed parameter goes to ``meth`` **positionally**. Expanding it as
@@ -6833,8 +6835,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return data
 
     @staticmethod
-    def _make_puzzle_lifetime(code: 'Enum_Parameter', version: 'int',
-                              lifetime: 'timedelta | int | float') -> 'int':
+    def _make_puzzle_lifetime(code: Enum_Parameter, version: int,
+                              lifetime: timedelta | int | float) -> int:
         """Encode a ``PUZZLE`` ``Lifetime`` octet.
 
         :rfc:`7401#section-5.2.4` gives the puzzle lifetime as ``2^(value - 32)``
@@ -6883,8 +6885,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                 'one-octet Lifetime field')
         return octet
 
-    def _make_puzzle_field_width(self, code: 'Enum_Parameter', version: 'int',
-                                 rhash_len: 'Optional[int]', *values: 'int') -> 'int':
+    def _make_puzzle_field_width(self, code: Enum_Parameter, version: int,
+                                 rhash_len: Optional[int], *values: int) -> int:
         """Resolve the on-wire width of a ``PUZZLE``/``SOLUTION`` payload field.
 
         ``Random #I`` and ``Puzzle solution #J`` are each exactly ``RHASH_len / 8``
@@ -6965,8 +6967,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                                 f'a {bits}-bit value does not fit a {rhash_len}-bit field')
         return rhash_len // 8
 
-    def _make_identifier_width(self, code: 'Enum_Parameter', version: 'int',
-                               id_len: 'Optional[int]', identifier: 'int') -> 'int':
+    def _make_identifier_width(self, code: Enum_Parameter, version: int,
+                               id_len: Optional[int], identifier: int) -> int:
         """Resolve the on-wire width of an opaque ``Identifier`` field.
 
         ``TRANSACTION_ID`` (:rfc:`6078#section-4.4`) and ``OVERLAY_ID``
@@ -7021,8 +7023,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return id_len
 
     @staticmethod
-    def _read_id_list(ids: 'list[Any]', *, code: 'Enum_Parameter', version: 'int', name: 'str',
-                      drop: 'bool' = True) -> 'tuple[tuple[Any, ...], bytes]':
+    def _read_id_list(ids: list[Any], *, code: Enum_Parameter, version: int, name: str,
+                      drop: bool = True) -> tuple[tuple[Any, ...], bytes]:
         """Read the IDs of a list whose sender sends at most six.
 
         A sender of a ``HIP_CIPHER`` (:rfc:`7401#section-5.2.8`), a
@@ -7067,8 +7069,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 b''.join(int(item).to_bytes(2, 'big') for item in ids[ID_LIST_LIMIT:]))
 
     @staticmethod
-    def _make_id_list(ids: 'tuple[Any, ...]', excess: 'Any', namespace: 'Callable[[int], Any]', *,
-                      code: 'Enum_Parameter', version: 'int', name: 'str') -> 'tuple[Any, ...]':
+    def _make_id_list(ids: tuple[Any, ...], excess: Any, namespace: Callable[[int], Any], *,
+                      code: Enum_Parameter, version: int, name: str) -> tuple[Any, ...]:
         """Make the IDs of a list whose sender sends at most six, from parsed data.
 
         Args:
@@ -7102,16 +7104,16 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     # mapping, so the mapping is spread first and a bare address then taken as ``ip`` (#3628).
     @keyword_aliases({'locator': {'spi': 'spi', 'ip': 'ip'}})
     @keyword_aliases({'locator': 'ip'})
-    def _make_locator(self, code: 'Enum_Parameter', version: 'int',
-                      entry: 'Optional[Data_Locator]' = None, /, *,
-                      traffic: 'int' = 0,
-                      type: 'Optional[int]' = None,
-                      preferred: 'bool' = False,
-                      reserved: 'int' = 0,
-                      lifetime: 'timedelta | int' = 0,
-                      ip: 'IPv6Address | bytes | int | str' = '::',
-                      spi: 'Optional[int]' = None,
-                      **kwargs: 'Any') -> 'Schema_Locator':
+    def _make_locator(self, code: Enum_Parameter, version: int,
+                      entry: Optional[Data_Locator] = None, /, *,
+                      traffic: int = 0,
+                      type: Optional[int] = None,
+                      preferred: bool = False,
+                      reserved: int = 0,
+                      lifetime: timedelta | int = 0,
+                      ip: IPv6Address | bytes | int | str = '::',
+                      spi: Optional[int] = None,
+                      **kwargs: Any) -> Schema_Locator:
         """Make a locator of a HIP ``LOCATOR_SET`` parameter.
 
         Args:
@@ -7214,10 +7216,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             value=data,
         )
 
-    def _verify_hip_mac(self, hip: 'Data_HIP',
-                        param: 'Data_HIPMACParameter | Data_HIPMAC2Parameter | Data_RVSHMACParameter | Data_RelayHMACParameter',  # pylint: disable=line-too-long
-                        offset: 'int',
-                        context: 'HIPContext') -> 'tuple[HIPAuthStatus, Optional[str]]':
+    def _verify_hip_mac(self, hip: Data_HIP,
+                        param: Data_HIPMACParameter | Data_HIPMAC2Parameter | Data_RVSHMACParameter | Data_RelayHMACParameter,  # pylint: disable=line-too-long
+                        offset: int,
+                        context: HIPContext) -> tuple[HIPAuthStatus, Optional[str]]:
         """Verify a ``HIP_MAC``, ``HIP_MAC_2``, ``RVS_HMAC`` or ``RELAY_HMAC`` parameter.
 
         Each covers the header and the parameters before it, as :meth:`_auth_scope`
@@ -7274,10 +7276,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 return HIPAuthStatus.VALID, None
         return HIPAuthStatus.INVALID, 'the HMAC does not verify'
 
-    def _verify_hip_signature(self, hip: 'Data_HIP',
-                              param: 'Data_HIPSignatureParameter | Data_HIPSignature2Parameter',
-                              offset: 'int', puzzle: 'Optional[int]',
-                              context: 'HIPContext') -> 'tuple[HIPAuthStatus, Optional[str]]':
+    def _verify_hip_signature(self, hip: Data_HIP,
+                              param: Data_HIPSignatureParameter | Data_HIPSignature2Parameter,
+                              offset: int, puzzle: Optional[int],
+                              context: HIPContext) -> tuple[HIPAuthStatus, Optional[str]]:
         """Verify a ``HIP_SIGNATURE`` or ``HIP_SIGNATURE_2`` parameter (:rfc:`7401#section-6.4.2`).
 
         Args:
@@ -7301,8 +7303,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             scope = self._auth_scope(offset)
         return identity.verify(param.algorithm, param.signature, cast('bytes', scope))
 
-    def _auth_scope(self, end: 'int', extra: 'bytes' = b'', *, receiver: 'bool' = False,
-                    puzzle: 'Optional[int]' = None) -> 'Optional[bytes]':
+    def _auth_scope(self, end: int, extra: bytes = b'', *, receiver: bool = False,
+                    puzzle: Optional[int] = None) -> Optional[bytes]:
         """Build the octets an HMAC or a signature covers (:rfc:`7401#section-6.4`).
 
         They are the header and the parameters before ``end``, then ``extra``,
@@ -7335,7 +7337,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             scope[puzzle + 6:puzzle + 4 + length] = bytes(max(length - 2, 0))
         return bytes(scope)
 
-    def _reread_param(self, octets: 'bytes', *, version: 'int') -> 'Optional[Data_Parameter]':
+    def _reread_param(self, octets: bytes, *, version: int) -> Optional[Data_Parameter]:
         """Read the octets of one parameter as an I1 packet holding them alone reads them.
 
         Args:

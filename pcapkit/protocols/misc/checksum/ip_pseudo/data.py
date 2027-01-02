@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for the IP pseudo-header"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -24,17 +25,17 @@ class IP_Pseudo(Protocol):
     """
 
     #: IP version of the enclosing layer.
-    version: 'Literal[4, 6]'
+    version: Literal[4, 6]
     #: Source address.
-    src: 'IPv4Address | IPv6Address'
+    src: IPv4Address | IPv6Address
     #: Destination address.
-    dst: 'IPv4Address | IPv6Address'
+    dst: IPv4Address | IPv6Address
     #: Upper-layer protocol number.
-    protocol: 'TransType'
+    protocol: TransType
     #: Upper-layer packet length, header included.
-    len: 'int'
+    len: int
     #: Reserved octets, as parsed.
-    zero: 'bytes'
+    zero: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'Literal[4, 6]', src: 'IPv4Address | IPv6Address', dst: 'IPv4Address | IPv6Address', protocol: 'TransType', len: 'int', zero: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, version: Literal[4, 6], src: IPv4Address | IPv6Address, dst: IPv4Address | IPv6Address, protocol: TransType, len: int, zero: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long

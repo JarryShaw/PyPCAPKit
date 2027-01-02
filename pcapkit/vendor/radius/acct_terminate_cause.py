@@ -9,6 +9,7 @@ Acct-Terminate-Cause**, which is automatically generating
 :class:`pcapkit.const.radius.acct_terminate_cause.AcctTerminateCause`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

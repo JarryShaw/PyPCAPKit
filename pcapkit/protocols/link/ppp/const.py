@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from pcapkit.const.ppp.atcp_option import ATCPOption as Enum_ATCPOption
 from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption

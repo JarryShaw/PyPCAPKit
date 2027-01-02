@@ -13,6 +13,8 @@ Membership Query with a non-zero ``max_resp_time`` is IGMPv2, not IGMPv1.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.internet.igmp.data import IGMP as Data_IGMP
@@ -34,12 +36,12 @@ class IGMPv1(IGMPBase[Data_IGMP, Schema_IGMP],
     ##########################################################################
 
     @property
-    def version(self) -> 'Literal[1]':
+    def version(self) -> Literal[1]:
         """IGMP version this class reads, ``1``."""
         return 1
 
     @property
-    def alias(self) -> 'Literal["IGMPv1"]':
+    def alias(self) -> Literal["IGMPv1"]:
         """Acronym of corresponding protocol, as :rfc:`2236#section-2.1` names it.
 
         .. versionchanged:: 1.12.0
@@ -54,7 +56,7 @@ class IGMPv1(IGMPBase[Data_IGMP, Schema_IGMP],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IGMP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["IGMP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         :rfc:`1112` names the protocol ``IGMP``, without a version.

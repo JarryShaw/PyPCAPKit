@@ -9,6 +9,8 @@
 TCP flows from a series of packets and connections.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, overload
 
 from pcapkit.foundation.traceflow.data import Deferred
@@ -155,7 +157,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         #: The reassembly segment model, imported on the first flow that needs it
         #: and cached so that :meth:`_make_segment` does not import per packet. Set
         #: only when ``analyze`` is on, which is the only time it is read.
-        _reasm_packet: 'type[Any]'
+        _reasm_packet: type[Any]
 
     ##########################################################################
     # Defaults.
@@ -170,7 +172,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
     # Methods.
     ##########################################################################
 
-    def dump(self, packet: 'Packet[_AT]') -> 'None':
+    def dump(self, packet: Packet[_AT]) -> None:
         """Dump frame to output files.
 
         Arguments:
@@ -189,11 +191,11 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             self._finalise(bufid)
 
     @overload
-    def trace(self, packet: 'Packet[_AT]', *, output: 'Literal[True]' = ...) -> 'Dumper': ...
+    def trace(self, packet: Packet[_AT], *, output: Literal[True] = ...) -> Dumper: ...
     @overload
-    def trace(self, packet: 'Packet[_AT]', *, output: 'Literal[False]' = ...) -> 'str': ...
+    def trace(self, packet: Packet[_AT], *, output: Literal[False] = ...) -> str: ...
 
-    def trace(self, packet: 'Packet[_AT]', *, output: 'bool' = False) -> 'Dumper | str':
+    def trace(self, packet: Packet[_AT], *, output: bool = False) -> Dumper | str:
         """Trace packets.
 
         Arguments:
@@ -222,7 +224,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             self._finalise(bufid)
         return buffer.fpout if output else buffer.label
 
-    def finish(self) -> 'None':
+    def finish(self) -> None:
         """Finalise every flow still being traced.
 
         The end of the capture can prove a bidirectional flow is over, as a new
@@ -244,7 +246,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             self.__cached__['submit'] = None
             super().finish()
 
-    def submit(self) -> 'tuple[Index, ...]':
+    def submit(self) -> tuple[Index, ...]:
         """Submit traced TCP flows.
 
         Returns:
@@ -297,7 +299,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
     # Utilities.
     ##########################################################################
 
-    def _record(self, packet: 'Packet[_AT]') -> 'tuple[BufferID, bool]':
+    def _record(self, packet: Packet[_AT]) -> tuple[BufferID, bool]:
         """Record a packet in its flow, opening it or superseding the flow on its endpoints.
 
         Arguments:
@@ -389,7 +391,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         # SYN on the same endpoints, handled above, or the end of the capture.
         return BUFID, not self._bidir and FIN
 
-    def _make_index(self, buffer: 'Buffer[_AT]') -> 'Index':
+    def _make_index(self, buffer: Buffer[_AT]) -> Index:
         """Report a flow's buffer as its index entry.
 
         Arguments:
@@ -413,7 +415,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             packet=None if buffer.reassembly is None else Deferred(buffer.reassembly),
         )
 
-    def _make_reassembly(self) -> 'Optional[TCP_Reassembly]':
+    def _make_reassembly(self) -> Optional[TCP_Reassembly]:
         """Build the reassembler a new flow will feed, if analysis was asked for.
 
         Returns:
@@ -449,7 +451,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         reassembly._parse_keywords = dict(self._parse_keywords)
         return reassembly
 
-    def _make_segment(self, packet: 'Packet[_AT]') -> 'Any':
+    def _make_segment(self, packet: Packet[_AT]) -> Any:
         """Describe a traced packet the way the reassembler expects a segment.
 
         Arguments:
@@ -491,7 +493,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             timestamp=packet.timestamp,          # capture timestamp
         )
 
-    def _supersedes(self, buffer: 'Buffer[_AT]', packet: 'Packet[_AT]', ack: 'Optional[bool]') -> 'bool':
+    def _supersedes(self, buffer: Buffer[_AT], packet: Packet[_AT], ack: Optional[bool]) -> bool:
         """Whether a SYN opens a new connection on an open flow's endpoints.
 
         Arguments:
@@ -535,7 +537,7 @@ class TCP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         return base is not None and (packet.seq != base or bool(buffer.fin) or buffer.reset)
 
     @staticmethod
-    def _ended(buffer: 'Buffer[_AT]') -> 'bool':
+    def _ended(buffer: Buffer[_AT]) -> bool:
         """Whether a flow's connection has been seen to end.
 
         Arguments:

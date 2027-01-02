@@ -40,6 +40,8 @@ follows them. Another type's 16 octets are kept as captured.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 
@@ -139,24 +141,24 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
     """
 
     #: Octets of the message, its payload left out, as :meth:`read` reads them.
-    _length: 'int'
+    _length: int
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Routing Information Protocol version 2"]':
+    def name(self) -> Literal["Routing Information Protocol version 2"]:
         """Name of current protocol."""
         return 'Routing Information Protocol version 2'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the octets of its message."""
         return self._length
 
     @property
-    def command(self) -> 'Enum_Command':
+    def command(self) -> Enum_Command:
         """Command."""
         return self._info.command
 
@@ -165,7 +167,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["RIPv2"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["RIPv2"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -174,7 +176,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
         """
         return ('RIPv2',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RIPv2':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_RIPv2:  # pylint: disable=unused-argument
         """Read Routing Information Protocol version 2.
 
         Structure of RIPv2 message [:rfc:`2453`]:
@@ -264,17 +266,17 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
         return self._decode_next_layer(rip, -1, payload)
 
     def make(self, *,
-             command: 'Enum_Command | int' = Enum_Command.Request,
-             version: 'int' = 2,
-             reserved: 'int' = 0,
-             trigger: 'Optional[Data_Trigger | Mapping[str, Any]]' = None,
-             update_request: 'Optional[Data_UpdateRequest | Mapping[str, Any]]' = None,
-             update: 'Optional[Data_Update | Mapping[str, Any]]' = None,
-             auth: 'Optional[Data_PasswordAuthentication | Data_CryptographicAuthentication | Data_OtherAuthentication | Mapping[str, Any]]' = None,
-             entries: 'Iterable[Data_Entry | Data_OtherEntry | Mapping[str, Any]]' = (),
-             auth_trailer: 'Optional[Data_AuthenticationTrailer | Mapping[str, Any]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_RIPv2':
+             command: Enum_Command | int = Enum_Command.Request,
+             version: int = 2,
+             reserved: int = 0,
+             trigger: Optional[Data_Trigger | Mapping[str, Any]] = None,
+             update_request: Optional[Data_UpdateRequest | Mapping[str, Any]] = None,
+             update: Optional[Data_Update | Mapping[str, Any]] = None,
+             auth: Optional[Data_PasswordAuthentication | Data_CryptographicAuthentication | Data_OtherAuthentication | Mapping[str, Any]] = None,
+             entries: Iterable[Data_Entry | Data_OtherEntry | Mapping[str, Any]] = (),
+             auth_trailer: Optional[Data_AuthenticationTrailer | Mapping[str, Any]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_RIPv2:
         """Make (construct) packet data.
 
         Args:
@@ -356,7 +358,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_RIPv2') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_RIPv2) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -370,8 +372,8 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
         # NOTE: The version reads the cut record, which no entry of the table can (#2880, #4407).
         return {**super()._make_data(data), 'version': cls._rebuilt_version(data, 2)}
 
-    def _check_crypto(self, auth: 'Schema_Authentication', command: 'int', start: 'int',
-                      length: 'Optional[int]') -> 'None':
+    def _check_crypto(self, auth: Schema_Authentication, command: int, start: int,
+                      length: Optional[int]) -> None:
         """Refuse cryptographic authentication whose RIPv2 Packet Length does not fit the message.
 
         Args:
@@ -399,8 +401,8 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             raise ProtocolError(f'RIPv2: {length - auth.packet_length} octet(s) of authentication trailer '
                                 f'on the wire, short of its {RIPV2_TRAILER_HEADER_LENGTH}-octet header')
 
-    def _read_entry(self, entry: 'Schema_Entry', index: 'int', command: 'int',
-                    whole: 'bool') -> 'Data_Entry | Data_OtherEntry':
+    def _read_entry(self, entry: Schema_Entry, index: int, command: int,
+                    whole: bool) -> Data_Entry | Data_OtherEntry:
         """Read an entry, and check it where the data holds all of it.
 
         Args:
@@ -436,7 +438,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             metric=entry.metric,
         )
 
-    def _make_entry(self, entry: 'Any', index: 'int') -> 'Schema_Entry':
+    def _make_entry(self, entry: Any, index: int) -> Schema_Entry:
         """Make an entry.
 
         Args:
@@ -471,8 +473,8 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             metric=self._make_uint(given['metric'], bits=32, name=f'{name} metric'),
         )
 
-    def _read_auth(self, auth: 'Schema_Authentication', whole: 'bool'
-                   ) -> 'Data_PasswordAuthentication | Data_CryptographicAuthentication | Data_OtherAuthentication':
+    def _read_auth(self, auth: Schema_Authentication, whole: bool
+                   ) -> Data_PasswordAuthentication | Data_CryptographicAuthentication | Data_OtherAuthentication:
         """Read the authentication entry, and check it where the data holds all of it.
 
         Args:
@@ -503,7 +505,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             reserved=auth.reserved,
         )
 
-    def _make_auth(self, auth: 'Any', packet_length: 'int') -> 'Schema_Authentication':
+    def _make_auth(self, auth: Any, packet_length: int) -> Schema_Authentication:
         """Make the authentication entry.
 
         Args:
@@ -545,8 +547,8 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             reserved=self._make_octets(given['reserved'], size=8, name='authentication reserved'),
         )
 
-    def _read_trailer(self, trailer: 'Schema_AuthenticationTrailer', auth: 'Schema_Authentication',
-                      whole: 'bool') -> 'Data_AuthenticationTrailer':
+    def _read_trailer(self, trailer: Schema_AuthenticationTrailer, auth: Schema_Authentication,
+                      whole: bool) -> Data_AuthenticationTrailer:
         """Read the authentication trailer, and check it where the data holds all of it.
 
         Args:
@@ -576,7 +578,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
                        f'octet(s) of the trailer', verdict=engine_verdict(MIMIC_RULES.auth_data_len))
         return Data_AuthenticationTrailer(afi=trailer.afi, type=trailer.type, data=trailer.data)
 
-    def _make_trailer(self, trailer: 'Any', auth: 'Schema_Authentication') -> 'Schema_AuthenticationTrailer':
+    def _make_trailer(self, trailer: Any, auth: Schema_Authentication) -> Schema_AuthenticationTrailer:
         """Make the authentication trailer.
 
         Args:

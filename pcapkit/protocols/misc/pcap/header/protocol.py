@@ -29,6 +29,8 @@ of PCAP, whose structure is described as below:
    width (:issue:`1470`).
 
 """
+from __future__ import annotations
+
 import io
 import operator
 import sys
@@ -78,22 +80,22 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Global Header"]':
+    def name(self) -> Literal["Global Header"]:
         """Name of corresponding protocol."""
         return 'Global Header'
 
     @property
-    def length(self) -> 'Literal[24]':
+    def length(self) -> Literal[24]:
         """Header length of corresponding protocol."""
         return GLOBAL_HEADER_LEN  # type: ignore[return-value]
 
     @property
-    def version(self) -> 'VersionInfo':
+    def version(self) -> VersionInfo:
         """Version information of input PCAP file."""
         return self._info.version
 
     @property
-    def payload(self) -> 'NoReturn':
+    def payload(self) -> NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -103,12 +105,12 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         raise UnsupportedCall("'Header' object has no attribute 'payload'")
 
     @property
-    def protocol(self) -> 'Enum_LinkType':
+    def protocol(self) -> Enum_LinkType:
         """Data link type."""
         return self._info.network
 
     @property
-    def protochain(self) -> 'NoReturn':
+    def protochain(self) -> NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -118,7 +120,7 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         raise UnsupportedCall("'Header' object has no attribute 'protochain'")
 
     @property
-    def byteorder(self) -> 'Literal["big", "little"]':
+    def byteorder(self) -> Literal["big", "little"]:
         """Header byte order."""
         return self._byte
 
@@ -131,7 +133,7 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_Header':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_Header:  # pylint: disable=unused-argument
         """Read global header of PCAP file.
 
         Notes:
@@ -157,7 +159,7 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
 
         """
         if TYPE_CHECKING:
-            self._byte: 'Literal["big", "little"]'
+            self._byte: Literal["big", "little"]
         schema = self.__header__
 
         _magn = schema.magic_number
@@ -181,17 +183,17 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         return header
 
     def make(self, *,
-             byteorder: 'Literal["big", "little"]' = sys.byteorder,
-             lilendian: 'Optional[bool]' = None,
-             bigendian: 'Optional[bool]' = None,
+             byteorder: Literal["big", "little"] = sys.byteorder,
+             lilendian: Optional[bool] = None,
+             bigendian: Optional[bool] = None,
              nanosecond: bool = False,
-             version: 'tuple[int, int] | VersionInfo' = (2, 4),
-             version_major: 'Optional[int]' = None,
-             version_minor: 'Optional[int]' = None,
+             version: tuple[int, int] | VersionInfo = (2, 4),
+             version_major: Optional[int] = None,
+             version_minor: Optional[int] = None,
              thiszone: int = 0, sigfigs: int = 0,
              snaplen: int = 0x40_000,
-             network: 'Enum_LinkType | int' = Enum_LinkType.NULL,
-             **kwargs: 'Any') -> 'Schema_Header':
+             network: Enum_LinkType | int = Enum_LinkType.NULL,
+             **kwargs: Any) -> Schema_Header:
         """Make (construct) packet data.
 
         Args:
@@ -235,7 +237,7 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         )
 
     @classmethod
-    def from_data(cls, data: 'Data_Header | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: Data_Header | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         Args:
@@ -251,7 +253,7 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         return replay_short_read(super().from_data(data, **kwargs), data)
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -274,12 +276,12 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
     }
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -312,11 +314,11 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         self._info = self.unpack(length, **kwargs)
         keep_short_read(self, length)
 
-    def __len__(self) -> 'Literal[24]':
+    def __len__(self) -> Literal[24]:
         """Total length of corresponding protocol."""
         return GLOBAL_HEADER_LEN  # type: ignore[return-value]
 
-    def __length_hint__(self) -> 'Literal[24]':
+    def __length_hint__(self) -> Literal[24]:
         """Return an estimated length for the object."""
         return GLOBAL_HEADER_LEN  # type: ignore[return-value]
 
@@ -325,7 +327,7 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_Header') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_Header) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -349,9 +351,9 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         # NOTE: ``version`` is a VersionInfo, no mapping, so no entry of the table can spread it (#4407).
         return {**super()._make_data(data), 'version_major': data.version.major, 'version_minor': data.version.minor}
 
-    def _make_magic(self, byteorder: 'Literal["big", "little"]' = sys.byteorder,
-                    lilendian: 'Optional[bool]' = None, bigendian: 'Optional[bool]' = None,
-                    nanosecond: bool = False) -> 'tuple[bytes, bool]':
+    def _make_magic(self, byteorder: Literal["big", "little"] = sys.byteorder,
+                    lilendian: Optional[bool] = None, bigendian: Optional[bool] = None,
+                    nanosecond: bool = False) -> tuple[bytes, bool]:
         """Generate magic number.
 
         Args:
@@ -377,7 +379,7 @@ class Header(ProtocolBase[Data_Header, Schema_Header],
         magic_number = _DECLARED_MAGIC[(byteorder, nanosecond)]
         return magic_number, (byteorder == 'little')
 
-    def _read_protos(self, size: int) -> 'Enum_LinkType':
+    def _read_protos(self, size: int) -> Enum_LinkType:
         """Read next layer protocol type.
 
         Reads ``size`` octets as an unsigned integer in the file's byte order

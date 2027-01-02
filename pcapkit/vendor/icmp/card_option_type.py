@@ -24,6 +24,7 @@ cites as 6.4).
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 from typing import TYPE_CHECKING
@@ -48,7 +49,7 @@ class CARDOptionType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers-3.csv'
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Fetch CSV file, keeping the rows of :rfc:`4065`.
 
         Args:
@@ -61,7 +62,7 @@ class CARDOptionType(Vendor):
         data = super().request(text)
         return data[:1] + [row for row in data[1:] if '[RFC 4065]' in next(csv.reader([row]))[2]]
 
-    def _request(self) -> 'list[str]':
+    def _request(self) -> list[str]:
         """Fetch both registries, :attr:`~CARDOptionType.LINK` then :data:`ND_LINK`.
 
         Returns:

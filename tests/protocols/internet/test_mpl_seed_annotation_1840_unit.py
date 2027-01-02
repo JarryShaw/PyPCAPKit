@@ -56,14 +56,15 @@ def _schemas() -> 'dict[str, tuple[object, int]]':
 
 def _init_stub_seed(module: 'object') -> 'str':
     """Return the ``seed`` annotation of ``MPLOption.__init__`` in ``module``'s source."""
-    tree = ast.parse(pathlib.Path(module.__file__).read_text(encoding='utf-8'))  # type: ignore[attr-defined]
+    source = pathlib.Path(module.__file__).read_text(encoding='utf-8')  # type: ignore[attr-defined]
+    tree = ast.parse(source)
     for cls in tree.body:
         if isinstance(cls, ast.ClassDef) and cls.name == 'MPLOption':
             for node in ast.walk(cls):
                 if isinstance(node, ast.FunctionDef) and node.name == '__init__':
                     for arg in node.args.args:
                         if arg.arg == 'seed':
-                            return ast.literal_eval(arg.annotation)  # type: ignore[arg-type]
+                            return ast.get_source_segment(source, arg.annotation)  # type: ignore[arg-type,return-value]
     raise AssertionError('MPLOption.__init__ stub has no seed parameter')
 
 

@@ -13,6 +13,8 @@ FRAG fragments.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.transport.udp.protocol import UDP
@@ -27,10 +29,10 @@ if TYPE_CHECKING:
 __all__ = ['udp_datagram']
 
 
-def udp_datagram(datagram: 'UDP_Datagram', *,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None) -> 'Optional[ProtocolBase]':  # pylint: disable=line-too-long
+def udp_datagram(datagram: UDP_Datagram, *,
+                 layer: Optional[str] = None,
+                 protocol: Optional[str | ProtocolBase | Type[ProtocolBase]] = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None) -> Optional[ProtocolBase]:  # pylint: disable=line-too-long
     """Parse the original UDP datagram reassembled by
     :class:`~pcapkit.foundation.reassembly.udp.reassembly.UDP`.
 
@@ -70,7 +72,7 @@ def udp_datagram(datagram: 'UDP_Datagram', *,
     return _analyze_datagram(UDP, datagram.header, datagram.payload, **kwargs)
 
 
-def _analyze_datagram(protocol: 'Type[UDP]', header: 'bytes', payload: 'bytes', /, **kwargs: 'Any') -> 'ProtocolBase':
+def _analyze_datagram(protocol: Type[UDP], header: bytes, payload: bytes, /, **kwargs: Any) -> ProtocolBase:
     """Parse a reassembled datagram from its header and payload.
 
     :func:`udp_datagram` runs this, and so does the

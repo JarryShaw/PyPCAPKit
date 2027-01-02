@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -37,7 +38,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         ttl: int
 
 
-def label_stack_extent(pkt: 'dict[str, Any]') -> 'int':
+def label_stack_extent(pkt: dict[str, Any]) -> int:
     """Return the octets the label stack takes.
 
     The ``length`` of :attr:`MPLS.stack`: its entries up to and including the
@@ -69,7 +70,7 @@ class LabelEntry(Schema):
     """Header schema for an MPLS label stack entry."""
 
     #: Label, Traffic Class, Bottom of Stack and Time to Live.
-    entry: 'EntryType' = BitField(
+    entry: EntryType = BitField(
         length=4,
         namespace={
             'label': (0, 20),
@@ -80,7 +81,7 @@ class LabelEntry(Schema):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, entry: 'EntryType') -> 'None': ...
+        def __init__(self, entry: EntryType) -> None: ...
 
 
 @schema_final
@@ -89,14 +90,14 @@ class MPLS(Schema):
 
     #: The octets from here on, matched forward, which :attr:`stack` takes its
     #: length from.
-    probe: 'bytes' = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
+    probe: bytes = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
     #: Label stack entries, top first.
-    stack: 'list[LabelEntry]' = ListField(
+    stack: list[LabelEntry] = ListField(
         length=label_stack_extent,
         item_type=SchemaField(length=4, schema=LabelEntry),
     )
     #: Payload.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, stack: 'list[LabelEntry]', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, stack: list[LabelEntry], payload: bytes | ProtocolBase | Schema) -> None: ...

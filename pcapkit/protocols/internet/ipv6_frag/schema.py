@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for IPv6 Fragment Header"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -33,19 +34,19 @@ class IPv6_Frag(Schema):
     """Header schema for IPv6-Frag packet."""
 
     #: Next header.
-    next: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    next: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Fragment offset and flags.
-    flags: 'Flags' = BitField(length=2, namespace={
+    flags: Flags = BitField(length=2, namespace={
         'offset': (0, 13),
         'reserved': (13, 2),
         'mf': (15, 1),
     })
     #: Identification.
-    id: 'int' = UInt32Field()
+    id: int = UInt32Field()
     #: Payload.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, next:'Enum_TransType', reserved: 'bytes', flags: 'Flags', id: 'int', payload: 'bytes | Schema | ProtocolBase') -> 'None': ...
+        def __init__(self, next:Enum_TransType, reserved: bytes, flags: Flags, id: int, payload: bytes | Schema | ProtocolBase) -> None: ...

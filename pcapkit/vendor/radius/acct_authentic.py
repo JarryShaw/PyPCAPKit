@@ -9,6 +9,7 @@ Acct-Authentic**, which is automatically generating
 :class:`pcapkit.const.radius.acct_authentic.AcctAuthentic`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

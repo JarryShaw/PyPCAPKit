@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for STP Configuration and TCN BPDUs"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,14 +24,14 @@ class ConfigFlags(Data):
     """
 
     #: Topology Change flag, bit 1.
-    tc: 'bool'
+    tc: bool
     #: Bits 2 to 7, unused and sent as zero.
-    reserved: 'int'
+    reserved: int
     #: Topology Change Acknowledgment flag, bit 8.
-    tc_ack: 'bool'
+    tc_ack: bool
 
     if TYPE_CHECKING:
-        def __init__(self, tc: 'bool', reserved: 'int', tc_ack: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, tc: bool, reserved: int, tc_ack: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -42,28 +43,28 @@ class STPv0(Protocol):
     """
 
     #: Protocol Version Identifier, as captured.
-    protocol_version: 'ProtocolVersion'
+    protocol_version: ProtocolVersion
     #: BPDU Type.
-    type: 'BPDUType'
+    type: BPDUType
 
     if TYPE_CHECKING:
         #: Flags, present only for a Configuration BPDU, as are the fields below.
-        flags: 'ConfigFlags'
+        flags: ConfigFlags
         #: Root Identifier.
-        root_id: 'BridgeID'
+        root_id: BridgeID
         #: Root Path Cost.
-        root_path_cost: 'int'
+        root_path_cost: int
         #: Bridge Identifier.
-        bridge_id: 'BridgeID'
+        bridge_id: BridgeID
         #: Port Identifier.
-        port_id: 'PortID'
+        port_id: PortID
         #: Message Age, in seconds.
-        message_age: 'float'
+        message_age: float
         #: Max Age, in seconds.
-        max_age: 'float'
+        max_age: float
         #: Hello Time, in seconds.
-        hello_time: 'float'
+        hello_time: float
         #: Forward Delay, in seconds.
-        forward_delay: 'float'
+        forward_delay: float
 
-        def __init__(self, protocol_version: 'ProtocolVersion', type: 'BPDUType') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, protocol_version: ProtocolVersion, type: BPDUType) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin

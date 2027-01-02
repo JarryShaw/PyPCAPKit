@@ -18,6 +18,8 @@ prefixed by the module's name, such as ``scapy_packet2dict`` and
    Scapy's ``sctp_reassembly`` (:issue:`4485`, :issue:`4489`).
 
 """
+from __future__ import annotations
+
 from pcapkit import const
 from pcapkit.corekit import *
 from pcapkit.dumpkit import *

@@ -45,6 +45,8 @@ Octets      Bits        Name                    Description
    one protocol class, named after it (:issue:`2529`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -92,12 +94,12 @@ class RARP(Application, ARP, schema=Schema_ARP, data=Data_ARP):  # pylint: disab
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["RARP"], Literal["DRARP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["RARP"], Literal["DRARP"]]:  # type: ignore[override]
         """Index ID of the protocol."""
         return ('RARP', 'DRARP')
 
     @classmethod
-    def index_member(cls) -> 'Enum_EtherType':
+    def index_member(cls) -> Enum_EtherType:
         """Registry member of the protocol.
 
         Returns:

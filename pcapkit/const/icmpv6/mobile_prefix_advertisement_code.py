@@ -9,6 +9,7 @@ This module contains the constant enumeration for **ICMPv6 Mobile Prefix Adverti
 which is automatically generated from :class:`pcapkit.vendor.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -28,7 +29,7 @@ class MobilePrefixAdvertisementCode(EnumRegistry, IntEnum):
 
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -52,7 +53,7 @@ class MobilePrefixAdvertisementCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'MobilePrefixAdvertisementCode':
+    def _missing_(cls, value: int) -> MobilePrefixAdvertisementCode:
         """Lookup function used when value is not found.
 
         Args:

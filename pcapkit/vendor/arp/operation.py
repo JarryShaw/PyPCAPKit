@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Operation Codes**,
 which is automatically generating :class:`pcapkit.const.arp.operation.Operation`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

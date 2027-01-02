@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 __all__ = ['CONTROL_HEADER_LENGTH', 'LENGTH_BIT', 'SEQUENCE_BIT', 'CONTROL_RESERVED', 'DATA_RESERVED']
 

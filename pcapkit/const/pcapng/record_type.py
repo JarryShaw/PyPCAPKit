@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Record Types**,
 which is automatically generated from :class:`pcapkit.vendor.pcapng.record_type.RecordType`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -36,7 +37,7 @@ class RecordType(EnumRegistry, IntEnum):
     nrb_record_ipv6 = 0x0002
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -60,7 +61,7 @@ class RecordType(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'RecordType':
+    def _missing_(cls, value: int) -> RecordType:
         """Lookup function used when value is not found.
 
         Args:

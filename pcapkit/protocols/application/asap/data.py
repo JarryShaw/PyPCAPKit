@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -26,19 +27,19 @@ class ASAP(Protocol):
     """
 
     #: Message Type.
-    type: 'Enum_ASAPMessageType'
+    type: Enum_ASAPMessageType
     #: Message Flags, the octet as captured.
-    flags: 'int'
+    flags: int
     #: Message Length, of the message without its padding.
-    length: 'int'
+    length: int
     #: Parameters, in order.
-    parameters: 'tuple[Data_Parameter, ...]'
+    parameters: tuple[Data_Parameter, ...]
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
         #: Server Identifier, of an ASAP_ENDPOINT_KEEP_ALIVE and an
         #: ASAP_SERVER_ANNOUNCE message.
-        server_id: 'int'
+        server_id: int
 
-        def __init__(self, type: 'Enum_ASAPMessageType', flags: 'int', length: 'int', parameters: 'tuple[Data_Parameter, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Enum_ASAPMessageType, flags: int, length: int, parameters: tuple[Data_Parameter, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

@@ -50,6 +50,8 @@ flags beside the Topology Change ones.
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.stp.bpdu_type import BPDUType as Enum_BPDUType
@@ -85,17 +87,17 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Rapid Spanning Tree Protocol"]':
+    def name(self) -> Literal["Rapid Spanning Tree Protocol"]:
         """Name of current protocol."""
         return 'Rapid Spanning Tree Protocol'
 
     @property
-    def version(self) -> 'Literal[2]':
+    def version(self) -> Literal[2]:
         """Version of the member, the Protocol Version Identifier its BPDUs take."""
         return 2
 
     @property
-    def length(self) -> 'Literal[35, 36]':
+    def length(self) -> Literal[35, 36]:
         """Header length of current protocol, 36 octets or 35 without a Version 1 Length."""
         return 35 if self._info.version_1_length is None else 36
 
@@ -104,7 +106,7 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["RSTP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["RSTP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -113,7 +115,7 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
         """
         return ('RSTP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RSTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_RSTP:  # pylint: disable=unused-argument
         """Read an RST BPDU.
 
         Structure of an RST BPDU [:ieee:`802.1Q-2022` clause 14]:
@@ -182,19 +184,19 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
         return self._decode_next_layer(rstp, -1, max(length - self.length, 0))
 
     def make(self, *,
-             protocol_version: 'Enum_ProtocolVersion | int' = Enum_ProtocolVersion.RSTP,
-             flags: 'Data_Flags | int' = 0,
-             root_id: 'Data_BridgeID | bytes' = bytes(8),
-             root_path_cost: 'int' = 0,
-             bridge_id: 'Data_BridgeID | bytes' = bytes(8),
-             port_id: 'Data_PortID | int' = 0,
-             message_age: 'float' = 0,
-             max_age: 'float' = 0,
-             hello_time: 'float' = 0,
-             forward_delay: 'float' = 0,
-             version_1_length: 'Optional[int]' = 0,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_RSTP':
+             protocol_version: Enum_ProtocolVersion | int = Enum_ProtocolVersion.RSTP,
+             flags: Data_Flags | int = 0,
+             root_id: Data_BridgeID | bytes = bytes(8),
+             root_path_cost: int = 0,
+             bridge_id: Data_BridgeID | bytes = bytes(8),
+             port_id: Data_PortID | int = 0,
+             message_age: float = 0,
+             max_age: float = 0,
+             hello_time: float = 0,
+             forward_delay: float = 0,
+             version_1_length: Optional[int] = 0,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_RSTP:
         """Make (construct) packet data.
 
         Args:
@@ -257,7 +259,7 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[36]':
+    def __length_hint__(self) -> Literal[36]:
         """Return an estimated length for the object."""
         return 36
 
@@ -266,7 +268,7 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_RSTP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_RSTP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:

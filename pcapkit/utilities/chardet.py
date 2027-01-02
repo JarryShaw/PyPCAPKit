@@ -8,6 +8,7 @@
 turning the bytes of a text field into a :obj:`str`.
 
 """
+from __future__ import annotations
 
 import functools
 
@@ -20,7 +21,7 @@ __all__ = ['detect']
 
 # NOTE: The size is read once, here, since it is fixed when the cache is built.
 @functools.lru_cache(maxsize=None if config.DETECT_CACHE_SIZE == -1 else config.DETECT_CACHE_SIZE)
-def detect(value: 'bytes') -> 'str':
+def detect(value: bytes) -> str:
     """Detect the character set of ``value``.
 
     :func:`chardet.detect` is a pure function of the bytes handed to it, and the

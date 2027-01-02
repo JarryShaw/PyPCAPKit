@@ -11,6 +11,8 @@ SCTP associations as flows from a series of packets.
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 import sys
 from typing import TYPE_CHECKING, Generic, overload
 
@@ -102,7 +104,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
     if TYPE_CHECKING:
         #: Each direction learnt from an open flow's packets, to that flow's
         #: buffer ID.
-        _dirs: 'dict[Direction, BufferID]'
+        _dirs: dict[Direction, BufferID]
 
     ##########################################################################
     # Defaults.
@@ -117,7 +119,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
     # Methods.
     ##########################################################################
 
-    def make_bufid(self, packet: 'Packet[_AT]') -> 'BufferID':
+    def make_bufid(self, packet: Packet[_AT]) -> BufferID:
         """Derive the buffer ID a packet belongs to.
 
         Arguments:
@@ -135,7 +137,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
         found = self._lookup(same)
         return opening if found is None else found[0]
 
-    def dump(self, packet: 'Packet[_AT]') -> 'None':
+    def dump(self, packet: Packet[_AT]) -> None:
         """Dump frame to output files.
 
         Arguments:
@@ -154,11 +156,11 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
             self._finalise(ended)
 
     @overload
-    def trace(self, packet: 'Packet[_AT]', *, output: 'Literal[True]' = ...) -> 'Dumper': ...
+    def trace(self, packet: Packet[_AT], *, output: Literal[True] = ...) -> Dumper: ...
     @overload
-    def trace(self, packet: 'Packet[_AT]', *, output: 'Literal[False]' = ...) -> 'str': ...
+    def trace(self, packet: Packet[_AT], *, output: Literal[False] = ...) -> str: ...
 
-    def trace(self, packet: 'Packet[_AT]', *, output: 'bool' = False) -> 'Dumper | str':
+    def trace(self, packet: Packet[_AT], *, output: bool = False) -> Dumper | str:
         """Trace packets.
 
         Arguments:
@@ -187,7 +189,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
             self._finalise(ended)
         return buffer.fpout if output else buffer.label
 
-    def finish(self) -> 'None':
+    def finish(self) -> None:
         """Finalise every flow still being traced.
 
         Idempotent: it drains the buffer, so a second call finds nothing to do.
@@ -204,7 +206,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
             self.__cached__['submit'] = None
             super().finish()
 
-    def submit(self) -> 'tuple[Index, ...]':
+    def submit(self) -> tuple[Index, ...]:
         """Submit traced SCTP flows.
 
         Returns:
@@ -230,11 +232,11 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *, fout: 'str' = './tmp',
-                 format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
-                 byteorder: 'Literal["little", "big"]' = sys.byteorder,
-                 nanosecond: 'bool' = False, bidirectional: 'bool' = True,
-                 analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'None':
+    def __init__(self, *, fout: str = './tmp',
+                 format: DumpFormat = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+                 byteorder: Literal["little", "big"] = sys.byteorder,
+                 nanosecond: bool = False, bidirectional: bool = True,
+                 analyze: bool = False, timeout: Optional[float] = None) -> None:
         """Initialise instance.
 
         Arguments:
@@ -263,7 +265,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
     # Utilities.
     ##########################################################################
 
-    def _record(self, packet: 'Packet[_AT]') -> 'tuple[BufferID, tuple[BufferID, ...]]':
+    def _record(self, packet: Packet[_AT]) -> tuple[BufferID, tuple[BufferID, ...]]:
         """Record a packet in its flow, opening the flow if none is open.
 
         Arguments:
@@ -328,7 +330,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
         return bufid, (bufid, peer)
 
     @staticmethod
-    def _directions(packet: 'Packet[_AT]') -> 'tuple[BufferID, list[Direction], list[Direction]]':
+    def _directions(packet: Packet[_AT]) -> tuple[BufferID, list[Direction], list[Direction]]:
         """Tell the directions a packet shows, by the ends its tags name.
 
         Arguments:
@@ -371,7 +373,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
                    dport, None if receiver is None else receiver[1])
         return opening, same, [(end, not inbound) for (end, inbound) in same]
 
-    def _lookup(self, same: 'list[Direction]') -> 'Optional[tuple[BufferID, bool]]':
+    def _lookup(self, same: list[Direction]) -> Optional[tuple[BufferID, bool]]:
         """Find the open flow a packet's direction was learnt for.
 
         Arguments:
@@ -392,7 +394,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
                 return bufid, self._buffer[bufid].directions[direction]
         return None
 
-    def _learn(self, direction: 'Direction', bufid: 'BufferID', forward: 'bool') -> 'None':
+    def _learn(self, direction: Direction, bufid: BufferID, forward: bool) -> None:
         """Learn a direction for an open flow, unlearning it for any other.
 
         Arguments:
@@ -408,7 +410,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
         self._dirs[direction] = bufid
         self._buffer[bufid].directions[direction] = forward
 
-    def _finalise(self, bufid: 'BufferID') -> 'Index':
+    def _finalise(self, bufid: BufferID) -> Index:
         """Finalise a flow, unlearning its directions.
 
         Arguments:
@@ -426,7 +428,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
             del self._dirs[direction]
         return super()._finalise(bufid)
 
-    def _make_index(self, buffer: 'Buffer') -> 'Index':
+    def _make_index(self, buffer: Buffer) -> Index:
         """Report a flow's buffer as its index entry.
 
         Arguments:
@@ -448,7 +450,7 @@ class SCTP(TraceFlowBase[BufferID, Buffer, Index, Packet[_AT]], Generic[_AT]):
             packet=None if buffer.reassembly is None else Deferred(buffer.reassembly),
         )
 
-    def _make_reassembly(self) -> 'Optional[SCTP_Reassembly]':
+    def _make_reassembly(self) -> Optional[SCTP_Reassembly]:
         """Build the reassembler a new flow will feed, if analysis was asked for.
 
         Returns:

@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -22,17 +23,17 @@ class TALI(Protocol):
     """
 
     #: OPCODE, its four ASCII characters.
-    opcode: 'str'
+    opcode: str
     #: LENGTH, of the data payload.
-    length: 'int'
+    length: int
     #: Data payload, after the PRIMITIVE and the Primitive Operation where the
     #: message carries them.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
         #: PRIMITIVE, of an ``mgmt``, an ``xsrv`` and an ``spcl`` message.
-        primitive: 'bytes'
+        primitive: bytes
         #: Primitive Operation, of an ``mgmt`` message with octets for it.
-        operation: 'int'
+        operation: int
 
-        def __init__(self, opcode: 'str', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, opcode: str, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

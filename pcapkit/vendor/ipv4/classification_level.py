@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Classification Level Encodings**,
 which is automatically generating :class:`pcapkit.const.ipv4.classification_level.ClassificationLevel`.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -32,7 +33,7 @@ DATA = {
 }  # type: dict[int, str]
 
 
-def binary(code: 'int') -> 'str':
+def binary(code: int) -> str:
     """Convert code to binary form."""
     return f'0b{bin(code)[2:].upper().zfill(8)}'
 
@@ -43,7 +44,7 @@ class ClassificationLevel(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0b00000000 <= value <= 0b11111111'
 
-    def request(self) -> 'dict[int, str]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, str]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -52,7 +53,7 @@ class ClassificationLevel(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, str]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, str]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -64,7 +65,7 @@ class ClassificationLevel(Vendor):
         """
         return collections.Counter(map(self.safe_name, data.values()))
 
-    def process(self, data: 'dict[int, str]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, str]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

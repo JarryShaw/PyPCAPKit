@@ -14,6 +14,7 @@
    :data:`pcapkit.protocols.misc.pcap.header.const.GLOBAL_HEADER_LEN` (:issue:`2896`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.fields.numbers import NumberField
 
 
-def magic_number_callback(field: 'NumberField', packet: 'dict[str, Any]') -> 'None':
+def magic_number_callback(field: NumberField, packet: dict[str, Any]) -> None:
     """Calculate byte order of PCAP file.
 
     Args:
@@ -55,20 +56,20 @@ class Header(Schema):
     """Global header of PCAP file."""
 
     #: Magic number.
-    magic_number: 'bytes' = BytesField(length=4)
+    magic_number: bytes = BytesField(length=4)
     #: Version number major.
-    version_major: 'int' = UInt16Field(callback=magic_number_callback)
+    version_major: int = UInt16Field(callback=magic_number_callback)
     #: Version number minor.
-    version_minor: 'int' = UInt16Field(callback=magic_number_callback)
+    version_minor: int = UInt16Field(callback=magic_number_callback)
     #: GMT to local correction.
-    thiszone: 'int' = Int32Field(callback=magic_number_callback)
+    thiszone: int = Int32Field(callback=magic_number_callback)
     #: Accuracy of timestamps.
-    sigfigs: 'int' = UInt32Field(callback=magic_number_callback)
+    sigfigs: int = UInt32Field(callback=magic_number_callback)
     #: Max length of captured packets, in octets.
-    snaplen: 'int' = UInt32Field(callback=magic_number_callback)
+    snaplen: int = UInt32Field(callback=magic_number_callback)
     #: Data link type.
-    network: 'Enum_LinkType' = EnumField(length=4, namespace=Enum_LinkType, callback=magic_number_callback)
+    network: Enum_LinkType = EnumField(length=4, namespace=Enum_LinkType, callback=magic_number_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, magic_number: 'bytes', version_major: 'int', version_minor: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     thiszone: 'int', sigfigs: 'int', snaplen: 'int', network: 'int') -> 'None': ...
+        def __init__(self, magic_number: bytes, version_major: int, version_minor: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     thiszone: int, sigfigs: int, snaplen: int, network: int) -> None: ...

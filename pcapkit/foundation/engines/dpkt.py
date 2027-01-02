@@ -8,6 +8,8 @@ This module contains the implementation for `DPKT`_ engine
 support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
 
 """
+from __future__ import annotations
+
 import decimal
 import functools
 from typing import TYPE_CHECKING, cast
@@ -54,31 +56,31 @@ if TYPE_CHECKING:
         """:mod:`dpkt.dpkt`, as :class:`DPKT` reads it."""
 
         @property
-        def Packet(self) -> 'Type[DPKTPacket]': ...
+        def Packet(self) -> Type[DPKTPacket]: ...
 
     class _DPKTEthernetModule(Protocol):
         """:mod:`dpkt.ethernet`, as :class:`DPKT` reads it."""
 
         @property
-        def Ethernet(self) -> 'Type[DPKTEthernet]': ...
+        def Ethernet(self) -> Type[DPKTEthernet]: ...
 
     class _DPKTIPModule(Protocol):
         """:mod:`dpkt.ip`, as :class:`DPKT` reads it."""
 
         @property
-        def IP(self) -> 'Type[DPKTIP]': ...
+        def IP(self) -> Type[DPKTIP]: ...
 
     class _DPKTIP6Module(Protocol):
         """:mod:`dpkt.ip6`, as :class:`DPKT` reads it."""
 
         @property
-        def IP6(self) -> 'Type[DPKTIP6]': ...
+        def IP6(self) -> Type[DPKTIP6]: ...
 
     class _DPKTLoopbackModule(Protocol):
         """:mod:`dpkt.loopback`, as :class:`DPKT` reads it."""
 
         @property
-        def Loopback(self) -> 'Type[DPKTLoopback]': ...
+        def Loopback(self) -> Type[DPKTLoopback]: ...
 
     class _DPKTPackage(Protocol):
         """|dpkt|_, as :class:`DPKT` reads it through :attr:`DPKT._expkg` (:issue:`1878`).
@@ -91,15 +93,15 @@ if TYPE_CHECKING:
         """
 
         @property
-        def dpkt(self) -> '_DPKTCoreModule': ...
+        def dpkt(self) -> _DPKTCoreModule: ...
         @property
-        def ethernet(self) -> '_DPKTEthernetModule': ...
+        def ethernet(self) -> _DPKTEthernetModule: ...
         @property
-        def ip(self) -> '_DPKTIPModule': ...
+        def ip(self) -> _DPKTIPModule: ...
         @property
-        def ip6(self) -> '_DPKTIP6Module': ...
+        def ip6(self) -> _DPKTIP6Module: ...
         @property
-        def loopback(self) -> '_DPKTLoopbackModule': ...
+        def loopback(self) -> _DPKTLoopbackModule: ...
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
@@ -137,7 +139,7 @@ class PCAPNGReader:
 
     """
 
-    def __init__(self, file: 'IO[bytes]') -> 'None':
+    def __init__(self, file: IO[bytes]) -> None:
         #: Source PCAP-NG stream.
         self._file = file
         #: Context of the current section.
@@ -149,17 +151,17 @@ class PCAPNGReader:
         #: Underlying block iterator.
         self._iter = self._read()
 
-    def datalink(self) -> 'Enum_LinkType':
+    def datalink(self) -> Enum_LinkType:
         """Link type of the interface the packet last yielded was captured on."""
         return self._linktype
 
-    def __iter__(self) -> 'PCAPNGReader':
+    def __iter__(self) -> PCAPNGReader:
         return self
 
-    def __next__(self) -> 'tuple[float, bytes]':
+    def __next__(self) -> tuple[float, bytes]:
         return next(self._iter)
 
-    def _read(self) -> 'Iterator[tuple[float, bytes]]':
+    def _read(self) -> Iterator[tuple[float, bytes]]:
         """Read blocks until the next packet block, and yield its timestamp and data."""
         from pcapkit.foundation.engines.pcapng import Context
         from pcapkit.protocols.misc.pcapng.protocol import PCAPNG as P_PCAPNG
@@ -171,7 +173,7 @@ class PCAPNGReader:
 
             # the SHB block type is a palindrome, so it reads the same in
             # either byte order; any other block uses the section's order
-            byteorder: 'Literal["big", "little"]'
+            byteorder: Literal["big", "little"]
             if head[:4] == _SHB_TYPE_OCTETS:
                 head += self._file.read(4)
                 byteorder = 'little' if head[8:] == _LITTLE_BYTE_ORDER_OCTETS else 'big'
@@ -198,8 +200,8 @@ class PCAPNGReader:
             elif block_type == Enum_BlockType.Simple_Packet_Block:
                 yield self._read_simple(buf)
 
-    def _read_packet(self, buf: 'bytes', block_type: 'int',
-                     little: 'bool') -> 'tuple[float, bytes]':
+    def _read_packet(self, buf: bytes, block_type: int,
+                     little: bool) -> tuple[float, bytes]:
         """Decode a packet block with `DPKT`_, against the interface it names.
 
         Args:
@@ -253,7 +255,7 @@ class PCAPNGReader:
         return (Timestamp(float(timestamp), timestamp, resolution, pkt.pkt_len),  # pylint: disable=no-member
                 pkt.pkt_data)
 
-    def _read_simple(self, buf: 'bytes') -> 'tuple[float, bytes]':
+    def _read_simple(self, buf: bytes) -> tuple[float, bytes]:
         """Decode a Simple Packet Block, against the section's first interface.
 
         `DPKT`_ has no type for this block, so it is parsed by
@@ -292,7 +294,7 @@ class PCAPNGReader:
                 bytes(spb.packet))
 
 
-def _pcap_reader() -> 'Type[PCAPReader]':
+def _pcap_reader() -> Type[PCAPReader]:
     """A :class:`dpkt.pcap.Reader` that keeps each record's original length.
 
     :class:`dpkt.pcap.Reader` parses every record header and then yields only
@@ -323,7 +325,7 @@ def _pcap_reader() -> 'Type[PCAPReader]':
     private = ('_Reader__f', '_Reader__ph', '_divisor')
 
     class _Reader(dpkt.pcap.Reader):
-        def __init__(self, fileobj: 'IO[bytes]') -> 'None':
+        def __init__(self, fileobj: IO[bytes]) -> None:
             super().__init__(fileobj)
             missing = [name for name in private if not hasattr(self, name)]
             #: Whether to read with ``dpkt.pcap.Reader.__iter__`` unchanged.
@@ -337,7 +339,7 @@ def _pcap_reader() -> 'Type[PCAPReader]':
 
         # NOTE: ``dpkt.pcap.Reader.__iter__``'s loop, as a generator so ``Reader.__init__`` runs
         # none of it before :attr:`_upstream` is set; nanosecond files yield ``Decimal`` timestamps.
-        def __iter__(self) -> 'Iterator[tuple[float | decimal.Decimal, bytes]]':
+        def __iter__(self) -> Iterator[tuple[float | decimal.Decimal, bytes]]:
             if self._upstream:
                 yield from super().__iter__()
                 return
@@ -365,8 +367,8 @@ def _pcap_reader() -> 'Type[PCAPReader]':
 
 
 @functools.cache
-def _loopback_protocol(base: 'Type[DPKTPacket]', ip: 'Type[DPKTPacket]', ip6: 'Type[DPKTPacket]',
-                       linktype: 'int') -> 'Type[DPKTPacket]':
+def _loopback_protocol(base: Type[DPKTPacket], ip: Type[DPKTPacket], ip6: Type[DPKTPacket],
+                       linktype: int) -> Type[DPKTPacket]:
     """A :class:`dpkt.loopback.Loopback` that reads the address family by link type.
 
     It reads the address family in the byte order
@@ -401,7 +403,7 @@ def _loopback_protocol(base: 'Type[DPKTPacket]', ip: 'Type[DPKTPacket]', ip6: 'T
     class Loopback(base):  # type: ignore[valid-type,misc]
         """BSD loopback encapsulation."""
 
-        def unpack(ext, buf: 'bytes') -> 'None':
+        def unpack(ext, buf: bytes) -> None:
             dpkt.dpkt.Packet.unpack(ext, buf)
             family = buf[:ext.__hdr_len__]
             ext.family = int.from_bytes(family, family_byteorder(family, linktype))
@@ -431,9 +433,9 @@ class DPKT(EngineBase['DPKTPacket']):
     """
     if TYPE_CHECKING:
         #: Engine extraction package, i.e. |dpkt|_.
-        _expkg: '_DPKTPackage'
+        _expkg: _DPKTPackage
         #: Engine extraction temporary storage.
-        _extmp: 'Reader'
+        _extmp: Reader
 
     ##########################################################################
     # Defaults.
@@ -471,7 +473,7 @@ class DPKT(EngineBase['DPKTPacket']):
     # Data models.
     ##########################################################################
 
-    def __init__(self, extractor: 'Extractor') -> 'None':
+    def __init__(self, extractor: Extractor) -> None:
         import dpkt  # isort:skip
 
         self._expkg = dpkt
@@ -483,7 +485,7 @@ class DPKT(EngineBase['DPKTPacket']):
     # Methods.
     ##########################################################################
 
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Call :class:`dpkt.pcap.Reader` to extract PCAP files.
 
         This method assigns :attr:`self._expkg <DPKT._expkg>`
@@ -550,7 +552,7 @@ class DPKT(EngineBase['DPKTPacket']):
         # extract & analyse file
         self._extmp = reader
 
-    def read_frame(self) -> 'DPKTPacket':
+    def read_frame(self) -> DPKTPacket:
         """Read frames with DPKT engine.
 
         Returns:
@@ -626,8 +628,8 @@ class DPKT(EngineBase['DPKTPacket']):
     # Utilities.
     ##########################################################################
 
-    def _get_protocol(self, linktype: 'Optional[Enum_LinkType]' = None,
-                      data: 'bytes' = b'') -> 'Type[DPKTPacket]':
+    def _get_protocol(self, linktype: Optional[Enum_LinkType] = None,
+                      data: bytes = b'') -> Type[DPKTPacket]:
         """Returns the protocol for parsing the current packet.
 
         Args:
@@ -648,7 +650,7 @@ class DPKT(EngineBase['DPKTPacket']):
             linktype = Enum_LinkType.get(reader.datalink())
         version = data[0] >> 4 if data else None
 
-        pkg: 'Type[DPKTPacket]'
+        pkg: Type[DPKTPacket]
         if linktype == Enum_LinkType.ETHERNET:
             pkg = dpkt.ethernet.Ethernet
         elif linktype.value == Enum_LinkType.IPV4 or (linktype.value == Enum_LinkType.RAW and version == 4):
@@ -663,20 +665,20 @@ class DPKT(EngineBase['DPKTPacket']):
             pkg = self._get_raw_protocol()
         return pkg
 
-    def _get_raw_protocol(self) -> 'Type[DPKTPacket]':
+    def _get_raw_protocol(self) -> Type[DPKTPacket]:
         """Returns a protocol that keeps the packet as raw data."""
         dpkt = self._expkg
 
         class RawPacket(dpkt.dpkt.Packet):  # type: ignore[name-defined]
             """Raw packet."""
 
-            def __len__(ext) -> 'int':
+            def __len__(ext) -> int:
                 return len(ext.data)
 
-            def __bytes__(ext) -> 'bytes':
+            def __bytes__(ext) -> bytes:
                 return ext.data
 
-            def unpack(ext, buf: 'bytes') -> 'None':
+            def unpack(ext, buf: bytes) -> None:
                 ext.data = buf
 
         return RawPacket

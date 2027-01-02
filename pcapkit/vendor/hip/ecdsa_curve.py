@@ -8,6 +8,7 @@ This module contains the vendor crawler for **ECDSA Curve Label**,
 which is automatically generating :class:`pcapkit.const.hip.ecdsa_curve.ECDSACurve`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

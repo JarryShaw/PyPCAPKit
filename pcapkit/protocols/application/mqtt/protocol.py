@@ -60,6 +60,8 @@ layer of the member that read the first, as :issue:`2536` reads HTTP/2 frames.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
@@ -93,7 +95,7 @@ __all__ = ['MQTT', 'MQTTContext']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 #: tuple[tuple[int, ModuleDescriptor[MQTT]], ...]: Each Protocol Level and the member
 #: that reads it, resolved on first use rather than imported, so its first import
@@ -128,7 +130,7 @@ class MQTTContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def version(self) -> 'int':
+    def version(self) -> int:
         """Protocol Level of the packets, 4 or 5."""
         return self.__version__
 
@@ -137,7 +139,7 @@ class MQTTContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["MQTTv311"], Literal["MQTTv5"]]':
+    def protocol(cls) -> tuple[Literal["MQTTv311"], Literal["MQTTv5"]]:
         """Index ID of the protocol this context applies to: either member's."""
         return ('MQTTv311', 'MQTTv5')
 
@@ -145,12 +147,12 @@ class MQTTContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, version: 'int') -> 'None':
+    def __init__(self, version: int) -> None:
         if isinstance(version, bool) or not isinstance(version, int) or version not in MQTT_LEVELS:
             raise ProtocolError(f'MQTT: invalid version: {version!r}')
         self.__version__ = int(version)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'{type(self).__name__}({self.__version__})'
 
 
@@ -205,19 +207,19 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its Control Packet."""
         return len(self.__header__.data)  # type: ignore[attr-defined]
 
     #: NOTE: On the base, as STP's is, so a consumer finds ``mqtt`` whichever
     #: member read the packet.
     @property
-    def info_name(self) -> 'Literal["mqtt"]':
+    def info_name(self) -> Literal["mqtt"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'mqtt'
 
     @property
-    def type(self) -> 'Enum_PacketType':
+    def type(self) -> Enum_PacketType:
         """MQTT Control Packet type."""
         return self._info.type  # type: ignore[attr-defined]
 
@@ -226,7 +228,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["MQTTv311"], Literal["MQTTv5"]]':
+    def id(cls) -> tuple[Literal["MQTTv311"], Literal["MQTTv5"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -238,7 +240,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return ('MQTTv311', 'MQTTv5')
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -257,7 +259,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object: the fixed header of a
         Control Packet with nothing after it, as PINGREQ is."""
         return MQTT_HEADER_MIN
@@ -266,24 +268,24 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[4, 5]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[4, 5]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[4, 5]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[4, 5]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[4, 5]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[4, 5]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -327,7 +329,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def _peek(cls, file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
+    def _peek(cls, file: IO[bytes], length: Optional[int]) -> bytes:
         """Read the octets :meth:`_version_of` reads, leaving ``file`` where it was.
 
         Args:
@@ -342,7 +344,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return super()._peek(file, MQTT_HEAD_MAX if length is None else min(length, MQTT_HEAD_MAX))
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':
+    def _version_of(cls, head: bytes, context: Any) -> int:
         """The Protocol Level of the Control Packet ``head`` opens, as the module lists the cases.
 
         Args:
@@ -394,7 +396,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                 'rather than guess')
         return found.version
 
-    def _read_fixed_header(self, data: 'bytes') -> 'tuple[Enum_PacketType, int, int, int]':
+    def _read_fixed_header(self, data: bytes) -> tuple[Enum_PacketType, int, int, int]:
         """Read the fixed header of the Control Packet ``data`` holds.
 
         Args:
@@ -417,8 +419,8 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                 f'{len(data) - offset} octet(s) follow')
         return Enum_PacketType.get(data[0] >> 4), data[0] & 0x0F, offset - 1, offset
 
-    def _make_fixed_header(self, type_: 'Enum_PacketType', flags: 'int', body: 'bytes',
-                           width: 'Optional[int]' = None) -> 'bytes':
+    def _make_fixed_header(self, type_: Enum_PacketType, flags: int, body: bytes,
+                           width: Optional[int] = None) -> bytes:
         """Make a Control Packet of its fixed header and ``body``.
 
         Args:
@@ -439,8 +441,8 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return (bytes([int(type_) << 4 | flags])
                 + self._make_variable_integer(len(body), 'Remaining Length', width) + body)
 
-    def _read_variable_integer(self, data: 'bytes', offset: 'int', name: 'str',
-                               site: 'Site | None' = None) -> 'tuple[int, int]':
+    def _read_variable_integer(self, data: bytes, offset: int, name: str,
+                               site: Site | None = None) -> tuple[int, int]:
         """Read the Variable Byte Integer at ``offset`` of ``data``.
 
         One of more octets than its value needs breaks a format rule, Table 2.4 of
@@ -471,7 +473,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                    verdict=engine_verdict(self._mimic.variable_integer if site is None else site))
         return value, end
 
-    def _make_variable_integer(self, value: 'Any', name: 'str', width: 'Optional[int]' = None) -> 'bytes':
+    def _make_variable_integer(self, value: Any, name: str, width: Optional[int] = None) -> bytes:
         """Make a Variable Byte Integer, in ``width`` octets.
 
         Args:
@@ -508,7 +510,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         octets[-1] |= 0x80
         return bytes(octets) + b'\x80' * (padding - 1) + b'\x00'
 
-    def _read_integer(self, data: 'bytes', offset: 'int', size: 'int', name: 'str') -> 'tuple[int, int]':
+    def _read_integer(self, data: bytes, offset: int, size: int, name: str) -> tuple[int, int]:
         """Read the ``size``-octet big-endian integer at ``offset`` of ``data``.
 
         Args:
@@ -529,7 +531,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: invalid {name}: the packet ends {end - len(data)} octet(s) short')
         return int.from_bytes(data[offset:end], 'big'), end
 
-    def _read_binary_data(self, data: 'bytes', offset: 'int', name: 'str') -> 'tuple[bytes, int]':
+    def _read_binary_data(self, data: bytes, offset: int, name: str) -> tuple[bytes, int]:
         """Read the Binary Data or UTF-8 Encoded String at ``offset`` of ``data``.
 
         Both are a two-octet length and that many octets (section 1.5.3 of MQTT
@@ -554,7 +556,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                 f'{len(data) - start} octet(s) follow')
         return data[start:start + size], start + size
 
-    def _make_binary_data(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_binary_data(self, value: Any, name: str) -> bytes:
         """Make Binary Data, its length and its octets.
 
         Args:
@@ -575,7 +577,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: invalid {name}: {len(value)} octets, more than {MQTT_STRING_MAX}')
         return len(value).to_bytes(2, 'big') + bytes(value)
 
-    def _decode_utf8(self, octets: 'bytes', name: 'str') -> 'str | bytes':
+    def _decode_utf8(self, octets: bytes, name: str) -> str | bytes:
         """Decode a UTF-8 Encoded String, keeping one that is not well-formed as :class:`bytes`.
 
         Its characters must be well-formed UTF-8 and exclude U+0000 (section 1.5.3
@@ -599,7 +601,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{self.alias}: invalid {name}: holds U+0000', verdict=engine_verdict(self._mimic.value))
         return text
 
-    def _make_utf8(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_utf8(self, value: Any, name: str) -> bytes:
         """Make a UTF-8 Encoded String; :class:`bytes` are written verbatim.
 
         Args:
@@ -623,7 +625,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: invalid {name}: must be a str, bytes or bytearray, not {value!r}')
         return self._make_binary_data(value, name)
 
-    def _read_length(self, type_: 'Enum_PacketType', body: 'bytes', size: 'int') -> 'None':
+    def _read_length(self, type_: Enum_PacketType, body: bytes, size: int) -> None:
         """Check that a packet of a fixed layout has the Remaining Length it fixes.
 
         Args:
@@ -638,7 +640,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         if len(body) != size:
             raise ProtocolError(f'{self.alias}: invalid {type_.name} Remaining Length: {len(body)}, not {size}')
 
-    def _read_end(self, type_: 'Enum_PacketType', body: 'bytes', offset: 'int') -> 'None':
+    def _read_end(self, type_: Enum_PacketType, body: bytes, offset: int) -> None:
         """Check that a packet ends with its last field.
 
         Args:
@@ -654,7 +656,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: invalid {type_.name}: {len(body) - offset} octet(s) after its '
                                 'last field')
 
-    def _make_packet_id(self, type_: 'Enum_PacketType', packet_id: 'Optional[int]') -> 'bytes':
+    def _make_packet_id(self, type_: Enum_PacketType, packet_id: Optional[int]) -> bytes:
         """Make a Packet Identifier.
 
         Args:
@@ -672,7 +674,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: no Packet Identifier for {type_.name}; pass packet_id')
         return self._make_uint(packet_id, bits=16, name='Packet Identifier').to_bytes(2, 'big')
 
-    def _make_entries(self, value: 'Any', name: 'str') -> 'tuple[Any, ...]':
+    def _make_entries(self, value: Any, name: str) -> tuple[Any, ...]:
         """Take the entries of a list field.
 
         Args:
@@ -695,7 +697,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{self.alias}: invalid {name}: must be an iterable of entries, '
                                 f'not {value!r}') from error
 
-    def _make_bytes(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_bytes(self, value: Any, name: str) -> bytes:
         """Check that ``value`` is octets.
 
         Args:
@@ -714,7 +716,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             return bytes(value)
         raise ProtocolError(f'{self.alias}: invalid {name}: must be bytes or bytearray, not {value!r}')
 
-    def _make_flags(self, type_: 'Enum_PacketType', flags: 'Any') -> 'int':
+    def _make_flags(self, type_: Enum_PacketType, flags: Any) -> int:
         """Make the fixed-header flags of a packet other than PUBLISH.
 
         Args:
@@ -733,7 +735,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             return 0b0010 if type_ in MQTT_FLAGS_0010 else 0
         return self._make_uint(flags, bits=4, name='flags')
 
-    def _check_flags(self, type_: 'Enum_PacketType', flags: 'int') -> 'None':
+    def _check_flags(self, type_: Enum_PacketType, flags: int) -> None:
         """Check the fixed-header flags of a packet other than PUBLISH, which Table 2.2
         of MQTT 3.1.1 and Table 2-2 of MQTT 5.0 fix.
 
@@ -747,7 +749,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{self.alias}: invalid {type_.name} flags: {flags:04b}, not {expected:04b}',
                    verdict=engine_verdict(self._mimic.value))
 
-    def _check_publish_flags(self, dup: 'bool', qos: 'int') -> 'None':
+    def _check_publish_flags(self, dup: bool, qos: int) -> None:
         """Check a PUBLISH packet's DUP flag and QoS: no QoS 3, and no DUP at QoS 0
         (section 3.3.1 of MQTT 3.1.1 and of MQTT 5.0).
 
@@ -763,7 +765,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{self.alias}: invalid PUBLISH: DUP flag set at QoS 0',
                    verdict=engine_verdict(self._mimic.value))
 
-    def _check_packet_id(self, type_: 'Enum_PacketType', packet_id: 'int') -> 'None':
+    def _check_packet_id(self, type_: Enum_PacketType, packet_id: int) -> None:
         """Check a Packet Identifier, which must be non-zero (section 2.3.1 of MQTT
         3.1.1, section 2.2.1 of MQTT 5.0).
 
@@ -776,7 +778,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{self.alias}: invalid {type_.name} Packet Identifier: 0',
                    verdict=engine_verdict(self._mimic.value))
 
-    def _check_connect_flags(self, flags: 'int') -> 'None':
+    def _check_connect_flags(self, flags: int) -> None:
         """Check a CONNECT packet's Connect Flags, as section 3.1.2 of MQTT 3.1.1 and of
         MQTT 5.0 both have them.
 
@@ -796,7 +798,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         if flags >> 3 & 0x03 == 3:
             report(f'{self.alias}: invalid Will QoS: 3, reserved', verdict=mimic)
 
-    def _check_acknowledge_flags(self, flags: 'int', code: 'int') -> 'None':
+    def _check_acknowledge_flags(self, flags: int, code: int) -> None:
         """Check a CONNACK packet's Connect Acknowledge Flags: their reserved bits are
         zero, and Session Present is with a zero code alone (section 3.2.2 of MQTT
         3.1.1 and of MQTT 5.0).
@@ -812,7 +814,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         if flags & 0x01 and code:
             report(f'{self.alias}: invalid CONNACK: Session Present with code {code}', verdict=mimic)
 
-    def _check_entries(self, type_: 'Enum_PacketType', count: 'int') -> 'None':
+    def _check_entries(self, type_: Enum_PacketType, count: int) -> None:
         """Check that a SUBSCRIBE or UNSUBSCRIBE packet holds a Topic Filter (sections
         3.8.3 and 3.10.3 of MQTT 3.1.1 and of MQTT 5.0).
 
@@ -825,7 +827,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{self.alias}: invalid {type_.name}: no Topic Filter',
                    verdict=engine_verdict(self._mimic.value))
 
-    def _check_topic_name(self, topic: 'bytes', name: 'str', *, empty: 'bool' = False) -> 'None':
+    def _check_topic_name(self, topic: bytes, name: str, *, empty: bool = False) -> None:
         """Check a Topic Name: at least one character, and no wildcard (sections
         4.7.1 and 4.7.3 of MQTT 3.1.1 and of MQTT 5.0).
 
@@ -842,7 +844,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{self.alias}: invalid {name}: holds a wildcard character',
                    verdict=engine_verdict(self._mimic.value))
 
-    def _check_topic_filter(self, topic: 'bytes') -> 'None':
+    def _check_topic_filter(self, topic: bytes) -> None:
         """Check a Topic Filter: at least one character, ``+`` a whole level, and
         ``#`` a whole level and the last (sections 4.7.1 and 4.7.3 of MQTT 3.1.1 and
         of MQTT 5.0).
@@ -862,8 +864,8 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                        verdict=engine_verdict(self._mimic.value))
                 return
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further Control Packet, or the rest undissected.
 
         A TCP segment may carry several Control Packets. So the ``-1`` remainder is
@@ -895,8 +897,8 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_packet(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                            packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_packet(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                            packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further packet :meth:`_import_next_layer` found.
 
         Arguments:
@@ -920,4 +922,4 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         #: Each site's verdicts, as
         #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them; each
         #: member defines it.
-        _mimic: 'RuleSet'
+        _mimic: RuleSet

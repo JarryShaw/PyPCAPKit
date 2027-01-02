@@ -8,6 +8,8 @@
 UDP flows from a series of packets.
 
 """
+from __future__ import annotations
+
 import functools
 from typing import TYPE_CHECKING, Generic, overload
 
@@ -79,7 +81,7 @@ class UDP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
     # Methods.
     ##########################################################################
 
-    def dump(self, packet: 'Packet[_AT]') -> 'None':
+    def dump(self, packet: Packet[_AT]) -> None:
         """Dump frame to output files.
 
         Arguments:
@@ -94,11 +96,11 @@ class UDP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         self._write(self._buffer[bufid].fpout, packet.frame, f'Frame {packet.index}')
 
     @overload
-    def trace(self, packet: 'Packet[_AT]', *, output: 'Literal[True]' = ...) -> 'Dumper': ...
+    def trace(self, packet: Packet[_AT], *, output: Literal[True] = ...) -> Dumper: ...
     @overload
-    def trace(self, packet: 'Packet[_AT]', *, output: 'Literal[False]' = ...) -> 'str': ...
+    def trace(self, packet: Packet[_AT], *, output: Literal[False] = ...) -> str: ...
 
-    def trace(self, packet: 'Packet[_AT]', *, output: 'bool' = False) -> 'Dumper | str':
+    def trace(self, packet: Packet[_AT], *, output: bool = False) -> Dumper | str:
         """Trace packets.
 
         Arguments:
@@ -124,7 +126,7 @@ class UDP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
         buffer = self._buffer[self._record(packet)]
         return buffer.fpout if output else buffer.label
 
-    def finish(self) -> 'None':
+    def finish(self) -> None:
         """Finalise every flow still being traced.
 
         Idempotent: it drains the buffer, so a second call finds nothing to do.
@@ -141,7 +143,7 @@ class UDP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             self.__cached__['submit'] = None
             super().finish()
 
-    def submit(self) -> 'tuple[Index, ...]':
+    def submit(self) -> tuple[Index, ...]:
         """Submit traced UDP flows.
 
         Returns:
@@ -162,7 +164,7 @@ class UDP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
     # Utilities.
     ##########################################################################
 
-    def _record(self, packet: 'Packet[_AT]') -> 'BufferID':
+    def _record(self, packet: Packet[_AT]) -> BufferID:
         """Record a packet in its flow, opening the flow if none is open.
 
         Arguments:
@@ -197,7 +199,7 @@ class UDP(TraceFlowBase[BufferID, Buffer[_AT], Index, Packet[_AT]], Generic[_AT]
             buffer.payload.append(((packet.srcport, packet.dstport), bytes(packet.payload)))
         return bufid
 
-    def _make_index(self, buffer: 'Buffer[_AT]') -> 'Index':
+    def _make_index(self, buffer: Buffer[_AT]) -> Index:
         """Report a flow's buffer as its index entry.
 
         Arguments:

@@ -14,6 +14,8 @@ Network News Transfer Protocol (NNTP) [:rfc:`3977`] at TCP port 119
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from enum import auto
 from typing import TYPE_CHECKING
 
@@ -51,7 +53,7 @@ __all__ = ['NNTP']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
 class Type(EnumLookup, StrEnum):
@@ -132,12 +134,12 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Network News Transfer Protocol"]':
+    def name(self) -> Literal["Network News Transfer Protocol"]:
         """Name of current protocol."""
         return 'Network News Transfer Protocol'
 
     @property
-    def length(self) -> 'NoReturn':
+    def length(self) -> NoReturn:
         """Header length of current protocol.
 
         Raises:
@@ -150,7 +152,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_NNTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_NNTP:  # pylint: disable=unused-argument
         """Read Network News Transfer Protocol (NNTP).
 
         Args:
@@ -188,15 +190,15 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         return nntp
 
     def make(self, *,
-             code: 'Optional[Enum_ResponseCode | int]' = None,
-             text: 'Optional[str | bytes | bytearray]' = None,
-             lines: 'Optional[Iterable[bytes | bytearray]]' = None,
-             cmmd: 'Optional[Enum_Command | str]' = None,
-             args: 'Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]]' = None,
-             raw_cmmd: 'Optional[bytes]' = None,
-             seps: 'Optional[Iterable[bytes | bytearray]]' = None,
-             trail: 'Optional[bytes | bytearray]' = None,
-             **kwargs: 'Any') -> 'Schema_NNTP':
+             code: Optional[Enum_ResponseCode | int] = None,
+             text: Optional[str | bytes | bytearray] = None,
+             lines: Optional[Iterable[bytes | bytearray]] = None,
+             cmmd: Optional[Enum_Command | str] = None,
+             args: Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]] = None,
+             raw_cmmd: Optional[bytes] = None,
+             seps: Optional[Iterable[bytes | bytearray]] = None,
+             trail: Optional[bytes | bytearray] = None,
+             **kwargs: Any) -> Schema_NNTP:
         """Make (construct) packet data.
 
         A response takes ``code``, ``text`` and ``lines``, a command ``cmmd``,
@@ -253,7 +255,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         return Schema_NNTP(data=data)
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -273,7 +275,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_NNTP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_NNTP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -304,7 +306,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             'lines': getattr(data, 'lines', None),
         }
 
-    def _read_response(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Response]':
+    def _read_response(self, lines: tuple[bytes, ...], *, report: bool = True) -> Optional[Data_Response]:
         """Read ``lines`` as a single-line or a whole multi-line response.
 
         Args:
@@ -351,8 +353,8 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             body=None if sent is None else tuple(unstuff(line) for line in sent),
         )
 
-    def _make_response(self, code: 'Enum_ResponseCode | int', text: 'Optional[str | bytes | bytearray]',
-                       lines: 'Optional[Iterable[bytes | bytearray]]') -> 'bytes':
+    def _make_response(self, code: Enum_ResponseCode | int, text: Optional[str | bytes | bytearray],
+                       lines: Optional[Iterable[bytes | bytearray]]) -> bytes:
         """Make a response.
 
         Args:
@@ -380,7 +382,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             raise ProtocolError(f'NNTP: invalid response: {made!r}')
         return join_lines(made)
 
-    def _read_command(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Command]':
+    def _read_command(self, lines: tuple[bytes, ...], *, report: bool = True) -> Optional[Data_Command]:
         """Read ``lines`` as a command line, and the block a streaming command sends after it.
 
         Args:
@@ -428,11 +430,11 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             body=None if sent is None else tuple(unstuff(line) for line in sent),
         )
 
-    def _make_command(self, cmmd: 'Enum_Command | str',
-                      args: 'Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]]',
-                      raw_cmmd: 'Optional[bytes]', seps: 'Optional[Iterable[bytes | bytearray]]',
-                      trail: 'Optional[bytes | bytearray]',
-                      lines: 'Optional[Iterable[bytes | bytearray]]') -> 'bytes':
+    def _make_command(self, cmmd: Enum_Command | str,
+                      args: Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]],
+                      raw_cmmd: Optional[bytes], seps: Optional[Iterable[bytes | bytearray]],
+                      trail: Optional[bytes | bytearray],
+                      lines: Optional[Iterable[bytes | bytearray]]) -> bytes:
         """Make a command line, and the block after it.
 
         Args:
@@ -483,7 +485,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             raise ProtocolError(f'NNTP: invalid command line: {first!r}')
         return join_lines(made)
 
-    def _read_block(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_Block]':
+    def _read_block(self, lines: tuple[bytes, ...]) -> Optional[Data_Block]:
         """Read ``lines`` as a multi-line data block and its terminating line.
 
         Args:
@@ -504,7 +506,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             body=tuple(unstuff(line) for line in sent),
         )
 
-    def _make_block(self, lines: 'Iterable[bytes | bytearray]') -> 'bytes':
+    def _make_block(self, lines: Iterable[bytes | bytearray]) -> bytes:
         """Make a multi-line data block and its terminating line.
 
         Args:
@@ -524,7 +526,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         return join_lines(made)
 
     @staticmethod
-    def _decode_args(code: 'Enum_ResponseCode', text: 'Optional[bytes]') -> 'Optional[tuple[str, ...]]':
+    def _decode_args(code: Enum_ResponseCode, text: Optional[bytes]) -> Optional[tuple[str, ...]]:
         """Read the arguments ``code`` has from the text of its initial line.
 
         Args:
@@ -545,7 +547,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         except UnicodeDecodeError:
             return None
 
-    def _report_block(self, lines: 'tuple[bytes, ...]') -> 'None':
+    def _report_block(self, lines: tuple[bytes, ...]) -> None:
         """Report a line of a multi-line data block holding a NUL, CR or LF.
 
         Args:
@@ -557,7 +559,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
                           mimic=engine_verdict(MIMIC_RULES.nntp))
 
     @staticmethod
-    def _decode_text(text: 'bytes') -> 'str | bytes':
+    def _decode_text(text: bytes) -> str | bytes:
         """Decode text as UTF-8, keeping octets it cannot decode as :class:`bytes`.
 
         Args:
@@ -573,7 +575,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             return text
 
     @staticmethod
-    def _make_text(text: 'str | bytes | bytearray') -> 'bytes':
+    def _make_text(text: str | bytes | bytearray) -> bytes:
         """Encode text; :class:`bytes` and a :class:`bytearray` are written verbatim.
 
         Args:
@@ -597,7 +599,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
             raise ProtocolError(f'NNTP: cannot encode {text!r} as UTF-8') from error
 
     @staticmethod
-    def _make_body(lines: 'Iterable[bytes | bytearray]') -> 'tuple[bytes, ...]':
+    def _make_body(lines: Iterable[bytes | bytearray]) -> tuple[bytes, ...]:
         """Check the lines of a multi-line data block.
 
         Args:
@@ -622,7 +624,7 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         return sent
 
     @staticmethod
-    def _make_seps(seps: 'Optional[Iterable[bytes | bytearray]]', count: 'int') -> 'tuple[bytes, ...]':
+    def _make_seps(seps: Optional[Iterable[bytes | bytearray]], count: int) -> tuple[bytes, ...]:
         """Check the run of SP and TAB before each of ``count`` arguments.
 
         Args:

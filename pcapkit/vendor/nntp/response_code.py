@@ -16,6 +16,7 @@ it fits the ``x9x`` pattern (:rfc:`3977#section-3.2`), and ``Unassigned``
 otherwise.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -98,7 +99,7 @@ class ResponseCode(Vendor):
     #: ``X-initial-response-content`` grammar (:rfc:`3977#section-9.4.1`).
     FLAG = 'isinstance(value, int) and 0 <= value <= 999'
 
-    def request(self) -> 'dict[int, tuple[str, tuple[str, ...]]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, tuple[str, ...]]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -107,7 +108,7 @@ class ResponseCode(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, tuple[str, ...]]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, tuple[str, ...]]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -119,8 +120,8 @@ class ResponseCode(Vendor):
         """
         return collections.Counter(f'CODE_{code}' for code in data)
 
-    def process(self, data: 'dict[int, tuple[str, tuple[str, ...]]]',  # type: ignore[override]
-                ) -> 'tuple[list[str], list[str]]':
+    def process(self, data: dict[int, tuple[str, tuple[str, ...]]],  # type: ignore[override]
+                ) -> tuple[list[str], list[str]]:
         """Process registry data.
 
         Args:

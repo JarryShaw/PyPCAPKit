@@ -33,6 +33,8 @@ header 12 octets long. The fields of the packet type, then the options, follow.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING, cast
 
@@ -118,7 +120,7 @@ if TYPE_CHECKING:
 __all__ = ['DCCP']
 
 
-def _checksum_coverage(cscov: 'int', hdr_len: 'int', length: 'int') -> 'int':
+def _checksum_coverage(cscov: int, hdr_len: int, length: int) -> int:
     """Octets the checksum covers, pseudo-header aside (:rfc:`4340#section-9.2`).
 
     Args:
@@ -137,8 +139,8 @@ def _checksum_coverage(cscov: 'int', hdr_len: 'int', length: 'int') -> 'int':
     return hdr_len + (cscov - 1) * 4
 
 
-def _read_cover(layer: 'DCCP', octets: 'bytes', schema: 'Schema_DCCP',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':
+def _read_cover(layer: DCCP, octets: bytes, schema: Schema_DCCP,  # pylint: disable=unused-argument
+                context: Context) -> Cover | ChecksumStatus:
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -166,8 +168,8 @@ def _read_cover(layer: 'DCCP', octets: 'bytes', schema: 'Schema_DCCP',  # pylint
     return ChecksumStatus.INVALID
 
 
-def _make_cover(layer: 'DCCP', octets: 'bytes', schema: 'Schema_DCCP',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':
+def _make_cover(layer: DCCP, octets: bytes, schema: Schema_DCCP,  # pylint: disable=unused-argument
+                context: Context) -> Cover:
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -292,12 +294,12 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     #: Width in bits of the ports a bare :class:`int` key of :attr:`__proto__` is
     #: read from (:rfc:`4340#section-5.1`), against which a registrar checks one
     #: (:issue:`3777`).
-    __proto_bits__: 'ClassVar[int]' = 16
+    __proto_bits__: ClassVar[int] = 16
 
     #: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,
     #: and whether a bare :class:`int` is valid too, as for
     #: :attr:`TCP.__proto_key__ <pcapkit.protocols.transport.tcp.protocol.TCP.__proto_key__>`.
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_AppType, True)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_AppType, True)
 
     #: Option type to method mapping, see :meth:`_read_dccp_options` and
     #: :meth:`_make_dccp_options`. A :class:`str` value names the methods
@@ -336,22 +338,22 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Datagram Congestion Control Protocol"]':
+    def name(self) -> Literal["Datagram Congestion Control Protocol"]:
         """Name of current protocol."""
         return 'Datagram Congestion Control Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.hdr_len
 
     @property
-    def src(self) -> 'Enum_AppType':
+    def src(self) -> Enum_AppType:
         """Source port."""
         return self._info.srcport
 
     @property
-    def dst(self) -> 'Enum_AppType':
+    def dst(self) -> Enum_AppType:
         """Destination port."""
         return self._info.dstport
 
@@ -359,7 +361,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DCCP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_DCCP:  # pylint: disable=unused-argument
         """Read Datagram Congestion Control Protocol (DCCP).
 
         Structure of DCCP generic header with ``X`` set [:rfc:`4340`]::
@@ -466,25 +468,25 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         return self._decode_next_layer(dccp, (dccp.srcport.port, dccp.dstport.port), length - dccp.hdr_len)
 
     def make(self, *,
-             srcport: 'Enum_AppType | int' = 0,
-             dstport: 'Enum_AppType | int' = 0,
-             ccval: 'int' = 0,
-             cscov: 'int' = 0,
-             checksum: 'Optional[bytes]' = None,
-             reserved: 'int' = 0,
-             type: 'Enum_PacketType | int' = Enum_PacketType.DCCP_Request,  # pylint: disable=redefined-builtin
-             x: 'bool' = True,
-             seq_reserved: 'int' = 0,
-             seq: 'int' = 0,
-             ack_reserved: 'int' = 0,
-             ack: 'int' = 0,
-             service_code: 'int' = 0,
-             reset_code: 'Enum_ResetCode | int' = Enum_ResetCode.Unspecified,
-             reset_data: 'bytes' = bytes(3),
-             options: 'Optional[list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option]' = None,  # pylint: disable=line-too-long
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             pseudo: 'Optional[IP_Pseudo]' = None,
-             **kwargs: 'Any') -> 'Schema_DCCP':
+             srcport: Enum_AppType | int = 0,
+             dstport: Enum_AppType | int = 0,
+             ccval: int = 0,
+             cscov: int = 0,
+             checksum: Optional[bytes] = None,
+             reserved: int = 0,
+             type: Enum_PacketType | int = Enum_PacketType.DCCP_Request,  # pylint: disable=redefined-builtin
+             x: bool = True,
+             seq_reserved: int = 0,
+             seq: int = 0,
+             ack_reserved: int = 0,
+             ack: int = 0,
+             service_code: int = 0,
+             reset_code: Enum_ResetCode | int = Enum_ResetCode.Unspecified,
+             reset_data: bytes = bytes(3),
+             options: Optional[list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option] = None,  # pylint: disable=line-too-long
+             payload: bytes | ProtocolBase | Schema = b'',
+             pseudo: Optional[IP_Pseudo] = None,
+             **kwargs: Any) -> Schema_DCCP:
         """Make (construct) packet data.
 
         Args:
@@ -583,7 +585,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         return schema
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -606,7 +608,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         cls.__option__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -633,7 +635,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[12]':
+    def __length_hint__(self) -> Literal[12]:
         """Return an estimated length for the object."""
         return DCCP_MIN_HEADER_LEN  # type: ignore[return-value]
 
@@ -642,7 +644,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_DCCP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_DCCP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -677,14 +679,14 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             # NOTE: An option without its length counts as the octets its maker writes (#4078).
             proto = cls()
 
-            def width(code: 'Enum_Option', option: 'Data_Option') -> 'int':
+            def width(code: Enum_Option, option: Data_Option) -> int:
                 return len(proto._option_maker(code)(code, option).pack())
 
             options, _ = fill_short_options(data, options, data.hdr_len - fixed, (Enum_Option.Padding, padding),
                                             width=width)
         return {**super()._make_data(data), 'type': type_, 'x': x, 'options': options}
 
-    def _read_dccp_options(self) -> 'Option':
+    def _read_dccp_options(self) -> Option:
         """Read DCCP option list.
 
         Returns:
@@ -728,7 +730,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             options.add(code, keep_declared(data, bytes(schema) if cut_on_its_own(schema, 'length') else None))
         return options
 
-    def _make_dccp_options(self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option') -> 'tuple[list[Schema_Option | bytes], int]':  # pylint: disable=line-too-long
+    def _make_dccp_options(self, options: list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option) -> tuple[list[Schema_Option | bytes], int]:  # pylint: disable=line-too-long
         """Make options for DCCP.
 
         Args:
@@ -811,7 +813,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             total_length += pad_len
         return options_list, total_length
 
-    def _read_opt_unassigned(self, schema: 'Schema_UnassignedOption', *, options: 'Option') -> 'Data_UnassignedOption':  # pylint: disable=unused-argument
+    def _read_opt_unassigned(self, schema: Schema_UnassignedOption, *, options: Option) -> Data_UnassignedOption:  # pylint: disable=unused-argument
         """Read DCCP unassigned option.
 
         Args:
@@ -828,7 +830,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             data=schema.data if schema.type > DCCP_SINGLE_OCTET_OPTION_MAX else b'',
         )
 
-    def _read_opt_padding(self, schema: 'Schema_Padding', *, options: 'Option') -> 'Data_Padding':  # pylint: disable=unused-argument
+    def _read_opt_padding(self, schema: Schema_Padding, *, options: Option) -> Data_Padding:  # pylint: disable=unused-argument
         """Read DCCP padding option.
 
         Structure of DCCP padding option [:rfc:`4340#section-5.8.1`]:
@@ -853,7 +855,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             length=1,
         )
 
-    def _read_opt_mandatory(self, schema: 'Schema_Mandatory', *, options: 'Option') -> 'Data_Mandatory':  # pylint: disable=unused-argument
+    def _read_opt_mandatory(self, schema: Schema_Mandatory, *, options: Option) -> Data_Mandatory:  # pylint: disable=unused-argument
         """Read DCCP mandatory option.
 
         Structure of DCCP mandatory option [:rfc:`4340#section-5.8.2`]:
@@ -878,7 +880,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             length=1,
         )
 
-    def _read_opt_slow_receiver(self, schema: 'Schema_SlowReceiver', *, options: 'Option') -> 'Data_SlowReceiver':  # pylint: disable=unused-argument
+    def _read_opt_slow_receiver(self, schema: Schema_SlowReceiver, *, options: Option) -> Data_SlowReceiver:  # pylint: disable=unused-argument
         """Read DCCP slow receiver option.
 
         Structure of DCCP slow receiver option [:rfc:`4340#section-11.6`]:
@@ -903,7 +905,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             length=1,
         )
 
-    def _read_opt_change(self, schema: 'Schema_Change', *, options: 'Option') -> 'Data_Change':  # pylint: disable=unused-argument
+    def _read_opt_change(self, schema: Schema_Change, *, options: Option) -> Data_Change:  # pylint: disable=unused-argument
         """Read DCCP Change L or Change R option.
 
         Structure of DCCP Change options [:rfc:`4340#section-6.1`]:
@@ -930,7 +932,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             value=schema.value,
         )
 
-    def _read_opt_confirm(self, schema: 'Schema_Confirm', *, options: 'Option') -> 'Data_Confirm':  # pylint: disable=unused-argument
+    def _read_opt_confirm(self, schema: Schema_Confirm, *, options: Option) -> Data_Confirm:  # pylint: disable=unused-argument
         """Read DCCP Confirm L or Confirm R option.
 
         Structure of DCCP Confirm options [:rfc:`4340#section-6.2`]:
@@ -957,7 +959,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             value=schema.value,
         )
 
-    def _read_opt_init_cookie(self, schema: 'Schema_InitCookie', *, options: 'Option') -> 'Data_InitCookie':  # pylint: disable=unused-argument
+    def _read_opt_init_cookie(self, schema: Schema_InitCookie, *, options: Option) -> Data_InitCookie:  # pylint: disable=unused-argument
         """Read DCCP init cookie option.
 
         Structure of DCCP init cookie option [:rfc:`4340#section-8.1.4`]:
@@ -983,7 +985,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             cookie=schema.cookie,
         )
 
-    def _read_opt_ndp_count(self, schema: 'Schema_NDPCount', *, options: 'Option') -> 'Data_NDPCount':  # pylint: disable=unused-argument
+    def _read_opt_ndp_count(self, schema: Schema_NDPCount, *, options: Option) -> Data_NDPCount:  # pylint: disable=unused-argument
         """Read DCCP NDP count option.
 
         Structure of DCCP NDP count option [:rfc:`4340#section-7.7`]:
@@ -1009,7 +1011,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             count=schema.count,
         )
 
-    def _read_opt_ack_vector(self, schema: 'Schema_AckVector', *, options: 'Option') -> 'Data_AckVector':  # pylint: disable=unused-argument
+    def _read_opt_ack_vector(self, schema: Schema_AckVector, *, options: Option) -> Data_AckVector:  # pylint: disable=unused-argument
         """Read DCCP Ack Vector option.
 
         Structure of DCCP Ack Vector options [:rfc:`4340#section-11.4`]:
@@ -1039,7 +1041,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             ) for octet in schema.vector),
         )
 
-    def _read_opt_data_dropped(self, schema: 'Schema_DataDropped', *, options: 'Option') -> 'Data_DataDropped':  # pylint: disable=unused-argument
+    def _read_opt_data_dropped(self, schema: Schema_DataDropped, *, options: Option) -> Data_DataDropped:  # pylint: disable=unused-argument
         """Read DCCP data dropped option.
 
         Structure of DCCP data dropped option [:rfc:`4340#section-11.7`]:
@@ -1076,7 +1078,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             ) for octet in schema.vector),
         )
 
-    def _read_opt_timestamp(self, schema: 'Schema_Timestamp', *, options: 'Option') -> 'Data_Timestamp':  # pylint: disable=unused-argument
+    def _read_opt_timestamp(self, schema: Schema_Timestamp, *, options: Option) -> Data_Timestamp:  # pylint: disable=unused-argument
         """Read DCCP timestamp option.
 
         Structure of DCCP timestamp option [:rfc:`4340#section-13.1`]:
@@ -1102,7 +1104,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             timestamp=schema.timestamp,
         )
 
-    def _read_opt_timestamp_echo(self, schema: 'Schema_TimestampEcho', *, options: 'Option') -> 'Data_TimestampEcho':  # pylint: disable=unused-argument
+    def _read_opt_timestamp_echo(self, schema: Schema_TimestampEcho, *, options: Option) -> Data_TimestampEcho:  # pylint: disable=unused-argument
         """Read DCCP timestamp echo option.
 
         Structure of DCCP timestamp echo option [:rfc:`4340#section-13.3`]:
@@ -1132,7 +1134,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             elapsed=schema.elapsed if schema.length > 6 else None,
         )
 
-    def _read_opt_elapsed_time(self, schema: 'Schema_ElapsedTime', *, options: 'Option') -> 'Data_ElapsedTime':  # pylint: disable=unused-argument
+    def _read_opt_elapsed_time(self, schema: Schema_ElapsedTime, *, options: Option) -> Data_ElapsedTime:  # pylint: disable=unused-argument
         """Read DCCP elapsed time option.
 
         Structure of DCCP elapsed time option [:rfc:`4340#section-13.2`]:
@@ -1162,7 +1164,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             elapsed=schema.elapsed,
         )
 
-    def _read_opt_data_checksum(self, schema: 'Schema_DataChecksum', *, options: 'Option') -> 'Data_DataChecksum':  # pylint: disable=unused-argument
+    def _read_opt_data_checksum(self, schema: Schema_DataChecksum, *, options: Option) -> Data_DataChecksum:  # pylint: disable=unused-argument
         """Read DCCP data checksum option.
 
         Structure of DCCP data checksum option [:rfc:`4340#section-9.3`]:
@@ -1188,9 +1190,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             checksum=schema.checksum,
         )
 
-    def _make_opt_unassigned(self, code: 'Enum_Option', opt: 'Optional[Data_UnassignedOption]' = None, *,
-                             data: 'bytes' = b'',
-                             **kwargs: 'Any') -> 'Schema_UnassignedOption':
+    def _make_opt_unassigned(self, code: Enum_Option, opt: Optional[Data_UnassignedOption] = None, *,
+                             data: bytes = b'',
+                             **kwargs: Any) -> Schema_UnassignedOption:
         """Make DCCP unassigned option.
 
         Args:
@@ -1229,8 +1231,8 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             data=data,
         )
 
-    def _make_opt_padding(self, code: 'Enum_Option', opt: 'Optional[Data_Padding]' = None,
-                          **kwargs: 'Any') -> 'Schema_Padding':
+    def _make_opt_padding(self, code: Enum_Option, opt: Optional[Data_Padding] = None,
+                          **kwargs: Any) -> Schema_Padding:
         """Make DCCP padding option.
 
         Args:
@@ -1247,8 +1249,8 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             length=1,
         )
 
-    def _make_opt_mandatory(self, code: 'Enum_Option', opt: 'Optional[Data_Mandatory]' = None,
-                            **kwargs: 'Any') -> 'Schema_Mandatory':
+    def _make_opt_mandatory(self, code: Enum_Option, opt: Optional[Data_Mandatory] = None,
+                            **kwargs: Any) -> Schema_Mandatory:
         """Make DCCP mandatory option.
 
         Args:
@@ -1265,8 +1267,8 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             length=1,
         )
 
-    def _make_opt_slow_receiver(self, code: 'Enum_Option', opt: 'Optional[Data_SlowReceiver]' = None,
-                                **kwargs: 'Any') -> 'Schema_SlowReceiver':
+    def _make_opt_slow_receiver(self, code: Enum_Option, opt: Optional[Data_SlowReceiver] = None,
+                                **kwargs: Any) -> Schema_SlowReceiver:
         """Make DCCP slow receiver option.
 
         Args:
@@ -1283,10 +1285,10 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             length=1,
         )
 
-    def _make_opt_change(self, code: 'Enum_Option', opt: 'Optional[Data_Change]' = None, *,
-                         feature: 'Optional[Enum_Feature | int]' = Enum_Feature.Congestion_Control_ID,
-                         value: 'bytes' = b'',
-                         **kwargs: 'Any') -> 'Schema_Change':
+    def _make_opt_change(self, code: Enum_Option, opt: Optional[Data_Change] = None, *,
+                         feature: Optional[Enum_Feature | int] = Enum_Feature.Congestion_Control_ID,
+                         value: bytes = b'',
+                         **kwargs: Any) -> Schema_Change:
         """Make DCCP Change L or Change R option.
 
         Args:
@@ -1323,10 +1325,10 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             value=value,
         )
 
-    def _make_opt_confirm(self, code: 'Enum_Option', opt: 'Optional[Data_Confirm]' = None, *,
-                          feature: 'Optional[Enum_Feature | int]' = Enum_Feature.Congestion_Control_ID,
-                          value: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_Confirm':
+    def _make_opt_confirm(self, code: Enum_Option, opt: Optional[Data_Confirm] = None, *,
+                          feature: Optional[Enum_Feature | int] = Enum_Feature.Congestion_Control_ID,
+                          value: bytes = b'',
+                          **kwargs: Any) -> Schema_Confirm:
         """Make DCCP Confirm L or Confirm R option.
 
         Args:
@@ -1364,9 +1366,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             value=value,
         )
 
-    def _make_opt_init_cookie(self, code: 'Enum_Option', opt: 'Optional[Data_InitCookie]' = None, *,
-                              cookie: 'bytes' = b'',
-                              **kwargs: 'Any') -> 'Schema_InitCookie':
+    def _make_opt_init_cookie(self, code: Enum_Option, opt: Optional[Data_InitCookie] = None, *,
+                              cookie: bytes = b'',
+                              **kwargs: Any) -> Schema_InitCookie:
         """Make DCCP init cookie option.
 
         Args:
@@ -1388,9 +1390,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             cookie=cookie,
         )
 
-    def _make_opt_ndp_count(self, code: 'Enum_Option', opt: 'Optional[Data_NDPCount]' = None, *,
-                            count: 'int' = 0,
-                            **kwargs: 'Any') -> 'Schema_NDPCount':
+    def _make_opt_ndp_count(self, code: Enum_Option, opt: Optional[Data_NDPCount] = None, *,
+                            count: int = 0,
+                            **kwargs: Any) -> Schema_NDPCount:
         """Make DCCP NDP count option.
 
         Args:
@@ -1432,9 +1434,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             count=count,
         )
 
-    def _make_opt_ack_vector(self, code: 'Enum_Option', opt: 'Optional[Data_AckVector]' = None, *,
-                             vector: 'Iterable[Data_AckVectorRun | tuple[Enum_AckVectorState | int, int]]' = (),  # pylint: disable=line-too-long
-                             **kwargs: 'Any') -> 'Schema_AckVector':
+    def _make_opt_ack_vector(self, code: Enum_Option, opt: Optional[Data_AckVector] = None, *,
+                             vector: Iterable[Data_AckVectorRun | tuple[Enum_AckVectorState | int, int]] = (),  # pylint: disable=line-too-long
+                             **kwargs: Any) -> Schema_AckVector:
         """Make DCCP Ack Vector option.
 
         Args:
@@ -1476,9 +1478,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             vector=bytes(octets),
         )
 
-    def _make_opt_data_dropped(self, code: 'Enum_Option', opt: 'Optional[Data_DataDropped]' = None, *,
-                               vector: 'Iterable[Data_DataDroppedBlock | tuple[Optional[Enum_DropCode | int], int]]' = (),  # pylint: disable=line-too-long
-                               **kwargs: 'Any') -> 'Schema_DataDropped':
+    def _make_opt_data_dropped(self, code: Enum_Option, opt: Optional[Data_DataDropped] = None, *,
+                               vector: Iterable[Data_DataDroppedBlock | tuple[Optional[Enum_DropCode | int], int]] = (),  # pylint: disable=line-too-long
+                               **kwargs: Any) -> Schema_DataDropped:
         """Make DCCP data dropped option.
 
         Args:
@@ -1522,9 +1524,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             vector=bytes(octets),
         )
 
-    def _make_opt_timestamp(self, code: 'Enum_Option', opt: 'Optional[Data_Timestamp]' = None, *,
-                            timestamp: 'int' = 0,
-                            **kwargs: 'Any') -> 'Schema_Timestamp':
+    def _make_opt_timestamp(self, code: Enum_Option, opt: Optional[Data_Timestamp] = None, *,
+                            timestamp: int = 0,
+                            **kwargs: Any) -> Schema_Timestamp:
         """Make DCCP timestamp option.
 
         Args:
@@ -1564,10 +1566,10 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             timestamp=timestamp,
         )
 
-    def _make_opt_timestamp_echo(self, code: 'Enum_Option', opt: 'Optional[Data_TimestampEcho]' = None, *,
-                                 timestamp: 'int' = 0,
-                                 elapsed: 'Optional[int]' = None,
-                                 **kwargs: 'Any') -> 'Schema_TimestampEcho':
+    def _make_opt_timestamp_echo(self, code: Enum_Option, opt: Optional[Data_TimestampEcho] = None, *,
+                                 timestamp: int = 0,
+                                 elapsed: Optional[int] = None,
+                                 **kwargs: Any) -> Schema_TimestampEcho:
         """Make DCCP timestamp echo option.
 
         Args:
@@ -1614,9 +1616,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             elapsed=elapsed,
         )
 
-    def _make_opt_elapsed_time(self, code: 'Enum_Option', opt: 'Optional[Data_ElapsedTime]' = None, *,
-                               elapsed: 'int' = 0,
-                               **kwargs: 'Any') -> 'Schema_ElapsedTime':
+    def _make_opt_elapsed_time(self, code: Enum_Option, opt: Optional[Data_ElapsedTime] = None, *,
+                               elapsed: int = 0,
+                               **kwargs: Any) -> Schema_ElapsedTime:
         """Make DCCP elapsed time option.
 
         Args:
@@ -1657,9 +1659,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             elapsed=elapsed,
         )
 
-    def _make_opt_data_checksum(self, code: 'Enum_Option', opt: 'Optional[Data_DataChecksum]' = None, *,
-                                checksum: 'bytes' = bytes(4),
-                                **kwargs: 'Any') -> 'Schema_DataChecksum':
+    def _make_opt_data_checksum(self, code: Enum_Option, opt: Optional[Data_DataChecksum] = None, *,
+                                checksum: bytes = bytes(4),
+                                **kwargs: Any) -> Schema_DataChecksum:
         """Make DCCP data checksum option.
 
         Args:
@@ -1688,7 +1690,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             checksum=checksum,
         )
 
-    def _option_maker(self, code: 'Enum_Option') -> 'OptionConstructor':
+    def _option_maker(self, code: Enum_Option) -> OptionConstructor:
         """The constructor :attr:`__option__` holds for ``code``.
 
         Args:
@@ -1703,7 +1705,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             return cast('OptionConstructor', getattr(self, f'_make_opt_{name}', self._make_opt_unassigned))
         return name[1]
 
-    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+    def _reread_option(self, octets: bytes) -> Optional[Data_Option]:
         """Read the octets of one option as a packet holding them alone reads them.
 
         Args:
@@ -1720,7 +1722,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         options = packet.info.get('options', OrderedMultiDict())
         return next((option for _, option in options.items(multi=True)), None)
 
-    def _option_length(self, code: 'Enum_Option', length: 'int') -> 'int':
+    def _option_length(self, code: Enum_Option, length: int) -> int:
         """Check an option length fits its octet.
 
         Args:
@@ -1738,7 +1740,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             raise ProtocolError(f'{self.alias}: [Opt {code}] option length {length} exceeds 255')
         return length
 
-    def _check_option_length(self, schema: 'Schema_Option') -> 'None':
+    def _check_option_length(self, schema: Schema_Option) -> None:
         """Report an option whose Length its RFC does not allow its type.
 
         The option is read by its Length all the same, each field taking the

@@ -13,6 +13,7 @@ extended spaces of :rfc:`6929#section-10`; this crawler reads the former, and
 member names its data type (:rfc:`8044#section-4.2`).
 
 """
+from __future__ import annotations
 
 import csv
 import io
@@ -34,7 +35,7 @@ class Attribute(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/radius-types/radius-types-2.csv'
 
-    def rows(self, data: 'list[str]') -> 'list[list[str]]':
+    def rows(self, data: list[str]) -> list[list[str]]:
         """The rows of the registry this crawler reads.
 
         Args:
@@ -52,7 +53,7 @@ class Attribute(Vendor):
         return [[value, f'{name} ({dtype})' if dtype else name, refs]
                 for value, name, dtype, refs in reader if '.' not in value]
 
-    def table(self, data: 'list[str]') -> 'list[str]':
+    def table(self, data: list[str]) -> list[str]:
         """:meth:`rows` as the CSV data of ``Value``, ``Description`` and ``Reference``.
 
         Args:
@@ -68,7 +69,7 @@ class Attribute(Vendor):
         writer.writerows(self.rows(data))
         return buffer.getvalue().strip().split('\r\n')
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -83,7 +84,7 @@ class Attribute(Vendor):
         miss.append("return cls._unregistered_member(value, 'Unassigned')")
         return enum, miss
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:

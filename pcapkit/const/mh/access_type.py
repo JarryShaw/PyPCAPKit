@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Access Technology Type Optio
 which is automatically generated from :class:`pcapkit.vendor.mh.access_type.AccessType`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -69,7 +70,7 @@ class AccessType(EnumRegistry, IntEnum):
     AccessType_3GPP_NB_IOT = 13
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -93,7 +94,7 @@ class AccessType(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'AccessType':
+    def _missing_(cls, value: int) -> AccessType:
         """Lookup function used when value is not found.
 
         Args:

@@ -24,6 +24,8 @@ protocol family [*]_, e.g.
    (:issue:`2574`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -43,8 +45,8 @@ __all__ = ['IP']
 
 #: The members, resolved on first use rather than imported, as each imports
 #: this module (:issue:`2771`).
-_IPV4: 'ModuleDescriptor[IP]' = ModuleDescriptor('pcapkit.protocols.internet.ipv4.protocol', 'IPv4')
-_IPV6: 'ModuleDescriptor[IP]' = ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6')
+_IPV4: ModuleDescriptor[IP] = ModuleDescriptor('pcapkit.protocols.internet.ipv4.protocol', 'IPv4')
+_IPV6: ModuleDescriptor[IP] = ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6')
 
 
 class IP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -85,7 +87,7 @@ class IP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # pyl
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IPv4"], Literal["IPv6"]]':
+    def id(cls) -> tuple[Literal["IPv4"], Literal["IPv6"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -102,24 +104,24 @@ class IP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # pyl
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[4, 6]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[4, 6]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[4, 6]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[4, 6]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[4, 6]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[4, 6]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -170,7 +172,7 @@ class IP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # pyl
     ##########################################################################
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+    def _version_of(cls, head: bytes, context: Any) -> int:  # pylint: disable=unused-argument
         """The Version field, the first four bits of ``head``.
 
         Args:

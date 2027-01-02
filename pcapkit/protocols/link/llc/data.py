@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for IEEE 802.2 Logical Link Control"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -28,26 +29,26 @@ class Control(Data):
     #:
     #:    A :class:`~pcapkit.protocols.link.llc.protocol.ControlFormat` member,
     #:    where it was its letter as a :class:`str` (:issue:`4455`).
-    format: 'ControlFormat'
+    format: ControlFormat
     #: Supervisory function of the S format, or modifier function of the U
     #: format; :data:`None` in the I format.
-    function: 'Optional[Enum_SupervisoryFunction | Enum_ModifierFunction]'
+    function: Optional[Enum_SupervisoryFunction | Enum_ModifierFunction]
     #: Send sequence number, N(S), of the I format; :data:`None` otherwise.
-    send_seq: 'Optional[int]'
+    send_seq: Optional[int]
     #: Receive sequence number, N(R), of the I and S formats; :data:`None` in
     #: the U format.
-    recv_seq: 'Optional[int]'
+    recv_seq: Optional[int]
     #: Poll/final bit.
-    poll_final: 'bool'
+    poll_final: bool
     #: Reserved bits 5 to 8 of the S format, sent as zero; :data:`None`
     #: otherwise.
-    reserved: 'Optional[int]'
+    reserved: Optional[int]
 
     if TYPE_CHECKING:
-        def __init__(self, format: 'ControlFormat',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     function: 'Optional[Enum_SupervisoryFunction | Enum_ModifierFunction]',  # pylint: disable=unused-argument
-                     send_seq: 'Optional[int]', recv_seq: 'Optional[int]', poll_final: 'bool',  # pylint: disable=unused-argument
-                     reserved: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, format: ControlFormat,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     function: Optional[Enum_SupervisoryFunction | Enum_ModifierFunction],  # pylint: disable=unused-argument
+                     send_seq: Optional[int], recv_seq: Optional[int], poll_final: bool,  # pylint: disable=unused-argument
+                     reserved: Optional[int]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -56,13 +57,13 @@ class LLC(Protocol):
 
     #: DSAP address, whose least significant bit is the I/G bit, ``1`` for a
     #: group address.
-    dsap: 'Enum_LSAP'
+    dsap: Enum_LSAP
     #: SSAP address, without its C/R bit.
-    ssap: 'Enum_LSAP'
+    ssap: Enum_LSAP
     #: C/R bit of the SSAP, :data:`True` for a response.
-    cr: 'bool'
+    cr: bool
     #: Control field.
-    control: 'Control'
+    control: Control
 
     if TYPE_CHECKING:
-        def __init__(self, dsap: 'Enum_LSAP', ssap: 'Enum_LSAP', cr: 'bool', control: 'Control') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, dsap: Enum_LSAP, ssap: Enum_LSAP, cr: bool, control: Control) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

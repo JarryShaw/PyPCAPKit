@@ -22,6 +22,7 @@ by Standards Action``, is description rather than name, and is dropped from
 the member name.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -46,7 +47,7 @@ class RCode(Vendor):
     LINK = 'https://www.iana.org/assignments/dns-parameters/dns-parameters-6.csv'
 
     @staticmethod
-    def clean_name(raw: 'str') -> 'str':
+    def clean_name(raw: str) -> str:
         """Turn an IANA ``Name`` cell into a member identifier.
 
         Args:
@@ -58,7 +59,7 @@ class RCode(Vendor):
         """
         return raw.split(',', maxsplit=1)[0]
 
-    def rows(self, data: 'list[str]') -> 'list[list[str]]':
+    def rows(self, data: list[str]) -> list[list[str]]:
         """Read the CSV rows, merging those that repeat a value and name.
 
         Args:
@@ -85,7 +86,7 @@ class RCode(Vendor):
             rows.append(row)
         return rows
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -100,7 +101,7 @@ class RCode(Vendor):
             for item in self.rows(data) if len(item[0].split('-')) != 2
         )
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

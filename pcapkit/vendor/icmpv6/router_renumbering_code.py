@@ -11,6 +11,7 @@ Codes**, which is automatically generating
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.icmpv6.type import Type
 
@@ -25,7 +26,7 @@ class RouterRenumberingCode(Type):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-codes-16.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         IANA exports this registry as ``Code,Name`` alone, so each row gains the

@@ -10,6 +10,7 @@ which is automatically generating :class:`pcapkit.const.rip.authentication.Authe
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

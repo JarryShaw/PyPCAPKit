@@ -9,6 +9,8 @@ tables for the 802.1Q/802.1ad VLAN tags, which
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -23,7 +25,7 @@ __all__ = ['MIMIC_RULES']
 
 
 # NOTE: ``tag`` is typed as a Link, as VLAN's own index_member is typed to always raise (#4432).
-def _tpid(tag: 'Link | type[Link] | None') -> 'Enum_EtherType | None':
+def _tpid(tag: Link | type[Link] | None) -> Enum_EtherType | None:
     """The TPID naming a tag.
 
     Args:
@@ -44,7 +46,7 @@ def _tpid(tag: 'Link | type[Link] | None') -> 'Enum_EtherType | None':
         return None
 
 
-def _wireshark_reads_ethertype(tag: 'Link | type[Link] | None') -> 'bool':
+def _wireshark_reads_ethertype(tag: Link | type[Link] | None) -> bool:
     """Whether Wireshark reads a tag's Length/Type field up to ``0x05DC`` as an EtherType.
 
     Args:
@@ -59,7 +61,7 @@ def _wireshark_reads_ethertype(tag: 'Link | type[Link] | None') -> 'bool':
     return _tpid(tag) == Enum_EtherType.IEEE_Std_802_1Q_Service_VLAN_tag_identifier
 
 
-def _wireshark_reads_ipx(tag: 'Link', payload: 'bytes') -> 'bool':
+def _wireshark_reads_ipx(tag: Link, payload: bytes) -> bool:
     """Whether Wireshark reads a payload a tag's length bounds as a Novell raw 802.3 frame's IPX packet.
 
     Args:

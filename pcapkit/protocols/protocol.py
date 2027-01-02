@@ -20,6 +20,8 @@ from which the built-in protocol families derive, with its metaclass
    was parsed with zero-filled fields (:issue:`1170`).
 
 """
+from __future__ import annotations
+
 import abc
 import ast
 import collections
@@ -110,7 +112,7 @@ _FT = TypeVar('_FT', bound='Callable[..., Any]')
 readable = [ord(char) for char in filter(lambda char: not char.isspace(), string.printable)]
 
 
-def _passes_raw(value: 'Any', nested: 'bool' = False) -> 'bool':
+def _passes_raw(value: Any, nested: bool = False) -> bool:
     """Tell if ``make()`` keywords may carry a raw :obj:`bytes` item.
 
     Args:
@@ -145,7 +147,7 @@ def _passes_raw(value: 'Any', nested: 'bool' = False) -> 'bool':
 
 
 @functools.cache
-def _schema_slots(schema: 'Type[Schema]') -> 'tuple[str, ...]':
+def _schema_slots(schema: Type[Schema]) -> tuple[str, ...]:
     """Names of the fields of ``schema`` that hold a schema.
 
     Args:
@@ -166,7 +168,7 @@ def _schema_slots(schema: 'Type[Schema]') -> 'tuple[str, ...]':
     return tuple(slots)
 
 
-def _holds_raw(value: 'Any') -> 'bool':
+def _holds_raw(value: Any) -> bool:
     """Tell if a made schema may hold raw :obj:`bytes` in place of a schema.
 
     Args:
@@ -193,7 +195,7 @@ def _holds_raw(value: 'Any') -> 'bool':
     return False
 
 
-def _raw_where_parsed(made: 'Any', parsed: 'Any') -> 'bool':
+def _raw_where_parsed(made: Any, parsed: Any) -> bool:
     """Tell if ``made`` holds raw :obj:`bytes` where ``parsed`` holds a schema.
 
     Args:
@@ -215,7 +217,7 @@ def _raw_where_parsed(made: 'Any', parsed: 'Any') -> 'bool':
     return False
 
 
-def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str, int], Optional[int]]]':
+def _payload_cuts(data: Mapping[str, Any]) -> dict[int, tuple[type, tuple[str, int], Optional[int]]]:
     """Find the cut each payload of a layer being rebuilt records in its info.
 
     Args:
@@ -246,7 +248,7 @@ def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str
     return cuts
 
 
-def _payload_missing(data: 'Mapping[str, Any]') -> 'dict[int, int]':
+def _payload_missing(data: Mapping[str, Any]) -> dict[int, int]:
     """Find the octets the capture cut off the frame of a layer being rebuilt.
 
     Args:
@@ -271,7 +273,7 @@ def _payload_missing(data: 'Mapping[str, Any]') -> 'dict[int, int]':
     return missing
 
 
-def _replayed_cut(klass: 'type[ProtocolBase]') -> 'Optional[tuple[str, int]]':
+def _replayed_cut(klass: type[ProtocolBase]) -> Optional[tuple[str, int]]:
     """Give the cut a rebuild replays on the payload it parses afresh at this depth.
 
     Args:
@@ -288,7 +290,7 @@ def _replayed_cut(klass: 'type[ProtocolBase]') -> 'Optional[tuple[str, int]]':
     return entry[1] if entry is not None and issubclass(klass, entry[0]) else None
 
 
-def _replay_cut(protocol: 'ProtocolBase') -> 'None':
+def _replay_cut(protocol: ProtocolBase) -> None:
     """Record on a payload a rebuild parses afresh the cut its info records.
 
     Args:
@@ -307,7 +309,7 @@ def _replay_cut(protocol: 'ProtocolBase') -> 'None':
         protocol.__replayed_width__ = _replayed_cuts.get()[frame_depth.get()][2]
 
 
-def _layer_names() -> 'tuple[str, ...]':
+def _layer_names() -> tuple[str, ...]:
     """The layers a parse may stop at, as ``layer`` names them, lower-cased: every
     :class:`Layer` member, those protocols added included (:issue:`2840`, :issue:`4456`)."""
     return tuple(member.lower() for member in Layer)
@@ -383,7 +385,7 @@ _KEYWORD_CONSUMERS = ('make', 'read', 'pack', 'unpack', '__post_init__')
 _PARSE_NAMES = ('file', 'length')
 
 
-def _declared_keywords(cls: 'type') -> 'Optional[frozenset[str]]':
+def _declared_keywords(cls: type) -> Optional[frozenset[str]]:
     """Collect every keyword the protocol ``cls`` declares a parameter for.
 
     Args:
@@ -479,7 +481,7 @@ def _declared_keywords(cls: 'type') -> 'Optional[frozenset[str]]':
     return declared
 
 
-def _list_unexpected(unexpected: 'Iterable[Any]', candidates: 'Iterable[str]') -> 'str':
+def _list_unexpected(unexpected: Iterable[Any], candidates: Iterable[str]) -> str:
     """List unexpected keywords for an error message.
 
     Args:
@@ -500,7 +502,7 @@ def _list_unexpected(unexpected: 'Iterable[Any]', candidates: 'Iterable[str]') -
     return ', '.join(report)
 
 
-def _forwards_keywords(func: '_FT') -> '_FT':
+def _forwards_keywords(func: _FT) -> _FT:
     """Mark a builder as handing its ``**kwargs`` on to another builder.
 
     :meth:`ProtocolBase._check_builder
@@ -520,8 +522,8 @@ def _forwards_keywords(func: '_FT') -> '_FT':
     return func
 
 
-def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]', *,
-            unpicked: 'tuple[Type[Info], ...]' = ()) -> 'Callable[[_FT], _FT]':
+def _layout(select: Callable[[Mapping[str, Any]], Type[Info]], *,
+            unpicked: tuple[Type[Info], ...] = ()) -> Callable[[_FT], _FT]:
     """Mark a builder as writing one of several layouts, picked by a field of the item.
 
     Of the data models the builder rebuilds from (see :func:`_model_fields`),
@@ -543,14 +545,14 @@ def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]', *,
         A decorator marking the builder.
 
     """
-    def decorator(func: '_FT') -> '_FT':
+    def decorator(func: _FT) -> _FT:
         func.__layout__ = select  # type: ignore[attr-defined]
         func.__unpicked__ = unpicked  # type: ignore[attr-defined]
         return func
     return decorator
 
 
-def _computes(*fields: 'str') -> 'Callable[[_FT], _FT]':
+def _computes(*fields: str) -> Callable[[_FT], _FT]:
     """Mark a builder as computing fields of its data models where they are absent.
 
     :meth:`ProtocolBase._check_model
@@ -567,13 +569,13 @@ def _computes(*fields: 'str') -> 'Callable[[_FT], _FT]':
         A decorator marking the builder.
 
     """
-    def decorator(func: '_FT') -> '_FT':
+    def decorator(func: _FT) -> _FT:
         func.__computed__ = frozenset(fields)  # type: ignore[attr-defined]
         return func
     return decorator
 
 
-def _ships_builder(protocol: 'ProtocolBase', func: 'Callable[..., Any]') -> 'bool':
+def _ships_builder(protocol: ProtocolBase, func: Callable[..., Any]) -> bool:
     """Tell whether ``func`` is a builder pcapkit ships, resolved by name.
 
     Only such a builder, a ``_make_*`` method of pcapkit's own bound to
@@ -594,7 +596,7 @@ def _ships_builder(protocol: 'ProtocolBase', func: 'Callable[..., Any]') -> 'boo
             and (getattr(func, '__module__', None) or '').partition('.')[0] == 'pcapkit')
 
 
-def _named_models(annotation: 'Any', namespace: 'Mapping[str, Any]') -> 'list[Type[Info]]':
+def _named_models(annotation: Any, namespace: Mapping[str, Any]) -> list[Type[Info]]:
     """Resolve the ``Data_*`` models a string annotation names.
 
     Args:
@@ -612,14 +614,14 @@ def _named_models(annotation: 'Any', namespace: 'Mapping[str, Any]') -> 'list[Ty
             if isinstance(model, type) and issubclass(model, Info)]
 
 
-def _is_type_checking(test: 'ast.expr') -> 'bool':
+def _is_type_checking(test: ast.expr) -> bool:
     """Tell whether the test of an ``if`` statement is ``TYPE_CHECKING``, bare or qualified."""
     return ((isinstance(test, ast.Name) and test.id == 'TYPE_CHECKING')
             or (isinstance(test, ast.Attribute) and test.attr == 'TYPE_CHECKING'))
 
 
 @functools.cache
-def _typing_only_fields(module: 'str') -> 'Optional[dict[str, frozenset[str]]]':
+def _typing_only_fields(module: str) -> Optional[dict[str, frozenset[str]]]:
     """Name the fields each class of a module annotates only for the type checkers.
 
     A data model annotates a field its octets may lack, as a CALIPSO option's
@@ -658,7 +660,7 @@ def _typing_only_fields(module: 'str') -> 'Optional[dict[str, frozenset[str]]]':
 
 
 @functools.cache
-def _fields_of(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
+def _fields_of(model: Type[Info]) -> Optional[frozenset[str]]:
     """Name every key the ``to_dict()`` of a data model can carry.
 
     Args:
@@ -684,7 +686,7 @@ def _fields_of(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
 
 
 @functools.cache
-def _runtime_fields(model: 'Type[Info]') -> 'Mapping[str, Any]':
+def _runtime_fields(model: Type[Info]) -> Mapping[str, Any]:
     """Name the fields every instance of a data model holds, with their annotations.
 
     Args:
@@ -706,7 +708,7 @@ def _runtime_fields(model: 'Type[Info]') -> 'Mapping[str, Any]':
     return types.MappingProxyType(fields)
 
 
-def _reads_as(data: 'Info', model: 'Type[Info]', computed: 'frozenset[str]' = frozenset()) -> 'bool':
+def _reads_as(data: Info, model: Type[Info], computed: frozenset[str] = frozenset()) -> bool:
     """Tell whether a builder of a data model reads one of another class as its own.
 
     It does where the one given holds every field an instance of ``model``
@@ -742,7 +744,7 @@ def _reads_as(data: 'Info', model: 'Type[Info]', computed: 'frozenset[str]' = fr
                if name in data or name not in computed)
 
 
-def _model_fields(func: 'Callable[..., Any]') -> 'Optional[frozenset[str]]':
+def _model_fields(func: Callable[..., Any]) -> Optional[frozenset[str]]:
     """Name the keys a builder takes beyond the keywords its signature names.
 
     A rebuild may give a parsed model's fields as keywords, as its ``to_dict()``
@@ -775,7 +777,7 @@ def _model_fields(func: 'Callable[..., Any]') -> 'Optional[frozenset[str]]':
 
 
 @functools.cache
-def _builder_fields(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 'Optional[frozenset[str]]':
+def _builder_fields(function: Callable[..., Any], owner: Optional[type]) -> Optional[frozenset[str]]:
     """Compute :func:`_model_fields`, once for each builder and the class it is bound to.
 
     Args:
@@ -797,7 +799,7 @@ def _builder_fields(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 
     return frozenset(fields)
 
 
-def _builder_models(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 'list[Type[Info]]':
+def _builder_models(function: Callable[..., Any], owner: Optional[type]) -> list[Type[Info]]:
     """Find the data models a builder rebuilds from, as :func:`_model_fields` names them.
 
     Args:
@@ -832,12 +834,12 @@ def _builder_models(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 
 
 
 @functools.cache
-def _own_models(function: 'Callable[..., Any]', owner: 'type') -> 'tuple[Type[Info], ...]':
+def _own_models(function: Callable[..., Any], owner: type) -> tuple[Type[Info], ...]:
     """Compute :func:`_builder_models`, once for each builder and the class it is bound to."""
     return tuple(_builder_models(function, owner))
 
 
-def _foreign_fields(func: 'Callable[..., Any]', fields: 'Mapping[str, Any]') -> 'frozenset[str]':
+def _foreign_fields(func: Callable[..., Any], fields: Mapping[str, Any]) -> frozenset[str]:
     """Name the fields only a layout other than the one an item's fields pick has.
 
     Args:
@@ -860,8 +862,8 @@ def _foreign_fields(func: 'Callable[..., Any]', fields: 'Mapping[str, Any]') -> 
 
 
 @functools.cache
-def _layout_foreign_fields(function: 'Callable[..., Any]', owner: 'Optional[type]',
-                           layout: 'Type[Info]') -> 'frozenset[str]':
+def _layout_foreign_fields(function: Callable[..., Any], owner: Optional[type],
+                           layout: Type[Info]) -> frozenset[str]:
     """Compute :func:`_foreign_fields`, once for each builder, the class it is bound to and the layout picked.
 
     Args:
@@ -886,7 +888,7 @@ def _layout_foreign_fields(function: 'Callable[..., Any]', owner: 'Optional[type
     return frozenset(fields - own)
 
 
-def _nested_models(model: 'Type[Info]', field: 'str') -> 'list[Type[Info]]':
+def _nested_models(model: Type[Info], field: str) -> list[Type[Info]]:
     """Resolve the data models a field of a data model holds, as a nested ``flags``.
 
     Args:
@@ -912,7 +914,7 @@ def _nested_models(model: 'Type[Info]', field: 'str') -> 'list[Type[Info]]':
     return []
 
 
-def _alias_fields(func: 'Callable[..., Any]') -> 'Mapping[str, frozenset[str]]':
+def _alias_fields(func: Callable[..., Any]) -> Mapping[str, frozenset[str]]:
     """Name the keys each mapping alias of a builder takes.
 
     A mapping alias of :func:`~pcapkit.utilities.functools.keyword_aliases`
@@ -937,8 +939,8 @@ def _alias_fields(func: 'Callable[..., Any]') -> 'Mapping[str, frozenset[str]]':
 
 
 @functools.cache
-def _builder_alias_fields(function: 'Callable[..., Any]',
-                          owner: 'Optional[type]') -> 'Mapping[str, frozenset[str]]':
+def _builder_alias_fields(function: Callable[..., Any],
+                          owner: Optional[type]) -> Mapping[str, frozenset[str]]:
     """Compute :func:`_alias_fields`, once for each builder and the class it is bound to.
 
     Args:
@@ -968,7 +970,7 @@ def _builder_alias_fields(function: 'Callable[..., Any]',
 
 
 @functools.cache
-def _signature_keywords(function: 'Callable[..., Any]', positional: 'int', bound: 'bool') -> 'frozenset[str]':
+def _signature_keywords(function: Callable[..., Any], positional: int, bound: bool) -> frozenset[str]:
     """Name the keywords a builder's signature takes, once for each builder.
 
     Args:
@@ -991,7 +993,7 @@ def _signature_keywords(function: 'Callable[..., Any]', positional: 'int', bound
 
 
 @functools.cache
-def _keyword_defaults(function: 'Callable[..., Any]', positional: 'int', bound: 'bool') -> 'Mapping[str, Any]':
+def _keyword_defaults(function: Callable[..., Any], positional: int, bound: bool) -> Mapping[str, Any]:
     """Give the default of each keyword a builder's signature takes, once for each builder.
 
     Args:
@@ -1019,7 +1021,7 @@ def _keyword_defaults(function: 'Callable[..., Any]', positional: 'int', bound: 
 
 
 @functools.cache
-def _takes_var_keyword(function: 'Callable[..., Any]') -> 'bool':
+def _takes_var_keyword(function: Callable[..., Any]) -> bool:
     """Tell whether a builder's signature takes ``**kwargs``, once for each builder.
 
     Args:
@@ -1033,7 +1035,7 @@ def _takes_var_keyword(function: 'Callable[..., Any]') -> 'bool':
                for param in inspect.signature(function).parameters.values())
 
 
-def _passed_over(cls: 'type') -> 'frozenset[type]':
+def _passed_over(cls: type) -> frozenset[type]:
     """Name the classes whose :meth:`~Protocol.make` the ``make`` of a protocol class does not reach.
 
     Args:
@@ -1066,7 +1068,7 @@ def _passed_over(cls: 'type') -> 'frozenset[type]':
     return frozenset(passed)
 
 
-def _make_keywords(cls: 'type') -> 'frozenset[str]':
+def _make_keywords(cls: type) -> frozenset[str]:
     """Name the keywords the :meth:`~Protocol.make` of a protocol class takes, and those it hands on.
 
     Args:
@@ -1094,7 +1096,7 @@ def _make_keywords(cls: 'type') -> 'frozenset[str]':
     return frozenset(names)
 
 
-def _check_rebuild_aliases(cls: 'Type[ProtocolBase]') -> 'None':
+def _check_rebuild_aliases(cls: Type[ProtocolBase]) -> None:
     """Check the :attr:`~ProtocolBase.__rebuild_aliases__` a protocol class declares, as it is made.
 
     Args:
@@ -1122,7 +1124,7 @@ def _check_rebuild_aliases(cls: 'Type[ProtocolBase]') -> 'None':
                                 'and an entry stands for them as well')
 
 
-def _check_rebuild_computed(cls: 'Type[ProtocolBase]') -> 'None':
+def _check_rebuild_computed(cls: Type[ProtocolBase]) -> None:
     """Check the :attr:`~ProtocolBase.__rebuild_computed__` a protocol class declares, as it is made.
 
     Args:
@@ -1144,7 +1146,7 @@ def _check_rebuild_computed(cls: 'Type[ProtocolBase]') -> 'None':
 
 
 @functools.cache
-def _rebuild_taken(cls: 'Type[ProtocolBase]') -> 'Mapping[type, frozenset[str]]':
+def _rebuild_taken(cls: Type[ProtocolBase]) -> Mapping[type, frozenset[str]]:
     """Name, by data model, the fields a protocol's rebuild takes under a keyword or an alias.
 
     Args:
@@ -1177,7 +1179,7 @@ def _rebuild_taken(cls: 'Type[ProtocolBase]') -> 'Mapping[type, frozenset[str]]'
     return types.MappingProxyType({model: frozenset(names) for model, names in taken.items()})
 
 
-def _alias_targets(entry: 'Any') -> 'frozenset[str]':
+def _alias_targets(entry: Any) -> frozenset[str]:
     """Name the keywords an entry of an alias table stands for, a mapping's those of each value it holds."""
     if isinstance(entry, collections.abc.Mapping):
         return frozenset().union(*map(_alias_targets, entry.values()))
@@ -1186,7 +1188,7 @@ def _alias_targets(entry: 'Any') -> 'frozenset[str]':
     return frozenset((entry,)) if isinstance(entry, str) else frozenset()
 
 
-def _overridden_fields(cls: 'Type[ProtocolBase]', kwargs: 'Mapping[str, Any]') -> 'frozenset[str]':
+def _overridden_fields(cls: Type[ProtocolBase], kwargs: Mapping[str, Any]) -> frozenset[str]:
     """Name the fields of a protocol's data model whose keywords ``kwargs`` give over the ones they derive.
 
     Args:
@@ -1208,12 +1210,12 @@ def _overridden_fields(cls: 'Type[ProtocolBase]', kwargs: 'Mapping[str, Any]') -
     return frozenset(given.union(name for name, entry in entries if _alias_targets(entry) & given))
 
 
-def _plain_keys(mapping: 'Mapping[Any, Any]') -> 'set[Any]':
+def _plain_keys(mapping: Mapping[Any, Any]) -> set[Any]:
     """Name the keys of a mapping but its dunder ones, which ``to_dict()`` adds as metadata."""
     return {key for key in mapping if not (isinstance(key, str) and key.startswith('__') and key.endswith('__'))}
 
 
-def _same_value(given: 'Any', rebuilt: 'Any') -> 'bool':
+def _same_value(given: Any, rebuilt: Any) -> bool:
     """Tell whether a value given a rebuild is the one its parse holds, a mapping or sequence item by item.
 
     Other values compare by ``==``, so a value of another type that equals the
@@ -1232,8 +1234,8 @@ def _same_value(given: 'Any', rebuilt: 'Any') -> 'bool':
         return False
 
 
-def _dropped_fields(cls: 'Type[ProtocolBase]', given: 'Mapping[str, Any]', rebuilt: 'Info',
-                    overridden: 'Iterable[str]' = ()) -> 'list[str]':
+def _dropped_fields(cls: Type[ProtocolBase], given: Mapping[str, Any], rebuilt: Info,
+                    overridden: Iterable[str] = ()) -> list[str]:
     """Name the fields a rebuild dropped, given values its parse does not hold.
 
     The data model of each item is read off the rebuilt one, since a given
@@ -1266,7 +1268,7 @@ def _dropped_fields(cls: 'Type[ProtocolBase]', given: 'Mapping[str, Any]', rebui
     skipped = parse_keys.union((_next_layer_key(rebuilt),), overridden)
     found = []  # type: list[str]
 
-    def walk(path: 'str', value: 'Any', made: 'Any') -> 'None':
+    def walk(path: str, value: Any, made: Any) -> None:
         if isinstance(value, MultiDict) and isinstance(made, MultiDict):
             pairs, other = list(value.items(multi=True)), list(made.items(multi=True))
             if [key for key, _ in pairs] == [key for key, _ in other]:
@@ -1294,7 +1296,7 @@ def _dropped_fields(cls: 'Type[ProtocolBase]', given: 'Mapping[str, Any]', rebui
     return found
 
 
-def _unread_keys(data: 'Info', fields: 'Iterable[str]', protocol: 'type') -> 'list[str]':
+def _unread_keys(data: Info, fields: Iterable[str], protocol: type) -> list[str]:
     """Name the keys of a data model that neither ``fields`` nor a parse names.
 
     Args:
@@ -1318,7 +1320,7 @@ def _unread_keys(data: 'Info', fields: 'Iterable[str]', protocol: 'type') -> 'li
                             and isinstance(data.get(key), collections.abc.Mapping))), key=str)
 
 
-def _family_fields(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
+def _family_fields(model: Type[Info]) -> Optional[frozenset[str]]:
     """Name the fields of a data model and of each class deriving from it, as a family base's members.
 
     Args:
@@ -1344,7 +1346,7 @@ def _family_fields(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
     return frozenset(fields)
 
 
-def _next_layer_key(keywords: 'Mapping[str, Any]') -> 'Optional[str]':
+def _next_layer_key(keywords: Mapping[str, Any]) -> Optional[str]:
     """Name the key a parsed protocol's ``to_dict()`` holds its next layer under.
 
     Such a ``to_dict()`` names the key as ``__next_name__``, holds that layer's
@@ -1385,26 +1387,26 @@ class _FieldReader(collections.abc.Mapping):
 
     """
 
-    def __init__(self, fields: 'Mapping[str, Any]') -> 'None':
+    def __init__(self, fields: Mapping[str, Any]) -> None:
         self._fields = fields
         #: Every field asked for, given or not.
         self.asked = set()  # type: set[str]
 
-    def __getitem__(self, key: 'str') -> 'Any':
+    def __getitem__(self, key: str) -> Any:
         self.asked.add(key)
         return self._fields[key]
 
-    def __iter__(self) -> 'Iterator[str]':
+    def __iter__(self) -> Iterator[str]:
         # NOTE: A builder walking the fields reads every one of them.
         self.asked.update(self._fields)
         return iter(self._fields)
 
-    def __len__(self) -> 'int':
+    def __len__(self) -> int:
         return len(self._fields)
 
 
-def _check_construction_keywords(cls: 'type', kwargs: 'Mapping[str, Any]', /, *,
-                                 strict: 'bool' = True) -> 'None':
+def _check_construction_keywords(cls: type, kwargs: Mapping[str, Any], /, *,
+                                 strict: bool = True) -> None:
     """Reject construction keywords that the protocol ``cls`` declares nowhere.
 
     Args:
@@ -1462,7 +1464,7 @@ def _check_construction_keywords(cls: 'type', kwargs: 'Mapping[str, Any]', /, *,
          UnknownFieldWarning)
 
 
-def _nothing_to_parse(cls: 'type') -> 'TypeError':
+def _nothing_to_parse(cls: type) -> TypeError:
     """The error a parse given no octets raises.
 
     Args:
@@ -1480,7 +1482,7 @@ def _nothing_to_parse(cls: 'type') -> 'TypeError':
     return TypeError(f'{name}: nothing to parse; build one with {name}.from_fields()')
 
 
-def _read_ahead(new: '_FT') -> '_FT':
+def _read_ahead(new: _FT) -> _FT:
     """Hand a family base's ``__new__`` a stream that cannot seek as the octets it holds.
 
     A base peeks at a packet to pick its member, then seeks back. A stream that
@@ -1503,8 +1505,8 @@ def _read_ahead(new: '_FT') -> '_FT':
 
     """
     @functools.wraps(new)
-    def __new__(cls: 'Type[ProtocolBase]', file: 'Any' = NO_VALUE, length: 'Optional[int]' = None,
-                /, **kwargs: 'Any') -> 'Any':
+    def __new__(cls: Type[ProtocolBase], file: Any = NO_VALUE, length: Optional[int] = None,
+                /, **kwargs: Any) -> Any:
         if isinstance(file, bytes):
             return new(cls, io.BytesIO(file), _clamp_length(file, length), **kwargs)
         # NOTE: A file-like without ``seekable()`` is peeked directly.
@@ -1517,7 +1519,7 @@ def _read_ahead(new: '_FT') -> '_FT':
     return cast('_FT', __new__)
 
 
-def _clamp_length(octets: 'bytes', length: 'Optional[int]') -> 'Optional[int]':
+def _clamp_length(octets: bytes, length: Optional[int]) -> Optional[int]:
     """Cut ``length`` to the octets ``octets`` hold, for a read of a stream holding them.
 
     A read past :data:`sys.maxsize` overflows, where one past the octets reads them
@@ -1538,7 +1540,7 @@ def _clamp_length(octets: 'bytes', length: 'Optional[int]') -> 'Optional[int]':
     return length if length is None or length < 0 else min(length, len(octets))
 
 
-def _fields_with_a_file(cls: 'type', fields: 'Mapping[str, Any]') -> 'TypeError':
+def _fields_with_a_file(cls: type, fields: Mapping[str, Any]) -> TypeError:
     """The error a parse given keywords besides its own raises.
 
     Args:
@@ -1556,7 +1558,7 @@ def _fields_with_a_file(cls: 'type', fields: 'Mapping[str, Any]') -> 'TypeError'
     return TypeError(f'{cls.__name__}: unexpected keyword {noun} {listed} for a parse')
 
 
-def _named_fields(fields: 'dict[str, Any]') -> 'dict[str, Any]':
+def _named_fields(fields: dict[str, Any]) -> dict[str, Any]:
     """Take the fields named as the parse's file and length out of ``fields``.
 
     Args:
@@ -1572,7 +1574,7 @@ def _named_fields(fields: 'dict[str, Any]') -> 'dict[str, Any]':
     return {name: fields.pop(name) for name in _PARSE_NAMES if name in fields}
 
 
-def _stops_without_a_file(cls: 'type', names: 'Iterable[str]') -> 'TypeError':
+def _stops_without_a_file(cls: type, names: Iterable[str]) -> TypeError:
     """The error a construction given a stop or a length raises.
 
     Args:
@@ -1591,7 +1593,7 @@ def _stops_without_a_file(cls: 'type', names: 'Iterable[str]') -> 'TypeError':
 
 
 @contextlib.contextmanager
-def _hold_parse(hold: 'bool') -> 'Iterator[None]':
+def _hold_parse(hold: bool) -> Iterator[None]:
     """Hold a parse's warnings until it is kept, unless :attr:`ProtocolBase.__hold_warnings__` is false.
 
     Args:
@@ -1608,7 +1610,7 @@ def _hold_parse(hold: 'bool') -> 'Iterator[None]':
         yield
 
 
-def _short_of_hint(klass: 'Type[ProtocolBase]', captured: 'int') -> 'bool':
+def _short_of_hint(klass: Type[ProtocolBase], captured: int) -> bool:
     """Tell whether ``captured`` octets may be too few for a ``klass`` header.
 
     Args:
@@ -1635,7 +1637,7 @@ def _short_of_hint(klass: 'Type[ProtocolBase]', captured: 'int') -> 'bool':
     return hint is not None and captured < hint
 
 
-def _sibling_model(cls: 'Type[ProtocolBase]', role: 'str') -> 'Any':
+def _sibling_model(cls: Type[ProtocolBase], role: str) -> Any:
     """The ``role`` class for a protocol class defined without one (:issue:`2534`).
 
     Args:
@@ -1704,12 +1706,12 @@ class Layer(RegistryName):
     APPLICATION = 'Application'
 
     @classmethod
-    def _fold(cls, name: 'str') -> 'str':
+    def _fold(cls, name: str) -> str:
         """``name`` lower-cased, as a layer is matched."""
         return name.lower()
 
     @classmethod
-    def _holds(cls, name: 'str') -> 'bool':
+    def _holds(cls, name: str) -> bool:
         """Tell whether ``name`` may name a layer: not empty, unpadded, and not ``'none'``."""
         return bool(name) and name == name.strip() and name.lower() != 'none'
 
@@ -1729,7 +1731,7 @@ class ProtocolName(RegistryName):
     """
 
     @classmethod
-    def _fold(cls, name: 'str') -> 'str':
+    def _fold(cls, name: str) -> str:
         """``name`` upper-cased, as the registry is keyed."""
         return name.upper()
 
@@ -1742,7 +1744,7 @@ class ProtocolMeta(abc.ABCMeta):
     """
 
     @property
-    def registry(cls) -> 'types.MappingProxyType[str, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]':
+    def registry(cls) -> types.MappingProxyType[str, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]:
         """Read-only view of the by-name protocol registry.
 
         It is :attr:`ProtocolBase.__registry__`, with each entry as stored: a
@@ -1788,34 +1790,34 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     if TYPE_CHECKING:
         #: Parsed packet data.
-        _info: '_PT'
+        _info: _PT
         #: Raw packet data.
-        _data: 'bytes'
+        _data: bytes
         #: Source packet stream.
-        _file: 'IO[bytes]'
+        _file: IO[bytes]
         #: Next layer protocol instance.
-        _next: 'ProtocolBase'
+        _next: ProtocolBase
         #: Protocol chain instance.
-        _protos: 'ProtoChain'
+        _protos: ProtoChain
         #: If a header set before :meth:`unpack` may hold raw items.
-        _make_raw: 'bool'
+        _make_raw: bool
         #: File pointer.
-        _seekset: 'int'
+        _seekset: int
         #: Parse packet until such layer.
-        _exlayer: 'Layer | str | None'
+        _exlayer: Layer | str | None
         #: Parse packet until such protocol.
-        _exproto: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None'
+        _exproto: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None
         #: Whether to stop parsing the next layer of protocol.
-        _sigterm: 'bool'
+        _sigterm: bool
 
         # Internal data storage for cached properties.
-        __cached__: 'dict[str, Any]'
+        __cached__: dict[str, Any]
         #: Protocol packet data definition.
-        __data__: 'Type[_PT]'
+        __data__: Type[_PT]
         #: Protocol header schema definition.
-        __schema__: 'Type[_ST]'
+        __schema__: Type[_ST]
         #: Protocol header schema instance.
-        __header__: '_ST'
+        __header__: _ST
 
     ##########################################################################
     # Defaults.
@@ -1832,14 +1834,14 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: .. versionchanged:: 1.13.0
     #:
     #:    A :class:`Layer` member, where it was the :class:`str` it equals (:issue:`4456`).
-    __layer__: 'Optional[Layer]' = None
+    __layer__: Optional[Layer] = None
 
     #: Protocol index mapping for decoding the next layer; see
     #: :meth:`self._decode_next_layer <pcapkit.protocols.protocol.Protocol._decode_next_layer>`
     #: and :meth:`self._import_next_layer <pcapkit.protocols.protocol.Protocol._import_next_layer>`.
     #: Each value is a :class:`~pcapkit.corekit.module.ModuleDescriptor` naming the
     #: module and class, or a :class:`ProtocolBase` subclass.
-    __proto__: 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]' = collections.defaultdict(
+    __proto__: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]] = collections.defaultdict(
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
     )
 
@@ -1847,7 +1849,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: taken by :meth:`__init_subclass__` before anything can register into it.
     #: :meth:`_next_layer_entry` reads it to tell a descriptor handed back from
     #: a new one without resolving it (:issue:`1504`).
-    _shipped_proto: 'types.MappingProxyType[Any, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]' = \
+    _shipped_proto: types.MappingProxyType[Any, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]] = \
         types.MappingProxyType({})
 
     #: Protocol registry by name, holding each protocol class under its
@@ -1866,7 +1868,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #:
     #:    Keyed by :class:`ProtocolName` member, where it was keyed by the
     #:    :class:`str` each equals (:issue:`4456`).
-    __registry__: 'dict[str, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]' = {
+    __registry__: dict[str, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]] = {
         # Link Layer
         'ARP': ModuleDescriptor('pcapkit.protocols.link.arp.protocol', 'ARP'),
         'C_TAG': ModuleDescriptor('pcapkit.protocols.link.c_tag.protocol', 'C_Tag'),
@@ -2014,7 +2016,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: :meth:`register_protocol` reads to put a built-in's descriptor back
     #: rather than its class, as :attr:`_shipped_proto` serves
     #: :meth:`register` (:issue:`1504`).
-    _shipped_registry: 'types.MappingProxyType[str, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]' = \
+    _shipped_registry: types.MappingProxyType[str, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]] = \
         types.MappingProxyType(dict(__registry__))
 
     #: Construction keywords this protocol takes out of ``**kwargs`` by name
@@ -2039,7 +2041,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: .. versionchanged:: 1.8.0
     #:
     #:    This class lists ``__packet__`` (:issue:`2840`).
-    __keywords__: 'Optional[frozenset[str]]' = frozenset({'__packet__'})
+    __keywords__: Optional[frozenset[str]] = frozenset({'__packet__'})
 
     #: Whether the parameters of this class's own :meth:`make` are accepted only
     #: while that ``make`` is the one in use, or one that only takes ``**kwargs``
@@ -2055,7 +2057,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #:
     #:    A subclass whose ``make`` names no keyword and takes ``**kwargs``
     #:    accepts them too, as it is taken to forward them (:issue:`4444`).
-    __own_make_keywords__: 'bool' = False
+    __own_make_keywords__: bool = False
 
     #: The ``__short_read__`` record of the data model :meth:`from_data`
     #: rebuilds this instance from. :meth:`pack` cuts the header it makes back
@@ -2063,7 +2065,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: parse them at the width ``__short_width__`` records, so the rebuild is
     #: parsed as its capture was (:issue:`2703`, :issue:`2761`). Set for that
     #: call alone; otherwise :data:`None`.
-    __short_read__: 'Optional[tuple[str, int]]' = None
+    __short_read__: Optional[tuple[str, int]] = None
 
     #: The octets on the wire past its data that
     #: :func:`~pcapkit.corekit.schema.short_read.framing_length` counted for
@@ -2072,13 +2074,13 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: its lengths as its parse did inside a frame (:issue:`4133`). Set until
     #: :func:`~pcapkit.corekit.schema.short_read.keep_short_read` records it;
     #: otherwise :data:`None`.
-    __framing__: 'Optional[int]' = None
+    __framing__: Optional[int] = None
 
     #: The ``__short_width__`` the info of a payload :meth:`from_data` parses
     #: afresh records, the width its parse read it at, which the rebuild replays
     #: with its cut, so the payload records it rather than the length the layer
     #: before it gives (:issue:`4146`). Otherwise :data:`None`.
-    __replayed_width__: 'Optional[int]' = None
+    __replayed_width__: Optional[int] = None
 
     #: Whether :meth:`unpack` holds the warnings of the parse until it is kept,
     #: so that a header refused raises its
@@ -2089,7 +2091,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: reported as they are found sets it to :data:`False`.
     #:
     #: .. versionadded:: 1.13.0
-    __hold_warnings__: 'bool' = True
+    __hold_warnings__: bool = True
 
     #: Keys a parse adds to the data model that the model does not declare,
     #: which :meth:`from_data` and a builder given a data model take though
@@ -2098,7 +2100,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: is one.
     #:
     #: .. versionadded:: 1.13.0
-    __parse_keys__: 'tuple[str, ...]' = ('packet',)
+    __parse_keys__: tuple[str, ...] = ('packet',)
 
     #: How :meth:`_make_data` gives the fields of this protocol's data model to
     #: :meth:`make`, in the syntax of
@@ -2116,7 +2118,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: overrides :meth:`_make_data` over the one it derives.
     #:
     #: .. versionadded:: 1.13.0
-    __rebuild_aliases__: 'Mapping[str, Any] | None' = None
+    __rebuild_aliases__: Mapping[str, Any] | None = None
 
     #: The fields of this protocol's data models that a rebuild computes, by
     #: data model, as a length, a checksum's status, or a field read off
@@ -2130,41 +2132,41 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: checks the fields a class declares as the class is made.
     #:
     #: .. versionadded:: 1.13.0
-    __rebuild_computed__: 'Mapping[type[Info], Iterable[str]] | None' = None
+    __rebuild_computed__: Mapping[type[Info], Iterable[str]] | None = None
 
     #: The next-layer state :meth:`_from_parent` hands this layer, keyed as
     #: :data:`~pcapkit.protocols.protocol._NEXT_LAYER_KEYWORDS`. :meth:`__init__`
     #: and :meth:`_parse` take it over the keywords they are given, so a default
     #: an override passes on cannot mask it. Set for that call alone, like
     #: :attr:`__short_read__`; otherwise :data:`None`.
-    __next_layer__: 'Optional[dict[str, Any]]' = None
+    __next_layer__: Optional[dict[str, Any]] = None
 
     #: The fields named as the parse's ``file`` and ``length``, which a
     #: construction hands :meth:`pack` past :meth:`__post_init__` and the hooks
     #: after it, whose own parameters those names are; :meth:`pack` takes them
     #: into the keywords for :meth:`make` (:issue:`3081`). Set for that call
     #: alone, like :attr:`__next_layer__`; otherwise :data:`None`.
-    __named_fields__: 'Optional[dict[str, Any]]' = None
+    __named_fields__: Optional[dict[str, Any]] = None
 
     #: The octets a family base read of a stream that cannot seek to pick this
     #: member, which the parse takes in place of the stream (:issue:`4072`). Set
     #: for that call alone, like :attr:`__next_layer__`; otherwise :data:`None`.
     #:
     #: .. versionadded:: 1.13.0
-    __read_ahead__: 'Optional[bytes]' = None
+    __read_ahead__: Optional[bytes] = None
 
     #: Caller supplied parsing context; see :mod:`pcapkit.corekit.context`.
     #: :meth:`self.__init__ <Protocol.__init__>` sets a
     #: :class:`~pcapkit.corekit.context.ContextRegistry`; an instance built
     #: without ``__init__`` reads the class-level :data:`None`.
-    _exctx: 'Optional[ContextRegistry]' = None
+    _exctx: Optional[ContextRegistry] = None
 
     #: Whether :meth:`_parse_next_layer` kept this layer as
     #: :class:`~pcapkit.protocols.misc.raw.protocol.Raw` unparsed, being past
     #: :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`. Such a layer carries
     #: an ``error`` as a failed parse does; this tells the two apart, for what
     #: follows the limit is not to be read on (:issue:`1610`).
-    _past_layer_limit: 'bool' = False
+    _past_layer_limit: bool = False
 
     ##########################################################################
     # Properties.
@@ -2173,48 +2175,48 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     # name of current protocol
     @property
     @abc.abstractmethod
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Name of current protocol."""
 
     # acronym of current protocol
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol."""
         return self.__class__.__name__
 
     # key name for the data model
     @property
-    def info_name(self) -> 'str':
+    def info_name(self) -> str:
         """Key the enclosing layer's :term:`data model` holds :attr:`info` under."""
         return self.__class__.__name__.lower()
 
     # data model of current instance
     @property
-    def info(self) -> '_PT':
+    def info(self) -> _PT:
         """Parsed :term:`data model` of current instance."""
         return self._info
 
     # binary packet data if current instance
     @property
-    def data(self) -> 'bytes':
+    def data(self) -> bytes:
         """Binary packet data of current instance."""
         return self._data
 
     # header length of current protocol
     @property
     @abc.abstractmethod
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
 
     # payload of current instance
     @property
-    def payload(self) -> 'ProtocolBase':
+    def payload(self) -> ProtocolBase:
         """Payload of current instance."""
         return self._next
 
     # name of next layer protocol
     @property
-    def protocol(self) -> 'Optional[str]':
+    def protocol(self) -> Optional[str]:
         """Name of next layer protocol (if any)."""
         with contextlib.suppress(IndexError):
             return self._protos[0]
@@ -2222,7 +2224,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     # protocol chain of current instance
     @property
-    def protochain(self) -> 'ProtoChain':
+    def protochain(self) -> ProtoChain:
         """Protocol chain of current instance.
 
         Note:
@@ -2236,7 +2238,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     # packet data
     @cached_property
-    def packet(self) -> 'Data_Packet':
+    def packet(self) -> Data_Packet:
         """Packet data of the protocol.
 
         Note:
@@ -2272,13 +2274,13 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     # header schema
     @cached_property
-    def schema(self) -> '_ST':
+    def schema(self) -> _ST:
         """Header :term:`schema` instance of the protocol."""
         return self.__header__
 
     # caller supplied parsing context
     @property
-    def context(self) -> 'ContextRegistry':
+    def context(self) -> ContextRegistry:
         """Caller supplied parsing context.
 
         See Also:
@@ -2295,7 +2297,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[str, ...]':
+    def id(cls) -> tuple[str, ...]:
         """Index ID of the protocol.
 
         Returns:
@@ -2310,7 +2312,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @classmethod
     @abc.abstractmethod
-    def index_member(cls) -> 'StdlibEnum | AenumEnum | AppType':
+    def index_member(cls) -> StdlibEnum | AenumEnum | AppType:
         """Registry member of the protocol.
 
         Returns:
@@ -2324,7 +2326,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
 
     @abc.abstractmethod
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> '_PT':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> _PT:
         """Read (parse) packet data.
 
         Args:
@@ -2337,7 +2339,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
 
     @abc.abstractmethod
-    def make(self, **kwargs: 'Any') -> '_ST':
+    def make(self, **kwargs: Any) -> _ST:
         """Make (construct) packet data.
 
         Args:
@@ -2372,7 +2374,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         """
 
-    def pack(self, **kwargs: 'Any') -> 'bytes':
+    def pack(self, **kwargs: Any) -> bytes:
         """Pack (construct) packet data.
 
         Args:
@@ -2434,7 +2436,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         header._cut_short_read()  # pylint: disable=protected-access
         return bytes(header)
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> '_PT':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> _PT:
         """Unpack (parse) packet data.
 
         Args:
@@ -2541,8 +2543,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return data
 
     @staticmethod
-    def decode(byte: bytes, *, encoding: 'Optional[str]' = None,
-               errors: 'Literal["strict", "ignore", "replace"]' = 'strict') -> 'str':
+    def decode(byte: bytes, *, encoding: Optional[str] = None,
+               errors: Literal["strict", "ignore", "replace"] = 'strict') -> str:
         """Decode :obj:`bytes` into :obj:`str`.
 
         Should decoding fail using ``encoding``, the method will try again decoding
@@ -2570,8 +2572,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return byte.decode('unicode_escape', errors='replace')
 
     @staticmethod
-    def unquote(url: str, *, encoding: 'str' = 'utf-8',
-                errors: 'Literal["strict", "ignore", "replace"]' = 'replace') -> 'str':
+    def unquote(url: str, *, encoding: str = 'utf-8',
+                errors: Literal["strict", "ignore", "replace"] = 'replace') -> str:
         """Unquote URLs into readable format.
 
         Should decoding fail, the method will try again replacing ``'%'`` with ``'\\x'`` then
@@ -2597,9 +2599,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return url.replace('%', r'\x').encode().decode('unicode_escape', errors='replace')
 
     @staticmethod
-    def resolve_index(name: 'str | int | StdlibEnum | AenumEnum', default: 'Optional[int]' = None, *,
-                      namespace: 'dict[str, int] | dict[int, str] | Type[StdlibEnum] | Type[AenumEnum]',
-                      reversed: 'bool' = False) -> 'int | StdlibEnum | AenumEnum':  # pylint: disable=redefined-builtin
+    def resolve_index(name: str | int | StdlibEnum | AenumEnum, default: Optional[int] = None, *,
+                      namespace: dict[str, int] | dict[int, str] | Type[StdlibEnum] | Type[AenumEnum],
+                      reversed: bool = False) -> int | StdlibEnum | AenumEnum:  # pylint: disable=redefined-builtin
         """Resolve a name for an enumeration field of :meth:`make`.
 
         A field of :meth:`make` that holds an enumeration takes a member or an
@@ -2653,7 +2655,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return default
 
     @staticmethod
-    def expand_comp(value: 'str | ProtocolBase | Type[ProtocolBase]') -> 'tuple':
+    def expand_comp(value: str | ProtocolBase | Type[ProtocolBase]) -> tuple:
         """Expand protocol class to protocol name.
 
         The method is used to expand protocol class to protocol name, in the
@@ -2685,11 +2687,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return comp
 
     @classmethod
-    def analyze(cls, proto: 'int', payload: 'bytes', /, *,
-                layer: 'Layer | str | None' = None,
-                protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                ) -> 'ProtocolBase':
+    def analyze(cls, proto: int, payload: bytes, /, *,
+                layer: Layer | str | None = None,
+                protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                ) -> ProtocolBase:
         """Analyse packet payload.
 
         Args:
@@ -2749,7 +2751,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return cls._analyze_next_layer(klass, payload, proto, layer=layer, protocol=protocol, context=context)
 
     @classmethod
-    def register(cls, code: 'int', protocol: 'ModuleDescriptor | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: int, protocol: ModuleDescriptor | Type[ProtocolBase]) -> None:
         r"""Register a new protocol class.
 
         Notes:
@@ -2796,7 +2798,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         cls.__proto__[code] = entry
 
     @classmethod
-    def register_protocol(cls, protocol: 'Type[ProtocolBase]') -> 'None':
+    def register_protocol(cls, protocol: Type[ProtocolBase]) -> None:
         """Register a protocol class in :attr:`__registry__`, replacing what its name holds.
 
         The key is ``protocol.__name__.upper()``. Defining a concrete
@@ -2859,13 +2861,13 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @overload  # pragma: no cover
     @classmethod
-    def get_protocol(cls, name: 'str') -> 'Optional[Type[ProtocolBase]]': ...
+    def get_protocol(cls, name: str) -> Optional[Type[ProtocolBase]]: ...
     @overload  # pragma: no cover
     @classmethod
-    def get_protocol(cls, name: 'str', default: '_VT') -> 'Type[ProtocolBase] | _VT': ...
+    def get_protocol(cls, name: str, default: _VT) -> Type[ProtocolBase] | _VT: ...
 
     @classmethod
-    def get_protocol(cls, name: 'str', default: 'Any' = None) -> 'Any':
+    def get_protocol(cls, name: str, default: Any = None) -> Any:
         """Look a protocol class up in :attr:`__registry__` by name.
 
         Arguments:
@@ -2894,7 +2896,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return entry
 
     @classmethod
-    def from_schema(cls, schema: '_ST | dict[str, Any]') -> 'Self':
+    def from_schema(cls, schema: _ST | dict[str, Any]) -> Self:
         """Create protocol instance from schema.
 
         Args:
@@ -2916,11 +2918,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return self
 
     @classmethod
-    def from_file(cls, file: 'IO[bytes] | bytes', length: 'Optional[int]' = None, /, *,
-                  layer: 'Layer | str | None' = None,
-                  protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                  **keywords: 'Any') -> 'Self':
+    def from_file(cls, file: IO[bytes] | bytes, length: Optional[int] = None, /, *,
+                  layer: Layer | str | None = None,
+                  protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                  context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                  **keywords: Any) -> Self:
         """Parse a protocol instance from ``file``, its octets as bytes or a binary stream.
 
         The explicit form of calling the class with ``file``, giving the same
@@ -2962,8 +2964,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     @classmethod
     def from_fields(cls, *,
-                    context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                    **fields: 'Any') -> 'Self':
+                    context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                    **fields: Any) -> Self:
         """Construct a protocol instance from its fields.
 
         The fields are the keywords of :meth:`make`, and any other a hook of
@@ -3007,9 +3009,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return self
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, *,
-                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                  **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: _PT | dict[str, Any], /, *,
+                  context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                  **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         ``data`` may be the :obj:`dict` that :meth:`Info.to_dict
@@ -3153,7 +3155,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     # Data models.
     ##########################################################################
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'Self':  # pylint: disable=unused-argument
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:  # pylint: disable=unused-argument
         self = super().__new__(cls)
 
         # NOTE: Assign this attribute after ``__new__`` to avoid shared memory
@@ -3167,24 +3169,24 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return self
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
     def __init__(self, *,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: mypy reads ``**fields`` as able to hold ``file``, which ``/`` keeps out of the
     # positional parameters, so it finds the construct overload unmet (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc]
-                 length: 'Optional[int]' = None, /, *,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc]
+                 length: Optional[int] = None, /, *,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Given ``file``, it parses, as :meth:`from_file` does; given none, it
@@ -3267,12 +3269,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._info.__update__(packet=self.packet.payload)
 
     @overload  # pragma: no cover
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., **kwargs: Any) -> None: ...
     @overload  # pragma: no cover
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, **kwargs: Any) -> None: ...
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -3333,10 +3335,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             if token is not None:
                 constructing.reset(token)
 
-    def __init_subclass__(cls, /, schema: 'Optional[Type[_ST]]' = None,
-                          data: 'Optional[Type[_PT]]' = None,
-                          code: 'Any' = None,
-                          *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, schema: Optional[Type[_ST]] = None,
+                          data: Optional[Type[_PT]] = None,
+                          code: Any = None,
+                          *args: Any, **kwargs: Any) -> None:
         """Initialisation for subclasses.
 
         Args:
@@ -3472,7 +3474,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
             register_protocol_code(cls, code)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Returns representation of parsed protocol data.
 
         Example:
@@ -3489,7 +3491,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self.__cached__['__repr__'] = repr_
         return repr_
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         """Returns formatted hex representation of source data stream.
 
         Example:
@@ -3520,11 +3522,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self.__cached__['__str__'] = str_
         return str_
 
-    def __bytes__(self) -> 'bytes':
+    def __bytes__(self) -> bytes:
         """Returns source data stream in :obj:`bytes`."""
         return self._data
 
-    def __len__(self) -> 'int':
+    def __len__(self) -> int:
         """Total length of corresponding protocol."""
         if (cached := self.__cached__.get('__len__')) is not None:
             return cached
@@ -3535,14 +3537,14 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self.__cached__['__len__'] = len_
         return len_
 
-    def __length_hint__(self) -> 'Optional[int]':
+    def __length_hint__(self) -> Optional[int]:
         """Return an estimated length for the object."""
 
-    def __iter__(self) -> 'IO[bytes]':
+    def __iter__(self) -> IO[bytes]:
         """Iterate through :attr:`self._data <pcapkit.protocols.protocol.Protocol._data>`."""
         return io.BytesIO(self._data)
 
-    def __getitem__(self, key: 'str | Protocol | Type[Protocol]') -> 'ProtocolBase':
+    def __getitem__(self, key: str | Protocol | Type[Protocol]) -> ProtocolBase:
         """Subscription (``getitem``) support.
 
         * If ``key`` is a :class:`~pcapkit.protocols.protocol.Protocol` object,
@@ -3592,7 +3594,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             payload = payload.payload
         raise ProtocolNotFound(key)
 
-    def __contains__(self, name: 'str | Protocol | Type[Protocol]') -> 'bool':
+    def __contains__(self, name: str | Protocol | Type[Protocol]) -> bool:
         """Returns if certain protocol is in the instance.
 
         A layer matches by its class, :meth:`id` or :attr:`alias`.
@@ -3633,7 +3635,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return False
 
     @classmethod
-    def __index__(cls) -> 'int':
+    def __index__(cls) -> int:
         """Numeral registry index of the protocol.
 
         Returns:
@@ -3654,7 +3656,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return int(cls.index_member())
 
     @classmethod
-    def __eq__(cls, other: 'object') -> 'bool':
+    def __eq__(cls, other: object) -> bool:
         """Returns if ``other`` is of the same protocol as the current object.
 
         Args:
@@ -3671,7 +3673,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return other.upper() in test_comp
         return False
 
-    def __hash__(self) -> 'int':
+    def __hash__(self) -> int:
         """Return the hash value for :attr:`self._data <pcapkit.protocols.protocol.Protocol._data>`."""
         return hash(self._data)
 
@@ -3680,7 +3682,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data') -> 'dict[str, Any]':
+    def _make_data(cls, data: Data) -> dict[str, Any]:
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -3735,7 +3737,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             made['payload'] = cls._make_payload(data)
         return made
 
-    def _pack_keywords(self, kwargs: 'dict[str, Any]') -> 'dict[str, Any]':
+    def _pack_keywords(self, kwargs: dict[str, Any]) -> dict[str, Any]:
         """The keywords :meth:`pack` hands :meth:`make`.
 
         Args:
@@ -3755,7 +3757,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         named = self.__dict__.pop('__named_fields__', None)
         return kwargs if named is None else {**kwargs, **named}
 
-    def _packing_target(self) -> 'Self':
+    def _packing_target(self) -> Self:
         """Return the instance that :meth:`pack` makes its header on.
 
         Returns:
@@ -3781,7 +3783,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return copy.copy(self)
 
     @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':  # pylint: disable=unused-argument
+    def _construction_member(cls, fields: dict[str, Any]) -> Type[Self]:  # pylint: disable=unused-argument
         """The class :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
 
         A versioned family's base overrides it to pick its member, taking out of
@@ -3800,9 +3802,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return cls
 
     @classmethod
-    def _call_fields(cls, length: 'Optional[int]', layer: 'Layer | str | None',
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None',
-                     fields: 'dict[str, Any]') -> 'dict[str, Any]':
+    def _call_fields(cls, length: Optional[int], layer: Layer | str | None,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None,
+                     fields: dict[str, Any]) -> dict[str, Any]:
         """The fields a call of this class given no file constructs from.
 
         ``layer`` and ``protocol`` are fields where :meth:`from_fields` takes one of
@@ -3841,8 +3843,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         cls._construction_member(fields)
         return fields
 
-    def _construct(self, context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]',  # pylint: disable=line-too-long
-                   fields: 'dict[str, Any]') -> 'None':
+    def _construct(self, context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]],  # pylint: disable=line-too-long
+                   fields: dict[str, Any]) -> None:
         """Construct this instance from its fields.
 
         :meth:`__init__` given no file calls it, and :meth:`from_fields` runs its
@@ -3867,10 +3869,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             self.__post_init__(**fields)
         self._info.__update__(packet=self.packet.payload)
 
-    def _initialise(self, layer: 'Layer | str | None' = None,
-                    protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                    context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                    ) -> 'None':
+    def _initialise(self, layer: Layer | str | None = None,
+                    protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                    context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                    ) -> None:
         """Set the stops, the context and the termination flag of this instance.
 
         :meth:`_start_parse`, :meth:`_construct`, :meth:`from_fields` and
@@ -3895,10 +3897,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                        else ContextRegistry.make(context))
         self._sigterm = self._check_term_threshold()
 
-    def _start_parse(self, file: 'Optional[IO[bytes] | bytes]', layer: 'Layer | str | None',
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None',
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]',  # pylint: disable=line-too-long
-                     keywords: 'dict[str, Any]', fields: 'Mapping[str, Any]') -> 'dict[str, Any]':
+    def _start_parse(self, file: Optional[IO[bytes] | bytes], layer: Layer | str | None,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]],  # pylint: disable=line-too-long
+                     keywords: dict[str, Any], fields: Mapping[str, Any]) -> dict[str, Any]:
         """Check what a parse is given and set its stops and context.
 
         :meth:`__init__`, :meth:`_parse` and the overrides that run its steps
@@ -3945,11 +3947,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             keywords['__packet__'] = dict(keywords['packet'])
         return keywords
 
-    def _parse(self, file: 'IO[bytes] | bytes', length: 'Optional[int]', fields: 'Mapping[str, Any]', /, *,
-               layer: 'Layer | str | None' = None,
-               protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-               context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-               **keywords: 'Any') -> 'None':
+    def _parse(self, file: IO[bytes] | bytes, length: Optional[int], fields: Mapping[str, Any], /, *,
+               layer: Layer | str | None = None,
+               protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+               context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+               **keywords: Any) -> None:
         """Parse this instance as :meth:`__init__` does, with parse keywords of its class's own.
 
         An :meth:`__init__` override taking such a keyword calls this, as
@@ -3985,8 +3987,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._info.__update__(packet=self.packet.payload)
 
     @classmethod
-    def _next_layer_entry(cls, code: 'Any', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]'
-                          ) -> 'Optional[ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]':
+    def _next_layer_entry(cls, code: Any, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]
+                          ) -> Optional[ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]:
         """Work out what a next-layer ``register`` stores under ``code``.
 
         :meth:`register` and every override of it, such as
@@ -4034,7 +4036,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise RegistryError(f'protocol must be a Protocol subclass, not {protocol!r}')
         return protocol
 
-    def _get_context(self, cls: 'Optional[Type[_CTX]]' = None) -> 'Optional[_CTX]':
+    def _get_context(self, cls: Optional[Type[_CTX]] = None) -> Optional[_CTX]:
         """Get the caller supplied context for this protocol, if any.
 
         The lookup is keyed on :meth:`self.id
@@ -4060,7 +4062,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return None
         return registry.match(self.id(), cls)
 
-    def _get_payload(self) -> 'bytes':
+    def _get_payload(self) -> bytes:
         """Get payload from :attr:`self.__header__ <Protocol.__header__>`.
 
         Returns:
@@ -4072,7 +4074,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
         return self.__header__.get_payload()
 
-    def _read_protos(self, size: int) -> 'Optional[StdlibEnum | AenumEnum]':  # pylint: disable=unused-argument
+    def _read_protos(self, size: int) -> Optional[StdlibEnum | AenumEnum]:  # pylint: disable=unused-argument
         """Read next layer protocol type.
 
         * If *succeed*, returns the enum of next layer protocol.
@@ -4083,7 +4085,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         """
 
-    def _read_fileng(self, *args: 'Any', **kwargs: 'Any') -> 'bytes':
+    def _read_fileng(self, *args: Any, **kwargs: Any) -> bytes:
         """Read file buffer (:attr:`self._file <pcapkit.protocols.protocol.Protocol._file>`).
 
         This method wraps the :meth:`file.read <io.BytesIO.read>` call.
@@ -4098,7 +4100,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
         return self._file.read(*args, **kwargs)
 
-    def _read_file(self, file: 'IO[bytes] | bytes', length: 'Optional[int]') -> 'bytes':
+    def _read_file(self, file: IO[bytes] | bytes, length: Optional[int]) -> bytes:
         """Read the packet a parse is given.
 
         Args:
@@ -4119,8 +4121,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         octets = self.__dict__.pop('__read_ahead__', None)  # type: Optional[bytes]
         return _read_stream(file, length) if octets is None else octets
 
-    def _read_unpack(self, size: 'int' = 1, *, signed: 'bool' = False,
-                     lilendian: 'bool' = False, quiet: 'bool' = False) -> 'int':
+    def _read_unpack(self, size: int = 1, *, signed: bool = False,
+                     lilendian: bool = False, quiet: bool = False) -> int:
         """Read bytes and unpack for integers.
 
         Arguments:
@@ -4172,7 +4174,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 raise StructError(f'{self.__class__.__name__}: unpack failed') from error
         return buf
 
-    def _read_binary(self, size: 'int' = 1) -> 'str':
+    def _read_binary(self, size: int = 1) -> str:
         """Read bytes and convert into binaries.
 
         Arguments:
@@ -4195,7 +4197,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise StructError(f'{self.__class__.__name__}: unpack failed')
         return ''.join(bin(byte)[2:].zfill(8) for byte in mem)
 
-    def _read_octets(self, data: 'bytes', pos: 'int' = 0, *, size: 'int', what: 'str') -> 'bytes':
+    def _read_octets(self, data: bytes, pos: int = 0, *, size: int, what: str) -> bytes:
         """Read exactly ``size`` octets out of ``data`` at ``pos``.
 
         A plain slice comes back short past the end of ``data``, which would
@@ -4222,8 +4224,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise ProtocolError(f'{self.alias}: invalid format: {what} runs past the end of the buffer')
         return octets
 
-    def _read_uint(self, data: 'bytes', pos: 'int' = 0, *, size: 'int', what: 'str',
-                   lilendian: 'bool' = False) -> 'int':
+    def _read_uint(self, data: bytes, pos: int = 0, *, size: int, what: str,
+                   lilendian: bool = False) -> int:
         """Read a ``size``-octet unsigned integer out of ``data`` at ``pos``.
 
         :meth:`_read_unpack` reads the file; this reads a buffer already in
@@ -4251,7 +4253,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return int.from_bytes(octets, 'little' if lilendian else 'big')
 
     @staticmethod
-    def _read_sint(value: 'int', bits: 'int') -> 'int':
+    def _read_sint(value: int, bits: int) -> int:
         """Read ``value``, an unsigned ``bits``-bit field, as a two's-complement one.
 
         It takes the unsigned integer a field has already read, such as a
@@ -4270,8 +4272,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
         return value - (1 << bits) if value & (1 << (bits - 1)) else value
 
-    def _read_vector(self, data: 'bytes', pos: 'int' = 0, *, size: 'int' = 1,
-                     what: 'str') -> 'tuple[bytes, int]':
+    def _read_vector(self, data: bytes, pos: int = 0, *, size: int = 1,
+                     what: str) -> tuple[bytes, int]:
         """Read a length-prefixed vector out of ``data``.
 
         The vector is a ``size``-octet unsigned big-endian length, then that
@@ -4298,7 +4300,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         end = start + self._read_uint(data, pos, size=size, what=f'{what} length')
         return self._read_octets(data, start, size=end - start, what=what), end
 
-    def _read_whole_vector(self, data: 'bytes', *, size: 'int' = 1, what: 'str') -> 'bytes':
+    def _read_whole_vector(self, data: bytes, *, size: int = 1, what: str) -> bytes:
         """Read the one length-prefixed vector that ``data`` holds.
 
         The vector is read as :meth:`_read_vector` reads it from offset zero,
@@ -4324,7 +4326,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise ProtocolError(f'{self.alias}: invalid format: {what} carries excess octets')
         return octets
 
-    def _read_uints(self, data: 'bytes', *, size: 'int' = 1, what: 'str') -> 'tuple[int, ...]':
+    def _read_uints(self, data: bytes, *, size: int = 1, what: str) -> tuple[int, ...]:
         """Read ``data`` as a run of ``size``-octet unsigned big-endian integers.
 
         Args:
@@ -4348,7 +4350,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                                 f'is not a multiple of {size}')
         return tuple(int.from_bytes(data[index:index + size], 'big') for index in range(0, len(data), size))
 
-    def _read_mac_addr(self, addr: 'bytes') -> 'str':
+    def _read_mac_addr(self, addr: bytes) -> str:
         """Read a MAC address, an EUI-64 one included.
 
         Args:
@@ -4362,7 +4364,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
         return addr.hex(':')
 
-    def _read_text(self, data: 'bytes') -> 'tuple[str, Optional[str]]':
+    def _read_text(self, data: bytes) -> tuple[str, Optional[str]]:
         """Decode text, recording how to encode it back.
 
         The text is decoded by :meth:`decode`. Where the result does not
@@ -4391,15 +4393,15 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return data.decode('latin-1'), 'latin-1'
 
     @overload  # pragma: no cover
-    def _read_packet(self, length: 'Optional[int]' = ..., *, header: 'None' = ...) -> 'bytes': ...
+    def _read_packet(self, length: Optional[int] = ..., *, header: None = ...) -> bytes: ...
     @overload  # pragma: no cover
-    def _read_packet(self, *, header: 'int', payload: 'Optional[int]' = ..., discard: 'Literal[True]') -> 'bytes': ...
+    def _read_packet(self, *, header: int, payload: Optional[int] = ..., discard: Literal[True]) -> bytes: ...
     @overload  # pragma: no cover
-    def _read_packet(self, *, header: 'int', payload: 'Optional[int]' = ..., discard: 'Literal[False]' = ...) -> 'Data_Packet': ...  # pylint: disable=line-too-long
+    def _read_packet(self, *, header: int, payload: Optional[int] = ..., discard: Literal[False] = ...) -> Data_Packet: ...  # pylint: disable=line-too-long
 
     @seekset  # type: ignore[misc]
-    def _read_packet(self, length: 'Optional[int]' = None, *, header: 'Optional[int]' = None,
-                     payload: 'Optional[int]' = None, discard: bool = False) -> 'bytes | Data_Packet':
+    def _read_packet(self, length: Optional[int] = None, *, header: Optional[int] = None,
+                     payload: Optional[int] = None, discard: bool = False) -> bytes | Data_Packet:
         """Read raw packet data.
 
         Arguments:
@@ -4427,8 +4429,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return self._read_fileng(length)
 
     @classmethod
-    def _make_pack(cls, integer: 'int', *, size: 'int' = 1,
-                   signed: 'bool' = False, lilendian: 'bool' = False) -> 'bytes':
+    def _make_pack(cls, integer: int, *, size: int = 1,
+                   signed: bool = False, lilendian: bool = False) -> bytes:
         """Pack integers to bytes.
 
         Arguments:
@@ -4472,8 +4474,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 raise StructError(f'{cls.__name__}: pack failed') from error
         return buf
 
-    def _make_octets(self, value: 'Any', *, size: 'int', name: 'str',
-                     alias: 'Optional[str]' = None) -> 'bytes':
+    def _make_octets(self, value: Any, *, size: int, name: str,
+                     alias: Optional[str] = None) -> bytes:
         """Check that ``value`` is exactly ``size`` octets.
 
         The octets :meth:`_read_octets` reads are written as they are, so
@@ -4505,8 +4507,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return bytes(value)
 
     @classmethod
-    def _fill_short_read(cls, value: 'Any', *, size: 'int', model: 'Any', field: 'str',
-                         offset: 'int' = 0) -> 'Any':
+    def _fill_short_read(cls, value: Any, *, size: int, model: Any, field: str,
+                         offset: int = 0) -> Any:
         """Zero-fill the octets of ``value`` that a capture cut short.
 
         A model parsed from a capture cut short records, in its
@@ -4550,7 +4552,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return bytes(value).ljust(size, b'\x00')
         return value
 
-    def _make_uint(self, value: 'Any', *, bits: 'int', name: 'str', alias: 'Optional[str]' = None) -> 'int':
+    def _make_uint(self, value: Any, *, bits: int, name: str, alias: Optional[str] = None) -> int:
         """Check that ``value`` is an unsigned integer that fits in ``bits`` bits.
 
         A :obj:`bool` passes only for a one-bit field, so that a flag given
@@ -4580,8 +4582,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise ProtocolError(f'{self.alias if alias is None else alias}: invalid {name}: {value!r}')
         return int(value)
 
-    def _make_sint(self, value: 'Any', *, bits: 'int', name: 'str', alias: 'Optional[str]' = None,
-                   allow_unsigned: 'bool' = False) -> 'int':
+    def _make_sint(self, value: Any, *, bits: int, name: str, alias: Optional[str] = None,
+                   allow_unsigned: bool = False) -> int:
         """Check that ``value`` is a signed integer that fits in ``bits`` bits.
 
         The inverse of :meth:`_read_sint`. A :obj:`bool` is refused whatever
@@ -4619,7 +4621,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return value & ((1 << bits) - 1)
 
     @staticmethod
-    def _uint_size(value: 'int', *, minimum: 'int' = 0) -> 'int':
+    def _uint_size(value: int, *, minimum: int = 0) -> int:
         """Count the octets a non-negative integer needs.
 
         ``value.bit_length()`` is rounded up to whole octets: ``// 8`` alone
@@ -4640,7 +4642,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return max(minimum, (value.bit_length() + 7) // 8)
 
     @classmethod
-    def _make_vector(cls, octets: 'bytes', *, size: 'int' = 1) -> 'bytes':
+    def _make_vector(cls, octets: bytes, *, size: int = 1) -> bytes:
         """Write ``octets`` as a length-prefixed vector.
 
         The inverse of :meth:`_read_vector`: a ``size``-octet unsigned
@@ -4663,7 +4665,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return cls._make_pack(len(octets), size=size) + octets
 
     @classmethod
-    def _make_uints(cls, values: 'Iterable[int]', *, size: 'int' = 1) -> 'bytes':
+    def _make_uints(cls, values: Iterable[int], *, size: int = 1) -> bytes:
         """Write ``values`` as a run of ``size``-octet unsigned big-endian integers.
 
         The inverse of :meth:`_read_uints`, each value packed by
@@ -4686,8 +4688,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
         return b''.join(cls._make_pack(int(value), size=size) for value in values)
 
-    def _make_mac_addr(self, addr: 'str | bytes | bytearray', *, size: 'Optional[int]' = 6,
-                       name: 'str' = 'MAC address', alias: 'Optional[str]' = None) -> 'bytes':
+    def _make_mac_addr(self, addr: str | bytes | bytearray, *, size: Optional[int] = 6,
+                       name: str = 'MAC address', alias: Optional[str] = None) -> bytes:
         """Make a MAC address, or an EUI-64 one with ``size=8``.
 
         The inverse of :meth:`_read_mac_addr`.
@@ -4725,8 +4727,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return bytes.fromhex(b''.join(octets).decode())
         raise ProtocolError(f'{prefix}: invalid {name}: {addr!r}')
 
-    def _make_index(self, value: 'Any', namespace: 'Type[_ET]', *, bits: 'int', name: 'str',
-                    alias: 'Optional[str]' = None) -> '_ET':
+    def _make_index(self, value: Any, namespace: Type[_ET], *, bits: int, name: str,
+                    alias: Optional[str] = None) -> _ET:
         """Resolve the code given for an enumeration field of ``make()``.
 
         The field takes a member of ``namespace`` or an :class:`int` code,
@@ -4778,7 +4780,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return cast('_ET', code)
 
     @classmethod
-    def _make_payload(cls, data: 'Data') -> 'ProtocolBase':
+    def _make_payload(cls, data: Data) -> ProtocolBase:
         """Create payload from ``data`` for protocol construction.
 
         The payload's type and name are ``__next_type__`` and
@@ -4821,7 +4823,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return proto.from_data(data[name])
 
     @staticmethod
-    def _lookup_registry(registry: 'DefaultDict[Any, _VT]', code: 'Any') -> '_VT':
+    def _lookup_registry(registry: DefaultDict[Any, _VT], code: Any) -> _VT:
         """Look up a dispatch :term:`registry` entry without recording a miss.
 
         Arguments:
@@ -4852,8 +4854,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return registry[code]
         return cast('Callable[[], _VT]', registry.default_factory)()
 
-    def _check_keywords(self, keywords: 'Iterable[Any]', declared: 'Iterable[str]', /, *, name: 'str',
-                        alias: 'Optional[str]' = None) -> 'None':
+    def _check_keywords(self, keywords: Iterable[Any], declared: Iterable[str], /, *, name: str,
+                        alias: Optional[str] = None) -> None:
         """Refuse a keyword that the builder of an item does not declare.
 
         A parsed protocol's ``to_dict()``, as an HTTP/2 frame's, keeps its next
@@ -4888,8 +4890,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise UnexpectedKeyword(f'{self.alias if alias is None else alias}: {name} unexpected keyword(s): '
                                     f'{_list_unexpected(unexpected, sorted(declared))}')
 
-    def _check_entry(self, entry: 'Mapping[str, Any]', model: 'type[Info]', /, *, name: 'str',
-                     extra: 'Iterable[str]' = (), metadata: 'bool' = False) -> 'None':
+    def _check_entry(self, entry: Mapping[str, Any], model: type[Info], /, *, name: str,
+                     extra: Iterable[str] = (), metadata: bool = False) -> None:
         """Refuse a key that the data model of an entry does not define.
 
         An entry of an item given as a mapping takes the fields of its data
@@ -4925,9 +4927,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._check_keywords(entry, (fields if metadata else fields.difference(model.__included__)).union(extra),
                              name=name)
 
-    def _check_builder(self, func: 'Callable[..., Any]', keywords: 'Mapping[str, Any]', /, *, name: 'str',
-                       positional: 'int' = 1, extra: 'Iterable[str]' = (),
-                       alias: 'Optional[str]' = None, typed: 'bool' = False, whole: 'bool' = False) -> 'None':
+    def _check_builder(self, func: Callable[..., Any], keywords: Mapping[str, Any], /, *, name: str,
+                       positional: int = 1, extra: Iterable[str] = (),
+                       alias: Optional[str] = None, typed: bool = False, whole: bool = False) -> None:
         """Refuse a keyword that the signature of a builder does not name.
 
         A builder takes ``**kwargs`` and reads nothing out of it, so a keyword
@@ -5017,7 +5019,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             if isinstance(value, collections.abc.Mapping) and not isinstance(value, Info):
                 self._check_keywords(value, fields, name=f'{name} [{key}]', alias=alias)
 
-    def _fill_item(self, func: 'Callable[..., Any]', item: 'Any', /, *, positional: 'int' = 1) -> 'Any':
+    def _fill_item(self, func: Callable[..., Any], item: Any, /, *, positional: int = 1) -> Any:
         """Hand a builder an item it reads by attribute, as the list form hands the same fields.
 
         A builder handed an item whole, as a parsed container's, reads its
@@ -5060,7 +5062,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return type(item).from_dict({**missing, **item}) if missing else item
         return Info.from_dict({**missing, **item})
 
-    def _check_collection(self, items: 'Any', /, *, name: 'str', also: 'str' = '') -> 'None':
+    def _check_collection(self, items: Any, /, *, name: str, also: str = '') -> None:
         """Refuse a collection of items, as of options, that is neither a list nor a multi-dict.
 
         A plain :obj:`dict` holds one item per type, so it cannot give a type
@@ -5085,9 +5087,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                             f'not {other}a list or an OrderedMultiDict')
 
     @contextlib.contextmanager
-    def _read_fields(self, fields: 'Any', builder: 'Callable[..., Any]', /, *, name: 'str',
-                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None,
-                     typed: 'bool' = False) -> 'Iterator[Any]':
+    def _read_fields(self, fields: Any, builder: Callable[..., Any], /, *, name: str,
+                     model: Optional[Type[Info]] = None, alias: Optional[str] = None,
+                     typed: bool = False) -> Iterator[Any]:
         """Hand a builder the fields it reads out of a mapping, refusing one it never reads.
 
         A builder taking an item's fields as a mapping reads each it needs with
@@ -5159,9 +5161,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         if known is not None:
             self._check_keywords(fields, reader.asked.union(known), name=name, alias=alias)
 
-    def _check_model(self, builder: 'Callable[..., Any]', data: 'Info', /, *, name: 'str', typed: 'bool' = False,
-                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None,
-                     declared: 'Iterable[str]' = (), whole: 'bool' = False) -> 'None':
+    def _check_model(self, builder: Callable[..., Any], data: Info, /, *, name: str, typed: bool = False,
+                     model: Optional[Type[Info]] = None, alias: Optional[str] = None,
+                     declared: Iterable[str] = (), whole: bool = False) -> None:
         """Refuse a data model of another layout or type than the one a builder writes.
 
         A builder reads a data model of another layout wherever it holds the
@@ -5258,8 +5260,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                                         f'{_list_unexpected(unread, sorted(fields.union(declared)))}')
 
     @staticmethod
-    def _lookup_next_layer(registry: 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]',
-                           proto: 'int') -> 'Type[ProtocolBase]':
+    def _lookup_next_layer(registry: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]],
+                           proto: int) -> Type[ProtocolBase]:
         """Look up the protocol class registered for a next layer code.
 
         Arguments:
@@ -5299,8 +5301,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return protocol.klass
         return protocol
 
-    def _decode_next_layer(self, dict_: '_PT', proto: 'int', length: 'Optional[int]' = None, *,
-                           packet: 'Optional[dict[str, Any]]' = None) -> '_PT':
+    def _decode_next_layer(self, dict_: _PT, proto: int, length: Optional[int] = None, *,
+                           packet: Optional[dict[str, Any]] = None) -> _PT:
         r"""Decode next layer protocol.
 
         Arguments:
@@ -5339,8 +5341,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return dict_
 
     @beholder
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -5353,7 +5355,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         """
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
 
         file_ = self._get_payload()
         if length is None:
@@ -5371,7 +5373,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                                       layer=self._exlayer, protocol=self._exproto,
                                       context=self._exctx)
 
-    def _empty_next_layer(self, file_: 'bytes', length: 'int') -> 'Optional[Type[ProtocolBase]]':
+    def _empty_next_layer(self, file_: bytes, length: int) -> Optional[Type[ProtocolBase]]:
         r"""The class a next layer with nothing to parse is kept as.
 
         Arguments:
@@ -5408,11 +5410,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return NoPayload
 
     @staticmethod
-    def _parse_next_layer(klass: 'Type[ProtocolBase]', file_: 'bytes', length: 'int', /, *,
-                          layer: 'Layer | str | None' = None,
-                          protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                          context: 'Optional[ContextRegistry]' = None,
-                          **state: 'Any') -> 'ProtocolBase':
+    def _parse_next_layer(klass: Type[ProtocolBase], file_: bytes, length: int, /, *,
+                          layer: Layer | str | None = None,
+                          protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                          context: Optional[ContextRegistry] = None,
+                          **state: Any) -> ProtocolBase:
         r"""Parse the next layer, or keep it as raw octets if its header was not captured.
 
         Arguments:
@@ -5531,11 +5533,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return next_
 
     @classmethod
-    def _analyze_from_parent(cls, proto: 'int', payload: 'bytes', /, *,
-                             layer: 'Layer | str | None' = None,
-                             protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                             context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                             **state: 'Any') -> 'ProtocolBase':
+    def _analyze_from_parent(cls, proto: int, payload: bytes, /, *,
+                             layer: Layer | str | None = None,
+                             protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                             context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                             **state: Any) -> ProtocolBase:
         """Analyse a payload with the state the layer carrying it would hand on.
 
         :meth:`analyze` runs as calling it runs, given the stops and the
@@ -5579,11 +5581,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return cls.analyze(proto, payload, **stops)
 
     @staticmethod
-    def _analyze_next_layer(klass: 'Type[ProtocolBase]', payload: 'bytes', code: 'Any', /, *,
-                            layer: 'Layer | str | None' = None,
-                            protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                            context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                            **state: 'Any') -> 'ProtocolBase':
+    def _analyze_next_layer(klass: Type[ProtocolBase], payload: bytes, code: Any, /, *,
+                            layer: Layer | str | None = None,
+                            protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                            context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                            **state: Any) -> ProtocolBase:
         """Parse a payload :meth:`analyze` dispatched, or keep it as raw octets if it fails.
 
         Arguments:
@@ -5671,7 +5673,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                         traceback.print_exc()
 
         if TYPE_CHECKING:
-            fallback: 'Type[ProtocolBase]'
+            fallback: Type[ProtocolBase]
         if eof:
             from pcapkit.protocols.misc.no_payload.protocol import NoPayload as fallback  # pylint: disable=import-outside-toplevel # isort: skip
         else:
@@ -5684,12 +5686,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return fallback._from_parent(payload_io, len(payload), **stops, **state)  # pylint: disable=protected-access
 
     @classmethod
-    def _from_parent(cls, file: 'IO[bytes] | bytes', length: 'Optional[int]',
-                     extra: 'Optional[Mapping[str, Any]]' = None, /, *,
-                     layer: 'Layer | str | None' = None,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                     **state: 'Any') -> 'Self':
+    def _from_parent(cls, file: IO[bytes] | bytes, length: Optional[int],
+                     extra: Optional[Mapping[str, Any]] = None, /, *,
+                     layer: Layer | str | None = None,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                     **state: Any) -> Self:
         """Parse a layer with the state the layer carrying it hands on.
 
         :meth:`__new__` and then :meth:`__init__` run as calling the class runs
@@ -5738,7 +5740,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return made
 
     @staticmethod
-    def _next_layer_state(keywords: 'Mapping[str, Any]') -> 'dict[str, Any]':
+    def _next_layer_state(keywords: Mapping[str, Any]) -> dict[str, Any]:
         """The next-layer state among the keywords a layer is parsed with.
 
         A layer that re-dispatches its own octets to another class, as TLS's
@@ -5762,8 +5764,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return self._meets_term_threshold(self._exlayer, self._exproto)
 
     @classmethod
-    def _meets_term_threshold(cls, layer: 'Layer | str | None',
-                              protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None') -> 'bool':
+    def _meets_term_threshold(cls, layer: Layer | str | None,
+                              protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None) -> bool:
         """Whether a parse stopping at ``layer`` or ``protocol`` stops at this class.
 
         Arguments:
@@ -5795,7 +5797,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return layer_match or protocol_match
 
     @classmethod
-    def _stops_next_layer(cls, kwargs: 'dict[str, Any]') -> 'bool':
+    def _stops_next_layer(cls, kwargs: dict[str, Any]) -> bool:
         """Whether a parse given ``kwargs`` stops at this class, as ``_sigterm`` stops a layer.
 
         Arguments:
@@ -5817,9 +5819,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return cls._meets_term_threshold(kwargs.get('layer'), kwargs.get('protocol'))
 
     @classmethod
-    def _analyze_stop(cls, layer: 'Layer | str | None',
-                      protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None',
-                      ) -> 'Optional[Type[ProtocolBase]]':
+    def _analyze_stop(cls, layer: Layer | str | None,
+                      protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None,
+                      ) -> Optional[Type[ProtocolBase]]:
         """Check the stops an ``analyze`` is given, and whether its payload is past one.
 
         Arguments:
@@ -5845,7 +5847,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         return Raw
 
     @staticmethod
-    def _check_stops(layer: 'Any', protocol: 'Any') -> 'None':
+    def _check_stops(layer: Any, protocol: Any) -> None:
         """Check the stops a parse is given.
 
         Arguments:
@@ -5876,7 +5878,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise RegistryError(f'unknown protocol: {protocol!r}; expected a protocol name, '
                                 'class or instance')
 
-    def _read_qs_rate(self, code: 'int') -> 'int':
+    def _read_qs_rate(self, code: int) -> int:
         """Read a Quick-Start rate code as a rate in kbps.
 
         :rfc:`4782#section-3.1` encodes the Rate Request, and the Rate Report
@@ -5897,7 +5899,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         """
         return 40 * 2 ** code if code else 0
 
-    def _make_qs_rate(self, rate: 'Any') -> 'int':
+    def _make_qs_rate(self, rate: Any) -> int:
         """Make the Quick-Start rate code for a rate in kbps.
 
         The inverse of :meth:`_read_qs_rate`. A rate between two codes is
@@ -5925,7 +5927,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             raise ProtocolError(f'{self.alias}: invalid Quick-Start rate: {rate!r}')
         return (rate // 40).bit_length() - 1 if rate else 0
 
-    def _read_float_code(self, code: 'int', *, bits: 'int') -> 'int':
+    def _read_float_code(self, code: int, *, bits: int) -> int:
         """Read an IGMPv3 or MLDv2 floating-point code as the value it encodes.
 
         A code below ``2 ** (bits - 1)`` is the value itself. At or above it, the
@@ -5952,7 +5954,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         mant = code & ((1 << width) - 1)
         return (mant | (1 << width)) << (exp + 3)
 
-    def _make_float_code(self, value: 'Any', *, bits: 'int', name: 'str') -> 'int':
+    def _make_float_code(self, value: Any, *, bits: int, name: str) -> int:
         """Make the IGMPv3 or MLDv2 floating-point code for a value.
 
         The inverse of :meth:`_read_float_code`. A value below ``2 ** (bits - 1)``
@@ -6012,10 +6014,10 @@ class Protocol(ProtocolBase, Generic[_PT, _ST]):
 
     """
 
-    def __init_subclass__(cls, /, schema: 'Optional[Type[_ST]]' = None,
-                          data: 'Optional[Type[_PT]]' = None,
-                          code: 'Any' = None,
-                          *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, schema: Optional[Type[_ST]] = None,
+                          data: Optional[Type[_PT]] = None,
+                          code: Any = None,
+                          *args: Any, **kwargs: Any) -> None:
         """Initialisation for subclasses.
 
         Args:

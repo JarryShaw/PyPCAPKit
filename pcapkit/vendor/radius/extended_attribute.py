@@ -14,6 +14,7 @@ of each member names its identifier and its data type
 (:rfc:`8044#section-4.2`).
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -32,7 +33,7 @@ class ExtendedAttribute(Attribute):
     #: Value limit checker, the Types 241 to 246 of :rfc:`6929#section-3`.
     FLAG = 'isinstance(value, int) and 0xF100 <= value <= 0xF6FF'
 
-    def rows(self, data: 'list[str]') -> 'list[list[str]]':
+    def rows(self, data: list[str]) -> list[list[str]]:
         """The rows of the registry this crawler reads.
 
         Args:
@@ -61,7 +62,7 @@ class ExtendedAttribute(Attribute):
                 rows.append([f'{start}-{stop}', f'{name} ({value})', refs])
         return rows
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

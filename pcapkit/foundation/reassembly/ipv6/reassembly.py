@@ -10,6 +10,8 @@ only, which reconstructs fragmented IPv6 packets back to
 origin. Please refer to :doc:`ip` for more information.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
@@ -24,7 +26,7 @@ if TYPE_CHECKING:
 __all__ = ['IPv6']
 
 
-def _next_header_offset(header: 'bytes') -> 'int':
+def _next_header_offset(header: bytes) -> int:
     """Locate the Next Header field of a datagram's last header.
 
     :rfc:`8200#section-4.5` gives the Next Header field of the *last* header of
@@ -203,7 +205,7 @@ class IPv6(IP):
     # Utilities.
     ##########################################################################
 
-    def _rectify_header(self, header: 'bytes', proto: 'TransType') -> 'bytes':
+    def _rectify_header(self, header: bytes, proto: TransType) -> bytes:
         """Remove the Fragment header from a datagram's header chain.
 
         :rfc:`8200#section-4.5` states that the Fragment header is not present in
@@ -236,7 +238,7 @@ class IPv6(IP):
             return header
         return header[:offset] + bytes((int(proto),)) + header[offset + 1:]
 
-    def _header_overhead(self, length: 'int') -> 'int':
+    def _header_overhead(self, length: int) -> int:
         """Count the header octets that the Payload Length includes.
 
         The Payload Length counts every octet after the fixed IPv6 header

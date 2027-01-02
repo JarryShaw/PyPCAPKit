@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -31,28 +32,28 @@ class NBAP(Protocol):
     """
 
     #: Which alternative of the ``NBAP-PDU`` this is.
-    kind: 'PDUKind'
+    kind: PDUKind
     #: Procedure code.
-    procedure: 'ProcedureCode'
+    procedure: ProcedureCode
     #: DD mode of the procedure, a member for a root value and, for an extension
     #: addition a later TS 25.433 may define, the :class:`int` ``3 + N`` of its
     #: index ``N``.
-    ddmode: 'DDMode | int'
+    ddmode: DDMode | int
     #: Criticality of the procedure.
-    criticality: 'Criticality'
+    criticality: Criticality
     #: Whether the message is a common or a dedicated NBAP message.
-    discriminator: 'MessageDiscriminator'
+    discriminator: MessageDiscriminator
     #: Transaction ID.
-    transaction: 'int'
+    transaction: int
     #: Whether :attr:`transaction` is the 15-bit ``longTransActionId`` rather
     #: than the 7-bit ``shortTransActionId``.
-    long_transaction: 'bool'
+    long_transaction: bool
     #: Name of the message type, e.g. ``AuditRequiredIndication``.
-    message: 'str'
+    message: str
     #: Protocol IEs of the message, in the order they were encoded.
-    ies: 'tuple[IE, ...]'
+    ies: tuple[IE, ...]
     #: The message body, converted in full.
-    value: 'Sequence'
+    value: Sequence
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'PDUKind', procedure: 'ProcedureCode', ddmode: 'DDMode | int', criticality: 'Criticality', discriminator: 'MessageDiscriminator', transaction: 'int', long_transaction: 'bool', message: 'str', ies: 'tuple[IE, ...]', value: 'Sequence') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, kind: PDUKind, procedure: ProcedureCode, ddmode: DDMode | int, criticality: Criticality, discriminator: MessageDiscriminator, transaction: int, long_transaction: bool, message: str, ies: tuple[IE, ...], value: Sequence) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

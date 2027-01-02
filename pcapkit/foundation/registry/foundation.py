@@ -20,6 +20,8 @@ This module provides the foundation registries for :mod:`pcapkit`.
    replace the per-protocol callback registrars, with no shim (:issue:`2838`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -64,7 +66,7 @@ logger = get_logger(__name__)
 
 
 # NOTE: pcapkit.foundation.extraction.Extractor.__engine__
-def register_extractor_engine(name: 'str', engine: 'ModuleDescriptor[Engine] | Type[Engine]') -> 'None':
+def register_extractor_engine(name: str, engine: ModuleDescriptor[Engine] | Type[Engine]) -> None:
     r"""Register a new engine class.
 
     The function will register the given engine class to the
@@ -107,8 +109,8 @@ def register_extractor_engine(name: 'str', engine: 'ModuleDescriptor[Engine] | T
 ###############################################################################
 
 
-def register_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dumper]', *,  # pylint: disable=redefined-builtin
-                    ext: 'str') -> 'None':
+def register_dumper(format: str, dumper: ModuleDescriptor[Dumper] | Type[Dumper], *,  # pylint: disable=redefined-builtin
+                    ext: str) -> None:
     r"""Register a new dumper class.
 
     The function will register the given dumper class to the
@@ -151,8 +153,8 @@ def register_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dump
 
 
 # NOTE: pcapkit.foundation.extraction.Extractor.__output__
-def register_extractor_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dumper]', *,  # pylint: disable=redefined-builtin
-                              ext: 'str') -> 'None':
+def register_extractor_dumper(format: str, dumper: ModuleDescriptor[Dumper] | Type[Dumper], *,  # pylint: disable=redefined-builtin
+                              ext: str) -> None:
     r"""Register a new dumper class.
 
     The function will register the given dumper class to the
@@ -183,8 +185,8 @@ def register_extractor_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] |
 
 
 # NOTE: pcapkit.foundation.traceflow.traceflow.TraceFlow.__output__
-def register_traceflow_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dumper]', *,  # pylint: disable=redefined-builtin
-                              ext: 'str') -> 'None':
+def register_traceflow_dumper(format: str, dumper: ModuleDescriptor[Dumper] | Type[Dumper], *,  # pylint: disable=redefined-builtin
+                              ext: str) -> None:
     r"""Register a new dumper class.
 
     The function will register the given dumper class to the
@@ -219,7 +221,7 @@ def register_traceflow_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] |
 ###############################################################################
 
 
-def _registered_class(registry: 'dict[str, Any]', protocol: 'str', kind: 'str') -> 'Any':
+def _registered_class(registry: dict[str, Any], protocol: str, kind: str) -> Any:
     """The class ``registry`` holds under the name ``protocol``, case-insensitively.
 
     Arguments:
@@ -244,7 +246,7 @@ def _registered_class(registry: 'dict[str, Any]', protocol: 'str', kind: 'str') 
     return entry
 
 
-def _check_callback(callback: 'Any') -> 'None':
+def _check_callback(callback: Any) -> None:
     """Reject a ``callback`` that is not callable, before any list is written.
 
     Raises:
@@ -256,8 +258,8 @@ def _check_callback(callback: 'Any') -> 'None':
 
 
 # NOTE: pcapkit.foundation.reassembly.reassembly.ReassemblyBase.__callback_fn__
-def register_reassembly_callback(protocol: 'ReassemblyName | str', callback: 'Reasm_CallbackFn', *,
-                                 index: 'Optional[int]' = None) -> 'None':
+def register_reassembly_callback(protocol: ReassemblyName | str, callback: Reasm_CallbackFn, *,
+                                 index: Optional[int] = None) -> None:
     """Register a callback function of a reassembler.
 
     The function will register the given callback function to the
@@ -298,8 +300,8 @@ def register_reassembly_callback(protocol: 'ReassemblyName | str', callback: 'Re
 
 
 # NOTE: pcapkit.foundation.traceflow.traceflow.TraceFlowBase.__callback_fn__
-def register_traceflow_callback(protocol: 'TraceFlowName | str', callback: 'Trace_CallbackFn', *,
-                                index: 'Optional[int]' = None) -> 'None':
+def register_traceflow_callback(protocol: TraceFlowName | str, callback: Trace_CallbackFn, *,
+                                index: Optional[int] = None) -> None:
     """Register a callback function of a flow tracer.
 
     The function will register the given callback function to the
@@ -343,8 +345,8 @@ def register_traceflow_callback(protocol: 'TraceFlowName | str', callback: 'Trac
 
 
 # NOTE: pcapkit.foundation.extraction.Extractor.__reassembly__
-def register_extractor_reassembly(protocol: 'str',
-                                  reassembly: 'ModuleDescriptor[Reassembly] | Type[Reassembly]') -> 'None':
+def register_extractor_reassembly(protocol: str,
+                                  reassembly: ModuleDescriptor[Reassembly] | Type[Reassembly]) -> None:
     r"""Register a new reassembly class.
 
     The function will register the given reassembly class to the
@@ -381,8 +383,8 @@ def register_extractor_reassembly(protocol: 'str',
 
 
 # NOTE: pcapkit.foundation.engines.engine.EngineBase.__reassembly__
-def register_engine_reassembly(engine: 'str | Type[EngineBase]', protocol: 'str',
-                               adapter: 'ModuleDescriptor[Adapter] | Adapter') -> 'None':
+def register_engine_reassembly(engine: str | Type[EngineBase], protocol: str,
+                               adapter: ModuleDescriptor[Adapter] | Adapter) -> None:
     r"""Register a new reassembly adapter of an engine.
 
     The function will register the given :mod:`pcapkit.toolkit` adapter to the
@@ -420,7 +422,7 @@ def register_engine_reassembly(engine: 'str | Type[EngineBase]', protocol: 'str'
     logger.debug('registered %s engine reassembly: %s', engine_cls.name, protocol)
 
 
-def _engine_class(engine: 'str | Type[EngineBase]') -> 'Type[EngineBase]':
+def _engine_class(engine: str | Type[EngineBase]) -> Type[EngineBase]:
     """Resolve the engine an engine adapter registrar writes to.
 
     Arguments:
@@ -445,8 +447,8 @@ def _engine_class(engine: 'str | Type[EngineBase]') -> 'Type[EngineBase]':
 
 
 # NOTE: pcapkit.foundation.extraction.Extractor.__traceflow__
-def register_extractor_traceflow(protocol: 'str',
-                                 traceflow: 'ModuleDescriptor[TraceFlow] | Type[TraceFlow]') -> 'None':
+def register_extractor_traceflow(protocol: str,
+                                 traceflow: ModuleDescriptor[TraceFlow] | Type[TraceFlow]) -> None:
     r"""Register a new flow tracing class.
 
     The function will register the given flow tracing class to the
@@ -483,8 +485,8 @@ def register_extractor_traceflow(protocol: 'str',
 
 
 # NOTE: pcapkit.foundation.engines.engine.EngineBase.__traceflow__
-def register_engine_traceflow(engine: 'str | Type[EngineBase]', protocol: 'str',
-                              adapter: 'ModuleDescriptor[Adapter] | Adapter') -> 'None':
+def register_engine_traceflow(engine: str | Type[EngineBase], protocol: str,
+                              adapter: ModuleDescriptor[Adapter] | Adapter) -> None:
     r"""Register a new flow tracing adapter of an engine.
 
     The function will register the given :mod:`pcapkit.toolkit` adapter to the

@@ -44,6 +44,8 @@ which imports nothing from :mod:`pcapkit`; that is what lets
 .. versionadded:: 1.5.0
 
 """
+from __future__ import annotations
+
 import os
 from typing import TYPE_CHECKING
 
@@ -77,8 +79,8 @@ _RECURSION_RISK = ("each layer is dissected from inside the parse of the one bef
                    "frame may hit Python's recursion limit and raise RecursionError (#1610)")
 
 
-def read_limit(name: 'str', default: 'int', *, minimum: 'int' = 0,
-               risk: 'Optional[str]' = None) -> 'int':
+def read_limit(name: str, default: int, *, minimum: int = 0,
+               risk: Optional[str] = None) -> int:
     """Read the integer environment variable ``PCAPKIT_<name>``.
 
     A value that is not an integer, or is below ``minimum``, is reported with a
@@ -121,7 +123,7 @@ def read_limit(name: 'str', default: 'int', *, minimum: 'int' = 0,
     return value
 
 
-def read_flag(name: 'str', default: 'bool' = False) -> 'bool':
+def read_flag(name: str, default: bool = False) -> bool:
     """Read the boolean environment variable ``PCAPKIT_<name>``.
 
     The value is read with surrounding whitespace stripped and
@@ -152,8 +154,8 @@ def read_flag(name: 'str', default: 'bool' = False) -> 'bool':
         return default
 
 
-def read_choice(name: 'str', choices: 'Collection[str]', *,
-                unset: 'Optional[str]' = None) -> 'Optional[str]':
+def read_choice(name: str, choices: Collection[str], *,
+                unset: Optional[str] = None) -> Optional[str]:
     """Read the environment variable ``PCAPKIT_<name>``, one of ``choices`` or unset.
 
     The value is read as :func:`read_flag` reads one, with surrounding
@@ -548,7 +550,7 @@ class MimicEngine(StrEnum):
     SCAPY = 'scapy'
 
 
-def _read_mimic() -> 'Optional[MimicEngine]':
+def _read_mimic() -> Optional[MimicEngine]:
     """Read :envvar:`PCAPKIT_MIMIC`, as :data:`MIMIC` holds it."""
     value = read_choice('MIMIC', tuple(MimicEngine), unset='every site follows its RFC')
     return None if value is None else MimicEngine(value)

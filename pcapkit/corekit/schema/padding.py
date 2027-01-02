@@ -15,6 +15,7 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -32,7 +33,7 @@ if TYPE_CHECKING:
 __all__ = ['pad_length', 'make_pad_options', 'pad_option_length', 'check_padding']
 
 
-def pad_length(length: 'int', align: 'int') -> 'int':
+def pad_length(length: int, align: int) -> int:
     """Octets of padding that take ``length`` octets to an ``align``-octet boundary.
 
     Args:
@@ -62,8 +63,8 @@ def pad_length(length: 'int', align: 'int') -> 'int':
     return -length % align
 
 
-def make_pad_options(offset: 'int', align: 'int', pad1: 'Callable[[], _T]',
-                     padn: 'Callable[[int], _T]') -> 'tuple[list[_T], int]':
+def make_pad_options(offset: int, align: int, pad1: Callable[[], _T],
+                     padn: Callable[[int], _T]) -> tuple[list[_T], int]:
     """The padding options that take ``offset`` octets to an ``align``-octet boundary.
 
     One octet is padded with a ``Pad1``, the one option a single octet holds, and
@@ -93,8 +94,8 @@ def make_pad_options(offset: 'int', align: 'int', pad1: 'Callable[[], _T]',
     return [pad1() if pad_len == 1 else padn(pad_len)], pad_len
 
 
-def pad_option_length(code: '_T', length: 'Optional[int]', data: 'bytes', *, pad1: '_T', name: 'str',
-                      field: 'str') -> 'int':
+def pad_option_length(code: _T, length: Optional[int], data: bytes, *, pad1: _T, name: str,
+                      field: str) -> int:
     """The octets of the ``Pad1`` or ``PadN`` option to make, for its protocol's maker.
 
     A ``Pad1`` is one octet, and a ``PadN`` of ``N`` octets carries ``N - 2`` in its
@@ -136,9 +137,9 @@ def pad_option_length(code: '_T', length: 'Optional[int]', data: 'bytes', *, pad
     return length
 
 
-def check_padding(padding: 'bytes', *, name: 'str', verdict: 'Optional[ReportVerdict | Verdict]' = None,
-                  message: 'Union[str, Callable[..., str]]' = '{name}: invalid padding: {padding!r}, not zeros',
-                  ) -> 'None':
+def check_padding(padding: bytes, *, name: str, verdict: Optional[ReportVerdict | Verdict] = None,
+                  message: Union[str, Callable[..., str]] = '{name}: invalid padding: {padding!r}, not zeros',
+                  ) -> None:
     """Report padding that is not zeros.
 
     Its specification calls the padding zero, as :rfc:`791`,

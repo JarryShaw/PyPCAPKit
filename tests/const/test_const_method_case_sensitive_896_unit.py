@@ -99,7 +99,7 @@ def _reconstruct_fixture_csv() -> 'str':
 
     src = inspect.getsource(const_method)
 
-    start_marker = ("    def __repr__(self) -> 'str':\n"
+    start_marker = ("    def __repr__(self) -> str:\n"
                      "        return f'<{self.__class__.__name__}.{self._value_}>'\n\n")
     start = src.index(start_marker) + len(start_marker)
     end_marker = "\n    @classmethod\n    def _unregistered_member"

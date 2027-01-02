@@ -27,6 +27,7 @@ section adds to this table rather than a separate one, so they need no
 special handling here -- they are rows like any other.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -53,7 +54,7 @@ class HandshakeType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tls-parameters/tls-parameters-7.csv'
 
-    def clean_name(self, raw: 'str') -> 'str':
+    def clean_name(self, raw: str) -> str:
         """Turn an IANA ``Description`` cell into a member identifier.
 
         Strips the ``(renamed from "...")`` parenthetical
@@ -73,7 +74,7 @@ class HandshakeType(Vendor):
         name = raw.split(' (', maxsplit=1)[0].lower()
         return name.removesuffix(RESERVED_SUFFIX)
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -90,7 +91,7 @@ class HandshakeType(Vendor):
             for item in reader if len(item[0].split('-')) != 2
         )
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -14,6 +14,8 @@ to 8 where the magic cookie opens it, and is vendor-specific octets otherwise.
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 from typing import TYPE_CHECKING
 
@@ -60,7 +62,7 @@ class BOOTP(DHCP[Data_BOOTP, Schema_DHCP], schema=Schema_DHCP, data=Data_BOOTP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Bootstrap Protocol"]':
+    def name(self) -> Literal["Bootstrap Protocol"]:
         """Name of current protocol."""
         return 'Bootstrap Protocol'
 
@@ -69,7 +71,7 @@ class BOOTP(DHCP[Data_BOOTP, Schema_DHCP], schema=Schema_DHCP, data=Data_BOOTP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["BOOTP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["BOOTP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -78,7 +80,7 @@ class BOOTP(DHCP[Data_BOOTP, Schema_DHCP], schema=Schema_DHCP, data=Data_BOOTP):
         """
         return ('BOOTP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_BOOTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_BOOTP:  # pylint: disable=unused-argument
         """Read Bootstrap Protocol.
 
         Structure of a BOOTP message [:rfc:`951#section-3`]:
@@ -149,25 +151,25 @@ class BOOTP(DHCP[Data_BOOTP, Schema_DHCP], schema=Schema_DHCP, data=Data_BOOTP):
         return self._decode_next_layer(bootp, -1, max(rest, 0))
 
     def make(self, *,
-             op: 'Enum_Opcode | int' = Enum_Opcode.BOOTREQUEST,
-             htype: 'Enum_Hardware | int' = Enum_Hardware.Ethernet,
-             hlen: 'Optional[int]' = None,
-             hops: 'int' = 0,
-             xid: 'int' = 0,
-             secs: 'int' = 0,
-             flags: 'Mapping[str, Any] | int' = 0,
-             ciaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             yiaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             siaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             giaddr: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             chaddr: 'str | bytes' = b'',
-             chaddr_padding: 'Optional[bytes]' = None,
-             sname: 'bytes' = b'',
-             file: 'bytes' = b'',
-             vend: 'Iterable[Mapping[str, Any]] | bytes' = (),
-             padding: 'bytes' = b'',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_DHCP':
+             op: Enum_Opcode | int = Enum_Opcode.BOOTREQUEST,
+             htype: Enum_Hardware | int = Enum_Hardware.Ethernet,
+             hlen: Optional[int] = None,
+             hops: int = 0,
+             xid: int = 0,
+             secs: int = 0,
+             flags: Mapping[str, Any] | int = 0,
+             ciaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             yiaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             siaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             giaddr: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             chaddr: str | bytes = b'',
+             chaddr_padding: Optional[bytes] = None,
+             sname: bytes = b'',
+             file: bytes = b'',
+             vend: Iterable[Mapping[str, Any]] | bytes = (),
+             padding: bytes = b'',
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_DHCP:
         """Make (construct) packet data.
 
         Args:

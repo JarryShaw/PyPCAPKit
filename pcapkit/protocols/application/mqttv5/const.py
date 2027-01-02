@@ -4,6 +4,8 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
 from pcapkit.const.mqtt.property_identifier import PropertyIdentifier as Enum_PropertyIdentifier
 

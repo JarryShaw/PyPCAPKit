@@ -4,6 +4,8 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.l2f.close_suboption import CloseSuboption as Enum_CloseSuboption
 from pcapkit.const.l2f.conf_suboption import ConfSuboption as Enum_ConfSuboption
 from pcapkit.const.l2f.message_type import MessageType as Enum_MessageType

@@ -24,6 +24,7 @@ such band from the registry's own range rows rather than naming a single
 catch-all member.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -46,7 +47,7 @@ class ContentType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tls-parameters/tls-parameters-5.csv'
 
-    def clean_name(self, raw: 'str') -> 'str':
+    def clean_name(self, raw: str) -> str:
         """Turn an IANA ``Description`` cell into a member identifier.
 
         The registry's ``Description`` values are already the lower-case,
@@ -68,7 +69,7 @@ class ContentType(Vendor):
         """
         return raw.split(' (', maxsplit=1)[0].lower()
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -85,7 +86,7 @@ class ContentType(Vendor):
             for item in reader if len(item[0].split('-')) != 2
         )
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

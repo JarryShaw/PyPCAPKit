@@ -8,6 +8,7 @@ This module contains the vendor crawler for **L2TP Type**,
 which is automatically generating :class:`pcapkit.const.l2tp.type.Type`.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -33,7 +34,7 @@ class Type(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0 <= value <= 1'
 
-    def request(self) -> 'dict[int, str]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, str]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -42,7 +43,7 @@ class Type(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, str]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, str]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -54,7 +55,7 @@ class Type(Vendor):
         """
         return collections.Counter(map(self.safe_name, data.values()))
 
-    def process(self, data: 'dict[int, str]') -> 'tuple[list[str], list[str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def process(self, data: dict[int, str]) -> tuple[list[str], list[str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Process registry data.
 
         Args:

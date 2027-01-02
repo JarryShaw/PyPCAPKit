@@ -9,6 +9,7 @@ This module contains the constant enumeration for **ForCES TLV Types**,
 which is automatically generated from :class:`pcapkit.vendor.forces.tlv_type.TLVType`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -69,7 +70,7 @@ class TLVType(EnumRegistry, IntEnum):
     LFBselect_TLV = 0x1000
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -93,7 +94,7 @@ class TLVType(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'TLVType':
+    def _missing_(cls, value: int) -> TLVType:
         """Lookup function used when value is not found.
 
         Args:

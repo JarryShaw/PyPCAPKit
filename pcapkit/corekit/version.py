@@ -9,6 +9,8 @@ like class :class:`~pcapkit.corekit.version.VersionInfo`,
 modelled on :data:`sys.version_info`.
 
 """
+from __future__ import annotations
+
 import collections
 
 __all__ = ['VersionInfo']
@@ -32,9 +34,9 @@ class VersionInfo(collections.namedtuple('VersionInfo', ['major', 'minor'])):
     minor: int
 
     @property
-    def version(self) -> 'str':
+    def version(self) -> str:
         """Return version string."""
         return f'{self.major}.{self.minor}'
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         return f'{self.major}.{self.minor}'

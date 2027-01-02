@@ -8,6 +8,8 @@ tables for SCTP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
@@ -28,7 +30,7 @@ _SCAPY_FIXED_PARAMETERS = (Enum_Parameter.IPv4_Address, Enum_Parameter.IPv6_Addr
                            Enum_Parameter.Cookie_Preservative, Enum_Parameter.Forward_TSN_supported)
 
 
-def _overruns(item: 'Schema', mismatch: 'LengthMismatch', bound: 'int') -> 'bool':
+def _overruns(item: Schema, mismatch: LengthMismatch, bound: int) -> bool:
     """Whether Wireshark reads an item's fields, its padding aside, past the octets it hands the item.
 
     Args:
@@ -44,7 +46,7 @@ def _overruns(item: 'Schema', mismatch: 'LengthMismatch', bound: 'int') -> 'bool
     return mismatch.fields - pad_length(cast('int', item['length']), 4) > bound
 
 
-def _wireshark_chunk_overrun(chunk: 'Schema', mismatch: 'LengthMismatch') -> 'bool':
+def _wireshark_chunk_overrun(chunk: Schema, mismatch: LengthMismatch) -> bool:
     """Whether Wireshark reads a chunk's fields past its Length, or past what is left of the chunks.
 
     ``dissect_sack_chunk`` reads the blocks and TSNs its counts give, and
@@ -62,7 +64,7 @@ def _wireshark_chunk_overrun(chunk: 'Schema', mismatch: 'LengthMismatch') -> 'bo
     return wanted > min(mismatch.declared, mismatch.left)
 
 
-def _wireshark_last_padded(param: 'Schema', mismatch: 'LengthMismatch') -> 'bool':
+def _wireshark_last_padded(param: Schema, mismatch: LengthMismatch) -> bool:
     """Whether Wireshark flags the padding of an INIT or INIT ACK chunk's last parameter.
 
     ``dissect_parameters`` hands each its padded Length, the last what is left

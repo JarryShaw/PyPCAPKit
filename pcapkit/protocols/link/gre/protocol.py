@@ -64,6 +64,8 @@ an Acknowledgment Number, and under ``scapy`` a header at Protocol Type
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -92,7 +94,7 @@ if TYPE_CHECKING:
 __all__ = ['GRE']
 
 
-def _verify(alias: 'str', data: 'bytes', field: 'int', **options: 'Any') -> 'ChecksumStatus':
+def _verify(alias: str, data: bytes, field: int, **options: Any) -> ChecksumStatus:
     """Verify the checksum as :data:`~pcapkit.corekit.checksum.spec.MESSAGE` does.
 
     Args:
@@ -109,8 +111,8 @@ def _verify(alias: 'str', data: 'bytes', field: 'int', **options: 'Any') -> 'Che
     return MESSAGE.verify(alias, data, field.to_bytes(2, 'big'), **options)
 
 
-def _read_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
+def _read_cover(layer: GRE, octets: bytes, schema: Schema_GRE,  # pylint: disable=unused-argument
+                context: Context) -> Cover | ChecksumStatus:  # pylint: disable=unused-argument
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -137,8 +139,8 @@ def _read_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: 
     return Cover(octets, {'length': context.length})
 
 
-def _make_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':  # pylint: disable=unused-argument
+def _make_cover(layer: GRE, octets: bytes, schema: Schema_GRE,  # pylint: disable=unused-argument
+                context: Context) -> Optional[Cover]:  # pylint: disable=unused-argument
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -203,22 +205,22 @@ class GRE(Link[Data_GRE, Schema_GRE],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Generic Routing Encapsulation"]':
+    def name(self) -> Literal["Generic Routing Encapsulation"]:
         """Name of current protocol."""
         return 'Generic Routing Encapsulation'
 
     @property
-    def alias(self) -> 'Literal["GRE"]':
+    def alias(self) -> Literal["GRE"]:
         """Acronym of corresponding protocol."""
         return 'GRE'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.len
 
     @property
-    def protocol(self) -> 'Enum_EtherType':
+    def protocol(self) -> Enum_EtherType:
         """Name of next layer protocol."""
         return self._info.protocol_type
 
@@ -227,11 +229,11 @@ class GRE(Link[Data_GRE, Schema_GRE],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["GRE"]]':
+    def id(cls) -> tuple[Literal["GRE"]]:
         """Index ID of the protocol."""
         return ('GRE',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_GRE':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_GRE:  # pylint: disable=unused-argument
         """Read Generic Routing Encapsulation (GRE) frame.
 
         Structure of a GRE frame, with every optional field present; see the
@@ -339,16 +341,16 @@ class GRE(Link[Data_GRE, Schema_GRE],
         return self._decode_next_layer(gre, schema.protocol_type, length - _hdr_len)
 
     def make(self, *,
-             checksum: 'Optional[int]' = None,
-             reserved1: 'Optional[int]' = None,
-             checksum_present: 'Optional[bool]' = None,
-             key: 'Optional[int]' = None,
-             sequence_number: 'Optional[int]' = None,
-             reserved: 'int' = 0,
-             version: 'Literal[0]' = 0,
-             protocol_type: 'Enum_EtherType | int' = Enum_EtherType.Internet_Protocol_version_4,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_GRE':
+             checksum: Optional[int] = None,
+             reserved1: Optional[int] = None,
+             checksum_present: Optional[bool] = None,
+             key: Optional[int] = None,
+             sequence_number: Optional[int] = None,
+             reserved: int = 0,
+             version: Literal[0] = 0,
+             protocol_type: Enum_EtherType | int = Enum_EtherType.Internet_Protocol_version_4,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_GRE:
         """Make (construct) packet data.
 
         The presence of each optional field is inferred from whether its
@@ -450,7 +452,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
         return schema
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -479,7 +481,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
         'checksum_present': None,
     }
 
-    def __length_hint__(self) -> 'Literal[16]':
+    def __length_hint__(self) -> Literal[16]:
         """Return an estimated length for the object.
 
         The longest form -- every optional field present, 16 octets -- per
@@ -495,8 +497,8 @@ class GRE(Link[Data_GRE, Schema_GRE],
     ##########################################################################
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -518,7 +520,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
 
         """
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
 
         file_ = self._get_payload()
         if length is None:

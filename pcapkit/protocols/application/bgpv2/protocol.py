@@ -30,6 +30,8 @@ Appendix 3 of :rfc:`1267` names it, a member of the
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
@@ -104,22 +106,22 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Border Gateway Protocol"]':
+    def name(self) -> Literal["Border Gateway Protocol"]:
         """Name of current protocol."""
         return 'Border Gateway Protocol'
 
     @property
-    def alias(self) -> 'Literal["BGP-2"]':
+    def alias(self) -> Literal["BGP-2"]:
         """Acronym of current protocol, as Appendix 3 of :rfc:`1267` names it."""
         return 'BGP-2'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the whole message."""
         return self._info.length
 
     @property
-    def type(self) -> 'Enum_MessageType':
+    def type(self) -> Enum_MessageType:
         """Type of current message."""
         return self._info.type
 
@@ -128,7 +130,7 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["BGP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["BGP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -138,8 +140,8 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
         """
         return ('BGP',)
 
-    def read(self, length: 'Optional[int]' = None, *, chained: 'bool' = False,  # pylint: disable=arguments-differ
-             **kwargs: 'Any') -> 'Data_BGPv2':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, chained: bool = False,  # pylint: disable=arguments-differ
+             **kwargs: Any) -> Data_BGPv2:  # pylint: disable=unused-argument
         """Read Border Gateway Protocol, BGP-2.
 
         Structure of BGP-2 message header [:rfc:`1163`]:
@@ -198,12 +200,12 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
         return self._decode_next_layer(bgp, -1, length - schema.length)
 
     def make(self, *,
-             marker: 'bytes' = BGP_MARKER,
-             total_length: 'Optional[int]' = None,
-             type: 'Enum_MessageType | int' = Enum_MessageType.KEEPALIVE,  # pylint: disable=redefined-builtin
-             message: 'Optional[bytes | Data_Message | Mapping[str, Any]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_BGPv2':  # pylint: disable=unused-argument
+             marker: bytes = BGP_MARKER,
+             total_length: Optional[int] = None,
+             type: Enum_MessageType | int = Enum_MessageType.KEEPALIVE,  # pylint: disable=redefined-builtin
+             message: Optional[bytes | Data_Message | Mapping[str, Any]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_BGPv2:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -262,7 +264,7 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
     # Utilities.
     ##########################################################################
 
-    def _read_open(self, data: 'bytes') -> 'Data_Open':
+    def _read_open(self, data: bytes) -> Data_Open:
         """Read an OPEN message (:rfc:`1163#section-4.2`).
 
         Structure of BGP-2 OPEN message:
@@ -313,7 +315,7 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
             authentication_data=data[6:],
         )
 
-    def _make_open(self, data: 'Data_Open | Mapping[str, Any]') -> 'bytes':
+    def _make_open(self, data: Data_Open | Mapping[str, Any]) -> bytes:
         """Make an OPEN message.
 
         Args:

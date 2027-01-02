@@ -15,6 +15,7 @@ whose value 65535 is reserved for IETF-defined extensions (:rfc:`5354#section-2`
 so :meth:`ParameterType.process` reads them as ``0x11-0xfffe`` and ``0xffff``.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.rserpool.asap_message_type import ASAPMessageType
 
@@ -31,7 +32,7 @@ class ParameterType(ASAPMessageType):
     #: Hexadecimal digits a code is written with, the width of its field.
     DIGITS = 4
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data, with the last rows cut to the 16-bit field.
 
         Args:

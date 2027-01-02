@@ -16,6 +16,7 @@ footnote marker, as TCP-ENO's ``[2]``, is dropped.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -39,7 +40,7 @@ class ExID(Vendor):
     LINK = 'https://www.iana.org/assignments/tcp-parameters/tcp-udp-exids.csv'
 
     @staticmethod
-    def rows(data: 'list[str]') -> 'list[tuple[str, str, str]]':
+    def rows(data: list[str]) -> list[tuple[str, str, str]]:
         """The registry's rows for TCP.
 
         Args:
@@ -55,7 +56,7 @@ class ExID(Vendor):
         return [(item[0], re.sub(r'\s*\[\d+\]\Z', '', item[2]), item[3])
                 for item in reader if 'TCP' in re.split(r'\W+', item[1])]
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -67,7 +68,7 @@ class ExID(Vendor):
         """
         return collections.Counter(self.safe_name(name) for _, name, _ in self.rows(data))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

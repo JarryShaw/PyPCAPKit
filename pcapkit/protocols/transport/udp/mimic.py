@@ -8,13 +8,15 @@ tables for UDP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
 
-def _wireshark_port(ports: 'tuple[int, int]', bound: 'set[int]') -> 'int':
+def _wireshark_port(ports: tuple[int, int], bound: set[int]) -> int:
     """The port Wireshark looks a datagram's next layer up by, for :meth:`UDP._next_layer_port
     <pcapkit.protocols.transport.udp.protocol.UDP._next_layer_port>`.
 

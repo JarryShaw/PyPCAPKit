@@ -8,6 +8,7 @@ This module contains the vendor crawler for **PPPoE Active Discovery Code Fields
 which is automatically generating :class:`pcapkit.const.pppoe.code.Code`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -32,7 +33,7 @@ class Code(Vendor):
     #: Digits of a value in hex form.
     WIDTH = 2
 
-    def hexlify(self, code: 'int') -> 'str':
+    def hexlify(self, code: int) -> str:
         """Convert code to hex form.
 
         Args:
@@ -44,7 +45,7 @@ class Code(Vendor):
         """
         return f'0x{code:0{self.WIDTH}X}'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -59,7 +60,7 @@ class Code(Vendor):
         return collections.Counter(map(lambda item: self.safe_name(item[1]),
                                        filter(lambda item: '-' not in item[0], reader)))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

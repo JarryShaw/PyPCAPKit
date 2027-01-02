@@ -16,6 +16,8 @@ against the LENGTH values of Table 11 (:rfc:`3094#section-4.5`), which add the
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.tali.data import TALI as Data_TALI
@@ -44,7 +46,7 @@ class TALIv2(TALI, schema=Schema_TALI, data=Data_TALI):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["TALIv2"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["TALIv2"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:

@@ -14,6 +14,8 @@ This module provides the registries of the link layer protocols in
    this module's functions (:issue:`2578`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.eap.method_type import MethodType as Enum_EAP_MethodType
@@ -95,7 +97,7 @@ logger = get_logger(__name__)
 
 
 # NOTE: pcapkit.protocols.link.link.Link.__proto__
-def register_ethertype(code: 'EtherType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_ethertype(code: EtherType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -132,7 +134,7 @@ def register_ethertype(code: 'EtherType', protocol: 'ModuleDescriptor[ProtocolBa
 
 
 # NOTE: pcapkit.protocols.link.loopback.protocol.Loopback.__proto__
-def register_loopback(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_loopback(code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -182,7 +184,7 @@ def register_loopback(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | T
 
 
 # NOTE: pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__
-def register_arphrd(code: 'Enum_ARPHRD', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_arphrd(code: Enum_ARPHRD, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -221,7 +223,7 @@ def register_arphrd(code: 'Enum_ARPHRD', protocol: 'ModuleDescriptor[ProtocolBas
 
 
 # NOTE: pcapkit.protocols.link.eap.protocol.EAP.__type__
-def register_eap_type(code: 'Enum_EAP_MethodType', meth: 'str | tuple[EAP_TypeParser, EAP_TypeConstructor]') -> 'None':
+def register_eap_type(code: Enum_EAP_MethodType, meth: str | tuple[EAP_TypeParser, EAP_TypeConstructor]) -> None:
     """Register an EAP Type-Data parser.
 
     The function will register the given parser to the
@@ -253,8 +255,8 @@ def register_eap_type(code: 'Enum_EAP_MethodType', meth: 'str | tuple[EAP_TypePa
 
 
 # NOTE: pcapkit.protocols.link.eapol.protocol.EAPOL.__proto__
-def register_eapol(code: 'Enum_EAPOL_PacketType',
-                   protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_eapol(code: Enum_EAPOL_PacketType,
+                   protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -292,7 +294,7 @@ def register_eapol(code: 'Enum_EAPOL_PacketType',
 
 
 # NOTE: pcapkit.protocols.link.frad.protocol.FRAD.__proto__
-def register_frad(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_frad(code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -334,9 +336,9 @@ def register_frad(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[
 
 # NOTE: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__
 def register_ieee802_11_management(
-    code: 'IEEE802_11_ManagementSubtype',
-    meth: 'str | tuple[IEEE802_11_ManagementParser, IEEE802_11_ManagementConstructor]',
-) -> 'None':
+    code: IEEE802_11_ManagementSubtype,
+    meth: str | tuple[IEEE802_11_ManagementParser, IEEE802_11_ManagementConstructor],
+) -> None:
     """Register an IEEE 802.11 Management frame body parser.
 
     The function will register the given parser to the
@@ -372,8 +374,8 @@ def register_ieee802_11_management(
 
 
 # NOTE: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__element__
-def register_ieee802_11_element(code: 'IEEE802_11_ElementID',
-                                meth: 'str | tuple[IEEE802_11_ElementParser, IEEE802_11_ElementConstructor]') -> 'None':
+def register_ieee802_11_element(code: IEEE802_11_ElementID,
+                                meth: str | tuple[IEEE802_11_ElementParser, IEEE802_11_ElementConstructor]) -> None:
     """Register an IEEE 802.11 element parser.
 
     The function will register the given parser to the
@@ -411,9 +413,9 @@ def register_ieee802_11_element(code: 'IEEE802_11_ElementID',
 
 # NOTE: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__extension__
 def register_ieee802_11_extension(
-    code: 'IEEE802_11_ElementIDExtension',
-    meth: 'str | tuple[IEEE802_11_ExtensionParser, IEEE802_11_ExtensionConstructor]',
-) -> 'None':
+    code: IEEE802_11_ElementIDExtension,
+    meth: str | tuple[IEEE802_11_ExtensionParser, IEEE802_11_ExtensionConstructor],
+) -> None:
     """Register an IEEE 802.11 extended element parser.
 
     The function will register the given parser to the
@@ -449,8 +451,8 @@ def register_ieee802_11_extension(
 
 
 # NOTE: pcapkit.protocols.link.llc.protocol.LLC.__proto__, pcapkit.protocols.link.llc.protocol.LLC.__paired__
-def register_lsap(code: 'Enum_LSAP', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
-                  paired: 'bool' = False) -> 'None':
+def register_lsap(code: Enum_LSAP, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase], *,
+                  paired: bool = False) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -497,8 +499,8 @@ def register_lsap(code: 'Enum_LSAP', protocol: 'ModuleDescriptor[ProtocolBase] |
 
 
 # NOTE: pcapkit.protocols.link.mpls.protocol.MPLS.__proto__
-def register_mpls(code: 'Enum_MPLS_Label | int',
-                  protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_mpls(code: Enum_MPLS_Label | int,
+                  protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -534,7 +536,7 @@ def register_mpls(code: 'Enum_MPLS_Label | int',
 
 
 # NOTE: pcapkit.protocols.link.netlink.protocol.Netlink.__proto__
-def register_netlink(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_netlink(code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -575,7 +577,7 @@ def register_netlink(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Ty
 
 
 # NOTE: pcapkit.protocols.link.ppp.protocol.PPP.__proto__
-def register_ppp(code: 'Enum_PPP_Protocol', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_ppp(code: Enum_PPP_Protocol, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -613,9 +615,9 @@ def register_ppp(code: 'Enum_PPP_Protocol', protocol: 'ModuleDescriptor[Protocol
 
 
 # NOTE: pcapkit.protocols.link.ppp.protocol.PPP.__control__
-def register_ppp_control(code: 'Enum_PPP_Protocol',
-                         meth: 'str | tuple[PPP_ControlParser, PPP_ControlConstructor]', *,
-                         schema: 'Optional[Type[Schema_PPP_ControlPacket]]' = None) -> 'None':
+def register_ppp_control(code: Enum_PPP_Protocol,
+                         meth: str | tuple[PPP_ControlParser, PPP_ControlConstructor], *,
+                         schema: Optional[Type[Schema_PPP_ControlPacket]] = None) -> None:
     """Register a PPP control packet parser.
 
     The function will register the given parser to the
@@ -664,7 +666,7 @@ def register_ppp_control(code: 'Enum_PPP_Protocol',
 
 
 # NOTE: pcapkit.protocols.link.radiotap.protocol.Radiotap.__proto__
-def register_radiotap(code: 'Enum_LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_radiotap(code: Enum_LinkType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -706,9 +708,9 @@ def register_radiotap(code: 'Enum_LinkType', protocol: 'ModuleDescriptor[Protoco
 
 
 # NOTE: pcapkit.protocols.link.radiotap.protocol.Radiotap.__field__
-def register_radiotap_field(code: 'Radiotap_FieldType',
-                            meth: 'str | tuple[Radiotap_FieldParser, Radiotap_FieldConstructor]', *,
-                            schema: 'Optional[Type[Schema_Radiotap_Field]]' = None) -> 'None':
+def register_radiotap_field(code: Radiotap_FieldType,
+                            meth: str | tuple[Radiotap_FieldParser, Radiotap_FieldConstructor], *,
+                            schema: Optional[Type[Schema_Radiotap_Field]] = None) -> None:
     """Register a radiotap field parser.
 
     The function will register the given field parser to the
@@ -759,8 +761,8 @@ def register_radiotap_field(code: 'Radiotap_FieldType',
 
 
 # NOTE: pcapkit.protocols.link.snap.protocol.SNAP.__pid__
-def register_snap_pid(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
-                      oui: 'int') -> 'None':
+def register_snap_pid(code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase], *,
+                      oui: int) -> None:
     r"""Register the protocol class a PID under a vendor OUI is parsed as.
 
     The function will register the given protocol class to the

@@ -21,6 +21,8 @@ Octets      Bits        Name                    Description
 .. [*] https://web.archive.org/web/20000914194913/http://www.cisco.com/univercd/cc/td/doc/product/lan/trsrb/frames.pdf
 
 """
+from __future__ import annotations
+
 import ipaddress
 from typing import TYPE_CHECKING
 
@@ -48,7 +50,7 @@ if TYPE_CHECKING:
 __all__ = ['CDP']
 
 
-def _cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+def _cover(layer: CDP, octets: bytes, schema: Schema_CDP, context: Context) -> Cover:  # pylint: disable=unused-argument
     """Give the octets the checksum covers.
 
     Args:
@@ -70,7 +72,7 @@ def _cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Contex
     return Cover(_pad_odd(octets, high))
 
 
-def _read_cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Context') -> 'Cover | ChecksumStatus':
+def _read_cover(layer: CDP, octets: bytes, schema: Schema_CDP, context: Context) -> Cover | ChecksumStatus:
     """Give the octets the checksum of a packet being parsed covers.
 
     Args:
@@ -135,12 +137,12 @@ class CDP(Application[Data_CDP, Schema_CDP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Cisco Discovery Protocol"]':
+    def name(self) -> Literal["Cisco Discovery Protocol"]:
         """Name of current protocol."""
         return 'Cisco Discovery Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the whole packet."""
         return 4 + len(self.__header__.tlvs)
 
@@ -148,7 +150,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_CDP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_CDP:  # pylint: disable=unused-argument
         """Read Cisco Discovery Protocol.
 
         Structure of CDP packet:
@@ -206,12 +208,12 @@ class CDP(Application[Data_CDP, Schema_CDP],
         return cdp
 
     def make(self, *,
-             version: 'int' = 1,
-             ttl: 'int' = 180,
-             checksum: 'Optional[bytes]' = None,
-             tlvs: 'Iterable[Data_TLV | tuple[Enum_TLVType | int, Any]]' = (),
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_CDP':
+             version: int = 1,
+             ttl: int = 180,
+             checksum: Optional[bytes] = None,
+             tlvs: Iterable[Data_TLV | tuple[Enum_TLVType | int, Any]] = (),
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_CDP:
         """Make (construct) packet data.
 
         Args:
@@ -254,7 +256,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
         return schema
 
     @classmethod
-    def index_member(cls) -> 'Enum_Protocol':
+    def index_member(cls) -> Enum_Protocol:
         """Registry member of the protocol.
 
         Returns:
@@ -271,7 +273,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
@@ -279,7 +281,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
     # Utilities.
     ##########################################################################
 
-    def _read_tlvs(self, schema: 'Schema_CDP') -> 'tuple[tuple[Data_TLV, ...], bytes]':
+    def _read_tlvs(self, schema: Schema_CDP) -> tuple[tuple[Data_TLV, ...], bytes]:
         """Read the type/length/value fields.
 
         Args:
@@ -316,7 +318,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
             offset += size
         return tuple(tlvs), octets[offset:]
 
-    def _read_value(self, kind: 'Enum_TLVType', value: 'bytes') -> 'bytes | int | tuple[Any, ...]':
+    def _read_value(self, kind: Enum_TLVType, value: bytes) -> bytes | int | tuple[Any, ...]:
         """Read the value of a type/length/value field.
 
         Args:
@@ -345,7 +347,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
             nonconforming(f'{self.alias}: IP Prefix is not a run of 4-octet networks and masks to 32')
         return value
 
-    def _make_value(self, kind: 'Enum_TLVType', value: 'Any') -> 'bytes':
+    def _make_value(self, kind: Enum_TLVType, value: Any) -> bytes:
         """Write the value of a type/length/value field.
 
         Args:
@@ -382,7 +384,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
         raise ProtocolError(f'{self.alias}: {kind.name} takes the octets of its value, not {value!r}')
 
     @staticmethod
-    def _read_addresses(value: 'bytes') -> 'Optional[tuple[Data_Address, ...]]':
+    def _read_addresses(value: bytes) -> Optional[tuple[Data_Address, ...]]:
         """Read the entries of an Address field.
 
         Args:

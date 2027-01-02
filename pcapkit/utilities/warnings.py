@@ -62,6 +62,8 @@ them if it is discarded (:issue:`1580`).
    :data:`pcapkit.utilities.logging.DEVMODE` instead.
 
 """
+from __future__ import annotations
+
 import contextvars
 import inspect
 import os
@@ -112,8 +114,8 @@ _HELD = contextvars.ContextVar(
     'pcapkit_held_warnings', default=None)  # type: contextvars.ContextVar[Optional[hold_warnings]]
 
 
-def warn(message: 'Union[str, Warning]', category: 'Type[Warning]',
-         stacklevel: 'Optional[int]' = None) -> 'None':
+def warn(message: Union[str, Warning], category: Type[Warning],
+         stacklevel: Optional[int] = None) -> None:
     """Wrapper function of :func:`warnings.warn`.
 
     The warning is reported once on the :data:`~pcapkit.utilities.logging.logger`
@@ -180,7 +182,7 @@ def warn(message: 'Union[str, Warning]', category: 'Type[Warning]',
     warnings.warn(message, category, stacklevel)
 
 
-def _open_block(block: 'Optional[hold_warnings]') -> 'Optional[hold_warnings]':
+def _open_block(block: Optional[hold_warnings]) -> Optional[hold_warnings]:
     """The innermost open block from ``block`` outwards.
 
     Args:
@@ -197,8 +199,8 @@ def _open_block(block: 'Optional[hold_warnings]') -> 'Optional[hold_warnings]':
     return block
 
 
-def _replay(message: 'Union[str, Warning]', category: 'Type[Warning]',
-            target: 'Optional[FrameType]') -> 'None':
+def _replay(message: Union[str, Warning], category: Type[Warning],
+            target: Optional[FrameType]) -> None:
     """Report a warning :class:`hold_warnings` held back, as :func:`warn` would have.
 
     Args:
@@ -290,7 +292,7 @@ class hold_warnings:  # pylint: disable=invalid-name
 
     __slots__ = ('discard', 'holding', 'hand_on', 'discard_on_error', '_held', '_outer', '_token', '_open')
 
-    def __init__(self, hold: 'bool' = True, *, hand_on: 'bool' = False, discard_on_error: 'bool' = False) -> 'None':
+    def __init__(self, hold: bool = True, *, hand_on: bool = False, discard_on_error: bool = False) -> None:
         #: Drop the held warnings on leaving the block, rather than report them.
         self.discard = False
         #: Whether warnings reported inside the block are held.
@@ -305,16 +307,16 @@ class hold_warnings:  # pylint: disable=invalid-name
         self._token = None  # type: Optional[contextvars.Token[Optional[hold_warnings]]]
         self._open = False
 
-    def __enter__(self) -> 'Self':
+    def __enter__(self) -> Self:
         self._held = []
         self._outer = _HELD.get()
         self._token = _HELD.set(self)
         self._open = True
         return self
 
-    def __exit__(self, exc_type: 'Optional[Type[BaseException]]',
-                 exc_value: 'Optional[BaseException]',
-                 traceback: 'Optional[TracebackType]') -> 'None':
+    def __exit__(self, exc_type: Optional[Type[BaseException]],
+                 exc_value: Optional[BaseException],
+                 traceback: Optional[TracebackType]) -> None:
         token, self._token = self._token, None
         # a block opened inside this one and still open -- a suspended generator's
         # -- stays in place, and steps over this one when it is left in turn
@@ -339,7 +341,7 @@ class hold_warnings:  # pylint: disable=invalid-name
         for message, category, target in held:
             _replay(message, category, target)
 
-    def clear(self) -> 'None':
+    def clear(self) -> None:
         """Drop the warnings held so far, holding those reported after as before.
 
         :class:`~pcapkit.corekit.fields.collections.OptionField` drops so what an
@@ -359,7 +361,7 @@ _MISSING_EXTRAS = set()  # type: set[str]
 _MISSING_EXTRAS_LOCK = threading.RLock()
 
 
-def warn_missing_extra(extra: 'str', reason: 'str') -> 'None':
+def warn_missing_extra(extra: str, reason: str) -> None:
     """Warn that an optional extra is not installed, naming the command that installs it.
 
     The warning is a :class:`MissingExtraWarning`, ``reason`` followed by
@@ -575,7 +577,7 @@ class DeprecatedFormatWarning(BaseWarning, DeprecationWarning):
 ###############################################################################
 
 
-def _importer_stacklevel() -> 'int':
+def _importer_stacklevel() -> int:
     """Stack level, relative to the caller, of the innermost frame outside :mod:`pcapkit`.
 
     For a :exc:`ConfigWarning` given while :mod:`pcapkit` is imported, which
@@ -611,7 +613,7 @@ def _importer_stacklevel() -> 'int':
     return max(1, min(boundary + 1, outermost))
 
 
-def _report_bad_flags() -> 'None':
+def _report_bad_flags() -> None:
     """Report the bad flags :mod:`pcapkit.utilities.logging` recorded.
 
     Each entry of :data:`pcapkit.utilities.logging._BAD_FLAGS` is reported with

@@ -8,6 +8,8 @@ tables for SNMPv1, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.snmp.mimic import _rules
@@ -55,7 +57,7 @@ SNMPV1_WIRESHARK_INT64 = 8
 MIMIC_RULES = _rules(SNMPV1_MIMIC, empty=('integer', 'integer32', 'integer_long', 'oid', 'oid_name', 'string'))
 
 
-def _range_site(table: 'RuleSet', octets: 'bytes', *, timestamp: 'bool' = False, gauge: 'bool' = False) -> 'Site':
+def _range_site(table: RuleSet, octets: bytes, *, timestamp: bool = False, gauge: bool = False) -> Site:
     """The site of ``table`` for a Counter, Gauge or TimeTicks, by the octets Wireshark reads.
 
     Args:

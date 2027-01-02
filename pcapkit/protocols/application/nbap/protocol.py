@@ -25,6 +25,8 @@ enumerations of those fields, and its own data model,
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from aenum import IntEnum
@@ -94,7 +96,7 @@ class MessageDiscriminator(EnumLookup, IntEnum):
     dedicated = 1
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NoReturn':
+    def _missing_(cls, value: int) -> NoReturn:
         """Lookup function used when value is not found.
 
         Args:
@@ -132,7 +134,7 @@ class NBAP(AP[Data_NBAP, Schema_AP], schema=Schema_AP, data=Data_NBAP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Node B Application Part"]':
+    def name(self) -> Literal["Node B Application Part"]:
         """Name of current protocol."""
         return 'Node B Application Part'
 
@@ -141,7 +143,7 @@ class NBAP(AP[Data_NBAP, Schema_AP], schema=Schema_AP, data=Data_NBAP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["NBAP"]]':
+    def id(cls) -> tuple[Literal["NBAP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -151,17 +153,17 @@ class NBAP(AP[Data_NBAP, Schema_AP], schema=Schema_AP, data=Data_NBAP):
         return ('NBAP',)
 
     def make(self, *,  # type: ignore[override]
-             kind: 'PDUKind | str' = PDUKind.INITIATING_MESSAGE,
-             procedure: 'Optional[Enum_ProcedureCode | int]' = None,
-             ddmode: 'DDMode | int' = DDMode.common,
-             criticality: 'Criticality | int' = Criticality.reject,
-             discriminator: 'MessageDiscriminator | int' = MessageDiscriminator.common,
-             transaction: 'int' = 0,
-             long_transaction: 'bool' = False,
-             message: 'Optional[str]' = None,
-             value: 'Any' = None,
-             data: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_AP':
+             kind: PDUKind | str = PDUKind.INITIATING_MESSAGE,
+             procedure: Optional[Enum_ProcedureCode | int] = None,
+             ddmode: DDMode | int = DDMode.common,
+             criticality: Criticality | int = Criticality.reject,
+             discriminator: MessageDiscriminator | int = MessageDiscriminator.common,
+             transaction: int = 0,
+             long_transaction: bool = False,
+             message: Optional[str] = None,
+             value: Any = None,
+             data: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_AP:
         """Make (construct) packet data.
 
         Args:
@@ -229,7 +231,7 @@ class NBAP(AP[Data_NBAP, Schema_AP], schema=Schema_AP, data=Data_NBAP):
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object.
 
         Every PDU opens with at least five octets under aligned PER: the
@@ -244,7 +246,7 @@ class NBAP(AP[Data_NBAP, Schema_AP], schema=Schema_AP, data=Data_NBAP):
     # Utilities.
     ##########################################################################
 
-    def _make_ddmode(self, ddmode: 'Any') -> 'str':
+    def _make_ddmode(self, ddmode: Any) -> str:
         """Resolve the DD mode given to :meth:`make` to its ASN.1 spelling.
 
         Args:
@@ -267,7 +269,7 @@ class NBAP(AP[Data_NBAP, Schema_AP], schema=Schema_AP, data=Data_NBAP):
             return DDMode(ddmode).name
         return f'_ext_{ddmode - len(DDMode)}'
 
-    def _read_pdu(self, kind: 'str', body: 'dict[str, Any]') -> 'Data_NBAP':
+    def _read_pdu(self, kind: str, body: dict[str, Any]) -> Data_NBAP:
         """Build the data model of a decoded PDU.
 
         Called under :data:`~pcapkit.protocols.application.ap.protocol._PDU_LOCK`,

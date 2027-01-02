@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for BSD loopback encapsulation"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -25,9 +26,9 @@ class Loopback(Schema):
     """
 
     #: Address family.
-    family: 'bytes' = BytesField(length=4)
+    family: bytes = BytesField(length=4)
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
+    payload: bytes = PayloadField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, family: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, family: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

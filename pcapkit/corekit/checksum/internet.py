@@ -25,6 +25,8 @@ layer it is parsed from is a fragment, see :func:`verify_message`.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import contextlib
 import struct
 from typing import TYPE_CHECKING
@@ -72,7 +74,7 @@ class ChecksumStatus(EnumLookup, IntEnum):
     NO_PSEUDO_HEADER = 4
 
 
-def _sum(data: 'bytes') -> 'int':
+def _sum(data: bytes) -> int:
     """One's-complement sum of ``data`` in 16-bit words (:rfc:`1071`).
 
     Args:
@@ -90,7 +92,7 @@ def _sum(data: 'bytes') -> 'int':
     return total
 
 
-def internet_checksum(data: 'bytes') -> 'int':
+def internet_checksum(data: bytes) -> int:
     """Compute the Internet checksum of ``data`` (:rfc:`1071`).
 
     Args:
@@ -103,7 +105,7 @@ def internet_checksum(data: 'bytes') -> 'int':
     return ~_sum(data) & 0xFFFF
 
 
-def compute_checksum(data: 'bytes', *, prefix: 'bytes' = b'', nonzero: 'bool' = False) -> 'bytes':
+def compute_checksum(data: bytes, *, prefix: bytes = b'', nonzero: bool = False) -> bytes:
     """Compute the checksum field of ``data``.
 
     Args:
@@ -122,7 +124,7 @@ def compute_checksum(data: 'bytes', *, prefix: 'bytes' = b'', nonzero: 'bool' = 
     return value.to_bytes(2, 'big')
 
 
-def partial_checksum(prefix: 'bytes') -> 'bytes':
+def partial_checksum(prefix: bytes) -> bytes:
     """The field checksum offload leaves for a pseudo-header checksum.
 
     A sender that offloads the checksum to its NIC writes the one's-complement
@@ -139,9 +141,9 @@ def partial_checksum(prefix: 'bytes') -> 'bytes':
     return _sum(prefix).to_bytes(2, 'big')
 
 
-def verify_checksum(alias: 'str', data: 'bytes', field: 'bytes', *, length: 'Optional[int]' = None,
-                    prefix: 'bytes' = b'', absent: 'Optional[bytes]' = None,
-                    offload: 'Collection[bytes]' = ()) -> 'ChecksumStatus':
+def verify_checksum(alias: str, data: bytes, field: bytes, *, length: Optional[int] = None,
+                    prefix: bytes = b'', absent: Optional[bytes] = None,
+                    offload: Collection[bytes] = ()) -> ChecksumStatus:
     """Verify the checksum ``field`` of ``data``.
 
     Args:
@@ -188,8 +190,8 @@ def verify_checksum(alias: 'str', data: 'bytes', field: 'bytes', *, length: 'Opt
     return ChecksumStatus.INVALID
 
 
-def verify_message(alias: 'str', data: 'bytes', field: 'bytes', *,
-                   length: 'Optional[int]' = None) -> 'ChecksumStatus':
+def verify_message(alias: str, data: bytes, field: bytes, *,
+                   length: Optional[int] = None) -> ChecksumStatus:
     """Verify the checksum ``field`` of a message that covers itself alone.
 
     ICMP's (:rfc:`792`), IGMP's (:rfc:`2236#section-2.3`,
@@ -227,7 +229,7 @@ def verify_message(alias: 'str', data: 'bytes', field: 'bytes', *,
 
 
 @contextlib.contextmanager
-def fragment_payload(fragment: 'bool') -> 'Iterator[None]':
+def fragment_payload(fragment: bool) -> Iterator[None]:
     """Mark the payload an IP layer parses as a fragment's, or not.
 
     A checksum over the message alone, as ICMP's (:rfc:`792`), covers all

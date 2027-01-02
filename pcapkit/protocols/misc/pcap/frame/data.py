@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for frame header of PCAP file"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -18,16 +19,16 @@ class FrameInfo(Data):
     """Frame metadata information."""
 
     #: Timestamp seconds.
-    ts_sec: 'int'
+    ts_sec: int
     #: Timestamp microseconds, or nanoseconds in a nanosecond-resolution file.
-    ts_usec: 'int'
+    ts_usec: int
     #: Number of octets of packet saved in file.
-    incl_len: 'int'
+    incl_len: int
     #: Actual length of packet.
-    orig_len: 'int'
+    orig_len: int
 
     if TYPE_CHECKING:
-        def __init__(self, ts_sec: 'int', ts_usec: 'int', incl_len: 'int', orig_len: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+        def __init__(self, ts_sec: int, ts_usec: int, incl_len: int, orig_len: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
 
 
 @info_final
@@ -40,28 +41,28 @@ class Frame(Protocol):
     __excluded__ = ['__interface__', '__options__']
 
     #: Metadata information.
-    frame_info: 'FrameInfo'
+    frame_info: FrameInfo
     #: Timestamp instance.
-    time: 'datetime'
+    time: datetime
     #: Frame index.
-    number: 'int'
+    number: int
     #: UNIX timestamp.
-    time_epoch: 'Decimal'
+    time_epoch: Decimal
     #: Actual length of the packet as it appeared on the wire, i.e. the record
     #: header's ``orig_len``. Larger than :attr:`cap_len` for a frame the
     #: snapshot length cut short. Named after Wireshark's ``frame.len``,
     #: registered as "Frame length on the wire".
-    len: 'int'
+    len: int
     #: Number of octets of packet data actually captured and saved in the file,
     #: i.e. the record header's ``incl_len``, and so the number of octets
     #: :attr:`~pcapkit.protocols.data.Protocol.packet` holds. Named
     #: after Wireshark's ``frame.cap_len``, registered as "Frame length stored
     #: into the capture file".
-    cap_len: 'int'
+    cap_len: int
 
     if TYPE_CHECKING:
         #: Protocol chain.
-        protocols: 'str'
+        protocols: str
 
-        def __init__(self, frame_info: 'FrameInfo', time: 'datetime', number: 'int', time_epoch: 'Decimal',
-                     len: 'int', cap_len: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long,redefined-builtin
+        def __init__(self, frame_info: FrameInfo, time: datetime, number: int, time_epoch: Decimal,
+                     len: int, cap_len: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long,redefined-builtin

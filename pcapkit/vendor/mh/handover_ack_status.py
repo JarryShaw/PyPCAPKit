@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Handover Acknowledge Status Codes*
 which is automatically generating :class:`pcapkit.const.mh.handover_ack_status.HandoverACKStatus`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class HandoverACKStatus(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/handover-acknowledge-status.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

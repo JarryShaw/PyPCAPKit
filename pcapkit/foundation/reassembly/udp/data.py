@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -27,7 +28,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: Buffer ID -- the source address, source port, destination address and
 #: destination port of the fragment, with its FRAG option's Identification,
 #: which together identify the original datagram (:rfc:`9868#section-11.4`).
-BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int, int]
+BufferID: TypeAlias = tuple[_AT, int, _AT, int, int]
 
 
 @info_final
@@ -36,23 +37,23 @@ class Packet(Info, Generic[_AT]):
     one FRAG option's fragment data."""
 
     #: Buffer ID.
-    bufid: 'BufferID'
+    bufid: BufferID
     #: Original packet range number.
-    num: 'int'
+    num: int
     #: Frag. Offset, where the fragment data goes in the original datagram,
     #: after its header.
-    offset: 'int'
+    offset: int
     #: Reassembled Datagram Option Start (RDOS) of a terminal fragment, whose
     #: FRAG has Length 12; :data:`None` for a non-terminal one.
-    rdos: 'Optional[int]'
+    rdos: Optional[int]
     #: Fragment data.
-    payload: 'bytes'
+    payload: bytes
     #: Capture timestamp of the fragment, in seconds since the Unix epoch,
     #: i.e. the *capture's* clock.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, bufid: 'BufferID', num: 'int', offset: 'int', rdos: 'Optional[int]', payload: 'bytes', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, bufid: BufferID, num: int, offset: int, rdos: Optional[int], payload: bytes, timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -61,18 +62,18 @@ class DatagramID(Info, Generic[_AT]):
     identifier."""
 
     #: Source address.
-    src: '_AT'
+    src: _AT
     #: Source port.
-    sport: 'int'
+    sport: int
     #: Destination address.
-    dst: '_AT'
+    dst: _AT
     #: Destination port.
-    dport: 'int'
+    dport: int
     #: Identification of the FRAG options.
-    id: 'int'
+    id: int
 
     if TYPE_CHECKING:
-        def __init__(self, src: '_AT', sport: 'int', dst: '_AT', dport: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, src: _AT, sport: int, dst: _AT, dport: int, id: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -88,18 +89,18 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
 
     #: How completely the datagram was reassembled, and why reassembly
     #: stopped; see :class:`~pcapkit.foundation.reassembly.data.Completion`.
-    completed: 'Completion'
+    completed: Completion
     #: Original packet identifier.
-    id: 'DatagramID[_AT]'
+    id: DatagramID[_AT]
     #: Packet numbers of the fragments that built this datagram.
-    index: 'tuple[int, ...]'
+    index: tuple[int, ...]
     #: The original datagram's header. It carries the ports, the RDOS as its
     #: Length (the octets reassembled, before a terminal fragment came) and a
     #: zero checksum, as the original is never sent (:rfc:`9868#section-11.4`).
-    header: 'bytes'
+    header: bytes
     #: The original datagram after its header, its user data and then its
     #: surplus area.
-    payload: 'bytes | tuple[bytes, ...]'
+    payload: bytes | tuple[bytes, ...]
     #: The original datagram, parsed by
     #: :func:`~pcapkit.foundation.analysis.udp.udp_datagram` unless the
     #: reassembly's ``__protocol_type__`` names another protocol. Parsed on
@@ -107,10 +108,10 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: reports. A :class:`~pcapkit.foundation.reassembly.data.Deferred` may be
     #: passed in its place, and reading this attribute then runs it and keeps
     #: the result.
-    packet: 'Optional[ProtocolBase]'
+    packet: Optional[ProtocolBase]
 
     if TYPE_CHECKING:
-        def __init__(self, completed: 'Completion', id: 'DatagramID[_AT]', index: 'tuple[int, ...]', header: 'bytes', payload: 'bytes | tuple[bytes, ...]', packet: 'Optional[ProtocolBase | Deferred[bytes]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, completed: Completion, id: DatagramID[_AT], index: tuple[int, ...], header: bytes, payload: bytes | tuple[bytes, ...], packet: Optional[ProtocolBase | Deferred[bytes]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -119,19 +120,19 @@ class Buffer(Info):
     fragments of one original datagram."""
 
     #: Numbers of the packets merged into this datagram.
-    ind: 'list[int]'
+    ind: list[int]
     #: Fragment data held, by Frag. Offset; none of them overlap.
-    parts: 'dict[int, bytes]'
+    parts: dict[int, bytes]
     #: RDOS of the terminal fragment; :data:`None` until it arrives.
-    rdos: 'Optional[int]'
+    rdos: Optional[int]
     #: Where the terminal fragment's data ends, the length of the original
     #: datagram after its header; ``-1`` until it arrives.
-    end: 'int'
+    end: int
     #: Frag. Offset of the terminal fragment; ``-1`` until it arrives.
-    tail: 'int'
+    tail: int
     #: Capture timestamp of the first fragment buffered under this buffer ID,
     #: in seconds since the Unix epoch.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, ind: 'list[int]', parts: 'dict[int, bytes]', rdos: 'Optional[int]', end: 'int', tail: 'int', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ind: list[int], parts: dict[int, bytes], rdos: Optional[int], end: int, tail: int, timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

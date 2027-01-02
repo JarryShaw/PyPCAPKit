@@ -33,6 +33,7 @@ value, as :meth:`~pcapkit.vendor.default.Vendor.rename` does for every
 resolve to the bare label.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -61,7 +62,7 @@ class ExtensionType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tls-extensiontype-values/tls-extensiontype-values-1.csv'
 
-    def clean_name(self, raw: 'str') -> 'str':
+    def clean_name(self, raw: str) -> str:
         """Turn an IANA ``Extension Name`` cell into a member identifier.
 
         Drops a ``(renamed from "...")`` parenthetical and turns any other
@@ -77,7 +78,7 @@ class ExtensionType(Vendor):
         """
         return QUALIFIER.sub(r'_\1', RENAMED.sub('', raw))
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -94,7 +95,7 @@ class ExtensionType(Vendor):
             for item in reader if len(item[0].split('-')) != 2
         )
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for NTP messages"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -35,38 +36,38 @@ class NTPMessage(Schema):
     """
 
     #: Leap Indicator, Version Number and Mode.
-    flags: 'Flags' = BitField(length=1, namespace={
+    flags: Flags = BitField(length=1, namespace={
         'li': (0, 2),
         'vn': (2, 3),
         'mode': (5, 3),
     })
     #: Stratum.
-    stratum: 'int' = UInt8Field(default=0)
+    stratum: int = UInt8Field(default=0)
     #: Poll, the log2 of seconds, a signed octet.
-    poll: 'int' = UInt8Field(default=0)
+    poll: int = UInt8Field(default=0)
     #: Precision, the log2 of seconds, a signed octet.
-    precision: 'int' = UInt8Field(default=0)
+    precision: int = UInt8Field(default=0)
     #: Root Delay, in units of 2\ :sup:`-16` second.
-    root_delay: 'int' = UInt32Field(default=0)
+    root_delay: int = UInt32Field(default=0)
     #: Root Dispersion, in units of 2\ :sup:`-16` second.
-    root_dispersion: 'int' = UInt32Field(default=0)
+    root_dispersion: int = UInt32Field(default=0)
     #: Reference ID.
-    reference_id: 'bytes' = BytesField(length=4, default=bytes(4))
+    reference_id: bytes = BytesField(length=4, default=bytes(4))
     #: Reference Timestamp.
-    reference_timestamp: 'int' = UInt64Field(default=0)
+    reference_timestamp: int = UInt64Field(default=0)
     #: Origin Timestamp.
-    origin_timestamp: 'int' = UInt64Field(default=0)
+    origin_timestamp: int = UInt64Field(default=0)
     #: Receive Timestamp.
-    receive_timestamp: 'int' = UInt64Field(default=0)
+    receive_timestamp: int = UInt64Field(default=0)
     #: Transmit Timestamp.
-    transmit_timestamp: 'int' = UInt64Field(default=0)
+    transmit_timestamp: int = UInt64Field(default=0)
     # NOTE: Not an Extent: no Length bounds a message, which ends in optional blocks (RFC 7822) (#4323).
     #: The octets after the header to the end of the datagram, holding extension
     #: fields and a MAC, or an authenticator.
-    trailer: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    trailer: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'Flags', stratum: 'int', poll: 'int', precision: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     root_delay: 'int', root_dispersion: 'int', reference_id: 'bytes',
-                     reference_timestamp: 'int', origin_timestamp: 'int', receive_timestamp: 'int',
-                     transmit_timestamp: 'int', trailer: 'bytes') -> 'None': ...
+        def __init__(self, flags: Flags, stratum: int, poll: int, precision: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     root_delay: int, root_dispersion: int, reference_id: bytes,
+                     reference_timestamp: int, origin_timestamp: int, receive_timestamp: int,
+                     transmit_timestamp: int, trailer: bytes) -> None: ...

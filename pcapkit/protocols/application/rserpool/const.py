@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 __all__ = [
     'RSERPOOL_HEADER_LENGTH', 'RSERPOOL_TLV_LENGTH', 'RSERPOOL_ALIGN', 'RSERPOOL_DEPTH',

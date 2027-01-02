@@ -8,6 +8,8 @@ This module contains the implementation for `PyShark`_ engine
 support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
 
 """
+from __future__ import annotations
+
 import sys
 from typing import TYPE_CHECKING, cast
 
@@ -34,14 +36,14 @@ if TYPE_CHECKING:
         """|pyshark|_, as :class:`PyShark` reads it through :attr:`PyShark._expkg` (:issue:`1878`)."""
 
         @property
-        def FileCapture(self) -> 'Type[PySharkFileCapture]': ...
+        def FileCapture(self) -> Type[PySharkFileCapture]: ...
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
 logger = get_logger(__name__)
 
 
-def _frame_layer(packet: 'PySharkPacket') -> 'Optional[BaseLayer]':
+def _frame_layer(packet: PySharkPacket) -> Optional[BaseLayer]:
     """The ``frame`` layer of a `PyShark`_ packet, or :data:`None` when the record has none.
 
     Looked up by name, because `PyShark`_ takes the second PDML ``<proto>`` as
@@ -57,7 +59,7 @@ def _frame_layer(packet: 'PySharkPacket') -> 'Optional[BaseLayer]':
     return None
 
 
-def _is_packet(packet: 'PySharkPacket') -> 'bool':
+def _is_packet(packet: PySharkPacket) -> bool:
     """Whether a `PyShark`_ packet is a packet record, rather than another kind of tshark record.
 
     :program:`tshark` numbers every record it reads, not only packets: a PCAP-NG
@@ -76,7 +78,7 @@ def _is_packet(packet: 'PySharkPacket') -> 'bool':
     return frame is not None and 'encap_type' in frame.field_names
 
 
-def _lost_tsharks(capture: 'PySharkFileCapture', error: 'Exception') -> 'Optional[set[Any]]':
+def _lost_tsharks(capture: PySharkFileCapture, error: Exception) -> Optional[set[Any]]:
     """The :program:`tshark` processes of ``capture`` whose exit status asyncio lost.
 
     :data:`None` unless ``error`` is the crash `PyShark`_ reported for them. See
@@ -108,9 +110,9 @@ class PyShark(EngineBase['PySharkPacket']):
     """
     if TYPE_CHECKING:
         #: Engine extraction package, i.e. |pyshark|_.
-        _expkg: '_PySharkPackage'
+        _expkg: _PySharkPackage
         #: Engine extraction temporary storage.
-        _extmp: 'PySharkFileCapture'
+        _extmp: PySharkFileCapture
 
     ##########################################################################
     # Defaults.
@@ -149,7 +151,7 @@ class PyShark(EngineBase['PySharkPacket']):
     ##########################################################################
 
     @classmethod
-    def unsupported_reason(cls) -> 'Optional[str]':
+    def unsupported_reason(cls) -> Optional[str]:
         """Why this engine cannot run here, or :data:`None` when it can.
 
         Consulted when :class:`~pcapkit.foundation.extraction.Extractor` settles
@@ -219,7 +221,7 @@ class PyShark(EngineBase['PySharkPacket']):
     # Data models.
     ##########################################################################
 
-    def __init__(self, extractor: 'Extractor') -> 'None':
+    def __init__(self, extractor: Extractor) -> None:
         import pyshark  # isort:skip
 
         self._expkg = pyshark
@@ -231,7 +233,7 @@ class PyShark(EngineBase['PySharkPacket']):
     # Methods.
     ##########################################################################
 
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Call ``pyshark.FileCapture`` to extract PCAP files.
 
         This method assigns :attr:`self._expkg <PyShark._expkg>`
@@ -289,7 +291,7 @@ class PyShark(EngineBase['PySharkPacket']):
         logger.debug('pyshark: opening %s', ext._ifnm)
         self._extmp = self._expkg.FileCapture(ext._ifnm, keep_packets=False)
 
-    def read_frame(self) -> 'PySharkPacket':
+    def read_frame(self) -> PySharkPacket:
         """Read frames with PyShark engine.
 
         A tshark record that is not a packet, such as a PCAP-NG systemd Journal
@@ -344,7 +346,7 @@ class PyShark(EngineBase['PySharkPacket']):
         # return frame record
         return packet
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Close engine.
 
         This method is to be used for closing the engine instance. It is to

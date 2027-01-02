@@ -28,6 +28,8 @@ whether a payload opens with an HTTP/1.* start line.
    :obj:`dict`, where it read the ``receipt`` or ``sid`` key (:issue:`2628`).
 
 """
+from __future__ import annotations
+
 import contextlib
 import re
 import struct
@@ -65,10 +67,10 @@ __all__ = ['HTTP', 'test_start_line']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
-def _test_http2_frame(data: 'bytes') -> 'bool':
+def _test_http2_frame(data: bytes) -> bool:
     """Test whether ``data`` opens with a frame header a conforming sender could write.
 
     A plausibility test for :meth:`HTTP._guess_version`'s fall-through only:
@@ -110,17 +112,17 @@ def _test_http2_frame(data: 'bytes') -> 'bool':
 #: The member :class:`HTTP` hands an HTTP/1.* message to; it, the HTTP/2 member and
 #: their data models are resolved where used rather than imported, so a member's first
 #: import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_HTTPV1: 'ModuleDescriptor[HTTPv1]' = \
+_HTTPV1: ModuleDescriptor[HTTPv1] = \
     ModuleDescriptor('pcapkit.protocols.application.httpv1.protocol', 'HTTPv1')
-_HTTPV2: 'ModuleDescriptor[HTTPv2]' = \
+_HTTPV2: ModuleDescriptor[HTTPv2] = \
     ModuleDescriptor('pcapkit.protocols.application.httpv2.protocol', 'HTTPv2')
-_DATA_HTTPV1: 'ModuleDescriptor[Data_HTTPv1]' = \
+_DATA_HTTPV1: ModuleDescriptor[Data_HTTPv1] = \
     ModuleDescriptor('pcapkit.protocols.application.httpv1.data', 'HTTPv1')
-_DATA_HTTPV2: 'ModuleDescriptor[Data_HTTPv2]' = \
+_DATA_HTTPV2: ModuleDescriptor[Data_HTTPv2] = \
     ModuleDescriptor('pcapkit.protocols.application.httpv2.data', 'HTTPv2')
 
 
-def test_start_line(data: 'bytes') -> 'bool':
+def test_start_line(data: bytes) -> bool:
     """Whether ``data`` opens with an HTTP/1.* start line.
 
     A classification predicate for :meth:`HTTP._guess_version
@@ -207,7 +209,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
 
     if TYPE_CHECKING:
         #: Saved subclass protocol data (only for HTTP base class).
-        _http: 'HTTP[_PT, _ST]'
+        _http: HTTP[_PT, _ST]
 
     #: Octets consumed ahead of the identified version's header -- the HTTP/2
     #: connection preface, when :meth:`_guess_version` found one. They are header,
@@ -236,19 +238,19 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         #: engine left out follows the RFC (the :ref:`HTTP/1 <mimic-mode-httpv1>` and
         #: :ref:`HTTP/2 <mimic-mode-httpv2>` Mimic Mode tables, :issue:`3273`). Each member
         #: defines it.
-        _mimic: 'RuleSet'
+        _mimic: RuleSet
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Hypertext Transfer Protocol"]':
+    def name(self) -> Literal["Hypertext Transfer Protocol"]:
         """Name of current protocol."""
         return 'Hypertext Transfer Protocol'
 
     @property
-    def alias(self) -> 'Literal["HTTP", "HTTP/1.x", "HTTP/0.9", "HTTP/1.0", "HTTP/1.1", "HTTP/2"]':
+    def alias(self) -> Literal["HTTP", "HTTP/1.x", "HTTP/0.9", "HTTP/1.0", "HTTP/1.1", "HTTP/2"]:
         """Acronym of current protocol, by the version read; ``'HTTP'`` before.
 
         .. versionchanged:: 1.12.0
@@ -263,12 +265,12 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         return f'HTTP/{version}'  # type: ignore[return-value]
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._length
 
     @property
-    def version(self) -> 'Literal["0.9", "1.0", "1.1", "2"]':
+    def version(self) -> Literal["0.9", "1.0", "1.1", "2"]:
         """Version of current protocol."""
         return self._version
 
@@ -277,7 +279,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HTTP/1"], Literal["HTTP/2"]]':
+    def id(cls) -> tuple[Literal["HTTP/1"], Literal["HTTP/2"]]:
         """Index ID of the protocol.
 
         The family base lists its members' names alone, as
@@ -299,10 +301,10 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         """
         return ('HTTP/1', 'HTTP/2')
 
-    def read(self, length: 'Optional[int]' = None, *,
-             version: 'Optional[Literal[1, 2]]' = None,
-             preface: 'bool' = False,  # pylint: disable=unused-argument
-             **kwargs: 'Any') -> '_PT':
+    def read(self, length: Optional[int] = None, *,
+             version: Optional[Literal[1, 2]] = None,
+             preface: bool = False,  # pylint: disable=unused-argument
+             **kwargs: Any) -> _PT:
         """Read (parse) packet data.
 
         Args:
@@ -367,9 +369,9 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         return info
 
     def make(self, *,
-             version: 'Optional[Literal[1, 2]]' = None,
-             preface: 'bool' = False,
-             **kwargs: 'Any') -> '_ST':
+             version: Optional[Literal[1, 2]] = None,
+             preface: bool = False,
+             **kwargs: Any) -> _ST:
         """Make (construct) packet data.
 
         Args:
@@ -397,7 +399,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         # instance, which is safe while neither version's ``make`` reads ``__init__`` state.
         return protocol.__new__(protocol).make(**kwargs)
 
-    def pack(self, **kwargs: 'Any') -> 'bytes':
+    def pack(self, **kwargs: Any) -> bytes:
         """Pack (construct) packet data.
 
         Args:
@@ -414,7 +416,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         return data
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -439,25 +441,25 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     ##########################################################################
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 version: 'Optional[Literal[1, 2]]' = ...,
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 version: Optional[Literal[1, 2]] = ...,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, version: 'Optional[Literal[1, 2]]' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, version: Optional[Literal[1, 2]] = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[1, 2]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[1, 2]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -506,7 +508,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: '_PT') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: _PT) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -547,7 +549,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         raise ProtocolError(f'HTTP: invalid data: must be HTTP/1.* or HTTP/2 data, '
                             f'not {type(data).__name__}')
 
-    def _test_preface(self, length: 'int') -> 'bool':
+    def _test_preface(self, length: int) -> bool:
         """Test whether the first ``length`` octets open with the HTTP/2 connection preface.
 
         Args:
@@ -560,7 +562,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         preface_len = len(_HTTP2_PREFACE)
         return length >= preface_len and self._data[:preface_len] == _HTTP2_PREFACE
 
-    def _guess_version(self, length: 'int', **kwargs: 'Any') -> 'HTTP':
+    def _guess_version(self, length: int, **kwargs: Any) -> HTTP:
         """Identify the HTTP version of the payload, and parse it with that version.
 
         The payload is *identified* first and trial-parsed only as a last resort.
@@ -666,7 +668,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         raise ProtocolError('HTTP: unknown version')
 
     @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
+    def _construction_member(cls, fields: dict[str, Any]) -> Type[Self]:
         """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
 
         As :meth:`VersionedBase._construction_member
@@ -694,7 +696,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         return klass
 
     @classmethod
-    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[HTTP]':  # pylint: disable=unused-argument
+    def _member_of_octets(cls, head: bytes, context: Any) -> Type[HTTP]:  # pylint: disable=unused-argument
         """The member an HTTP message is, as :meth:`_dispatch_version` identifies it.
 
         Args:
@@ -719,7 +721,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         return cast('Type[HTTP]', member)
 
     @classmethod
-    def _dispatch_version(cls, data: 'bytes', length: 'int') -> 'Type[ProtocolBase]':
+    def _dispatch_version(cls, data: bytes, length: int) -> Type[ProtocolBase]:
         """Pick the class that parses the HTTP message at the start of ``data``.
 
         The payload is identified before any class is built, as
@@ -769,7 +771,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         return Raw
 
     @classmethod
-    def _conform(cls, rule: 'Site', message: 'str', *args: 'Any') -> 'None':
+    def _conform(cls, rule: Site, message: str, *args: Any) -> None:
         """Report a value that breaks ``rule``, as the engine mimicked does there.
 
         Args:

@@ -21,6 +21,8 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
    ``pcapkit.protocols.internet.mh.schema`` (:issue:`4111`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.exceptions import ProtocolError
@@ -31,8 +33,8 @@ if TYPE_CHECKING:
 __all__ = ['whole_entries', 'item_list_length']
 
 
-def whole_entries(length: 'Callable[[dict[str, Any]], int]', width: 'int',
-                  message: 'str') -> 'Callable[[dict[str, Any]], int]':
+def whole_entries(length: Callable[[dict[str, Any]], int], width: int,
+                  message: str) -> Callable[[dict[str, Any]], int]:
     """Refuse a list length that leaves part of a fixed-width entry.
 
     Args:
@@ -52,7 +54,7 @@ def whole_entries(length: 'Callable[[dict[str, Any]], int]', width: 'int',
     .. versionadded:: 1.10.0
 
     """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         value = length(pkt)
         if value > 0 and value % width:
             raise ProtocolError(f'{message.format_map(pkt)}, not a whole number of {width}-octet entries')
@@ -60,7 +62,7 @@ def whole_entries(length: 'Callable[[dict[str, Any]], int]', width: 'int',
     return callback
 
 
-def item_list_length(width: 'int', label: 'str', offset: 'int' = 0) -> 'Callable[[dict[str, Any]], int]':
+def item_list_length(width: int, label: str, offset: int = 0) -> Callable[[dict[str, Any]], int]:
     """Return a callback sizing a list of fixed-width items from a ``length`` field.
 
     Args:
@@ -89,7 +91,7 @@ def item_list_length(width: 'int', label: 'str', offset: 'int' = 0) -> 'Callable
        reading the Extension Fields of CGA Parameters (:issue:`4111`).
 
     """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         length = pkt['length'] - offset
         if length > 0 and length % width:
             # NOTE: MH, the first protocol to read these lists, puts no alias in its packets (#4111).

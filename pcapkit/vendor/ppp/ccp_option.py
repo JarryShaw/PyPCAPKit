@@ -11,6 +11,7 @@ A value is the Type of a Configuration Option of the Compression Control
 Protocol (:rfc:`1962#section-4`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

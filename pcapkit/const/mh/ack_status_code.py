@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Pseudo Home Address Acknowle
 which is automatically generated from :class:`pcapkit.vendor.mh.ack_status_code.ACKStatusCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -45,7 +46,7 @@ class ACKStatusCode(EnumRegistry, IntEnum):
     Dynamic_pseudo_home_address_assignment_not_available = 132
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -69,7 +70,7 @@ class ACKStatusCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'ACKStatusCode':
+    def _missing_(cls, value: int) -> ACKStatusCode:
         """Lookup function used when value is not found.
 
         Args:

@@ -14,6 +14,8 @@ support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
    3.12 and newer, where upstream `PyPCAP`_ does not.
 
 """
+from __future__ import annotations
+
 import os
 from typing import TYPE_CHECKING, cast
 
@@ -39,7 +41,7 @@ if TYPE_CHECKING:
         """|pcap|_, as :class:`PyPCAP` reads it through :attr:`PyPCAP._expkg` (:issue:`1878`)."""
 
         @property
-        def pcap(self) -> 'Type[Handle]': ...
+        def pcap(self) -> Type[Handle]: ...
 
     #: A PyPCAP "frame" -- the ``(timestamp, bytes)`` pair that ``pcap.pcap``
     #: iteration yields. Deliberately *not* named ``Frame``, so that it is not
@@ -89,15 +91,15 @@ class PyPCAP(EngineBase['RawFrame']):
     """
     if TYPE_CHECKING:
         #: Engine extraction package, i.e. |pcap|_.
-        _expkg: '_PyPCAPPackage'
+        _expkg: _PyPCAPPackage
         #: Engine extraction temporary storage.
-        _extmp: 'Iterator[RawFrame]'
+        _extmp: Iterator[RawFrame]
         #: Data link layer protocol, from the capture handle.
-        _dlink: 'Enum_LinkType'
+        _dlink: Enum_LinkType
         #: Closed flag, so that the handle is not closed twice.
-        _closed: 'bool'
+        _closed: bool
         #: What the |pcap|_ import actually found, cf. :attr:`backend`.
-        _backend: '_pcap_backend.Probe'
+        _backend: _pcap_backend.Probe
 
     ##########################################################################
     # Defaults.
@@ -131,7 +133,7 @@ class PyPCAP(EngineBase['RawFrame']):
     ##########################################################################
 
     @classmethod
-    def _reason_for(cls, found: '_pcap_backend.Probe') -> 'Optional[str]':
+    def _reason_for(cls, found: _pcap_backend.Probe) -> Optional[str]:
         """The verdict on an already-taken probe.
 
         Split out from :meth:`unsupported_reason` so that the public hook keeps the
@@ -147,7 +149,7 @@ class PyPCAP(EngineBase['RawFrame']):
         return _pcap_backend.engine_reason(cls.__engine_distribution__, found)
 
     @classmethod
-    def unsupported_reason(cls) -> 'Optional[str]':
+    def unsupported_reason(cls) -> Optional[str]:
         """Why this engine cannot run here, or :data:`None` when it can.
 
         Consulted when :class:`~pcapkit.foundation.extraction.Extractor` settles
@@ -185,12 +187,12 @@ class PyPCAP(EngineBase['RawFrame']):
     ##########################################################################
 
     @property
-    def dlink(self) -> 'Enum_LinkType':
+    def dlink(self) -> Enum_LinkType:
         """Data link layer protocol, as reported by the capture handle."""
         return self._dlink
 
     @property
-    def backend(self) -> 'str':
+    def backend(self) -> str:
         """The distribution, version and location this engine is driving.
 
         More than one distribution provides |pcap|_, so "the PyPCAP engine failed" is
@@ -204,7 +206,7 @@ class PyPCAP(EngineBase['RawFrame']):
     # Data models.
     ##########################################################################
 
-    def __init__(self, extractor: 'Extractor') -> 'None':
+    def __init__(self, extractor: Extractor) -> None:
         """Initialise the engine.
 
         Warns:
@@ -257,7 +259,7 @@ class PyPCAP(EngineBase['RawFrame']):
     # Methods.
     ##########################################################################
 
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Call ``pcap.pcap`` to extract PCAP files.
 
         This method assigns :attr:`self._expkg <PyPCAP._expkg>`
@@ -331,7 +333,7 @@ class PyPCAP(EngineBase['RawFrame']):
         # extract & analyse file
         self._extmp = iter(handle)
 
-    def read_frame(self) -> 'RawFrame':
+    def read_frame(self) -> RawFrame:
         """Read frames with PyPCAP engine.
 
         Returns:
@@ -380,7 +382,7 @@ class PyPCAP(EngineBase['RawFrame']):
         # return frame record
         return frame
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Close engine.
 
         This method closes the underlying ``pcap.pcap`` handle. It is

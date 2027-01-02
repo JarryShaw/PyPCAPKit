@@ -14,6 +14,7 @@ LFBselect-TLV (:rfc:`5810#section-7.1.6`), a name scope of its own
 (:rfc:`5810#section-6.2.2`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.forces.message_type import MessageType
 

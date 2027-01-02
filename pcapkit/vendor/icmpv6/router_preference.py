@@ -15,6 +15,7 @@ RFC's table.
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -41,7 +42,7 @@ class RouterPreference(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0 <= value <= 3'
 
-    def request(self) -> 'dict[int, str]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, str]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -50,7 +51,7 @@ class RouterPreference(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, str]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, str]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -62,7 +63,7 @@ class RouterPreference(Vendor):
         """
         return collections.Counter(map(self.safe_name, data.values()))
 
-    def process(self, data: 'dict[int, str]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, str]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

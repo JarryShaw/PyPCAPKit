@@ -8,6 +8,7 @@ This module contains the vendor crawler for **DCCP Ack Vector States**,
 which is automatically generating :class:`pcapkit.const.dccp.ack_vector_state.AckVectorState`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

@@ -8,6 +8,8 @@ This module contains the implementation for PCAP-NG file extraction
 support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
 
 """
+from __future__ import annotations
+
 import collections
 import os
 import sys
@@ -58,7 +60,7 @@ class Context(Info):
     """Per-section context of a PCAP-NG file: its section header and the blocks read under it."""
 
     #: Section header.
-    section: 'Data_SectionHeaderBlock'
+    section: Data_SectionHeaderBlock
 
     def __post_init__(self) -> None:
         """Post initialisation hook."""
@@ -75,23 +77,23 @@ class Context(Info):
 
     if TYPE_CHECKING:
         #: Interface descriptions.
-        interfaces: 'list[Data_InterfaceDescriptionBlock]'
+        interfaces: list[Data_InterfaceDescriptionBlock]
         #: Packets.
         #packets: 'list[Data_PacketBlock | Data_SimplePacketBlock | Data_EnhancedPacketBlock]'
         #: Name resolution records.
-        names: 'list[Data_NameResolutionBlock]'
+        names: list[Data_NameResolutionBlock]
         #: :manpage:`systemd(1)` journal export records.
-        journals: 'list[Data_SystemdJournalExportBlock]'
+        journals: list[Data_SystemdJournalExportBlock]
         #: Decryption secrets.
-        secrets: 'list[Data_DecryptionSecretsBlock]'
+        secrets: list[Data_DecryptionSecretsBlock]
         #: Custom blocks.
-        custom: 'list[Data_CustomBlock]'
+        custom: list[Data_CustomBlock]
         #: Interface statistics.
-        statistics: 'list[Data_InterfaceStatisticsBlock]'
+        statistics: list[Data_InterfaceStatisticsBlock]
         #: Unknown blocks.
-        unknown: 'list[Data_UnknownBlock]'
+        unknown: list[Data_UnknownBlock]
 
-        def __init__(self, section: 'Data_SectionHeaderBlock') -> 'None': ...
+        def __init__(self, section: Data_SectionHeaderBlock) -> None: ...
 
 
 class PCAPNG(EngineBase[P_PCAPNG]):
@@ -103,12 +105,12 @@ class PCAPNG(EngineBase[P_PCAPNG]):
     """
     if TYPE_CHECKING:
         #: Current context.
-        _ctx: 'Context'
+        _ctx: Context
         #: File context storage.
-        _ctx_list: 'list[Context]'
+        _ctx_list: list[Context]
         #: Number of non-packet blocks of each kind written so far, counted
         #: across the whole file rather than per section.
-        _block_count: 'collections.Counter[str]'
+        _block_count: collections.Counter[str]
 
     #: The PCAP-NG magic number this engine claims -- the Block Type of a Section
     #: Header Block, read from its one home,
@@ -171,7 +173,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
     # Data models.
     ##########################################################################
 
-    def __init__(self, extractor: 'Extractor') -> 'None':
+    def __init__(self, extractor: Extractor) -> None:
         self._ctx = None  # type: ignore[assignment]
         self._ctx_list = []
         self._block_count = collections.Counter()
@@ -182,7 +184,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
     # Methods.
     ##########################################################################
 
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Start extraction.
 
         This method is the entry point for PCAP-NG file extraction. It will
@@ -217,7 +219,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
         ext._open_output(byteorder=self._ctx.section.byteorder)
         self._write_file(shb, name=f'Section Header {len(self._ctx_list)}')
 
-    def read_frame(self) -> 'P_PCAPNG':
+    def read_frame(self) -> P_PCAPNG:
         """Read frames.
 
         This method performs the following tasks:
@@ -340,7 +342,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
     # Utilities.
     ##########################################################################
 
-    def _block_name(self, kind: 'str') -> 'str':
+    def _block_name(self, kind: str) -> str:
         """Name the next non-packet block of the given kind.
 
         The per-section context lists (e.g.
@@ -360,7 +362,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
         self._block_count[kind] += 1
         return f'{kind} {self._block_count[kind]}'
 
-    def _write_file(self, block: 'P_PCAPNG', *, name: 'str') -> 'None':
+    def _write_file(self, block: P_PCAPNG, *, name: str) -> None:
         """Write the parsed block into output file.
 
         Args:
@@ -383,7 +385,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
         ofile(block if ofile.kind == 'pcapng' else block.info, name=name)
         ext._offmt = ofile.kind
 
-    def _peek_block_type(self) -> 'Optional[int]':
+    def _peek_block_type(self) -> Optional[int]:
         """Read the block type of the next block without consuming it.
 
         The block type is the first 32-bit field of every block, read in the
@@ -399,7 +401,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
             return None
         return int.from_bytes(buffer, self._ctx.section.byteorder)
 
-    def _peek(self, size: 'int') -> 'bytes':
+    def _peek(self, size: int) -> bytes:
         """Read the next ``size`` octets of the input without consuming them.
 
         Args:
@@ -422,7 +424,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
             ifile.seek(position, os.SEEK_SET)
         return buffer
 
-    def _bound_read_ahead(self) -> 'None':
+    def _bound_read_ahead(self) -> None:
         """Have a non-seekable input read ahead to the end of the next block, no further.
 
         A block is measured, and then parsed, from as far as
@@ -465,7 +467,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
         # moves past the rest of a longer block itself (#1975).
         ifile._read_ahead_size = min(size, sys.maxsize)
 
-    def _check_packet_block_context(self) -> 'None':
+    def _check_packet_block_context(self) -> None:
         """Reject a packet block in a section that describes no interface.
 
         Every packet block -- Simple Packet Block (SPB), Enhanced Packet Block

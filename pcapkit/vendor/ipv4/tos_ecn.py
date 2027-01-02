@@ -8,6 +8,7 @@ This module contains the vendor crawler for **ToS ECN Field**,
 which is automatically generating :class:`pcapkit.const.ipv4.tos_ecn.ToSECN`.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -34,7 +35,7 @@ class ToSECN(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0b00 <= value <= 0b11'
 
-    def request(self) -> 'dict[int, str]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, str]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -43,7 +44,7 @@ class ToSECN(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, str]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, str]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -55,7 +56,7 @@ class ToSECN(Vendor):
         """
         return collections.Counter(map(self.safe_name, data.values()))
 
-    def rename(self, name: 'str', code: 'int') -> 'str':  # type: ignore[override] # pylint: disable=arguments-differ
+    def rename(self, name: str, code: int) -> str:  # type: ignore[override] # pylint: disable=arguments-differ
         """Rename duplicated fields.
 
         Args:
@@ -70,7 +71,7 @@ class ToSECN(Vendor):
             name = f'{name} [0b{bin(code)[2:].zfill(2)}]'
         return self.safe_name(name)
 
-    def process(self, data: 'dict[int, str]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, str]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

@@ -14,6 +14,7 @@ are the values a ``compress_certificate`` extension lists (:rfc:`8879#section-3`
 see :mod:`pcapkit.vendor.tls.ec_point_format` for how a row becomes a member.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.tls.ec_point_format import ECPointFormat
 

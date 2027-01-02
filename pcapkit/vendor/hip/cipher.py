@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Cipher IDs**,
 which is automatically generating :class:`pcapkit.const.hip.cipher.Cipher`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

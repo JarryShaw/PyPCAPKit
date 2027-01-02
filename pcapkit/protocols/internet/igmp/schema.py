@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for internet group management protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -30,25 +31,25 @@ class IGMP(Schema):
     """
 
     #: Message type.
-    type: 'Enum_Type' = EnumField(length=1, namespace=Enum_Type)
+    type: Enum_Type = EnumField(length=1, namespace=Enum_Type)
     #: Max response time, in units of 1/10 second (zero/reserved outside an
     #: IGMPv2 Membership Query).
-    max_resp_time: 'int' = UInt8Field()
+    max_resp_time: int = UInt8Field()
     #: Checksum. The 16-bit one's complement of the one's complement sum of
     #: the message, with the checksum field itself taken as zero and no
     #: pseudo-header involved -- the 8-octet message itself for IGMPv1
     #: (:rfc:`1112#page-11`), or the whole IP payload for IGMPv2
     #: (:rfc:`2236#section-2.3`).
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Group address.
-    group: 'IPv4Address' = IPv4AddressField()
+    group: IPv4Address = IPv4AddressField()
     #: Payload, empty for a standards-conformant IGMPv1/v2 message, since the
     #: 8-octet header is the whole message. It is the rest of the IP payload,
     #: which the checksum covers too, so a cut inside it is recorded
     #: (:issue:`2711`).
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
+    payload: bytes = PayloadField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', max_resp_time: 'int', checksum: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     group: 'IPv4Address | str | bytes | int',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, type: Enum_Type, max_resp_time: int, checksum: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     group: IPv4Address | str | bytes | int,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

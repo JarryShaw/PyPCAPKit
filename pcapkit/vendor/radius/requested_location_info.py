@@ -9,6 +9,7 @@ This module contains the vendor crawler for **Requested-Location-Info Attribute
 :class:`pcapkit.const.radius.requested_location_info.RequestedLocationInfo`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

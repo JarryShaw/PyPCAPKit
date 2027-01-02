@@ -9,6 +9,7 @@ This module contains the constant enumeration for **PPP BACP Configuration Optio
 which is automatically generated from :class:`pcapkit.vendor.ppp.bacp_option.BACPOption`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -33,7 +34,7 @@ class BACPOption(EnumRegistry, IntEnum):
     Favored_Peer = 1
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -57,7 +58,7 @@ class BACPOption(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'BACPOption':
+    def _missing_(cls, value: int) -> BACPOption:
         """Lookup function used when value is not found.
 
         Args:

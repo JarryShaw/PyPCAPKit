@@ -67,6 +67,8 @@ are kept undissected.
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 from typing import TYPE_CHECKING
 
@@ -108,17 +110,17 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Multiple Spanning Tree Protocol"]':
+    def name(self) -> Literal["Multiple Spanning Tree Protocol"]:
         """Name of current protocol."""
         return 'Multiple Spanning Tree Protocol'
 
     @property
-    def version(self) -> 'Literal[3]':
+    def version(self) -> Literal[3]:
         """Version of the member, the Protocol Version Identifier its BPDUs take."""
         return 3
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, 102 octets and 16 for each MSTI Configuration Message."""
         return 102 + 16 * len(self._info.msti)
 
@@ -127,7 +129,7 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["MSTP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["MSTP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -136,7 +138,7 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
         """
         return ('MSTP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_MSTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_MSTP:  # pylint: disable=unused-argument
         """Read an MST BPDU.
 
         Structure of an MST BPDU [:ieee:`802.1Q-2022` clause 14], from its Version 1
@@ -225,24 +227,24 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
         return self._decode_next_layer(mstp, -1, max(length - self.length, 0))
 
     def make(self, *,
-             protocol_version: 'Enum_ProtocolVersion | int' = Enum_ProtocolVersion.MSTP,
-             flags: 'Data_Flags | int' = 0,
-             cist_root_id: 'Data_BridgeID | bytes' = bytes(8),
-             cist_external_root_path_cost: 'int' = 0,
-             cist_regional_root_id: 'Data_BridgeID | bytes' = bytes(8),
-             cist_port_id: 'Data_PortID | int' = 0,
-             message_age: 'float' = 0,
-             max_age: 'float' = 0,
-             hello_time: 'float' = 0,
-             forward_delay: 'float' = 0,
-             version_3_length: 'Optional[int]' = None,
-             config_id: 'Data_ConfigID | bytes' = bytes(51),
-             cist_internal_root_path_cost: 'int' = 0,
-             cist_bridge_id: 'Data_BridgeID | bytes' = bytes(8),
-             cist_remaining_hops: 'int' = 0,
-             msti: 'Iterable[Data_MSTIMessage | bytes]' = (),
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_MSTP':
+             protocol_version: Enum_ProtocolVersion | int = Enum_ProtocolVersion.MSTP,
+             flags: Data_Flags | int = 0,
+             cist_root_id: Data_BridgeID | bytes = bytes(8),
+             cist_external_root_path_cost: int = 0,
+             cist_regional_root_id: Data_BridgeID | bytes = bytes(8),
+             cist_port_id: Data_PortID | int = 0,
+             message_age: float = 0,
+             max_age: float = 0,
+             hello_time: float = 0,
+             forward_delay: float = 0,
+             version_3_length: Optional[int] = None,
+             config_id: Data_ConfigID | bytes = bytes(51),
+             cist_internal_root_path_cost: int = 0,
+             cist_bridge_id: Data_BridgeID | bytes = bytes(8),
+             cist_remaining_hops: int = 0,
+             msti: Iterable[Data_MSTIMessage | bytes] = (),
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_MSTP:
         """Make (construct) packet data.
 
         The Version 1 Length is written as zero, as an MST BPDU's must be.
@@ -343,7 +345,7 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
         'version_3_length': ('version_3_length', lambda length: length or None),
     }
 
-    def __length_hint__(self) -> 'Literal[102]':
+    def __length_hint__(self) -> Literal[102]:
         """Return an estimated length for the object."""
         return 102
 
@@ -352,7 +354,7 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_MSTP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_MSTP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -372,7 +374,7 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
         # NOTE: The version reads the cut record, which no entry of the table can (#4407).
         return {**super()._make_data(data), 'protocol_version': cls._rebuilt_version(data, Enum_ProtocolVersion.MSTP)}
 
-    def _read_msti(self, message: 'Schema_MSTIMessage') -> 'Data_MSTIMessage':
+    def _read_msti(self, message: Schema_MSTIMessage) -> Data_MSTIMessage:
         """Read an MSTI Configuration Message.
 
         Args:
@@ -402,7 +404,7 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
             remaining_hops=message.remaining_hops,
         )
 
-    def _make_msti(self, message: 'Data_MSTIMessage | bytes') -> 'Schema_MSTIMessage':
+    def _make_msti(self, message: Data_MSTIMessage | bytes) -> Schema_MSTIMessage:
         """Make an MSTI Configuration Message.
 
         Args:

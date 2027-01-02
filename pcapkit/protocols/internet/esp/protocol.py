@@ -232,6 +232,8 @@ Known Limitations
    (:issue:`2965`).
 
 """
+from __future__ import annotations
+
 import hmac
 import ipaddress
 import os
@@ -274,7 +276,7 @@ if TYPE_CHECKING:
 _CRYPTO = NotImplemented  # type: Any
 
 
-def load_cryptography() -> 'Optional[tuple[Any, Any, Any, Type[Exception], Any, Any, Any]]':
+def load_cryptography() -> Optional[tuple[Any, Any, Any, Type[Exception], Any, Any, Any]]:
     """Load the optional |cryptography|_ primitives.
 
     Returns:
@@ -334,7 +336,7 @@ def load_cryptography() -> 'Optional[tuple[Any, Any, Any, Type[Exception], Any, 
 _GOST = NotImplemented  # type: Any
 
 
-def _streebog_miscomputes() -> 'bool':
+def _streebog_miscomputes() -> bool:
     """Whether ``gostcrypto``'s HMAC-Streebog computes wrongly on this interpreter.
 
     Returns:
@@ -345,7 +347,7 @@ def _streebog_miscomputes() -> 'bool':
     return sys.implementation.name == 'graalpy'
 
 
-def load_gostcrypto() -> 'Optional[tuple[Any, Any, Any]]':
+def load_gostcrypto() -> Optional[tuple[Any, Any, Any]]:
     """Load the optional ``gostcrypto`` primitives the :rfc:`9227` suites run on.
 
     Returns:
@@ -384,12 +386,12 @@ class _TagMismatch(ProtocolError):
     """
 
 
-def _xor(data: 'bytes', mask: 'bytes') -> 'bytes':
+def _xor(data: bytes, mask: bytes) -> bytes:
     """XOR ``data`` with the leading octets of ``mask``, which is at least as long."""
     return (int.from_bytes(data, 'big') ^ int.from_bytes(mask[:len(data)], 'big')).to_bytes(len(data), 'big')
 
 
-def _ctr(encrypt: 'Callable[[bytes], bytes]', prefix: 'bytes', start: 'int', data: 'bytes') -> 'bytes':
+def _ctr(encrypt: Callable[[bytes], bytes], prefix: bytes, start: int, data: bytes) -> bytes:
     """Run ``data`` through counter mode, as :rfc:`3686` §4 and :rfc:`3610` §2.3 do.
 
     Args:
@@ -408,8 +410,8 @@ def _ctr(encrypt: 'Callable[[bytes], bytes]', prefix: 'bytes', start: 'int', dat
     return _xor(data, encrypt(blocks))
 
 
-def _ccm(encrypt: 'Callable[[bytes], bytes]', nonce: 'bytes', aad: 'bytes', data: 'bytes',
-         tag_length: 'int', *, decrypt: 'bool') -> 'tuple[bytes, bytes]':
+def _ccm(encrypt: Callable[[bytes], bytes], nonce: bytes, aad: bytes, data: bytes,
+         tag_length: int, *, decrypt: bool) -> tuple[bytes, bytes]:
     """Run CCM over a 128-bit block cipher, as :rfc:`3610` §2 specifies it.
 
     Args:
@@ -442,7 +444,7 @@ def _ccm(encrypt: 'Callable[[bytes], bytes]', nonce: 'bytes', aad: 'bytes', data
     return text, _ctr(encrypt, prefix, 0, mac[:tag_length])
 
 
-def _gf_multiply(x: 'int', y: 'int', bits: 'int') -> 'int':
+def _gf_multiply(x: int, y: int, bits: int) -> int:
     """Multiply in GF(2^128) or GF(2^64), the fields of :rfc:`9058` §3.
 
     Args:
@@ -467,8 +469,8 @@ def _gf_multiply(x: 'int', y: 'int', bits: 'int') -> 'int':
     return product
 
 
-def _mgm(encrypt: 'Callable[[bytes], bytes]', nonce: 'bytes', aad: 'bytes', data: 'bytes',
-         tag_length: 'int', *, decrypt: 'bool') -> 'tuple[bytes, bytes]':
+def _mgm(encrypt: Callable[[bytes], bytes], nonce: bytes, aad: bytes, data: bytes,
+         tag_length: int, *, decrypt: bool) -> tuple[bytes, bytes]:
     """Run the Multilinear Galois Mode, as :rfc:`9058` §4 specifies it.
 
     Args:
@@ -509,7 +511,7 @@ def _mgm(encrypt: 'Callable[[bytes], bytes]', nonce: 'bytes', aad: 'bytes', data
     return text, encrypt(total.to_bytes(size, 'big'))[:tag_length]
 
 
-def _kdf(new: 'Callable[..., Any]', key: 'bytes', label: 'bytes', seed: 'bytes') -> 'bytes':
+def _kdf(new: Callable[..., Any], key: bytes, label: bytes, seed: bytes) -> bytes:
     """Derive a key by ``KDF_GOSTR3411_2012_256`` of :rfc:`7836` §4.5.
 
     Args:
@@ -527,7 +529,7 @@ def _kdf(new: 'Callable[..., Any]', key: 'bytes', label: 'bytes', seed: 'bytes')
     return bytes(mac.digest())
 
 
-def _leaf_key(new: 'Callable[..., Any]', key: 'bytes', index: 'bytes') -> 'bytes':
+def _leaf_key(new: Callable[..., Any], key: bytes, index: bytes) -> bytes:
     """Derive the leaf key of :rfc:`9227` §4.1's three-level tree.
 
     Args:
@@ -571,35 +573,35 @@ class CipherSuite(Info):
     """
 
     #: Encryption algorithm the suite describes.
-    cipher: 'Cipher'
+    cipher: Cipher
     #: Whether the algorithm is a combined mode (AEAD) algorithm, i.e. one
     #: that provides its own integrity protection.
-    is_aead: 'bool'
+    is_aead: bool
     #: Length of the explicit IV carried at the head of the payload data.
-    iv_length: 'int'
+    iv_length: int
     #: Whether the IV is the 64-bit sequence number rather than transmitted
     #: [:rfc:`8750` §4], so that :attr:`iv_length` is 0.
-    implicit_iv: 'bool'
+    implicit_iv: bool
     #: Cipher block size, in octets. :rfc:`4303` §2.4 additionally requires
     #: the ciphertext to be a multiple of 4 octets, which is why
     #: :meth:`ESP.make` aligns to ``max(block_size, 4)`` rather than to this
     #: value alone.
-    block_size: 'int'
+    block_size: int
     #: Length of the ICV the algorithm itself produces (AEAD only).
-    icv_length: 'int'
+    icv_length: int
     #: Permitted lengths of the key, in octets, excluding any salt.
-    key_sizes: 'tuple[int, ...]'
+    key_sizes: tuple[int, ...]
     #: Length of the salt taken from the end of the keying material
     #: [:rfc:`4106` §8.1, :rfc:`9227` §4.4]; for AES-CTR and Camellia-CTR, the
     #: counter block's nonce [:rfc:`3686` §5.1, :rfc:`5529` §4.1].
-    salt_length: 'int'
+    salt_length: int
     #: Whether the algorithm needs the optional |cryptography|_ dependency.
-    requires_cryptography: 'bool'
+    requires_cryptography: bool
     #: Whether the algorithm needs the optional ``gostcrypto`` dependency.
-    requires_gostcrypto: 'bool'
+    requires_gostcrypto: bool
 
     @classmethod
-    def get(cls, value: 'Cipher | str | int') -> 'CipherSuite':
+    def get(cls, value: Cipher | str | int) -> CipherSuite:
         """Look up how to apply an encryption algorithm.
 
         Args:
@@ -902,22 +904,22 @@ class SecurityAssociation:
     ##########################################################################
 
     @property
-    def encryption_key(self) -> 'bytes':
+    def encryption_key(self) -> bytes:
         """Encryption key, excluding any AEAD salt."""
         return self.__key__
 
     @property
-    def salt(self) -> 'bytes':
+    def salt(self) -> bytes:
         """Salt, or the counter block nonce of AES-CTR and Camellia-CTR."""
         return self.__salt__
 
     @property
-    def integrity_key(self) -> 'bytes':
+    def integrity_key(self) -> bytes:
         """Integrity key."""
         return self.__integrity_key__
 
     @property
-    def icv_length(self) -> 'int':
+    def icv_length(self) -> int:
         """Length of the ICV field carried on the wire, in octets."""
         if self.__icv_length__ is not None:
             return self.__icv_length__
@@ -926,7 +928,7 @@ class SecurityAssociation:
         return self.integrity_suite.icv_length
 
     @property
-    def authenticated(self) -> 'bool':
+    def authenticated(self) -> bool:
         """Whether the SA provides any integrity protection at all.
 
         With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an
@@ -941,7 +943,7 @@ class SecurityAssociation:
         return self.cipher_suite.is_aead and engine_verdict(MIMIC_RULES.aead_integrity, self.encryption) != Verdict.NONE
 
     @property
-    def seq(self) -> 'int':
+    def seq(self) -> int:
         """Highest sequence number the SA has authenticated, ``T`` of :rfc:`4303` Appendix A2."""
         return self.__seq__
 
@@ -949,8 +951,8 @@ class SecurityAssociation:
     # Methods.
     ##########################################################################
 
-    def matches(self, spi: 'int',
-                destination: 'Optional[IPv4Address | IPv6Address]' = None) -> 'int':
+    def matches(self, spi: int,
+                destination: Optional[IPv4Address | IPv6Address] = None) -> int:
         """Score how well the SA matches a packet.
 
         Args:
@@ -979,7 +981,7 @@ class SecurityAssociation:
             score += 1
         return score
 
-    def unavailable(self) -> 'Optional[str]':
+    def unavailable(self) -> Optional[str]:
         """Say whether the SA's algorithms can be applied at all.
 
         This is checked before a packet is processed, so that a missing
@@ -998,7 +1000,7 @@ class SecurityAssociation:
             return self._gostcrypto_on_graalpy()
         return None
 
-    def extend(self, seq: 'int', *, first: 'int' = 0) -> 'int':
+    def extend(self, seq: int, *, first: int = 0) -> int:
         """Recover the full sequence number of a packet from its Sequence Number field.
 
         Under Extended Sequence Numbers, the high-order 32 bits ``Seqh`` are
@@ -1050,7 +1052,7 @@ class SecurityAssociation:
 
         return extend_sequence(seq, top=self.__seq__, window=self.window)
 
-    def advance(self, seq: 'int') -> 'None':
+    def advance(self, seq: int) -> None:
         """Record that a packet authenticated, moving :attr:`seq` up to it.
 
         This is :rfc:`4303` Appendix A2.1's update of ``T``; the bitmap of
@@ -1070,7 +1072,7 @@ class SecurityAssociation:
             return
         self.__seq__ = seq  # type: int
 
-    def compute_icv(self, spi: 'int', seq: 'int', body: 'bytes') -> 'bytes':
+    def compute_icv(self, spi: int, seq: int, body: bytes) -> bytes:
         """Compute the ICV over the integrity protected part of the packet.
 
         The integrity computation of :rfc:`4303` §2.8 covers the SPI, the
@@ -1101,7 +1103,7 @@ class SecurityAssociation:
         message = spi.to_bytes(4, 'big') + low + body + high
         return suite.compute(message, key=self.__integrity_key__, length=self.icv_length, alias='ESP')
 
-    def decrypt(self, spi: 'int', seq: 'int', body: 'bytes', icv: 'bytes') -> 'bytes':
+    def decrypt(self, spi: int, seq: int, body: bytes, icv: bytes) -> bytes:
         """Decrypt the payload data of an ESP packet.
 
         An implicit IV suite's nonce is built from ``seq`` as :rfc:`8750` §4
@@ -1178,8 +1180,8 @@ class SecurityAssociation:
             return ciphertext
         return self._open(crypto, nonce, aad, ciphertext, icv, iv=iv)
 
-    def encrypt(self, spi: 'int', seq: 'int', plaintext: 'bytes',
-                iv: 'Optional[bytes]' = None) -> 'tuple[bytes, bytes]':
+    def encrypt(self, spi: int, seq: int, plaintext: bytes,
+                iv: Optional[bytes] = None) -> tuple[bytes, bytes]:
         """Encrypt the payload data of an ESP packet.
 
         This is the inverse of :meth:`decrypt`, used by :meth:`ESP.make`.
@@ -1237,19 +1239,19 @@ class SecurityAssociation:
     # Data models.
     ##########################################################################
 
-    def __init__(self, spi: 'Optional[int]' = None, *,
-                 encryption: 'Cipher | str | int' = Cipher.ENCR_NULL,
-                 encryption_key: 'bytes' = b'',
-                 salt: 'Optional[bytes]' = None,
-                 integrity: 'Integrity | str | int' = Integrity.NONE,
-                 integrity_key: 'bytes' = b'',
-                 icv_length: 'Optional[int]' = None,
-                 destination: 'Optional[IPv4Address | IPv6Address | str | int | bytes]' = None,
-                 strict: 'bool' = True,
-                 esn: 'bool' = False,
-                 seq: 'int' = 0,
-                 window: 'int' = 64,
-                 seqh: 'int' = 0) -> 'None':
+    def __init__(self, spi: Optional[int] = None, *,
+                 encryption: Cipher | str | int = Cipher.ENCR_NULL,
+                 encryption_key: bytes = b'',
+                 salt: Optional[bytes] = None,
+                 integrity: Integrity | str | int = Integrity.NONE,
+                 integrity_key: bytes = b'',
+                 icv_length: Optional[int] = None,
+                 destination: Optional[IPv4Address | IPv6Address | str | int | bytes] = None,
+                 strict: bool = True,
+                 esn: bool = False,
+                 seq: int = 0,
+                 window: int = 64,
+                 seqh: int = 0) -> None:
         if spi is not None and not 0 <= spi <= 0xFFFFFFFF:
             raise ProtocolError(f'ESP: invalid SPI: {spi!r}')
         if not 1 <= window <= 0x80000000:
@@ -1339,7 +1341,7 @@ class SecurityAssociation:
                  f'{"any" if self.spi is None else f"{self.spi:#010x}"} will be reported as '
                  f'opaque ciphertext', ProtocolWarning)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the SA, free of any key material."""
         spi = 'any' if self.spi is None else f'{self.spi:#010x}'
         dst = '' if self.destination is None else f' dst={self.destination!s}'
@@ -1351,8 +1353,8 @@ class SecurityAssociation:
     ##########################################################################
 
     @staticmethod
-    def _split_key(suite: 'CipherSuite', material: 'bytes',
-                   salt: 'Optional[bytes]') -> 'tuple[bytes, bytes]':
+    def _split_key(suite: CipherSuite, material: bytes,
+                   salt: Optional[bytes]) -> tuple[bytes, bytes]:
         """Split keying material into the key and the AEAD salt.
 
         Args:
@@ -1389,7 +1391,7 @@ class SecurityAssociation:
                                 f'got {len(material)!r}')
         return material, salt
 
-    def _missing(self) -> 'Optional[tuple[Literal["encryption", "integrity"], Literal["cryptography", "gostcrypto"]]]':
+    def _missing(self) -> Optional[tuple[Literal["encryption", "integrity"], Literal["cryptography", "gostcrypto"]]]:
         """Say which of the SA's algorithms needs a missing optional dependency.
 
         Returns:
@@ -1407,8 +1409,8 @@ class SecurityAssociation:
             return 'integrity', 'cryptography'
         return None
 
-    def _missing_cryptography(self, kind: 'Literal["encryption", "integrity"]',
-                              dependency: 'Literal["cryptography", "gostcrypto"]' = 'cryptography') -> 'str':
+    def _missing_cryptography(self, kind: Literal["encryption", "integrity"],
+                              dependency: Literal["cryptography", "gostcrypto"] = 'cryptography') -> str:
         """Say that one of the SA's algorithms needs a missing optional dependency.
 
         Args:
@@ -1428,7 +1430,7 @@ class SecurityAssociation:
         return (f'ESP: unavailable {kind} algorithm: {algorithm.name!r} needs the optional '
                 f'"{dependency}" dependency, which is not installed')
 
-    def _cryptography(self, kind: 'Literal["encryption", "integrity"]') -> 'tuple[Any, ...]':
+    def _cryptography(self, kind: Literal["encryption", "integrity"]) -> tuple[Any, ...]:
         """Load |cryptography|_ for one of the SA's algorithms.
 
         Args:
@@ -1446,7 +1448,7 @@ class SecurityAssociation:
             raise ProtocolError(self._missing_cryptography(kind))
         return crypto
 
-    def _gostcrypto(self) -> 'tuple[Any, ...]':
+    def _gostcrypto(self) -> tuple[Any, ...]:
         """Load ``gostcrypto`` for the SA's :rfc:`9227` suite.
 
         Returns:
@@ -1465,7 +1467,7 @@ class SecurityAssociation:
             raise ProtocolError(self._gostcrypto_on_graalpy())
         return gost
 
-    def _gostcrypto_on_graalpy(self) -> 'str':
+    def _gostcrypto_on_graalpy(self) -> str:
         """Say that the SA's :rfc:`9227` suite cannot run on GraalPy.
 
         GraalPy's ``bytearray.__reduce_ex__`` gives the octets' escaped text, so
@@ -1484,7 +1486,7 @@ class SecurityAssociation:
         return (f'ESP: unavailable encryption algorithm: {self.encryption.name!r} needs '
                 f'HMAC-Streebog, which "gostcrypto" computes wrongly on GraalPy')
 
-    def _split_seq(self, seq: 'int') -> 'tuple[bytes, bytes]':
+    def _split_seq(self, seq: int) -> tuple[bytes, bytes]:
         """Split a full sequence number into the octets sent and those kept back.
 
         Args:
@@ -1502,7 +1504,7 @@ class SecurityAssociation:
         """
         return split_sequence(seq, esn=self.esn, alias='ESP')
 
-    def _aead_inputs(self, spi: 'int', seq: 'int', iv: 'bytes') -> 'tuple[bytes, bytes]':
+    def _aead_inputs(self, spi: int, seq: int, iv: bytes) -> tuple[bytes, bytes]:
         """Build the nonce and the associated data of the SA's AEAD suite.
 
         The nonce is the salt and the IV [:rfc:`4106` §4, :rfc:`4309` §4,
@@ -1541,7 +1543,7 @@ class SecurityAssociation:
             iv = bytes(4) + low if zeroed else seq.to_bytes(8, 'big')
         return self.__salt__ + iv, spi.to_bytes(4, 'big') + high + low
 
-    def _cipher(self, crypto: 'tuple[Any, ...]', iv: 'bytes') -> 'Any':
+    def _cipher(self, crypto: tuple[Any, ...], iv: bytes) -> Any:
         """Build the |cryptography|_ cipher of a suite that is not AEAD.
 
         Args:
@@ -1560,7 +1562,7 @@ class SecurityAssociation:
         algorithm = camellia if self.encryption is Cipher.ENCR_CAMELLIA_CBC else algorithms.AES
         return crypto_cipher(algorithm(self.__key__), modes.CBC(iv))
 
-    def _block(self, crypto: 'tuple[Any, ...]', iv: 'bytes') -> 'Callable[[bytes], bytes]':
+    def _block(self, crypto: tuple[Any, ...], iv: bytes) -> Callable[[bytes], bytes]:
         """Build the block cipher of a mode :mod:`pcapkit` runs itself.
 
         Camellia-CTR and Camellia-CCM run on Camellia-ECB from |cryptography|_,
@@ -1593,15 +1595,15 @@ class SecurityAssociation:
         else:
             block, size = magma(key), 8
 
-        def encrypt(data: 'bytes') -> 'bytes':
+        def encrypt(data: bytes) -> bytes:
             return b''.join(bytes(block.encrypt(bytearray(data[offset:offset + size])))
                             for offset in range(0, len(data), size))
 
         self.__leaf__ = (index, encrypt)
         return encrypt
 
-    def _seal(self, crypto: 'tuple[Any, ...]', nonce: 'bytes', aad: 'bytes',
-              plaintext: 'bytes', *, iv: 'bytes') -> 'tuple[bytes, bytes]':
+    def _seal(self, crypto: tuple[Any, ...], nonce: bytes, aad: bytes,
+              plaintext: bytes, *, iv: bytes) -> tuple[bytes, bytes]:
         """Encrypt and authenticate under the SA's AEAD suite.
 
         Camellia-CCM runs CCM as :rfc:`4309` and :rfc:`5529` §3.2 do, and an
@@ -1644,8 +1646,8 @@ class SecurityAssociation:
             return ciphertext, encryptor.tag[:self.icv_length]
         return sealed[:-icv_length], sealed[-icv_length:]
 
-    def _open(self, crypto: 'tuple[Any, ...]', nonce: 'bytes', aad: 'bytes',
-              ciphertext: 'bytes', tag: 'bytes', *, iv: 'bytes') -> 'bytes':
+    def _open(self, crypto: tuple[Any, ...], nonce: bytes, aad: bytes,
+              ciphertext: bytes, tag: bytes, *, iv: bytes) -> bytes:
         """Verify and decrypt under the SA's AEAD suite; the inverse of :meth:`_seal`.
 
         Args:
@@ -1710,7 +1712,7 @@ class ESPContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def associations(self) -> 'tuple[SecurityAssociation, ...]':
+    def associations(self) -> tuple[SecurityAssociation, ...]:
         """Registered Security Associations."""
         return tuple(self.__associations__)
 
@@ -1719,11 +1721,11 @@ class ESPContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["ESP"]]':
+    def protocol(cls) -> tuple[Literal["ESP"]]:
         """Index ID of the protocol this context applies to."""
         return ('ESP',)
 
-    def register(self, association: 'SecurityAssociation') -> 'None':
+    def register(self, association: SecurityAssociation) -> None:
         """Add a Security Association to the context.
 
         Args:
@@ -1738,8 +1740,8 @@ class ESPContext(ProtocolContext):
             raise ProtocolError(f'ESP: not a security association: {association!r}')
         self.__associations__.append(association)
 
-    def match(self, spi: 'int',
-              destination: 'Optional[IPv4Address | IPv6Address]' = None) -> 'Optional[SecurityAssociation]':  # pylint: disable=line-too-long
+    def match(self, spi: int,
+              destination: Optional[IPv4Address | IPv6Address] = None) -> Optional[SecurityAssociation]:  # pylint: disable=line-too-long
         """Find the Security Association that best fits a packet.
 
         Args:
@@ -1758,7 +1760,7 @@ class ESPContext(ProtocolContext):
                 best, best_score = association, score
         return best
 
-    def first_valid(self, spi: 'int') -> 'int':
+    def first_valid(self, spi: int) -> int:
         """Sequence Number field of the first packet under ``spi`` to authenticate.
 
         This is the ``firstValidSN`` that ``dissect_esp`` in Wireshark's
@@ -1778,7 +1780,7 @@ class ESPContext(ProtocolContext):
         """
         return self.__first__.get(spi, 0)
 
-    def mark_valid(self, spi: 'int', seq: 'int') -> 'None':
+    def mark_valid(self, spi: int, seq: int) -> None:
         """Record that a packet authenticated under Extended Sequence Numbers.
 
         With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, the
@@ -1800,14 +1802,14 @@ class ESPContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *associations: 'SecurityAssociation') -> 'None':
+    def __init__(self, *associations: SecurityAssociation) -> None:
         self.__associations__ = []  # type: list[SecurityAssociation]
         #: dict[int, int]: :meth:`first_valid` of each SPI it was kept for.
         self.__first__ = {}  # type: dict[int, int]
         for association in associations:
             self.register(association)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, free of any key material."""
         return f'<ESPContext associations={len(self.__associations__)}>'
 
@@ -1879,12 +1881,12 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Encapsulating Security Payload"]':
+    def name(self) -> Literal["Encapsulating Security Payload"]:
         """Name of corresponding protocol."""
         return 'Encapsulating Security Payload'
 
     @property
-    def alias(self) -> 'Literal["ESP"]':
+    def alias(self) -> Literal["ESP"]:
         """Acronym of corresponding protocol.
 
         Spelled out rather than left to
@@ -1902,7 +1904,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         return 'ESP'
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -1914,7 +1916,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         return super().protocol
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Length of the ESP header, payload, trailer and ICV.
 
         Note:
@@ -1931,8 +1933,8 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, version: 'Literal[4, 6]' = 4,  # pylint: disable=arguments-differ,unused-argument
-             extension: 'bool' = False, **kwargs: 'Any') -> 'Data_ESP':
+    def read(self, length: Optional[int] = None, *, version: Literal[4, 6] = 4,  # pylint: disable=arguments-differ,unused-argument
+             extension: bool = False, **kwargs: Any) -> Data_ESP:
         """Read Encapsulating Security Payload.
 
         Structure of ESP header [:rfc:`4303`]:
@@ -2112,16 +2114,16 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                                        version=version, payload=inner)
 
     def make(self, *,
-             spi: 'int' = 0,
-             seq: 'int' = 0,
-             esn: 'Optional[int]' = None,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,  # pylint: disable=redefined-builtin
-             encrypt: 'bool' = False,
-             iv: 'Optional[bytes]' = None,
-             pad_len: 'Optional[int]' = None,
-             icv: 'bytes' = b'',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_ESP':
+             spi: int = 0,
+             seq: int = 0,
+             esn: Optional[int] = None,
+             next: Enum_TransType | int = Enum_TransType.UDP,  # pylint: disable=redefined-builtin
+             encrypt: bool = False,
+             iv: Optional[bytes] = None,
+             pad_len: Optional[int] = None,
+             icv: bytes = b'',
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_ESP:
         """Make (construct) packet data.
 
         There are two modes, chosen by ``encrypt``:
@@ -2251,7 +2253,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ESP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["ESP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -2261,7 +2263,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         return ('ESP',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -2289,15 +2291,15 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
     }
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = ..., extension: 'bool' = ...,
-                      **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = ..., extension: bool = ...,
+                      **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = 4, extension: 'bool' = False,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = 4, extension: bool = False,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -2329,7 +2331,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         # call super __post_init__
         super().__post_init__(file, length, version=version, extension=extension, **kwargs)  # type: ignore[arg-type]
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object."""
         return 8
 
@@ -2338,7 +2340,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_ESP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_ESP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         The payload is reproduced verbatim rather than re-encrypted, so that
@@ -2362,11 +2364,11 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         # NOTE: The ciphertext and its ICV as captured, which no entry of the table can join (#4407).
         return {**super()._make_data(data), 'payload': data.payload_data + data.icv}
 
-    def _make_opaque(self, spi: 'int', seq: 'int', total: 'int', payload_data: 'bytes',
-                     status: 'ESPStatus', error: 'str', *, icv: 'bytes' = b'',
-                     esn: 'Optional[int]' = None, version: 'Literal[4, 6]' = 4,
-                     packet: 'Optional[dict[str, Any]]' = None,
-                     warning: 'bool' = True) -> 'Data_ESP':
+    def _make_opaque(self, spi: int, seq: int, total: int, payload_data: bytes,
+                     status: ESPStatus, error: str, *, icv: bytes = b'',
+                     esn: Optional[int] = None, version: Literal[4, 6] = 4,
+                     packet: Optional[dict[str, Any]] = None,
+                     warning: bool = True) -> Data_ESP:
         """Report an ESP packet whose payload was not decrypted.
 
         The payload is surfaced as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`
@@ -2415,8 +2417,8 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
                                        payload=payload_data + icv)
 
     @staticmethod
-    def _read_trailer(plaintext: 'bytes', association: 'SecurityAssociation',
-                      spi: 'int') -> 'tuple[bytes, bytes, int, int] | str':
+    def _read_trailer(plaintext: bytes, association: SecurityAssociation,
+                      spi: int) -> tuple[bytes, bytes, int, int] | str:
         """Split the ESP trailer off the decrypted plaintext.
 
         Args:
@@ -2456,7 +2458,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         return inner, padding, pad_len, next_
 
     @staticmethod
-    def _payload_bytes(payload: 'bytes | ProtocolBase | Schema') -> 'bytes':
+    def _payload_bytes(payload: bytes | ProtocolBase | Schema) -> bytes:
         """Render ``payload`` as :obj:`bytes`.
 
         Args:

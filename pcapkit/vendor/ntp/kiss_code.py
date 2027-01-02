@@ -12,6 +12,7 @@ A code is four octets of ASCII padded on the right with zeros
 registry as :class:`~pcapkit.vendor.ntp.reference_id.ReferenceID` reads that one.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.ntp.reference_id import ReferenceID
 

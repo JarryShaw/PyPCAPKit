@@ -14,6 +14,8 @@ This module provides the registries of the application layer protocols in
    this module's functions (:issue:`2578`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.bgp.capability import Capability as BGP_Capability
@@ -111,8 +113,8 @@ logger = get_logger(__name__)
 
 
 # NOTE: pcapkit.protocols.application.bgpv4.protocol.BGPv4.__message__
-def register_bgp_message(code: 'BGP_MessageType',
-                         meth: 'str | tuple[BGP_MessageParser, BGP_MessageConstructor]') -> 'None':
+def register_bgp_message(code: BGP_MessageType,
+                         meth: str | tuple[BGP_MessageParser, BGP_MessageConstructor]) -> None:
     """Register a message parser.
 
     The function will register the given message parser to the
@@ -145,8 +147,8 @@ def register_bgp_message(code: 'BGP_MessageType',
 
 
 # NOTE: pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__
-def register_bgp_capability(code: 'BGP_Capability',
-                            meth: 'str | tuple[BGP_CapabilityParser, BGP_CapabilityConstructor]') -> 'None':
+def register_bgp_capability(code: BGP_Capability,
+                            meth: str | tuple[BGP_CapabilityParser, BGP_CapabilityConstructor]) -> None:
     """Register a capability value parser.
 
     The function will register the given capability value parser to the
@@ -180,8 +182,8 @@ def register_bgp_capability(code: 'BGP_Capability',
 
 
 # NOTE: pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__
-def register_bgp_attribute(code: 'BGP_PathAttribute',
-                           meth: 'str | tuple[BGP_AttributeParser, BGP_AttributeConstructor]') -> 'None':
+def register_bgp_attribute(code: BGP_PathAttribute,
+                           meth: str | tuple[BGP_AttributeParser, BGP_AttributeConstructor]) -> None:
     """Register a path attribute value parser.
 
     The function will register the given path attribute value parser to the
@@ -216,7 +218,7 @@ def register_bgp_attribute(code: 'BGP_PathAttribute',
 
 
 # NOTE: pcapkit.protocols.application.dhcp.protocol.DHCP.__option__
-def register_dhcp_option(code: 'DHCP_Option', meth: 'str | tuple[DHCP_OptionParser, DHCP_OptionConstructor]') -> 'None':
+def register_dhcp_option(code: DHCP_Option, meth: str | tuple[DHCP_OptionParser, DHCP_OptionConstructor]) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -251,8 +253,8 @@ def register_dhcp_option(code: 'DHCP_Option', meth: 'str | tuple[DHCP_OptionPars
 
 
 # NOTE: pcapkit.protocols.application.dhcpv6.protocol.DHCPv6.__option__
-def register_dhcpv6_option(code: 'DHCPv6_Option',
-                           meth: 'str | tuple[DHCPv6_OptionParser, DHCPv6_OptionConstructor]') -> 'None':
+def register_dhcpv6_option(code: DHCPv6_Option,
+                           meth: str | tuple[DHCPv6_OptionParser, DHCPv6_OptionConstructor]) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -287,7 +289,7 @@ def register_dhcpv6_option(code: 'DHCPv6_Option',
 
 
 # NOTE: pcapkit.protocols.application.dns.protocol.DNS.__rdata__
-def register_dns_rdata(code: 'DNS_RRType', meth: 'str | tuple[DNS_RDataParser, DNS_RDataConstructor]') -> 'None':
+def register_dns_rdata(code: DNS_RRType, meth: str | tuple[DNS_RDataParser, DNS_RDataConstructor]) -> None:
     """Register an RDATA parser.
 
     The function will register the given RDATA parser to the
@@ -321,7 +323,7 @@ def register_dns_rdata(code: 'DNS_RRType', meth: 'str | tuple[DNS_RDataParser, D
 
 
 # NOTE: pcapkit.protocols.application.dns.protocol.DNS.__option__
-def register_dns_option(code: 'DNS_Option', meth: 'str | tuple[DNS_OptionParser, DNS_OptionConstructor]') -> 'None':
+def register_dns_option(code: DNS_Option, meth: str | tuple[DNS_OptionParser, DNS_OptionConstructor]) -> None:
     """Register an EDNS(0) option parser.
 
     The function will register the given option parser to the
@@ -355,8 +357,8 @@ def register_dns_option(code: 'DNS_Option', meth: 'str | tuple[DNS_OptionParser,
 
 
 # NOTE: pcapkit.protocols.application.httpv2.protocol.HTTPv2.__frame__
-def register_http_frame(code: 'HTTP_Frame', meth: 'str | tuple[HTTP_FrameParser, HTTP_FrameConstructor]', *,
-                        schema: 'Optional[Type[Schema_HTTP_FrameType]]' = None) -> 'None':
+def register_http_frame(code: HTTP_Frame, meth: str | tuple[HTTP_FrameParser, HTTP_FrameConstructor], *,
+                        schema: Optional[Type[Schema_HTTP_FrameType]] = None) -> None:
     """Register a frame parser.
 
     The function will register the given frame parser to the
@@ -398,8 +400,8 @@ def register_http_frame(code: 'HTTP_Frame', meth: 'str | tuple[HTTP_FrameParser,
 
 
 # NOTE: pcapkit.protocols.application.radius.protocol.RADIUS.__attribute__
-def register_radius_attribute(code: 'RADIUS_Attribute | RADIUS_ExtendedAttribute',
-                              meth: 'str | tuple[RADIUS_AttributeParser, RADIUS_AttributeConstructor]') -> 'None':
+def register_radius_attribute(code: RADIUS_Attribute | RADIUS_ExtendedAttribute,
+                              meth: str | tuple[RADIUS_AttributeParser, RADIUS_AttributeConstructor]) -> None:
     """Register an attribute value parser.
 
     The function will register the given attribute value parser to the
@@ -435,8 +437,8 @@ def register_radius_attribute(code: 'RADIUS_Attribute | RADIUS_ExtendedAttribute
 
 
 # NOTE: pcapkit.protocols.application.rsvp.protocol.RSVP.__message__
-def register_rsvp_message(code: 'RSVP_MessageType',
-                          meth: 'str | tuple[RSVP_MessageParser, RSVP_MessageConstructor]') -> 'None':
+def register_rsvp_message(code: RSVP_MessageType,
+                          meth: str | tuple[RSVP_MessageParser, RSVP_MessageConstructor]) -> None:
     """Register a message body parser.
 
     The function will register the given message body parser to the
@@ -469,8 +471,8 @@ def register_rsvp_message(code: 'RSVP_MessageType',
 
 
 # NOTE: pcapkit.protocols.application.rsvp.protocol.RSVP.__object__
-def register_rsvp_object(code: 'RSVP_ClassNum',
-                         meth: 'str | tuple[RSVP_ObjectParser, RSVP_ObjectConstructor]') -> 'None':
+def register_rsvp_object(code: RSVP_ClassNum,
+                         meth: str | tuple[RSVP_ObjectParser, RSVP_ObjectConstructor]) -> None:
     """Register an object contents parser.
 
     The function will register the given object contents parser to the
@@ -503,9 +505,9 @@ def register_rsvp_object(code: 'RSVP_ClassNum',
 
 
 # NOTE: pcapkit.protocols.application.ssl.protocol.SSL.__extension__
-def register_tls_extension(code: 'TLS_ExtensionType',
-                           meth: 'str | tuple[TLS_ExtensionParser, TLS_ExtensionConstructor]', *,
-                           schema: 'Optional[Type[Schema_TLS_Extension]]' = None) -> 'None':
+def register_tls_extension(code: TLS_ExtensionType,
+                           meth: str | tuple[TLS_ExtensionParser, TLS_ExtensionConstructor], *,
+                           schema: Optional[Type[Schema_TLS_Extension]] = None) -> None:
     """Register an extension parser.
 
     The function will register the given extension parser to the
@@ -558,8 +560,8 @@ def register_tls_extension(code: 'TLS_ExtensionType',
 
 
 # NOTE: pcapkit.protocols.application.ssl.protocol.SSL.__handshake__
-def register_tls_handshake(code: 'TLS_HandshakeType',
-                           meth: 'str | tuple[TLS_HandshakeParser, TLS_HandshakeConstructor]') -> 'None':
+def register_tls_handshake(code: TLS_HandshakeType,
+                           meth: str | tuple[TLS_HandshakeParser, TLS_HandshakeConstructor]) -> None:
     """Register a handshake message parser.
 
     The function will register the given handshake message parser to the

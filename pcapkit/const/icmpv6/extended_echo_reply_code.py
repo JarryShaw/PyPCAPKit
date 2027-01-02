@@ -9,6 +9,7 @@ This module contains the constant enumeration for **ICMPv6 Extended Echo Reply C
 which is automatically generated from :class:`pcapkit.vendor.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -42,7 +43,7 @@ class ExtendedEchoReplyCode(EnumRegistry, IntEnum):
     Multiple_Interfaces_Satisfy_Query = 4
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -66,7 +67,7 @@ class ExtendedEchoReplyCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'ExtendedEchoReplyCode':
+    def _missing_(cls, value: int) -> ExtendedEchoReplyCode:
         """Lookup function used when value is not found.
 
         Args:

@@ -10,5 +10,6 @@
    well (:issue:`4424`).
 
 """
+from __future__ import annotations
 
 __all__ = []  # type: list[str]

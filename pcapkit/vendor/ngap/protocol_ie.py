@@ -18,6 +18,8 @@ member -- the same :issue:`880` ruling, applied to the sibling registry.
 It reads the assignment as that module's crawler does, claiming the other type.
 
 """
+from __future__ import annotations
+
 from pcapkit.vendor.ngap.procedure_code import ProcedureCode
 
 __all__ = ['ProtocolIE']

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **DCCP Drop Codes**,
 which is automatically generating :class:`pcapkit.const.dccp.drop_code.DropCode`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

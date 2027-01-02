@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for SSLv2 protocol"""
+from __future__ import annotations
 
 import struct
 from typing import TYPE_CHECKING, cast
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def sslv2_record_length(packet: 'dict[str, Any]') -> 'int':
+def sslv2_record_length(packet: dict[str, Any]) -> int:
     """Compute the SSLv2 ``RECORD-LENGTH`` from the already-parsed header octets.
 
     The record header carries the length split across two or three octets in
@@ -57,7 +58,7 @@ def sslv2_record_length(packet: 'dict[str, Any]') -> 'int':
     return ((indicator & 0x3F) << 8) | length_low
 
 
-def sslv2_hello_probe_length(packet: 'dict[str, Any]') -> 'int':
+def sslv2_hello_probe_length(packet: dict[str, Any]) -> int:
     """Compute :attr:`SSLv2.probe`'s forward-match length.
 
     Never more than the body actually declares (:func:`sslv2_record_length`
@@ -75,8 +76,8 @@ def sslv2_hello_probe_length(packet: 'dict[str, Any]') -> 'int':
     return min(_HELLO_PROBE_LENGTH, max(0, sslv2_record_length(packet) - 1))
 
 
-def sslv2_hello_probe_is_plausible(msg_type: 'Enum_HandshakeType', probe: 'bytes',
-                                  inner_length: 'int') -> 'bool':
+def sslv2_hello_probe_is_plausible(msg_type: Enum_HandshakeType, probe: bytes,
+                                  inner_length: int) -> bool:
     """Check a ``CLIENT-HELLO``/``SERVER-HELLO`` body's declared sub-field
     lengths against the record's own declared body length.
 
@@ -118,7 +119,7 @@ def sslv2_hello_probe_is_plausible(msg_type: 'Enum_HandshakeType', probe: 'bytes
     return True
 
 
-def sslv2_body_selector(packet: 'dict[str, Any]') -> 'Field':
+def sslv2_body_selector(packet: dict[str, Any]) -> Field:
     """Selector function for :attr:`SSLv2.body` field.
 
     Args:
@@ -184,10 +185,10 @@ class UnknownHandshakeBody(HandshakeBody):
     """
 
     #: Undissected message body.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -195,25 +196,25 @@ class ClientHello(HandshakeBody, code=Enum_HandshakeType.CLIENT_HELLO):
     """Header schema for the SSLv2 ``CLIENT-HELLO`` handshake message."""
 
     #: Client's maximum supported version.
-    client_version: 'Enum_Version' = EnumField(length=2, namespace=Enum_Version)
+    client_version: Enum_Version = EnumField(length=2, namespace=Enum_Version)
     #: Length of :attr:`cipher_specs`.
-    cipher_specs_length: 'int' = UInt16Field()
+    cipher_specs_length: int = UInt16Field()
     #: Length of :attr:`session_id`.
-    session_id_length: 'int' = UInt16Field()
+    session_id_length: int = UInt16Field()
     #: Length of :attr:`challenge`.
-    challenge_length: 'int' = UInt16Field()
+    challenge_length: int = UInt16Field()
     #: Cipher kinds the client supports, as a concatenation of 3-octet
     #: ``CIPHER-KIND`` entries.
-    cipher_specs: 'bytes' = BytesField(length=lambda pkt: pkt['cipher_specs_length'])
+    cipher_specs: bytes = BytesField(length=lambda pkt: pkt['cipher_specs_length'])
     #: Session identifier, ``0`` or ``16`` octets.
-    session_id: 'bytes' = BytesField(length=lambda pkt: pkt['session_id_length'])
+    session_id: bytes = BytesField(length=lambda pkt: pkt['session_id_length'])
     #: Client's challenge data, ``16``-``32`` octets.
-    challenge: 'bytes' = BytesField(length=lambda pkt: pkt['challenge_length'])
+    challenge: bytes = BytesField(length=lambda pkt: pkt['challenge_length'])
 
     if TYPE_CHECKING:
-        def __init__(self, client_version: 'Enum_Version', cipher_specs_length: 'int',
-                     session_id_length: 'int', challenge_length: 'int', cipher_specs: 'bytes',
-                     session_id: 'bytes', challenge: 'bytes') -> 'None': ...
+        def __init__(self, client_version: Enum_Version, cipher_specs_length: int,
+                     session_id_length: int, challenge_length: int, cipher_specs: bytes,
+                     session_id: bytes, challenge: bytes) -> None: ...
 
 
 @schema_final
@@ -223,32 +224,32 @@ class ServerHello(HandshakeBody, code=Enum_HandshakeType.SERVER_HELLO):
     #: Whether the client's proposed :attr:`ClientHello.session_id` was
     #: accepted; when set, :attr:`certificate_type`, :attr:`certificate` and
     #: :attr:`cipher_specs` carry no data.
-    session_id_hit: 'int' = UInt8Field()
+    session_id_hit: int = UInt8Field()
     #: Certificate type, ``SSL_CT_X509_CERTIFICATE (0x01)`` being the only one
     #: the draft defines.
-    certificate_type: 'int' = UInt8Field()
+    certificate_type: int = UInt8Field()
     #: Server's selected version.
-    server_version: 'Enum_Version' = EnumField(length=2, namespace=Enum_Version)
+    server_version: Enum_Version = EnumField(length=2, namespace=Enum_Version)
     #: Length of :attr:`certificate`.
-    certificate_length: 'int' = UInt16Field()
+    certificate_length: int = UInt16Field()
     #: Length of :attr:`cipher_specs`.
-    cipher_specs_length: 'int' = UInt16Field()
+    cipher_specs_length: int = UInt16Field()
     #: Length of :attr:`connection_id`.
-    connection_id_length: 'int' = UInt16Field()
+    connection_id_length: int = UInt16Field()
     #: Server's certificate.
-    certificate: 'bytes' = BytesField(length=lambda pkt: pkt['certificate_length'])
+    certificate: bytes = BytesField(length=lambda pkt: pkt['certificate_length'])
     #: Cipher kinds the server supports, as a concatenation of 3-octet
     #: ``CIPHER-KIND`` entries.
-    cipher_specs: 'bytes' = BytesField(length=lambda pkt: pkt['cipher_specs_length'])
+    cipher_specs: bytes = BytesField(length=lambda pkt: pkt['cipher_specs_length'])
     #: Connection identifier, ``16``-``32`` octets.
-    connection_id: 'bytes' = BytesField(length=lambda pkt: pkt['connection_id_length'])
+    connection_id: bytes = BytesField(length=lambda pkt: pkt['connection_id_length'])
 
     if TYPE_CHECKING:
-        def __init__(self, session_id_hit: 'int', certificate_type: 'int',
-                     server_version: 'Enum_Version', certificate_length: 'int',
-                     cipher_specs_length: 'int', connection_id_length: 'int',
-                     certificate: 'bytes', cipher_specs: 'bytes',
-                     connection_id: 'bytes') -> 'None': ...
+        def __init__(self, session_id_hit: int, certificate_type: int,
+                     server_version: Enum_Version, certificate_length: int,
+                     cipher_specs_length: int, connection_id_length: int,
+                     certificate: bytes, cipher_specs: bytes,
+                     connection_id: bytes) -> None: ...
 
 
 @schema_final
@@ -271,29 +272,29 @@ class SSLv2(Schema):
     #: First octet of the record header. Its high bit (``0x80``) selects the
     #: header form, and (only for the 3-octet form) the next bit (``0x40``)
     #: is ``IS-ESCAPE``; see :func:`sslv2_record_length`.
-    indicator: 'int' = UInt8Field()
+    indicator: int = UInt8Field()
     #: Second octet of the record header -- the low 8 bits of ``RECORD-LENGTH``.
-    length_low: 'int' = UInt8Field()
+    length_low: int = UInt8Field()
     #: Third octet of the record header, present only for the 3-octet form.
-    padding: 'int' = ConditionalField(
+    padding: int = ConditionalField(
         UInt8Field(),
         lambda pkt: not (pkt['indicator'] & 0x80),
     )
     #: Handshake message type, the first octet of the record's data.
-    msg_type: 'Enum_HandshakeType' = EnumField(length=1, namespace=Enum_HandshakeType)
+    msg_type: Enum_HandshakeType = EnumField(length=1, namespace=Enum_HandshakeType)
     #: The body's first few octets, forward-matched (consuming nothing) so
     #: :func:`sslv2_body_selector` can sanity-check a ``CLIENT-HELLO``/
     #: ``SERVER-HELLO``'s own declared sub-field lengths before committing
     #: to decoding it as one; see :func:`sslv2_hello_probe_is_plausible`.
-    probe: 'bytes' = ForwardMatchField(BytesField(length=sslv2_hello_probe_length))
+    probe: bytes = ForwardMatchField(BytesField(length=sslv2_hello_probe_length))
     #: Handshake message body.
-    body: 'HandshakeBody' = SwitchField(
+    body: HandshakeBody = SwitchField(
         selector=sslv2_body_selector,
     )
     #: Octets after the record, e.g. the next record.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, indicator: 'int', length_low: 'int', padding: 'Optional[int]',
-                     msg_type: 'Enum_HandshakeType', body: 'bytes | HandshakeBody',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, indicator: int, length_low: int, padding: Optional[int],
+                     msg_type: Enum_HandshakeType, body: bytes | HandshakeBody,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

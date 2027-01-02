@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for internet group management protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -35,24 +36,24 @@ class IGMP(Protocol):
     #: layout, and :meth:`IGMP.from_data
     #: <pcapkit.protocols.internet.igmp.protocol.IGMP.from_data>` dispatches on it
     #: (:issue:`2574`).
-    version: 'Literal[1, 2]'
+    version: Literal[1, 2]
     #: Message type.
-    type: 'Enum_Type'
+    type: Enum_Type
     #: Max response time, in units of 1/10 second. Meaningful only for a
     #: Membership Query under IGMPv2 (:rfc:`2236#section-2.2`); reserved and
     #: zero on every other message, including every IGMPv1 one
     #: (:rfc:`1112#page-11`).
-    max_resp_time: 'int'
+    max_resp_time: int
     #: Checksum.
-    checksum: 'bytes'
+    checksum: bytes
     #: Group address -- the IPv4 multicast group being queried, reported or
     #: left, or ``0.0.0.0`` on a General Query.
-    group: 'IPv4Address'
+    group: IPv4Address
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, version: 'Literal[1, 2]', type: 'Enum_Type', max_resp_time: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     checksum: 'bytes', group: 'IPv4Address') -> 'None': ...
+        def __init__(self, version: Literal[1, 2], type: Enum_Type, max_resp_time: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     checksum: bytes, group: IPv4Address) -> None: ...

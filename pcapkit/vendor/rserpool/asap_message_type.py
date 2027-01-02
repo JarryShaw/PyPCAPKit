@@ -18,6 +18,7 @@ octet (:rfc:`5354#section-4`), and the registry's range rows cover every value
 of it.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -37,7 +38,7 @@ class ASAPMessageType(Vendor):
     #: Hexadecimal digits a code is written with, the width of its field.
     DIGITS = 2
 
-    def hexlify(self, code: 'str') -> 'str':
+    def hexlify(self, code: str) -> str:
         """Write ``code``, a hexadecimal cell, at the width of the field.
 
         Args:
@@ -49,7 +50,7 @@ class ASAPMessageType(Vendor):
         """
         return f'0x{int(code, 16):0{self.DIGITS}X}'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         The registry's code column is hexadecimal (``0x0a``, or a range such as

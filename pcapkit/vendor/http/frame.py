@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HTTP/2 Frame Type**,
 which is automatically generating :class:`pcapkit.const.http.frame.Frame`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -17,7 +18,7 @@ from pcapkit.vendor.default import Vendor
 __all__ = ['Frame']
 
 
-def hexlify(code: 'int') -> 'str':
+def hexlify(code: int) -> str:
     """Convert code to hex form."""
     return f'0x{hex(code)[2:].upper().zfill(2)}'
 
@@ -30,7 +31,7 @@ class Frame(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/http2-parameters/frame-type.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

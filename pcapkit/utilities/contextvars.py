@@ -13,6 +13,8 @@ a module at any layer may import it; see :ref:`utilities-or-corekit`.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import contextvars
 import types
 from typing import TYPE_CHECKING

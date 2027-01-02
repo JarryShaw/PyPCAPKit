@@ -5,6 +5,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def eap_has_type(pkt: 'dict[str, Any]') -> 'bool':
+def eap_has_type(pkt: dict[str, Any]) -> bool:
     """Whether the packet carries the :attr:`EAP.type` field.
 
     Args:
@@ -38,7 +39,7 @@ def eap_has_type(pkt: 'dict[str, Any]') -> 'bool':
     return pkt['code'] in (Enum_Code.Request, Enum_Code.Response) and pkt['length'] >= 5
 
 
-def eap_data_length(pkt: 'dict[str, Any]') -> 'int':
+def eap_data_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`EAP.data` field.
 
     Args:
@@ -63,25 +64,25 @@ class EAP(Schema):
     """Header schema for EAP packets."""
 
     #: Code.
-    code: 'Enum_Code' = EnumField(length=1, namespace=Enum_Code)
+    code: Enum_Code = EnumField(length=1, namespace=Enum_Code)
     #: Identifier.
-    identifier: 'int' = UInt8Field()
+    identifier: int = UInt8Field()
     #: Length of the packet, the header included.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Type, of a Request or a Response.
-    type: 'Optional[Enum_MethodType]' = ConditionalField(
+    type: Optional[Enum_MethodType] = ConditionalField(
         EnumField(length=1, namespace=Enum_MethodType),
         eap_has_type,
     )
     #: Type-Data of a Request or a Response; the Data of any other packet.
-    data: 'bytes' = BytesField(length=eap_data_length)
+    data: bytes = BytesField(length=eap_data_length)
     #: Payload, which is empty, as the packet ends with its data.
-    payload: 'bytes' = PayloadField(length=lambda pkt: 0)
+    payload: bytes = PayloadField(length=lambda pkt: 0)
     #: Octets captured past the Length field, which :rfc:`3748#section-4` treats
     #: as data link layer padding.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, 4, trailing=(PADDING,))
+    trailer: bytes = Extent('length', Covers.PACKET, 4, trailing=(PADDING,))
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int',  # pylint: disable=redefined-builtin
-                     type: 'Optional[Enum_MethodType | int]', data: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema' = b'', trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, code: Enum_Code | int, identifier: int, length: int,  # pylint: disable=redefined-builtin
+                     type: Optional[Enum_MethodType | int], data: bytes,
+                     payload: bytes | ProtocolBase | Schema = b'', trailer: bytes = b'') -> None: ...

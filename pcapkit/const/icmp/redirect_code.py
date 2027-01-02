@@ -9,6 +9,7 @@ This module contains the constant enumeration for **ICMP Redirect Codes**,
 which is automatically generated from :class:`pcapkit.vendor.icmp.redirect_code.RedirectCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -39,7 +40,7 @@ class RedirectCode(EnumRegistry, IntEnum):
     Redirect_Datagram_for_the_Type_of_Service_and_Host = 3
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -63,7 +64,7 @@ class RedirectCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'RedirectCode':
+    def _missing_(cls, value: int) -> RedirectCode:
         """Lookup function used when value is not found.
 
         Args:

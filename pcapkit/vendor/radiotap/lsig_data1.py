@@ -12,6 +12,7 @@ The registry is the bits of the L-SIG field's ``data1``, as radiotap.org tables 
 its name comes from.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radiotap.flags import Flags
 

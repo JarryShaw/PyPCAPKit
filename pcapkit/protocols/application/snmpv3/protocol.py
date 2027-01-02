@@ -45,6 +45,8 @@ kept as its octets, as no key is known to decrypt it.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 import copy
 import threading
@@ -86,7 +88,7 @@ _MESSAGE = None  # type: Any
 _MESSAGE_LOCK = threading.Lock()
 
 
-def _message(module: 'Any') -> 'tuple[Any, Any]':
+def _message(module: Any) -> tuple[Any, Any]:
     """The private copies, built on first use; call it holding :data:`_MESSAGE_LOCK`.
 
     The ``data`` of the message's ``ScopedPDU`` is ``PDUs``, and no bound of either
@@ -172,17 +174,17 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Simple Network Management Protocol version 3"]':
+    def name(self) -> Literal["Simple Network Management Protocol version 3"]:
         """Name of current protocol."""
         return 'Simple Network Management Protocol version 3'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the octets of its message."""
         return len(self.__header__.data)
 
     @property
-    def type(self) -> 'Optional[Enum_PDUType]':
+    def type(self) -> Optional[Enum_PDUType]:
         """PDU type, :obj:`None` where the ``ScopedPDU`` is encrypted."""
         scoped = self._info.scoped_pdu
         return None if isinstance(scoped, bytes) else scoped.pdu.type
@@ -192,7 +194,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SNMPv3"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["SNMPv3"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -202,7 +204,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
         """
         return ('SNMPv3',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SNMPv3':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SNMPv3:  # pylint: disable=unused-argument
         """Read SNMP version 3.
 
         Args:
@@ -294,27 +296,27 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
         return snmp
 
     def make(self, *,
-             version: 'int' = SNMPV3_VERSION,
-             msg_id: 'int' = 0,
-             max_size: 'int' = SNMPV3_MAX_SIZE_MIN,
-             auth: 'bool' = False,
-             priv: 'bool' = False,
-             reportable: 'Optional[bool]' = None,
-             reserved: 'int' = 0,
-             security_model: 'int' = SNMPV3_USM,
-             security_parameters: 'Optional[Data_USM | collections.abc.Mapping[str, Any] | bytes]' = None,
-             encrypted_pdu: 'Optional[bytes]' = None,
-             context_engine_id: 'bytes | str' = b'',
-             context_name: 'bytes | str' = b'',
-             type: 'Optional[Enum_PDUType | int]' = None,  # pylint: disable=redefined-builtin
-             request_id: 'Optional[int]' = None,
-             error_status: 'Optional[Enum_ErrorStatus | int]' = None,
-             error_index: 'Optional[int]' = None,
-             non_repeaters: 'Optional[int]' = None,
-             max_repetitions: 'Optional[int]' = None,
-             variable_bindings: 'Iterable[Any]' = (),
-             raw: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_SNMPv3':
+             version: int = SNMPV3_VERSION,
+             msg_id: int = 0,
+             max_size: int = SNMPV3_MAX_SIZE_MIN,
+             auth: bool = False,
+             priv: bool = False,
+             reportable: Optional[bool] = None,
+             reserved: int = 0,
+             security_model: int = SNMPV3_USM,
+             security_parameters: Optional[Data_USM | collections.abc.Mapping[str, Any] | bytes] = None,
+             encrypted_pdu: Optional[bytes] = None,
+             context_engine_id: bytes | str = b'',
+             context_name: bytes | str = b'',
+             type: Optional[Enum_PDUType | int] = None,  # pylint: disable=redefined-builtin
+             request_id: Optional[int] = None,
+             error_status: Optional[Enum_ErrorStatus | int] = None,
+             error_index: Optional[int] = None,
+             non_repeaters: Optional[int] = None,
+             max_repetitions: Optional[int] = None,
+             variable_bindings: Iterable[Any] = (),
+             raw: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_SNMPv3:
         """Make (construct) packet data.
 
         A plaintext ``ScopedPDU`` is made from ``context_engine_id``,
@@ -434,7 +436,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_SNMPv3') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_SNMPv3) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -470,8 +472,8 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
                 fields[name] = scoped['pdu'][name]
         return fields
 
-    def _read_usm(self, spec: 'Any', codec: 'Any', charpy: 'Any',
-                  octets: 'bytes') -> 'tuple[Data_USM, list[Any], bool]':
+    def _read_usm(self, spec: Any, codec: Any, charpy: Any,
+                  octets: bytes) -> tuple[Data_USM, list[Any], bool]:
         """Read the ``UsmSecurityParameters`` msgSecurityParameters holds
         (:rfc:`3414#section-2.4`); call it holding :data:`_MESSAGE_LOCK`.
 
@@ -512,7 +514,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
         )
         return usm, tlv, canonical
 
-    def _read_layout(self, message: 'list[Any]', plaintext: 'bool') -> 'tuple[list[list[Any]], int]':
+    def _read_layout(self, message: list[Any], plaintext: bool) -> tuple[list[list[Any]], int]:
         """Check that each ``SEQUENCE`` of the message holds the components
         :rfc:`3412` and :rfc:`3416` give it.
 
@@ -539,7 +541,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
         return leaves + self._read_pdu_layout(scoped[2]), len(leaves)
 
     @staticmethod
-    def _read_flags(octets: 'bytes') -> 'Data_Flags':
+    def _read_flags(octets: bytes) -> Data_Flags:
         """Read msgFlags, from its first octet.
 
         Args:
@@ -557,8 +559,8 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
             reserved=first >> SNMPV3_RESERVED_SHIFT,
         )
 
-    def _check_header(self, header: 'dict[str, Any]', flags: 'Data_Flags',
-                      scoped: 'Data_ScopedPDU | bytes') -> 'None':
+    def _check_header(self, header: dict[str, Any], flags: Data_Flags,
+                      scoped: Data_ScopedPDU | bytes) -> None:
         """Report a field of ``HeaderData`` breaking its rule (:rfc:`3412#section-6`).
 
         Args:
@@ -591,7 +593,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
                        f'for a {scoped.pdu.type.name}', verdict=engine_verdict(self._mimic.reportable))
         self._check_range(header['msgSecurityModel'], 'msgSecurityModel', 1, SNMP_INT32_MAX, self._mimic.bound)
 
-    def _check_usm(self, usm: 'Data_USM') -> 'None':
+    def _check_usm(self, usm: Data_USM) -> None:
         """Report a field of ``UsmSecurityParameters`` breaking its rule
         (:rfc:`3414#section-2.4`).
 
@@ -610,7 +612,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
             report('SNMPv3: msgUserName: empty, which Wireshark flags', refused=None,
                    verdict=engine_verdict(self._mimic.user_name_empty))
 
-    def _make_flag(self, value: 'Any', name: 'str') -> 'bool':
+    def _make_flag(self, value: Any, name: str) -> bool:
         """Check a msgFlags bit given to :meth:`make`.
 
         Args:
@@ -628,7 +630,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
             raise ProtocolError(f'SNMPv3: invalid {name}: {value!r}')
         return value
 
-    def _make_parameters(self, spec: 'Any', model: 'int', value: 'Any') -> 'bytes':
+    def _make_parameters(self, spec: Any, model: int, value: Any) -> bytes:
         """Make msgSecurityParameters, as :meth:`make` takes them; call it holding
         :data:`_MESSAGE_LOCK`.
 

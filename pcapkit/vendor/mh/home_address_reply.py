@@ -8,6 +8,7 @@ This module contains the vendor crawler for **IPv4 Home Address Reply Status Cod
 which is automatically generating :class:`pcapkit.const.mh.home_address_reply.HomeAddressReply`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class HomeAddressReply(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/home-address-reply.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

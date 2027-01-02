@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Application Layer Protocol Numbers
 which is automatically generating :class:`pcapkit.const.reg.apptype.sctp.SCTP`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.reg.apptype.apptype import AppType
 

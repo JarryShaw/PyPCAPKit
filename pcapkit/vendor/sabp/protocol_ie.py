@@ -11,6 +11,8 @@ which is automatically generating
 :func:`pcapkit.vendor.sabp.procedure_code.partition`.
 
 """
+from __future__ import annotations
+
 from pcapkit.vendor.ngap.protocol_ie import ProtocolIE as NGAP_ProtocolIE
 from pcapkit.vendor.sabp.procedure_code import partition
 
@@ -22,7 +24,7 @@ class ProtocolIE(NGAP_ProtocolIE):
 
     ASN1 = 'SABP'
 
-    def _request(self) -> 'list[tuple[str, int]]':  # type: ignore[override]
+    def _request(self) -> list[tuple[str, int]]:  # type: ignore[override]
         """Read the assignment from |pycrate|_'s compiled SABP specification.
 
         Returns:

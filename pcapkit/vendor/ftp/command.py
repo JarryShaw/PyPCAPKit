@@ -8,6 +8,8 @@ This module contains the vendor crawler for **FTP Command**,
 which is automatically generating :class:`pcapkit.const.ftp.command.Command`.
 
 """
+from __future__ import annotations
+
 import collections
 import csv
 import re
@@ -49,6 +51,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -104,11 +107,11 @@ class FEATCode(EnumRegistry, StrEnum):
 
     {FEAT}
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'<{{self.__class__.__name__}} [{{self._name_}}]>'
 
     @classmethod
-    def get(cls, key: 'Any', default: 'Any' = NO_DEFAULT) -> 'FEATCode':
+    def get(cls, key: Any, default: Any = NO_DEFAULT) -> FEATCode:
         """Resolve ``key`` case-insensitively, per :rfc:`5797#section-2`.
 
         One of the few case-insensitive overrides the ruling on
@@ -188,7 +191,7 @@ class FEATCode(EnumRegistry, StrEnum):
         return super().get(key, default)
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, as :meth:`_missing_` does.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -211,7 +214,7 @@ class FEATCode(EnumRegistry, StrEnum):
             raise EnumValueError(f'{{value!r}} is not a valid {{cls.__name__}}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> 'FEATCode':
+    def _missing_(cls, value: str) -> FEATCode:
         """Lookup function used when value is not found.
 
         Args:
@@ -244,7 +247,7 @@ class CommandType(EnumLookup, IntFlag):
     S = auto()
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'CommandType':
+    def _missing_(cls, value: int) -> CommandType:
         """Lookup function used when value is not found.
 
         Args:
@@ -279,17 +282,17 @@ class {NAME}(EnumRegistry, StrEnum):
     if TYPE_CHECKING:
         #: Feature code. Keyword returned in FEAT response line for this command/extension,
         #: c.f., :rfc:`5797#section-2.2`.
-        feat: 'Optional[FEATCode]'
+        feat: Optional[FEATCode]
         #: Brief description of command / extension.
-        desc: 'Optional[str]'
+        desc: Optional[str]
         #: Type of "kind" of command, based on :rfc:`959#section-4`.
-        type: 'CommandType'
+        type: CommandType
         #: Expectation for support in modern FTP implementations.
-        conf: 'ConformanceRequirement'
+        conf: ConformanceRequirement
 
-    def __new__(cls, name: 'str', feat: 'Optional[FEATCode]' = None,
-                desc: 'Optional[str]' = None, type: 'CommandType' = CommandType.undefined,
-                conf: 'ConformanceRequirement' = ConformanceRequirement.O) -> 'Type[{NAME}]':
+    def __new__(cls, name: str, feat: Optional[FEATCode] = None,
+                desc: Optional[str] = None, type: CommandType = CommandType.undefined,
+                conf: ConformanceRequirement = ConformanceRequirement.O) -> Type[{NAME}]:
         """Create a member from a registry row.
 
         Args:
@@ -310,14 +313,14 @@ class {NAME}(EnumRegistry, StrEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Show the member with its description, as ``<Command.NAME: description>``."""
         return f'<{{self.__class__.__name__}}.{{self._name_}}: {{self.desc}}>'
 
     {ENUM}
 
     @classmethod
-    def _unregistered_member(cls, value: 'str', name: 'str') -> '{NAME}':
+    def _unregistered_member(cls, value: str, name: str) -> {NAME}:
         """Build a member absent from this registry's own lookup tables.
 
         Leaves :attr:`feat`, :attr:`desc`, :attr:`type` and :attr:`conf` at
@@ -357,7 +360,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return obj
 
     @classmethod
-    def register(cls, value: 'str', name: 'str') -> '{NAME}':
+    def register(cls, value: str, name: str) -> {NAME}:
         """Register a new command ``value`` under ``name``, upper-cased.
 
         :meth:`get` and :meth:`_missing_` look a command up by its
@@ -379,7 +382,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return super().register(value, name.upper())
 
     @classmethod
-    def register_alias(cls, value: 'str', name: 'str') -> '{NAME}':
+    def register_alias(cls, value: str, name: str) -> {NAME}:
         """Add ``name``, upper-cased, as a further name for the member at ``value``.
 
         Canonicalised for the same reason as :meth:`register`, so that
@@ -401,7 +404,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return super().register_alias(value, name.upper())
 
     @classmethod
-    def get(cls, key: 'str', default: 'Optional[str]' = None) -> '{NAME}':
+    def get(cls, key: str, default: Optional[str] = None) -> {NAME}:
         """Resolve ``key`` to a member, matching the command code case-insensitively.
 
         A non-:class:`str` ``key`` is delegated to
@@ -453,7 +456,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return cls._member_map_[name]  # pylint: disable=no-member
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, as :meth:`_missing_` does.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -477,7 +480,7 @@ class {NAME}(EnumRegistry, StrEnum):
             raise EnumValueError(f'{{value!r}} is not a valid {{cls.__name__}}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> '{NAME}':
+    def _missing_(cls, value: str) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -500,7 +503,7 @@ class Command(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ftp-commands-extensions/ftp-commands-extensions-2.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -550,13 +553,13 @@ class Command(Vendor):
                     feat_codes[feat] = f'#: {cmmt}\n    {feat} = {feat!r}'
                 feat = f'FEATCode.{feat}'
 
-            pres = f"{cmmd}: 'Command' = {cmmd!r}, {feat}, {desc!r}, {kind or 0}, {conf}"
+            pres = f"{cmmd}: Command = {cmmd!r}, {feat}, {desc!r}, {kind or 0}, {conf}"
             sufs = f'#: {cmmt}'
 
             enum[cmmd] = f'{sufs}\n    {pres}'
         return list(enum.values()), list(feat_codes.values())
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

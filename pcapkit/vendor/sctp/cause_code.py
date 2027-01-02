@@ -8,6 +8,7 @@ This module contains the vendor crawler for **SCTP Error Cause Codes**,
 which is automatically generating :class:`pcapkit.const.sctp.cause_code.CauseCode`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

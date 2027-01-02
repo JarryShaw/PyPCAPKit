@@ -17,6 +17,7 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
    Moved here from ``pcapkit.protocols.schema.internet.ipv6`` (:issue:`2674`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from typing import Optional
 
 
-def jumbo_payload_length(next: 'int', data: 'bytes') -> 'Optional[int]':  # pylint: disable=redefined-builtin
+def jumbo_payload_length(next: int, data: bytes) -> Optional[int]:  # pylint: disable=redefined-builtin
     """Find the Jumbo Payload Length of an IPv6 packet [:rfc:`2675`].
 
     The Jumbo Payload option is only honoured in a Hop-by-Hop Options header

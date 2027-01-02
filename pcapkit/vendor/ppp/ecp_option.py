@@ -11,6 +11,7 @@ A value is the Type of a Configuration Option of the Encryption Control
 Protocol (:rfc:`1968#section-4`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

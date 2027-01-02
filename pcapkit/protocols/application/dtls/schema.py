@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for DTLS protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -33,25 +34,25 @@ class DTLS(Schema):
     """
 
     #: Content type.
-    content_type: 'Enum_ContentType' = EnumField(length=1, namespace=Enum_ContentType)
+    content_type: Enum_ContentType = EnumField(length=1, namespace=Enum_ContentType)
     #: Legacy record version (``major << 8 | minor``).
-    version: 'int' = UInt16Field()
+    version: int = UInt16Field()
     #: Epoch -- incremented on every change of cipher state.
-    epoch: 'int' = UInt16Field()
+    epoch: int = UInt16Field()
     #: Sequence number within :attr:`epoch` (48-bit).
-    sequence_number: 'int' = NumberField(length=6, signed=False)
+    sequence_number: int = NumberField(length=6, signed=False)
     #: Length of :attr:`fragment`.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Record fragment, undecoded.
-    fragment: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    fragment: bytes = BytesField(length=lambda pkt: pkt['length'])
     #: Octets after the record, e.g. a further record coalesced in the same
     #: buffer.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, content_type: 'Enum_ContentType', version: 'int', epoch: 'int',
-                     sequence_number: 'int', length: 'int', fragment: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, content_type: Enum_ContentType, version: int, epoch: int,
+                     sequence_number: int, length: int, fragment: bytes,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...
 
 
 @schema_final
@@ -72,7 +73,7 @@ class DTLSCiphertext(Schema):
     """
 
     #: Unified-header first octet -- fixed prefix, ``C``, ``S``, ``L`` and ``EE``.
-    flags: 'dict[str, int]' = BitField(length=1, namespace={
+    flags: dict[str, int] = BitField(length=1, namespace={
         'fixed': (0, 3),
         'connection_id': (3, 1),
         'sequence_long': (4, 1),
@@ -80,29 +81,29 @@ class DTLSCiphertext(Schema):
         'epoch': (6, 2),
     })
     #: Connection ID; absent when ``C`` is clear.
-    cid: 'bytes | None' = ConditionalField(
+    cid: bytes | None = ConditionalField(
         BytesField(length=lambda pkt: pkt['__cid_length__']),
         condition=lambda pkt: bool(pkt['flags']['connection_id']),
     )
     #: Sequence number, 8 or 16 bits as ``S`` says (header-protected on the wire).
-    sequence_number: 'int' = SwitchField(
+    sequence_number: int = SwitchField(
         selector=lambda pkt: UInt16Field() if pkt['flags']['sequence_long'] else UInt8Field(),
     )
     #: Length of :attr:`fragment`; absent when ``L`` is clear.
-    length: 'int | None' = ConditionalField(
+    length: int | None = ConditionalField(
         UInt16Field(),
         condition=lambda pkt: bool(pkt['flags']['length_present']),
     )
     #: Ciphertext, undecoded. Without a length it runs to the end of the buffer.
-    fragment: 'bytes' = SwitchField(
+    fragment: bytes = SwitchField(
         selector=lambda pkt: (BytesField(length=pkt['length'])
                               if pkt['flags']['length_present'] else PayloadField()),
     )
     #: Octets after the record, e.g. a further record coalesced in the same
     #: buffer. Empty when :attr:`fragment` runs to the end of the buffer.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Give packing the length of :attr:`cid`, which the record does not carry.
 
         Args:
@@ -112,7 +113,7 @@ class DTLSCiphertext(Schema):
         packet['__cid_length__'] = len(packet.get('cid') or b'')
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'dict[str, int]', cid: 'bytes | None', sequence_number: 'int', length: 'int | None', fragment: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, flags: dict[str, int], cid: bytes | None, sequence_number: int, length: int | None, fragment: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @schema_final
@@ -127,24 +128,24 @@ class DTLSCIDCiphertext(Schema):
     """
 
     #: Outer content type, always ``tls12_cid``.
-    content_type: 'Enum_ContentType' = EnumField(length=1, namespace=Enum_ContentType)
+    content_type: Enum_ContentType = EnumField(length=1, namespace=Enum_ContentType)
     #: Legacy record version (``major << 8 | minor``).
-    version: 'int' = UInt16Field()
+    version: int = UInt16Field()
     #: Epoch -- incremented on every change of cipher state.
-    epoch: 'int' = UInt16Field()
+    epoch: int = UInt16Field()
     #: Sequence number within :attr:`epoch` (48-bit).
-    sequence_number: 'int' = NumberField(length=6, signed=False)
+    sequence_number: int = NumberField(length=6, signed=False)
     #: Connection ID.
-    cid: 'bytes' = BytesField(length=lambda pkt: pkt['__cid_length__'])
+    cid: bytes = BytesField(length=lambda pkt: pkt['__cid_length__'])
     #: Length of :attr:`fragment`.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Encrypted record content, undecoded.
-    fragment: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    fragment: bytes = BytesField(length=lambda pkt: pkt['length'])
     #: Octets after the record, e.g. a further record coalesced in the same
     #: buffer.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Give packing the length of :attr:`cid`, which the record does not carry.
 
         Args:
@@ -154,4 +155,4 @@ class DTLSCIDCiphertext(Schema):
         packet['__cid_length__'] = len(packet['cid'])
 
     if TYPE_CHECKING:
-        def __init__(self, content_type: 'Enum_ContentType', version: 'int', epoch: 'int', sequence_number: 'int', cid: 'bytes', length: 'int', fragment: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, content_type: Enum_ContentType, version: int, epoch: int, sequence_number: int, cid: bytes, length: int, fragment: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

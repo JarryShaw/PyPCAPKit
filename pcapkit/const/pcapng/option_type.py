@@ -10,6 +10,8 @@ This module contains the constant enumeration for **Option Types**,
 which is automatically generated from :class:`pcapkit.vendor.pcapng.option_type.OptionType`.
 
 """
+from __future__ import annotations
+
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
@@ -29,14 +31,14 @@ class OptionType(EnumRegistry, StrEnum):
 
     if TYPE_CHECKING:
         #: Short name of the option type.
-        opt_name: 'str'
+        opt_name: str
         #: Numeric value of the option type.
-        opt_value: 'int'
+        opt_value: int
 
     #: Mapping of members based on namespace.
-    __members_ns__: 'DefaultDict[str, dict[int, OptionType]]' = defaultdict(dict)
+    __members_ns__: DefaultDict[str, dict[int, OptionType]] = defaultdict(dict)
 
-    def __new__(cls, value: 'int', name: 'str' = 'opt_unknown') -> 'Type[OptionType]':
+    def __new__(cls, value: int, name: str = 'opt_unknown') -> Type[OptionType]:
         """Create a member from a registry row and file it under its namespace.
 
         Args:
@@ -58,158 +60,158 @@ class OptionType(EnumRegistry, StrEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'<{self.__class__.__name__}.{self.opt_name}: {self.opt_value}>'
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         return '%s [%d]' % (self.opt_name, self.opt_value)
 
-    def __int__(self) -> 'int':
+    def __int__(self) -> int:
         return self.opt_value
 
-    def __lt__(self, other: 'OptionType') -> 'bool':
+    def __lt__(self, other: OptionType) -> bool:
         return self.opt_value < other
 
-    def __gt__(self, other: 'OptionType') -> 'bool':
+    def __gt__(self, other: OptionType) -> bool:
         return self.opt_value > other
 
-    def __le__(self, other: 'OptionType') -> 'bool':
+    def __le__(self, other: OptionType) -> bool:
         return self.opt_value <= other
 
-    def __ge__(self, other: 'OptionType') -> 'bool':
+    def __ge__(self, other: OptionType) -> bool:
         return self.opt_value >= other
 
-    def __eq__(self, other: 'Any') -> 'bool':
+    def __eq__(self, other: Any) -> bool:
         return self.opt_value == other
 
-    def __ne__(self, other: 'Any') -> 'bool':
+    def __ne__(self, other: Any) -> bool:
         return self.opt_value != other
 
-    def __hash__(self) -> 'int':
+    def __hash__(self) -> int:
         return hash(self.opt_value)
 
     #: opt_endofopt
-    opt_endofopt: 'OptionType' = 0, 'opt_endofopt'
+    opt_endofopt: OptionType = 0, 'opt_endofopt'
 
     #: opt_comment
-    opt_comment: 'OptionType' = 1, 'opt_comment'
+    opt_comment: OptionType = 1, 'opt_comment'
 
     #: opt_custom
-    opt_custom_2988: 'OptionType' = 2988, 'opt_custom'
+    opt_custom_2988: OptionType = 2988, 'opt_custom'
 
     #: opt_custom
-    opt_custom_2989: 'OptionType' = 2989, 'opt_custom'
+    opt_custom_2989: OptionType = 2989, 'opt_custom'
 
     #: opt_custom
-    opt_custom_19372: 'OptionType' = 19372, 'opt_custom'
+    opt_custom_19372: OptionType = 19372, 'opt_custom'
 
     #: opt_custom
-    opt_custom_19373: 'OptionType' = 19373, 'opt_custom'
+    opt_custom_19373: OptionType = 19373, 'opt_custom'
 
     #: if_name
-    if_name: 'OptionType' = 2, 'if_name'
+    if_name: OptionType = 2, 'if_name'
 
     #: if_description
-    if_description: 'OptionType' = 3, 'if_description'
+    if_description: OptionType = 3, 'if_description'
 
     #: if_IPv4addr
-    if_IPv4addr: 'OptionType' = 4, 'if_IPv4addr'
+    if_IPv4addr: OptionType = 4, 'if_IPv4addr'
 
     #: if_IPv6addr
-    if_IPv6addr: 'OptionType' = 5, 'if_IPv6addr'
+    if_IPv6addr: OptionType = 5, 'if_IPv6addr'
 
     #: if_MACaddr
-    if_MACaddr: 'OptionType' = 6, 'if_MACaddr'
+    if_MACaddr: OptionType = 6, 'if_MACaddr'
 
     #: if_EUIaddr
-    if_EUIaddr: 'OptionType' = 7, 'if_EUIaddr'
+    if_EUIaddr: OptionType = 7, 'if_EUIaddr'
 
     #: if_speed
-    if_speed: 'OptionType' = 8, 'if_speed'
+    if_speed: OptionType = 8, 'if_speed'
 
     #: if_tsresol
-    if_tsresol: 'OptionType' = 9, 'if_tsresol'
+    if_tsresol: OptionType = 9, 'if_tsresol'
 
     #: if_tzone
-    if_tzone: 'OptionType' = 10, 'if_tzone'
+    if_tzone: OptionType = 10, 'if_tzone'
 
     #: if_filter
-    if_filter: 'OptionType' = 11, 'if_filter'
+    if_filter: OptionType = 11, 'if_filter'
 
     #: if_os
-    if_os: 'OptionType' = 12, 'if_os'
+    if_os: OptionType = 12, 'if_os'
 
     #: if_fcslen
-    if_fcslen: 'OptionType' = 13, 'if_fcslen'
+    if_fcslen: OptionType = 13, 'if_fcslen'
 
     #: if_tsoffset
-    if_tsoffset: 'OptionType' = 14, 'if_tsoffset'
+    if_tsoffset: OptionType = 14, 'if_tsoffset'
 
     #: if_hardware
-    if_hardware: 'OptionType' = 15, 'if_hardware'
+    if_hardware: OptionType = 15, 'if_hardware'
 
     #: if_txspeed
-    if_txspeed: 'OptionType' = 16, 'if_txspeed'
+    if_txspeed: OptionType = 16, 'if_txspeed'
 
     #: if_rxspeed
-    if_rxspeed: 'OptionType' = 17, 'if_rxspeed'
+    if_rxspeed: OptionType = 17, 'if_rxspeed'
 
     #: epb_flags
-    epb_flags: 'OptionType' = 2, 'epb_flags'
+    epb_flags: OptionType = 2, 'epb_flags'
 
     #: epb_hash
-    epb_hash: 'OptionType' = 3, 'epb_hash'
+    epb_hash: OptionType = 3, 'epb_hash'
 
     #: epb_dropcount
-    epb_dropcount: 'OptionType' = 4, 'epb_dropcount'
+    epb_dropcount: OptionType = 4, 'epb_dropcount'
 
     #: epb_packetid
-    epb_packetid: 'OptionType' = 5, 'epb_packetid'
+    epb_packetid: OptionType = 5, 'epb_packetid'
 
     #: epb_queue
-    epb_queue: 'OptionType' = 6, 'epb_queue'
+    epb_queue: OptionType = 6, 'epb_queue'
 
     #: epb_verdict
-    epb_verdict: 'OptionType' = 7, 'epb_verdict'
+    epb_verdict: OptionType = 7, 'epb_verdict'
 
     #: ns_dnsname
-    ns_dnsname: 'OptionType' = 2, 'ns_dnsname'
+    ns_dnsname: OptionType = 2, 'ns_dnsname'
 
     #: ns_dnsIP4addr
-    ns_dnsIP4addr: 'OptionType' = 3, 'ns_dnsIP4addr'
+    ns_dnsIP4addr: OptionType = 3, 'ns_dnsIP4addr'
 
     #: ns_dnsIP6addr
-    ns_dnsIP6addr: 'OptionType' = 4, 'ns_dnsIP6addr'
+    ns_dnsIP6addr: OptionType = 4, 'ns_dnsIP6addr'
 
     #: isb_starttime
-    isb_starttime: 'OptionType' = 2, 'isb_starttime'
+    isb_starttime: OptionType = 2, 'isb_starttime'
 
     #: isb_endtime
-    isb_endtime: 'OptionType' = 3, 'isb_endtime'
+    isb_endtime: OptionType = 3, 'isb_endtime'
 
     #: isb_ifrecv
-    isb_ifrecv: 'OptionType' = 4, 'isb_ifrecv'
+    isb_ifrecv: OptionType = 4, 'isb_ifrecv'
 
     #: isb_ifdrop
-    isb_ifdrop: 'OptionType' = 5, 'isb_ifdrop'
+    isb_ifdrop: OptionType = 5, 'isb_ifdrop'
 
     #: isb_filteraccept
-    isb_filteraccept: 'OptionType' = 6, 'isb_filteraccept'
+    isb_filteraccept: OptionType = 6, 'isb_filteraccept'
 
     #: isb_osdrop
-    isb_osdrop: 'OptionType' = 7, 'isb_osdrop'
+    isb_osdrop: OptionType = 7, 'isb_osdrop'
 
     #: isb_usrdeliv
-    isb_usrdeliv: 'OptionType' = 8, 'isb_usrdeliv'
+    isb_usrdeliv: OptionType = 8, 'isb_usrdeliv'
 
     #: pack_flags
-    pack_flags: 'OptionType' = 2, 'pack_flags'
+    pack_flags: OptionType = 2, 'pack_flags'
 
     #: pack_hash
-    pack_hash: 'OptionType' = 3, 'pack_hash'
+    pack_hash: OptionType = 3, 'pack_hash'
 
     @classmethod
-    def _unregistered_member(cls, value: 'int', name: 'str') -> 'OptionType':
+    def _unregistered_member(cls, value: int, name: str) -> OptionType:
         """Build a member absent from this registry's own lookup tables.
 
         Cannot reuse the base's generic construction --
@@ -244,7 +246,7 @@ class OptionType(EnumRegistry, StrEnum):
         return obj
 
     @classmethod
-    def register(cls, value: 'int', name: 'str') -> 'OptionType':
+    def register(cls, value: int, name: str) -> OptionType:
         """Register a new option code ``value`` under ``name``.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumRegistry.register` because
@@ -295,7 +297,7 @@ class OptionType(EnumRegistry, StrEnum):
             raise ValueError(str(error)) from error
 
     @classmethod
-    def register_alias(cls, value: 'int', name: 'str') -> 'OptionType':
+    def register_alias(cls, value: int, name: str) -> OptionType:
         """Add ``name`` as a further name for the member at option code ``value``.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumRegistry.register_alias`
@@ -343,7 +345,7 @@ class OptionType(EnumRegistry, StrEnum):
             cls.__members_ns__[member_ns][value] = member
 
     @staticmethod
-    def get(key: 'int | str', default: 'int' = -1, *, namespace: 'str' = 'opt') -> 'OptionType':
+    def get(key: int | str, default: int = -1, *, namespace: str = 'opt') -> OptionType:
         """Resolve ``key`` to a member, by option code or by name.
 
         An :class:`int` ``key`` is an option code, looked up in ``namespace``
@@ -385,7 +387,7 @@ class OptionType(EnumRegistry, StrEnum):
         return OptionType._unregistered_member(default, key)
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -408,7 +410,7 @@ class OptionType(EnumRegistry, StrEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'OptionType':
+    def _missing_(cls, value: int) -> OptionType:
         """Lookup function used when value is not found.
 
         Args:

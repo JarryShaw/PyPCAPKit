@@ -11,6 +11,7 @@ standard fixes and that VLAN reads as well as Ethernet. It is one topic of
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 __all__ = ['ETHERNET_MIN_PAYLOAD_LEN', 'LENGTH_MAX']
 

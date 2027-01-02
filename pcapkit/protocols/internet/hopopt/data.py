@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for HOPOPT protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -43,13 +44,13 @@ class Option(Data):
     """Data model for HOPOPT option data."""
 
     #: Option type.
-    type: 'Enum_Option'
+    type: Enum_Option
     #: Unknown option action.
-    action: 'OptionAction'
+    action: OptionAction
     #: Change flag.
-    change: 'bool'
+    change: bool
     #: Option length (incl. type and length fields).
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -65,14 +66,14 @@ class HOPOPT(Protocol):
     """
 
     #: Next header.
-    next: 'TransType'
+    next: TransType
     #: Header length, in octets, decoded from ``Hdr Ext Len``.
-    length: 'int'
+    length: int
     #: HOPOPT options.
-    options: 'OrderedMultiInfo[Enum_Option, Option]'
+    options: OrderedMultiInfo[Enum_Option, Option]
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'TransType', length: 'int', options: 'OrderedMultiDict[Enum_Option, Option]') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, next: TransType, length: int, options: OrderedMultiDict[Enum_Option, Option]) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -80,10 +81,10 @@ class UnassignedOption(Option):
     """Data model for HOPOPT unassigned option."""
 
     #: Option data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -98,10 +99,10 @@ class PadOption(Option):
 
     #: Padding octets, i.e. the ``PadN`` option data as captured (empty for
     #: a ``Pad1``).
-    pad: 'bytes'
+    pad: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', pad: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, pad: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -109,10 +110,10 @@ class TunnelEncapsulationLimitOption(Option):
     """Data model for HOPOPT tunnel encapsulation limit option."""
 
     #: Tunnel encapsulation limit.
-    limit: 'int'
+    limit: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', limit: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, limit: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -120,10 +121,10 @@ class RouterAlertOption(Option):
     """Data model for HOPOPT router alert option."""
 
     #: Router alert value.
-    value: 'RouterAlert'
+    value: RouterAlert
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', value: 'RouterAlert') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, value: RouterAlert) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -141,32 +142,32 @@ class CALIPSOOption(Option):
     """
 
     #: CALIPSO domain of interpretation.
-    domain: 'int'
+    domain: int
     #: Compartment bitmap length, in octets -- four times the ``Cmpt Length``
     #: field, which counts 32-bit words.
-    cmpt_len: 'int'
+    cmpt_len: int
     #: Sensitivity level.
-    level: 'int'
+    level: int
     #: Checksum.
-    checksum: 'bytes'
+    checksum: bytes
     #: Octets after the compartment bitmap that ``Opt Data Len`` covers.
-    pad: 'bytes'
+    pad: bytes
 
     if TYPE_CHECKING:
         #: Compartment bitmap.
-        cmpt_bitmap: 'tuple[int, ...]'
+        cmpt_bitmap: tuple[int, ...]
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', domain: 'int', cmpt_len: 'int', level: 'int', checksum: 'bytes', pad: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, domain: int, cmpt_len: int, level: int, checksum: bytes, pad: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 class SMFDPDOption(Option):
     """Data model for HOPOPT Simplified Multicast Forwarding Duplicate Packet Detection (``SMF_DPD``) option."""
 
     #: DPD type.
-    dpd_type: 'SMFDPDMode'
+    dpd_type: SMFDPDMode
 
 
 @info_final
@@ -174,17 +175,17 @@ class SMFIdentificationBasedDPDOption(SMFDPDOption):
     """Data model for HOPOPT **I-DPD** (Identification-Based DPD) option."""
 
     #: TaggerID type.
-    tid_type: 'TaggerID'
+    tid_type: TaggerID
     #: ``TidLen`` field as on the wire -- the TaggerID length in octets minus
     #: one, or ``0`` when there is no TaggerID [:rfc:`6621#section-6.1.1`].
-    tid_len: 'int'
+    tid_len: int
     #: TaggerID.
-    tid: 'Optional[bytes | IPv4Address | IPv6Address]'
+    tid: Optional[bytes | IPv4Address | IPv6Address]
     #: Identifier.
-    id: 'bytes'
+    id: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', dpd_type: 'SMFDPDMode', tid_type: 'TaggerID', tid_len: 'int', tid: 'Optional[bytes | IPv4Address | IPv6Address]', id: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, dpd_type: SMFDPDMode, tid_type: TaggerID, tid_len: int, tid: Optional[bytes | IPv4Address | IPv6Address], id: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -192,10 +193,10 @@ class SMFHashBasedDPDOption(SMFDPDOption):
     """Data model for HOPOPT **H-DPD** (Hash-Based DPD) option."""
 
     #: Hash assist value.
-    hav: 'bytes'
+    hav: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', dpd_type: 'SMFDPDMode', hav: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, dpd_type: SMFDPDMode, hav: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -203,20 +204,20 @@ class PDMOption(Option):
     """Data model for HOPOPT Performance and Diagnostic Metrics (PDM) option."""
 
     #: Scale delta time last received.
-    scaledtlr: 'int'
+    scaledtlr: int
     #: Scale delta time last sent.
-    scaledtls: 'int'
+    scaledtls: int
     #: Packet sequence number this packet.
-    psntp: 'int'
+    psntp: int
     #: Packet sequence number last received.
-    psnlr: 'int'
+    psnlr: int
     #: Delta time last received (in attoseconds).
-    deltatlr: 'int'
+    deltatlr: int
     #: Delta time last sent (in attoseconds).
-    deltatls: 'int'
+    deltatls: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', scaledtlr: 'int', scaledtls: 'int', psntp: 'int', psnlr: 'int', deltatlr: 'int', deltatls: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, scaledtlr: int, scaledtls: int, psntp: int, psnlr: int, deltatlr: int, deltatls: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 class QuickStartOption(Option):
@@ -229,11 +230,11 @@ class QuickStartOption(Option):
     """
 
     #: QS function.
-    func: 'QSFunction'
+    func: QSFunction
     #: Rate request/report, in kbps -- ``40 * 2 ** N`` for the Rate Request or
     #: Rate Report field ``N``, or ``0`` if ``N`` is ``0`` (:rfc:`4782`
     #: Section 3.1).
-    rate: 'int'
+    rate: int
 
 
 @info_final
@@ -247,15 +248,15 @@ class QuickStartRequestOption(QuickStartOption):
     """
 
     #: TTL.
-    ttl: 'timedelta'
+    ttl: timedelta
     #: Nonce.
-    nonce: 'int'
+    nonce: int
     #: Reserved bits (``R``) after the nonce.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', func: 'QSFunction', rate: 'int', ttl: 'timedelta',
-                     nonce: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, func: QSFunction, rate: int, ttl: timedelta,
+                     nonce: int, reserved: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -270,14 +271,14 @@ class QuickStartReportOption(QuickStartOption):
     """
 
     #: Nonce.
-    nonce: 'int'
+    nonce: int
     #: Reserved bits (``R``) after the nonce.
-    reserved: 'int'
+    reserved: int
     #: The "Not Used" octet after the rate, as captured.
-    unused: 'bytes'
+    unused: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', func: 'QSFunction', rate: 'int', nonce: 'int', reserved: 'int', unused: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, func: QSFunction, rate: int, nonce: int, reserved: int, unused: bytes) -> None: ...
 
 
 @info_final
@@ -291,16 +292,16 @@ class RPLFlags(Data):
     """
 
     #: Down flag.
-    down: 'bool'
+    down: bool
     #: Rank error flag.
-    rank_err: 'bool'
+    rank_err: bool
     #: Forwarding error flag.
-    fwd_err: 'bool'
+    fwd_err: bool
     #: Reserved flag bits, carried verbatim so that a rebuild reproduces them.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, down: 'bool', rank_err: 'bool', fwd_err: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, down: bool, rank_err: bool, fwd_err: bool, reserved: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -314,16 +315,16 @@ class RPLOption(Option):
     """
 
     #: Flags.
-    flags: 'RPLFlags'
+    flags: RPLFlags
     #: RPL instance ID.
-    id: 'int'
+    id: int
     #: Sender rank.
-    rank: 'int'
+    rank: int
     #: Sub-TLVs [:rfc:`6553#section-3`], kept as raw octets.
-    sub_tlvs: 'bytes'
+    sub_tlvs: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', flags: 'RPLFlags', id: 'int', rank: 'int', sub_tlvs: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, flags: RPLFlags, id: int, rank: int, sub_tlvs: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -337,14 +338,14 @@ class MPLFlags(Data):
     """
 
     #: Max flag.
-    max: 'bool'
+    max: bool
     #: Non-conformance flag.
-    drop: 'bool'
+    drop: bool
     #: Reserved bits (``rsv``).
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, max: 'bool', drop: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, max: bool, drop: bool, reserved: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -365,16 +366,16 @@ class MPLOption(Option):
     """
 
     #: Seed-ID type, which gives the length of the Seed-ID.
-    seed_type: 'SeedID'
+    seed_type: SeedID
     #: Flags.
-    flags: 'MPLFlags'
+    flags: MPLFlags
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Seed ID.
-    seed_id: 'Optional[int | IPv6Address]'
+    seed_id: Optional[int | IPv6Address]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', seed_type: 'int', flags: 'MPLFlags', seq: 'int', seed_id: 'Optional[int | IPv6Address]') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, seed_type: int, flags: MPLFlags, seq: int, seed_id: Optional[int | IPv6Address]) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -382,10 +383,10 @@ class ILNPOption(Option):
     """Data model for HOPOPT Identifier-Locator Network Protocol (ILNP) Nonce option."""
 
     #: Nonce value.
-    nonce: 'int'
+    nonce: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', nonce: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, nonce: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -393,12 +394,12 @@ class LineIdentificationOption(Option):
     """Data model for HOPOPT Line-Identification option."""
 
     #: Line ID length.
-    line_id_len: 'int'
+    line_id_len: int
     #: Line ID.
-    line_id: 'bytes'
+    line_id: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', line_id_len: 'int', line_id: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, line_id_len: int, line_id: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -406,11 +407,11 @@ class JumboPayloadOption(Option):
     """Data model for Jumbo Payload option."""
 
     #: Jumbo payload length.
-    jumbo_len: 'int'
+    jumbo_len: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int',
-                     jumbo_len: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int,
+                     jumbo_len: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -418,10 +419,10 @@ class HomeAddressOption(Option):
     """Data model for HOPOPT Home Address option."""
 
     #: Home address.
-    address: 'IPv6Address'
+    address: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', address: 'IPv6Address') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, address: IPv6Address) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -435,14 +436,14 @@ class DFFFlags(Data):
     """
 
     #: Duplicate flag.
-    dup: 'bool'
+    dup: bool
     #: Return flag.
-    ret: 'bool'
+    ret: bool
     #: Reserved bits, i.e. the low four bits of the flags octet.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, dup: 'bool', ret: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, dup: bool, ret: bool, reserved: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
 
 
 @info_final
@@ -450,11 +451,11 @@ class IPDFFOption(Option):
     """Data model for HOPOPT Depth-First Forwarding (``IP_DFF``) option."""
 
     #: Version.
-    version: 'int'
+    version: int
     #: Flags.
-    flags: 'DFFFlags'
+    flags: DFFFlags
     #: Sequence number.
-    seq: 'int'
+    seq: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', action: 'int', change: 'bool', length: 'int', version: 'int', flags: 'DFFFlags', seq: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long
+        def __init__(self, type: Enum_Option, action: int, change: bool, length: int, version: int, flags: DFFFlags, seq: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,redefined-builtin,multiple-statements,line-too-long

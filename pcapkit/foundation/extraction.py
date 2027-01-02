@@ -12,6 +12,8 @@ capture file through an engine, and optionally reassembles, traces and dumps
 them.
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import functools
@@ -93,7 +95,7 @@ _PATH_ENGINES = frozenset({ExtractorEngine.SCAPY, ExtractorEngine.PYSHARK, Extra
                            ExtractorEngine.PCAP_CT})
 
 
-def _release_input(ifile: 'IO[bytes]') -> 'None':
+def _release_input(ifile: IO[bytes]) -> None:
     """Close an input stream from a finaliser, if it is still open.
 
     The one close both backstops of :issue:`606` perform --
@@ -122,7 +124,7 @@ def _release_input(ifile: 'IO[bytes]') -> 'None':
         pass
 
 
-def _registry_key(kind: 'str', name: 'str') -> 'str':
+def _registry_key(kind: str, name: str) -> str:
     """The key a name is stored and looked up under in a name-keyed registry.
 
     The one key rule of :attr:`Extractor.__engine__
@@ -209,46 +211,46 @@ class Extractor(Generic[_P]):
     """
     if TYPE_CHECKING:
         #: Input file name.
-        _ifnm: 'str'
+        _ifnm: str
         #: Output file name.
-        _ofnm: 'Optional[str]'
+        _ofnm: Optional[str]
         #: Output file extension, bare, i.e. without the leading ``.`` --
         #: ``'json'``, not ``'.json'``. Normalised by
         #: :meth:`~pcapkit.foundation.extraction.Extractor.make_name`, whose
         #: docstring is the contract; the engines compose a per-frame filename
         #: as ``f'{name}.{ext._fext}'`` and supply the dot themselves.
-        _fext: 'Optional[str]'
+        _fext: Optional[str]
 
         #: Auto extract flag. It indicates if the extraction process should
         #: continue automatically until the EOF is reached.
-        _flag_a: 'bool'
+        _flag_a: bool
         #: Store data flag. It indicates if the extracted frames should be
         #: stored in memory.
-        _flag_d: 'bool'
+        _flag_d: bool
         #: EOF flag. It indicates if the EOF is reached.
-        _flag_e: 'bool'
+        _flag_e: bool
         #: Split file flag, i.e. dump each frame into different files.
-        _flag_f: 'bool'
+        _flag_f: bool
         #: No output file flag, set when ``dump`` is :data:`None`.
-        _flag_q: 'bool'
+        _flag_q: bool
         #: Output opened flag. It indicates if :meth:`~pcapkit.foundation.extraction.Extractor._open_output`
         #: has replaced the writer class in :attr:`_ofile` with the writer.
-        _flag_o: 'bool'
+        _flag_o: bool
         #: Reassembly flag. It indicates if datagram reassembly is enabled.
         #: Every engine reads it to decide whether to feed
         #: :attr:`~pcapkit.foundation.extraction.Extractor._reasm`, and the
         #: engines that cannot reassemble clear it on startup.
-        _flag_r: 'bool'
+        _flag_r: bool
         #: Trace flag. It indicates if flow tracing is enabled. Every engine
         #: reads it to decide whether to feed
         #: :attr:`~pcapkit.foundation.extraction.Extractor._trace`, and clears it
         #: on startup once it has dropped every enabled flow tracer.
-        _flag_t: 'bool'
+        _flag_t: bool
         #: Verbose flag. It indicates if verbose output is enabled, whether by
         #: ``verbose=True`` or by a callback, which
         #: :attr:`~pcapkit.foundation.extraction.Extractor._vfunc_default`
         #: tells apart.
-        _flag_v: 'bool'
+        _flag_v: bool
         #: No EOF flag, which ``stream`` sets from
         #: :attr:`StreamOptions.no_eof <pcapkit.foundation.options.StreamOptions.no_eof>`.
         #: It is useful when the input is a live capture on a pipe or on standard
@@ -258,72 +260,72 @@ class Extractor(Generic[_P]):
         #: :meth:`~pcapkit.foundation.extraction.Extractor._note_eof_progress` for
         #: the rule and for what it narrows, without which an exhausted stream
         #: spins forever (:issue:`620`).
-        _flag_n: 'bool'
+        _flag_n: bool
         #: Input filename flag. It indicates if the input file is a file
         #: name or a binary IO object. For the latter, we should not close
         #: the file object after extraction.
-        _flag_s: 'bool'
+        _flag_s: bool
 
         #: Verbose callback function.
-        _vfunc: 'VerboseHandler'
+        _vfunc: VerboseHandler
         #: Default verbose printer flag. It is set only by ``verbose=True``,
         #: which asks for the default output, and an engine whose frames are
         #: not PyPCAPKit's own replaces
         #: :attr:`~pcapkit.foundation.extraction.Extractor._vfunc` with its own
         #: printer only when it is set. A callback given as ``verbose`` leaves
         #: it unset, so every engine keeps that callback (:issue:`1874`).
-        _vfunc_default: 'bool'
+        _vfunc_default: bool
 
         #: Frame number.
-        _frnum: 'int'
+        _frnum: int
         #: Frame records.
-        _frame: 'list[Packet]'
+        _frame: list[Packet]
 
         #: The enabled reassemblers, each fed every frame. An engine drops one it
         #: has no adapter for at startup.
-        _reasm: 'ReassemblyManager'
+        _reasm: ReassemblyManager
         #: The enabled flow tracers, each fed every frame. An engine drops one it
         #: has no adapter for at startup.
-        _trace: 'TraceFlowManager'
+        _trace: TraceFlowManager
 
         #: Extract til protocol, as given; :obj:`None` sets no stop.
-        _exptl: 'Optional[Protocols | str]'
+        _exptl: Optional[Protocols | str]
         #: Extract til layer, the name given lower-cased; :obj:`None` sets no stop.
-        _exlyr: 'Optional[str]'
+        _exlyr: Optional[str]
         #: Caller supplied parsing context, cf. :mod:`pcapkit.corekit.context`.
-        _exctx: 'ContextRegistry'
+        _exctx: ContextRegistry
         #: Extraction engine name, a member where one names it (:issue:`4368`).
-        _exnam: 'ExtractorEngine | str'
+        _exnam: ExtractorEngine | str
         #: Extraction engine instance.
-        _exeng: 'EngineBase[_P]'
+        _exeng: EngineBase[_P]
         #: The pcap backend probe, shared by engine selection and the engine's
         #: constructor so that an extraction probes once (:issue:`2113`).
-        _exprb: '_pcap_backend.Memo'
+        _exprb: _pcap_backend.Memo
 
         #: Input file object.
-        _ifile: 'BufferedReader'
+        _ifile: BufferedReader
         #: Backstop that closes :attr:`_ifile` when the extractor is collected
         #: before :meth:`_cleanup` has run, registered only when the stream is
         #: this class's own to close (:issue:`1997`), else :data:`None`.
         #: :meth:`__del__` alone is not enough, as GraalPy never calls it; a
         #: :class:`weakref.finalize` runs there and on CPython alike.
-        _finalizer: 'Optional[weakref.finalize]'
+        _finalizer: Optional[weakref.finalize]
         #: Output writer. It holds the writer class until :meth:`_open_output`
         #: replaces it with the writer, or under split mode with a factory, so
         #: the engines call it as whichever it holds then.
-        _ofile: 'Any'
+        _ofile: Any
 
         #: Position of the input stream at the previous end of stream, or
         #: :data:`None` before the first one. Comparing it against the position
         #: at the next end of stream is what tells a live capture that has paused
         #: -- retry, more may arrive -- from one that is finished, which is the
         #: termination condition for ``no_eof`` (:issue:`620`).
-        _eof_mark: 'Optional[int]'
+        _eof_mark: Optional[int]
 
         #: Magic number.
-        _magic: 'bytes'
+        _magic: bytes
         #: Output format.
-        _offmt: 'DumpFormat | str'
+        _offmt: DumpFormat | str
 
     #: List of potential PCAP file extensions.
     PCAP_EXT = ['.pcap', '.cap', '.pcapng']
@@ -438,12 +440,12 @@ class Extractor(Generic[_P]):
     ##########################################################################
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Frame number (of current extracted frame or all)."""
         return self._frnum
 
     @property
-    def format(self) -> 'DumpFormat | str':
+    def format(self) -> DumpFormat | str:
         """Format of output file, the :class:`~pcapkit.dumpkit.common.DumpFormat` member
         that names it, or the :class:`str` it is where none does.
 
@@ -462,7 +464,7 @@ class Extractor(Generic[_P]):
         return DumpFormat.lookup(self._offmt)
 
     @property
-    def input(self) -> 'str':
+    def input(self) -> str:
         """Name of input PCAP file.
 
         For a binary IO object without a :obj:`str` ``name``, a placeholder
@@ -472,7 +474,7 @@ class Extractor(Generic[_P]):
         return self._ifnm
 
     @property
-    def output(self) -> 'str':
+    def output(self) -> str:
         """Name of output file.
 
         Raises:
@@ -485,7 +487,7 @@ class Extractor(Generic[_P]):
         return cast('str', self._ofnm)
 
     @property
-    def frame(self) -> 'tuple[Packet, ...]':
+    def frame(self) -> tuple[Packet, ...]:
         """Extracted frames.
 
         Raises:
@@ -498,7 +500,7 @@ class Extractor(Generic[_P]):
         raise UnsupportedCall("'Extractor(store=False)' object has no attribute 'frame'")
 
     @property
-    def reassembly(self) -> 'ReassemblyData':
+    def reassembly(self) -> ReassemblyData:
         """Frame record for reassembly.
 
         * ``ipv4`` -- tuple of IPv4 payload fragment (:term:`reasm.ipv4.datagram`)
@@ -534,7 +536,7 @@ class Extractor(Generic[_P]):
         raise UnsupportedCall("'Extractor(reassembly=None)' object has no attribute 'reassembly'")
 
     @property
-    def traceflow(self) -> 'TraceFlowData':
+    def traceflow(self) -> TraceFlowData:
         """Index table for traced flow.
 
         * ``tcp`` -- tuple of TCP flows (:term:`trace.tcp.index`)
@@ -567,12 +569,12 @@ class Extractor(Generic[_P]):
         raise UnsupportedCall("'Extractor(traceflow=None)' object has no attribute 'traceflow'")
 
     @property
-    def engine(self) -> 'EngineBase[_P]':
+    def engine(self) -> EngineBase[_P]:
         """PCAP extraction engine."""
         return self._exeng
 
     @property
-    def magic_number(self) -> 'bytes':
+    def magic_number(self) -> bytes:
         """Magic number of input PCAP file."""
         return self._magic
 
@@ -581,7 +583,7 @@ class Extractor(Generic[_P]):
     ##########################################################################
 
     @classmethod
-    def register_dumper(cls, format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dumper]', ext: 'str') -> 'None':
+    def register_dumper(cls, format: str, dumper: ModuleDescriptor[Dumper] | Type[Dumper], ext: str) -> None:
         r"""Register a new dumper class.
 
         Notes:
@@ -651,7 +653,7 @@ class Extractor(Generic[_P]):
         cls.__output__[DumpFormat.extend(format)] = (dumper, ext)
 
     @classmethod
-    def register_engine(cls, name: 'str', engine: 'ModuleDescriptor[Engine] | Type[Engine]') -> 'None':
+    def register_engine(cls, name: str, engine: ModuleDescriptor[Engine] | Type[Engine]) -> None:
         r"""Register a new extraction engine.
 
         Notes:
@@ -723,7 +725,7 @@ class Extractor(Generic[_P]):
         cls._register_internal_engine(name, engine)
 
     @classmethod
-    def register_reassembly(cls, protocol: 'str', reassembly: 'ModuleDescriptor[Reassembly] | Type[Reassembly]') -> 'None':
+    def register_reassembly(cls, protocol: str, reassembly: ModuleDescriptor[Reassembly] | Type[Reassembly]) -> None:
         r"""Register a new reassembly engine.
 
         Notes:
@@ -793,8 +795,8 @@ class Extractor(Generic[_P]):
         cls._register_internal_reassembly(protocol, reassembly)
 
     @classmethod
-    def make_reassembly(cls, protocol: 'ReassemblyName | str', *, strict: 'bool' = True, store: 'bool' = True,
-                        timeout: 'Optional[float]' = None) -> 'ReassemblyBase':
+    def make_reassembly(cls, protocol: ReassemblyName | str, *, strict: bool = True, store: bool = True,
+                        timeout: Optional[float] = None) -> ReassemblyBase:
         """Make the reassembly registered under a protocol name.
 
         Every caller reaches a reassembler through this:
@@ -843,7 +845,7 @@ class Extractor(Generic[_P]):
         return reasm_cls(**options)
 
     @classmethod
-    def register_traceflow(cls, protocol: 'str', traceflow: 'ModuleDescriptor[TraceFlow] | Type[TraceFlow]') -> 'None':
+    def register_traceflow(cls, protocol: str, traceflow: ModuleDescriptor[TraceFlow] | Type[TraceFlow]) -> None:
         r"""Register a new flow tracing engine.
 
         Notes:
@@ -912,11 +914,11 @@ class Extractor(Generic[_P]):
         cls._register_internal_traceflow(protocol, traceflow)
 
     @classmethod
-    def make_traceflow(cls, protocol: 'TraceFlowName | str', *, fout: 'str' = './tmp',
-                       format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
-                       byteorder: 'Literal["little", "big"]' = sys.byteorder,
-                       nanosecond: 'bool' = False, bidirectional: 'bool' = True,
-                       analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'TraceFlowBase':
+    def make_traceflow(cls, protocol: TraceFlowName | str, *, fout: str = './tmp',
+                       format: DumpFormat = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+                       byteorder: Literal["little", "big"] = sys.byteorder,
+                       nanosecond: bool = False, bidirectional: bool = True,
+                       analyze: bool = False, timeout: Optional[float] = None) -> TraceFlowBase:
         """Make the flow tracer registered under a protocol name.
 
         Every caller reaches a flow tracer through this:
@@ -966,7 +968,7 @@ class Extractor(Generic[_P]):
         return trace_cls(fout=fout, format=format, byteorder=byteorder, nanosecond=nanosecond,
                          bidirectional=bidirectional, analyze=analyze, timeout=timeout)
 
-    def run(self) -> 'None':  # pylint: disable=inconsistent-return-statements
+    def run(self) -> None:  # pylint: disable=inconsistent-return-statements
         """Start extraction.
 
         We use :meth:`~pcapkit.foundation.extraction.Extractor.import_test` to check if
@@ -1025,7 +1027,7 @@ class Extractor(Generic[_P]):
         self.record_frames()
 
     @staticmethod
-    def import_test(engine: 'str', *, name: 'Optional[str]' = None) -> 'Optional[ModuleType]':
+    def import_test(engine: str, *, name: Optional[str] = None) -> Optional[ModuleType]:
         """Test import for extraction engine.
 
         Args:
@@ -1050,8 +1052,8 @@ class Extractor(Generic[_P]):
         return module
 
     @classmethod
-    def make_name(cls, fin: 'str | IO[bytes]', dump: 'Optional[DumpOptions]' = None
-                  ) -> 'tuple[str, Optional[str], Optional[DumpFormat | str], Optional[str], bool]':
+    def make_name(cls, fin: str | IO[bytes], dump: Optional[DumpOptions] = None
+                  ) -> tuple[str, Optional[str], Optional[DumpFormat | str], Optional[str], bool]:
         """Generate input and output filenames.
 
         The method will perform following processing:
@@ -1135,7 +1137,7 @@ class Extractor(Generic[_P]):
 
         return ifnm, ofnm, fmt, ext, files
 
-    def record_header(self) -> 'EngineBase[_P]':
+    def record_header(self) -> EngineBase[_P]:
         """Read global header.
 
         The method parses the global header with the matching built-in engine --
@@ -1177,7 +1179,7 @@ class Extractor(Generic[_P]):
 
         raise FormatError(f'unknown file format: {self._magic!r}')
 
-    def record_frames(self) -> 'None':
+    def record_frames(self) -> None:
         """Read packet frames.
 
         The method calls :meth:`self._exeng.read_frame <pcapkit.foundation.engines.engine.EngineBase.read_frame>`
@@ -1217,17 +1219,17 @@ class Extractor(Generic[_P]):
     # Data models.
     ##########################################################################
 
-    def __init__(self, fin: 'str | IO[bytes]', *,
-                 dump: 'Optional[DumpOptions]' = None,
-                 engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
-                 layer: 'Optional[Layer | Type[ProtocolBase]]' = None,
-                 protocol: 'Protocols | str | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 reassembly: 'ReassemblyOptions | Iterable[ReassemblyName | str] | None' = None,
-                 traceflow: 'TraceFlowOptions | Iterable[TraceFlowName | str] | None' = None,
-                 stream: 'Optional[StreamOptions]' = None,
-                 auto: 'bool' = True, store: 'bool' = True,
-                 verbose: 'bool | VerboseHandler' = False) -> 'None':
+    def __init__(self, fin: str | IO[bytes], *,
+                 dump: Optional[DumpOptions] = None,
+                 engine: ExtractorEngine = ExtractorEngine.DEFAULT,
+                 layer: Optional[Layer | Type[ProtocolBase]] = None,
+                 protocol: Protocols | str | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 reassembly: ReassemblyOptions | Iterable[ReassemblyName | str] | None = None,
+                 traceflow: TraceFlowOptions | Iterable[TraceFlowName | str] | None = None,
+                 stream: Optional[StreamOptions] = None,
+                 auto: bool = True, store: bool = True,
+                 verbose: bool | VerboseHandler = False) -> None:
         """Initialise PCAP Reader.
 
         Args:
@@ -1537,7 +1539,7 @@ class Extractor(Generic[_P]):
             self._cleanup(failed=True)
             raise
 
-    def __iter__(self) -> 'Extractor':
+    def __iter__(self) -> Extractor:
         """Iterate and parse PCAP frame.
 
         Raises:
@@ -1549,7 +1551,7 @@ class Extractor(Generic[_P]):
             return self
         raise IterableError("'Extractor(auto=True)' object is not iterable")
 
-    def __next__(self) -> '_P':
+    def __next__(self) -> _P:
         """Iterate and parse next PCAP frame.
 
         It will call :meth:`self._exeng.read_frame <pcapkit.foundation.engines.engine.EngineBase.read_frame>`
@@ -1574,7 +1576,7 @@ class Extractor(Generic[_P]):
                 self._cleanup()
                 raise
 
-    def __call__(self) -> '_P':
+    def __call__(self) -> _P:
         """Works as a simple wrapper for the iteration protocol.
 
         Raises:
@@ -1603,12 +1605,12 @@ class Extractor(Generic[_P]):
                     raise
         raise CallableError("'Extractor(auto=True)' object is not callable")
 
-    def __enter__(self) -> 'Extractor':
+    def __enter__(self) -> Extractor:
         """Uses :class:`Extractor` as a context manager."""
         return self
 
-    def __exit__(self, exc_type: 'Type[BaseException] | None', exc_value: 'BaseException | None',
-                 traceback: 'TracebackType | None') -> 'None':  # pylint: disable=unused-argument
+    def __exit__(self, exc_type: Type[BaseException] | None, exc_value: BaseException | None,
+                 traceback: TracebackType | None) -> None:  # pylint: disable=unused-argument
         """Release what this class holds when the ``with`` block exits.
 
         The engine is always closed. The input stream is closed only *if this
@@ -1636,7 +1638,7 @@ class Extractor(Generic[_P]):
         # input (#610, #1999); entering the block does not take the caller's stream.
         self._release()
 
-    def __del__(self) -> 'None':
+    def __del__(self) -> None:
         """Release the input stream if this class still owns an open one.
 
         A backstop for the extraction that is *abandoned* rather than finished:
@@ -1681,7 +1683,7 @@ class Extractor(Generic[_P]):
     ##########################################################################
 
     @classmethod
-    def _register_internal_engine(cls, name: 'str', engine: 'ModuleDescriptor[EngineBase] | Type[EngineBase]') -> 'None':
+    def _register_internal_engine(cls, name: str, engine: ModuleDescriptor[EngineBase] | Type[EngineBase]) -> None:
         """Register an engine for pcapkit's own use, bypassing the public guard.
 
         Unlike :meth:`register_engine`, accepts a class deriving only from
@@ -1713,7 +1715,7 @@ class Extractor(Generic[_P]):
         cls.__engine__[ExtractorEngine.extend(name)] = engine
 
     @classmethod
-    def _register_internal_reassembly(cls, protocol: 'str', reassembly: 'ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]') -> 'None':
+    def _register_internal_reassembly(cls, protocol: str, reassembly: ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]) -> None:
         """Register a reassembly class for pcapkit's own use, bypassing the public guard.
 
         Unlike :meth:`register_reassembly`, accepts a class deriving only from
@@ -1746,7 +1748,7 @@ class Extractor(Generic[_P]):
         cls.__reassembly__[ReassemblyName.extend(protocol)] = reassembly
 
     @classmethod
-    def _register_internal_traceflow(cls, protocol: 'str', traceflow: 'ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]') -> 'None':
+    def _register_internal_traceflow(cls, protocol: str, traceflow: ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]) -> None:
         """Register a traceflow class for pcapkit's own use, bypassing the public guard.
 
         Unlike :meth:`register_traceflow`, accepts a class deriving only from
@@ -1779,7 +1781,7 @@ class Extractor(Generic[_P]):
         cls.__traceflow__[TraceFlowName.extend(protocol)] = traceflow
 
     @classmethod
-    def _traceflow_class(cls, protocol: 'TraceFlowName | str') -> 'Type[TraceFlowBase]':
+    def _traceflow_class(cls, protocol: TraceFlowName | str) -> Type[TraceFlowBase]:
         """The flow tracing class registered under a protocol name, imported.
 
         Arguments:
@@ -1803,7 +1805,7 @@ class Extractor(Generic[_P]):
             cls.__traceflow__[name] = trace_cls  # update mapping upon import
         return trace_cls
 
-    def _select_engine(self) -> 'Optional[Type[EngineBase]]':
+    def _select_engine(self) -> Optional[Type[EngineBase]]:
         """Settle which extraction engine will actually run.
 
         An engine that is unknown, not installed, or rules itself out via
@@ -1867,7 +1869,7 @@ class Extractor(Generic[_P]):
             self._exnam = ExtractorEngine.DEFAULT  # using default/pcapkit engine
         return None
 
-    def _open_output(self, **kwargs: 'Any') -> 'None':
+    def _open_output(self, **kwargs: Any) -> None:
         """Create the output writer.
 
         The built-in engines call this at their global-header step. The PCAP
@@ -1908,7 +1910,7 @@ class Extractor(Generic[_P]):
         else:
             self._ofile = writer(cast('str', self._ofnm), **kwargs)
 
-    def _check_trace(self, trace: 'TraceFlowOptions') -> 'None':
+    def _check_trace(self, trace: TraceFlowOptions) -> None:
         """Check each enabled flow tracer's output settings, before a directory is made.
 
         Arguments:
@@ -1929,7 +1931,7 @@ class Extractor(Generic[_P]):
             raise EndianError(f'unknown flow tracing byte order: {trace.byteorder!r}')
 
     @staticmethod
-    def _options(name: 'str', value: 'Any', kind: 'Type[Info]') -> 'Any':
+    def _options(name: str, value: Any, kind: Type[Info]) -> Any:
         """Check an options argument, reading a list of names as ``kind`` would.
 
         Arguments:
@@ -1955,7 +1957,7 @@ class Extractor(Generic[_P]):
             else kind.__name__
         raise RegistryError(f"'Extractor({name}={value!r})': expected None or {expected}")
 
-    def _owns_input(self) -> 'bool':
+    def _owns_input(self) -> bool:
         """Whether the input stream is this class's to close.
 
         The one place the ownership rule of :issue:`610` is written down, so that
@@ -1993,7 +1995,7 @@ class Extractor(Generic[_P]):
             return True
         return isinstance(ifile, SeekableReader)
 
-    def _detach_finalizer(self) -> 'None':
+    def _detach_finalizer(self) -> None:
         """Unregister :attr:`_finalizer`, once the input has been closed on purpose.
 
         A finished extraction then leaves nothing registered against its stream:
@@ -2007,7 +2009,7 @@ class Extractor(Generic[_P]):
         if finalizer is not None:
             finalizer.detach()
 
-    def _note_eof_progress(self) -> 'bool':
+    def _note_eof_progress(self) -> bool:
         """Record this end of stream, and say whether the input advanced to reach it.
 
         This is the termination condition for ``no_eof``. The flag means
@@ -2068,7 +2070,7 @@ class Extractor(Generic[_P]):
         previous, self._eof_mark = self._eof_mark, position
         return previous is None or position > previous
 
-    def _cleanup(self, *, failed: 'bool' = False) -> 'None':
+    def _cleanup(self, *, failed: bool = False) -> None:
         """Cleanup after extraction & analysis.
 
         The method sets :attr:`self._flag_e <pcapkit.foundation.extraction.Extractor._flag_e>`
@@ -2124,7 +2126,7 @@ class Extractor(Generic[_P]):
                 raise
         self._release()
 
-    def _finish_traceflow(self) -> 'None':
+    def _finish_traceflow(self) -> None:
         """Finish every enabled flow tracer, whatever another's ``finish`` raises.
 
         So one tracer's raising callback leaves no other's flows unfinalised, as
@@ -2149,7 +2151,7 @@ class Extractor(Generic[_P]):
         if error is not None:
             raise error
 
-    def _release(self, *, failed: 'bool' = False) -> 'None':
+    def _release(self, *, failed: bool = False) -> None:
         """Close the input this class owns, and the engine.
 
         The one close path, shared by :meth:`_cleanup` and :meth:`__exit__`, so

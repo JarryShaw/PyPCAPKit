@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Subtype Field of the MN-HA and MN-
 which is automatically generating :class:`pcapkit.const.mh.auth_subtype.AuthSubtype`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class AuthSubtype(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/mobility-parameters-8.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

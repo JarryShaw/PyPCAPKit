@@ -8,6 +8,8 @@ tables for ICMP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
@@ -31,7 +33,7 @@ _SCAPY_EXTENSIONS = frozenset({
 })
 
 
-def _scapy_extension(alias: 'str', message: 'int') -> 'bool':
+def _scapy_extension(alias: str, message: int) -> bool:
     """Whether Scapy 2.8.0 accepts an extension structure, or the original datagram before it, breaking a rule.
 
     Args:
@@ -46,7 +48,7 @@ def _scapy_extension(alias: 'str', message: 'int') -> 'bool':
     return (alias, message) in _SCAPY_EXTENSIONS
 
 
-def _wireshark_pieces(class_num: 'int') -> 'bool':
+def _wireshark_pieces(class_num: int) -> bool:
     """Whether Wireshark accepts an object whose C-Type lays out pieces past its length.
 
     Args:
@@ -62,7 +64,7 @@ def _wireshark_pieces(class_num: 'int') -> 'bool':
                                      Enum_ExtensionClass.Interface_Information_Object)
 
 
-def _sub_object(class_num: 'int', length: 'Optional[int]' = None) -> 'bool':
+def _sub_object(class_num: int, length: Optional[int] = None) -> bool:
     """Whether Wireshark and Scapy 2.8.0 accept a sub-object breaking a rule.
 
     Args:
@@ -77,7 +79,7 @@ def _sub_object(class_num: 'int', length: 'Optional[int]' = None) -> 'bool':
     return class_num == Enum_ExtensionClass.Interface_Information_Object
 
 
-def _wireshark_name_length(class_num: 'int', length: 'int') -> 'bool':
+def _wireshark_name_length(class_num: int, length: int) -> bool:
     """Whether Wireshark accepts a Name Sub-Object length breaking a rule.
 
     Args:

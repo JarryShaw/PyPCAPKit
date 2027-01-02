@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HIP Parameter Types**,
 which is automatically generating :class:`pcapkit.const.hip.parameter.Parameter`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class Parameter(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/hip-parameters/hip-parameters-4.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

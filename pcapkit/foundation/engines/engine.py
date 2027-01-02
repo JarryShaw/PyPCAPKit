@@ -8,6 +8,8 @@ This is the abstract base class implementation for
 all engine support functionality.
 
 """
+from __future__ import annotations
+
 import abc
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -74,14 +76,14 @@ class ExtractorEngine(StrEnum):
     PYPCAPFILE = 'pypcapfile'
 
     @classmethod
-    def _missing_(cls, value: 'object') -> 'ExtractorEngine | None':
+    def _missing_(cls, value: object) -> ExtractorEngine | None:
         """The member ``value`` names in any case, as ``engine`` is looked up."""
         if isinstance(value, str):
             return cls._value2member_map_.get(value.lower())  # type: ignore[return-value]
         return None
 
     @classmethod
-    def lookup(cls, name: 'str') -> 'ExtractorEngine | str':
+    def lookup(cls, name: str) -> ExtractorEngine | str:
         """The member ``name`` names in any case, or ``name`` lower-cased where none does.
 
         Args:
@@ -95,7 +97,7 @@ class ExtractorEngine(StrEnum):
         return cls._value2member_map_.get(name, name)  # type: ignore[return-value]
 
     @classmethod
-    def extend(cls, name: 'str') -> 'ExtractorEngine | str':
+    def extend(cls, name: str) -> ExtractorEngine | str:
         """The member ``name`` names, added where it is new, as an engine registered under it.
 
         Args:
@@ -126,26 +128,26 @@ class EngineMeta(abc.ABCMeta, Generic[_T]):
     """
     if TYPE_CHECKING:
         #: Engine name.
-        __engine_name__: 'str'
+        __engine_name__: str
         #: Engine module name.
-        __engine_module__: 'str'
+        __engine_module__: str
 
     @property
-    def name(cls) -> 'str':
+    def name(cls) -> str:
         """Engine name."""
         if hasattr(cls, '__engine_name__'):
             return cls.__engine_name__
         return cls.__name__
 
     @property
-    def module(cls) -> 'str':
+    def module(cls) -> str:
         """Engine module name."""
         if hasattr(cls, '__engine_module__'):
             return cls.__engine_module__
         return cls.__module__
 
     @property
-    def registry(cls) -> 'dict[str, ModuleDescriptor[EngineBase] | Type[EngineBase]]':
+    def registry(cls) -> dict[str, ModuleDescriptor[EngineBase] | Type[EngineBase]]:
         """Mapping of engine names to engine classes.
 
         Note:
@@ -183,9 +185,9 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     """
     if TYPE_CHECKING:
         #: Engine name.
-        __engine_name__: 'str'
+        __engine_name__: str
         #: Engine module name.
-        __engine_module__: 'str'
+        __engine_module__: str
 
     ##########################################################################
     # Defaults.
@@ -228,7 +230,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     ##########################################################################
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Engine name.
 
         Note:
@@ -242,7 +244,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         return type(self).name  # type: ignore[return-value]
 
     @property
-    def module(self) -> 'str':
+    def module(self) -> str:
         """Engine module name.
 
         Note:
@@ -256,7 +258,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         return type(self).module  # type: ignore[return-value]
 
     @property
-    def extractor(self) -> 'Extractor':
+    def extractor(self) -> Extractor:
         """Extractor instance."""
         return self._extractor
 
@@ -265,7 +267,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     ##########################################################################
 
     @classmethod
-    def unsupported_reason(cls) -> 'Optional[str]':
+    def unsupported_reason(cls) -> Optional[str]:
         """Why this engine cannot run in this environment, if it cannot.
 
         Engines are normally gated by whether their third-party module imports,
@@ -296,7 +298,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     ##########################################################################
 
     @classmethod
-    def register_reassembly(cls, protocol: 'str', adapter: 'ModuleDescriptor[Adapter] | Adapter') -> 'None':
+    def register_reassembly(cls, protocol: str, adapter: ModuleDescriptor[Adapter] | Adapter) -> None:
         """Register the adapter feeding a reassembler from this engine's frames.
 
         Arguments:
@@ -331,8 +333,8 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         cls._register_adapter('__reassembly__', 'reassembly', protocol, adapter, ReassemblyName)
 
     @classmethod
-    def _register_adapter(cls, table: 'str', kind: 'str', protocol: 'str',
-                          adapter: 'ModuleDescriptor[Adapter] | Adapter', members: 'type[RegistryName]') -> 'None':
+    def _register_adapter(cls, table: str, kind: str, protocol: str,
+                          adapter: ModuleDescriptor[Adapter] | Adapter, members: type[RegistryName]) -> None:
         """Write an adapter into this engine's own copy of an adapter map.
 
         An inherited map is copied onto the engine once the adapter is
@@ -372,7 +374,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         if not own:
             setattr(cls, table, adapters)
 
-    def _setup_reassembly(self, *, parse: 'bool' = False) -> 'None':
+    def _setup_reassembly(self, *, parse: bool = False) -> None:
         """Disable each enabled reassembler this engine has no adapter for.
 
         Args:
@@ -414,7 +416,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         for (_, reasm) in ext._reasm.items():
             reasm._parse_keywords = dict(keywords)
 
-    def _frame_keywords(self) -> 'Optional[dict[str, Any]]':
+    def _frame_keywords(self) -> Optional[dict[str, Any]]:
         """The stops and context this engine parses its frames with, those set.
 
         Returns:
@@ -441,7 +443,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
             keywords['context'] = ext._exctx
         return keywords
 
-    def _reassemble(self, timestamp: 'float', *args: 'Any', **kwargs: 'Any') -> 'None':
+    def _reassemble(self, timestamp: float, *args: Any, **kwargs: Any) -> None:
         """Feed a frame to every enabled reassembler.
 
         Arguments:
@@ -474,7 +476,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     ##########################################################################
 
     @classmethod
-    def register_traceflow(cls, protocol: 'str', adapter: 'ModuleDescriptor[Adapter] | Adapter') -> 'None':
+    def register_traceflow(cls, protocol: str, adapter: ModuleDescriptor[Adapter] | Adapter) -> None:
         """Register the adapter feeding a flow tracer from this engine's frames.
 
         Arguments:
@@ -508,7 +510,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         """
         cls._register_adapter('__traceflow__', 'flow tracing', protocol, adapter, TraceFlowName)
 
-    def _setup_traceflow(self, *, parse: 'bool' = False) -> 'None':
+    def _setup_traceflow(self, *, parse: bool = False) -> None:
         """Drop each enabled flow tracer this engine has no adapter for.
 
         Args:
@@ -557,7 +559,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         if len(unsupported) == len(held):
             ext._flag_t = False
 
-    def _traceflow(self, timestamp: 'float', *args: 'Any', **kwargs: 'Any') -> 'None':
+    def _traceflow(self, timestamp: float, *args: Any, **kwargs: Any) -> None:
         """Feed a frame to every enabled flow tracer.
 
         Arguments:
@@ -595,11 +597,11 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     # Data models.
     ##########################################################################
 
-    def __init__(self, extractor: 'Extractor') -> 'None':
+    def __init__(self, extractor: Extractor) -> None:
         #: Extractor instance this engine reads for.
         self._extractor = extractor
 
-    def __call__(self) -> 'None':
+    def __call__(self) -> None:
         """Start extraction.
 
         This method will directly call :meth:`run` to start the
@@ -613,7 +615,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
     ##########################################################################
 
     @abc.abstractmethod
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Start extraction.
 
         This method is the entry point for file extraction. It is to be used
@@ -623,7 +625,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         """
 
     @abc.abstractmethod
-    def read_frame(self) -> '_T':
+    def read_frame(self) -> _T:
         """Read frame.
 
         This method is to be used for reading a frame from the file. It is to
@@ -632,7 +634,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
 
         """
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Close engine.
 
         This method is to be used for closing the engine instance. It is to
@@ -688,7 +690,7 @@ class Engine(EngineBase[_T], Generic[_T]):
 
     """
 
-    def __init_subclass__(cls, /, engine: 'Optional[str]' = None, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, engine: Optional[str] = None, *args: Any, **kwargs: Any) -> None:
         """Initialise subclass.
 
         This method is to be used for registering the engine class to

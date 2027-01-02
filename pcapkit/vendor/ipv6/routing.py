@@ -8,6 +8,7 @@ This module contains the vendor crawler for **IPv6 Routing Types**,
 which is automatically generating :class:`pcapkit.const.ipv6.routing.Routing`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class Routing(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters-3.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

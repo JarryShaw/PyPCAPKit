@@ -12,6 +12,8 @@ at TCP port 22 (:rfc:`4253#section-4.1`).
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 from enum import auto
 from typing import TYPE_CHECKING, cast
 
@@ -46,7 +48,7 @@ __all__ = ['SSH']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
 class Type(EnumLookup, StrEnum):
@@ -119,12 +121,12 @@ class SSH(Application[Data_SSH, Schema_SSH],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Secure Shell Transport Layer Protocol"]':
+    def name(self) -> Literal["Secure Shell Transport Layer Protocol"]:
         """Name of current protocol."""
         return 'Secure Shell Transport Layer Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its binary packet or
         protocol version exchange."""
         return len(self.__header__.data)
@@ -133,7 +135,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SSH':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SSH:  # pylint: disable=unused-argument
         """Read Secure Shell Transport Layer Protocol (SSH).
 
         Args:
@@ -168,16 +170,16 @@ class SSH(Application[Data_SSH, Schema_SSH],
         return self._decode_next_layer(ssh, -1, length - len(data))
 
     def make(self, *,
-             number: 'Optional[Enum_MessageNumber | int]' = None,
-             body: 'Optional[bytes | bytearray]' = None,
-             padding: 'Optional[bytes | bytearray]' = None,
-             lines: 'Optional[Iterable[bytes | bytearray]]' = None,
-             protoversion: 'Optional[str | bytes | bytearray]' = None,
-             softwareversion: 'Optional[str | bytes | bytearray]' = None,
-             comments: 'Optional[str | bytes | bytearray]' = None,
-             crlf: 'Optional[bool]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_SSH':
+             number: Optional[Enum_MessageNumber | int] = None,
+             body: Optional[bytes | bytearray] = None,
+             padding: Optional[bytes | bytearray] = None,
+             lines: Optional[Iterable[bytes | bytearray]] = None,
+             protoversion: Optional[str | bytes | bytearray] = None,
+             softwareversion: Optional[str | bytes | bytearray] = None,
+             comments: Optional[str | bytes | bytearray] = None,
+             crlf: Optional[bool] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_SSH:
         """Make (construct) packet data.
 
         A binary packet takes ``number``, ``body`` and ``padding``, and a
@@ -230,7 +232,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
         return Schema_SSH(data=data, payload=payload)
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -250,7 +252,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_SSH') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_SSH) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -277,7 +279,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
             'payload': cls._make_payload(data),
         }
 
-    def _read_binary_packet(self, data: 'bytes', *, check: 'bool' = True) -> 'Optional[Data_BinaryPacket]':
+    def _read_binary_packet(self, data: bytes, *, check: bool = True) -> Optional[Data_BinaryPacket]:
         """Read ``data`` as a cleartext binary packet.
 
         Args:
@@ -312,8 +314,8 @@ class SSH(Application[Data_SSH, Schema_SSH],
             padding=data[end:],
         )
 
-    def _make_binary_packet(self, number: 'Enum_MessageNumber | int', body: 'Optional[bytes | bytearray]',
-                            padding: 'Optional[bytes | bytearray]') -> 'bytes':
+    def _make_binary_packet(self, number: Enum_MessageNumber | int, body: Optional[bytes | bytearray],
+                            padding: Optional[bytes | bytearray]) -> bytes:
         """Make a cleartext binary packet.
 
         Args:
@@ -348,8 +350,8 @@ class SSH(Application[Data_SSH, Schema_SSH],
                                 f'{SSH_BLOCK_SIZE}')
         return made
 
-    def _read_version_exchange(self, data: 'bytes', *,
-                               check: 'bool' = True) -> 'Optional[Data_VersionExchange]':
+    def _read_version_exchange(self, data: bytes, *,
+                               check: bool = True) -> Optional[Data_VersionExchange]:
         """Read ``data`` as a protocol version exchange.
 
         Args:
@@ -393,11 +395,11 @@ class SSH(Application[Data_SSH, Schema_SSH],
             crlf=crlf,
         )
 
-    def _make_version_exchange(self, lines: 'Optional[Iterable[bytes | bytearray]]',
-                               protoversion: 'Optional[str | bytes | bytearray]',
-                               softwareversion: 'str | bytes | bytearray',
-                               comments: 'Optional[str | bytes | bytearray]',
-                               crlf: 'Optional[bool]') -> 'bytes':
+    def _make_version_exchange(self, lines: Optional[Iterable[bytes | bytearray]],
+                               protoversion: Optional[str | bytes | bytearray],
+                               softwareversion: str | bytes | bytearray,
+                               comments: Optional[str | bytes | bytearray],
+                               crlf: Optional[bool]) -> bytes:
         """Make a protocol version exchange.
 
         Args:
@@ -436,8 +438,8 @@ class SSH(Application[Data_SSH, Schema_SSH],
             raise ProtocolError(f'SSH: invalid protocol version exchange: {made!r}')
         return made
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further cleartext binary packet, or the rest undissected.
 
         A TCP segment may carry several packets, after a protocol version
@@ -472,8 +474,8 @@ class SSH(Application[Data_SSH, Schema_SSH],
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_packet(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                            packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_packet(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                            packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further packet :meth:`_import_next_layer` found.
 
         Arguments:
@@ -494,7 +496,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
                                       protocol=self._exproto, context=self._exctx)
 
     @staticmethod
-    def _decode_text(text: 'bytes', encoding: 'str') -> 'str | bytes':
+    def _decode_text(text: bytes, encoding: str) -> str | bytes:
         """Decode a text, keeping octets ``encoding`` cannot decode as :class:`bytes`.
 
         Args:
@@ -511,7 +513,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
             return text
 
     @staticmethod
-    def _make_text(text: 'str | bytes | bytearray') -> 'bytes':
+    def _make_text(text: str | bytes | bytearray) -> bytes:
         """Encode a text; :class:`bytes` and a :class:`bytearray` are written verbatim.
 
         Args:
@@ -535,7 +537,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
             raise ProtocolError(f'SSH: cannot encode {text!r} as UTF-8') from error
 
     @staticmethod
-    def _make_bytes(value: 'bytes | bytearray', name: 'str') -> 'bytes':
+    def _make_bytes(value: bytes | bytearray, name: str) -> bytes:
         """Check that ``value`` is octets.
 
         Args:

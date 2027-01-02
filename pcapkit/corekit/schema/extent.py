@@ -15,6 +15,7 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
@@ -31,7 +32,7 @@ if TYPE_CHECKING:
 __all__ = ['extent_of', 'placed', 'keep_trailer']
 
 
-def extent_of(schema: 'Any') -> 'Optional[Extent]':
+def extent_of(schema: Any) -> Optional[Extent]:
     """Return the extent a schema, or its class, declares.
 
     Args:
@@ -46,7 +47,7 @@ def extent_of(schema: 'Any') -> 'Optional[Extent]':
     return getattr(schema, '__extent__', None)
 
 
-def placed(schema: 'Schema') -> 'int':
+def placed(schema: Schema) -> int:
     """Count the octets, from the trailer's start, its extent's blocks place there.
 
     Each :class:`~pcapkit.corekit.fields.extent.TrailerBlock` present is sized
@@ -74,8 +75,8 @@ def placed(schema: 'Schema') -> 'int':
     return min(offset, len(trailer))
 
 
-def keep_trailer(schema: 'Schema', data: 'Data', *, alias: 'str', length: 'str',
-                 padded_to: 'Optional[int]' = None, declared: 'int | None' = None) -> 'None':
+def keep_trailer(schema: Schema, data: Data, *, alias: str, length: str,
+                 padded_to: Optional[int] = None, declared: int | None = None) -> None:
     """Keep on a layer's data the trailer its schema read past the declared extent.
 
     The trailer is kept only when it holds octets, so a key in the data says

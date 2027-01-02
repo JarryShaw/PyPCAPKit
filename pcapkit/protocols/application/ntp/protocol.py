@@ -32,6 +32,8 @@ Mode 7, reserved for private use, has no member.
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic
 
 from pcapkit.const.ntp.mode import Mode as Enum_Mode
@@ -53,7 +55,7 @@ __all__ = ['NTP']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 #: tuple[ModuleDescriptor[NTP], ModuleDescriptor[NTP]]: The NTP message and NTP
 #: control message members, resolved on first use rather than imported, so that
@@ -113,7 +115,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     #: NOTE: On the base, as DHCP's is, so a consumer finds ``ntp`` whichever
     #: member read the message.
     @property
-    def info_name(self) -> 'Literal["ntp"]':
+    def info_name(self) -> Literal["ntp"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'ntp'
 
@@ -122,7 +124,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["NTP"], Literal["NTPControl"]]':
+    def id(cls) -> tuple[Literal["NTP"], Literal["NTPControl"]]:
         """Index ID of the protocol.
 
         :rfc:`5905` names its protocol plain ``NTP``, so the family's own name
@@ -139,7 +141,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return ('NTP', 'NTPControl')
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -159,7 +161,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[NTP]':  # pylint: disable=unused-argument
+    def _member_of_octets(cls, head: bytes, context: Any) -> Type[NTP]:  # pylint: disable=unused-argument
         """The member the Mode of a message opening with ``head`` names.
 
         Args:
@@ -176,7 +178,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return cls._member_of_mode(head[0] & 0b111)
 
     @staticmethod
-    def _member_of_mode(mode: 'int') -> 'Type[NTP]':
+    def _member_of_mode(mode: int) -> Type[NTP]:
         """The member the Mode of a message names.
 
         Args:
@@ -196,7 +198,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'NTP: unsupported mode: {mode}, reserved for private use')
         return _MEMBERS[1].klass if mode == NTP_CONTROL_MODE else _MEMBERS[0].klass
 
-    def _read_version(self, version: 'int') -> 'None':
+    def _read_version(self, version: int) -> None:
         """Check a Version Number read, which names the layout of what follows.
 
         Args:
@@ -210,7 +212,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if version not in NTP_VERSIONS:
             raise ProtocolError(f'{self.alias}: unsupported version: {version}')
 
-    def _make_version(self, version: 'int') -> 'int':
+    def _make_version(self, version: int) -> int:
         """Make a Version Number.
 
         Args:
@@ -227,7 +229,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         self._read_version(made)
         return made
 
-    def _make_mode(self, mode: 'Enum_Mode | int') -> 'int':
+    def _make_mode(self, mode: Enum_Mode | int) -> int:
         """Make a Mode, which the member's ``read()`` checks it takes.
 
         Args:
@@ -239,7 +241,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         """
         return int(self._make_index(mode, Enum_Mode, bits=3, name='mode', alias=self.alias))
 
-    def _read_mac(self, trailer: 'bytes') -> 'tuple[tuple[str, Any], ...]':
+    def _read_mac(self, trailer: bytes) -> tuple[tuple[str, Any], ...]:
         """Read a MAC or an authenticator, a Key Identifier and a Message Digest.
 
         Args:
@@ -259,7 +261,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                                 'short of the 4-octet Key Identifier')
         return (('key_id', int.from_bytes(trailer[:4], 'big')), ('digest', trailer[4:]))
 
-    def _make_mac(self, key_id: 'Optional[int]', digest: 'Optional[bytes]') -> 'bytes':
+    def _make_mac(self, key_id: Optional[int], digest: Optional[bytes]) -> bytes:
         """Make a MAC or an authenticator.
 
         Args:
@@ -281,7 +283,7 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         key = self._make_uint(key_id, bits=32, name='key ID', alias=self.alias)
         return key.to_bytes(4, 'big') + self._make_bytes(b'' if digest is None else digest, name='digest')
 
-    def _make_bytes(self, value: 'Any', *, name: 'str') -> 'bytes':
+    def _make_bytes(self, value: Any, *, name: str) -> bytes:
         """Check that ``value`` is octets, of any length.
 
         Args:

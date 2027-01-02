@@ -8,6 +8,8 @@ tables for BGPv4, which :func:`~pcapkit.utilities.conformance.engine_verdict` re
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import ipaddress
 from typing import TYPE_CHECKING
 
@@ -40,7 +42,7 @@ if TYPE_CHECKING:
 __all__ = ['MIMIC_RULES']
 
 
-def _wireshark_add_path(data: 'bytes', offset: 'int', end: 'int', bits: 'int') -> 'bool':
+def _wireshark_add_path(data: bytes, offset: int, end: int, bits: int) -> bool:
     """Whether Wireshark reads the prefixes from ``offset`` to ``end`` as carrying Path Identifiers.
 
     Args:
@@ -81,8 +83,8 @@ def _wireshark_add_path(data: 'bytes', offset: 'int', end: 'int', bits: 'int') -
     return False
 
 
-def _wireshark_prefix_walk(data: 'bytes', rest: 'bytes', bits: 'int', *,
-                           each: 'bool' = False, detect: 'bool' = True) -> 'tuple[Verdict, int]':
+def _wireshark_prefix_walk(data: bytes, rest: bytes, bits: int, *,
+                           each: bool = False, detect: bool = True) -> tuple[Verdict, int]:
     """How Wireshark reads prefixes, and where it stops.
 
     Args:
@@ -122,8 +124,8 @@ def _wireshark_prefix_walk(data: 'bytes', rest: 'bytes', bits: 'int', *,
     return Verdict.ACCEPT, offset
 
 
-def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
-                        each: 'bool' = False, detect: 'bool' = True) -> 'Verdict':
+def _wireshark_prefixes(data: bytes, rest: bytes, bits: int, *,
+                        each: bool = False, detect: bool = True) -> Verdict:
     """What Wireshark does with prefixes.
 
     Args:
@@ -142,7 +144,7 @@ def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
     return Verdict.FLAG if verdict == Verdict.ACCEPT and offset > len(data) else verdict
 
 
-def _wireshark_as_width(data: 'bytes') -> 'Optional[int]':
+def _wireshark_as_width(data: bytes) -> Optional[int]:
     """The octets of an AS number ``heuristic_as2_or_4_from_as_path`` guesses for an AS_PATH.
 
     Args:
@@ -166,7 +168,7 @@ def _wireshark_as_width(data: 'bytes') -> 'Optional[int]':
     return 4
 
 
-def _wireshark_as_path(data: 'bytes', rest: 'bytes', width: 'Optional[int]') -> 'Verdict':
+def _wireshark_as_path(data: bytes, rest: bytes, width: Optional[int]) -> Verdict:
     """What Wireshark does with an AS_PATH or an AS4_PATH.
 
     Args:
@@ -206,7 +208,7 @@ def _wireshark_as_path(data: 'bytes', rest: 'bytes', width: 'Optional[int]') -> 
     return Verdict.REFUSE if offset > len(octets) else Verdict.ACCEPT
 
 
-def _wireshark_mp_reach(data: 'bytes', rest: 'bytes') -> 'Verdict':
+def _wireshark_mp_reach(data: bytes, rest: bytes) -> Verdict:
     """What Wireshark does with an MP_REACH_NLRI.
 
     Args:
@@ -243,7 +245,7 @@ def _wireshark_mp_reach(data: 'bytes', rest: 'bytes') -> 'Verdict':
     return Verdict.ACCEPT
 
 
-def _wireshark_mp_unreach(data: 'bytes', rest: 'bytes') -> 'Verdict':
+def _wireshark_mp_unreach(data: bytes, rest: bytes) -> Verdict:
     """What Wireshark does with an MP_UNREACH_NLRI.
 
     Args:
@@ -264,7 +266,7 @@ def _wireshark_mp_unreach(data: 'bytes', rest: 'bytes') -> 'Verdict':
     return Verdict.ACCEPT
 
 
-def _scapy_capability(code: 'int', room: 'Optional[int]') -> 'Verdict':
+def _scapy_capability(code: int, room: Optional[int]) -> Verdict:
     """What Scapy 2.8.0 does with the first capability of a Capabilities parameter.
 
     ``BGPOptParam`` reads a parameter's first capability alone, keeping the rest
@@ -291,7 +293,7 @@ def _scapy_capability(code: 'int', room: 'Optional[int]') -> 'Verdict':
     return Verdict.REFUSE if room < 2 + BGP_SCAPY_CAPABILITY_FIXED.get(code, 0) else Verdict.ACCEPT
 
 
-def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
+def _scapy_attribute(code: int, data: bytes, width: int = 2) -> Verdict:
     """What Scapy 2.8.0 does with an attribute value.
 
     Args:
@@ -348,7 +350,7 @@ def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
     return Verdict.REFUSE if len(data) < BGP_SCAPY_ATTRIBUTE_FIXED.get(code, 0) else Verdict.ACCEPT
 
 
-def _scapy_orfs(data: 'bytes') -> 'bool':
+def _scapy_orfs(data: bytes) -> bool:
     """Whether Scapy 2.8.0 refuses octets past the SAFI of a ROUTE-REFRESH message.
 
     Args:
@@ -376,21 +378,21 @@ def _scapy_orfs(data: 'bytes') -> 'bool':
     return False
 
 
-def _wireshark_error_code(code: 'int') -> 'bool':
+def _wireshark_error_code(code: int) -> bool:
     """Whether Wireshark flags an Error Code the RFCs allow: :data:`True` where
     :data:`~pcapkit.protocols.application.bgpv4.const.BGP_WIRESHARK_ERROR_CODES` does not list it, as
     ``dissect_bgp_notification`` knows no subcodes of it."""
     return code not in BGP_WIRESHARK_ERROR_CODES
 
 
-def _wireshark_helper_mode(extended: 'bool') -> 'bool':
+def _wireshark_helper_mode(extended: bool) -> bool:
     """Whether Wireshark flags a Graceful Restart capability of no address family,
     which the RFC allows and pcapkit warns of and builds (:issue:`3354`): :data:`True`,
     but not in an OPEN of the extended format, whose parameters it misreads."""
     return not extended
 
 
-def _wireshark_extended(extended: 'bool', *_: 'Any') -> 'bool':
+def _wireshark_extended(extended: bool, *_: Any) -> bool:
     """Whether Wireshark flags a parameter or capability breaking a rule:
     :data:`True` in an OPEN of the extended format, as it reads a one-octet
     Parameter Length there too, misreading each parameter, and :data:`False`
@@ -398,14 +400,14 @@ def _wireshark_extended(extended: 'bool', *_: 'Any') -> 'bool':
     return extended
 
 
-def _wireshark_parameter(extended: 'bool', size: 'int') -> 'bool':
+def _wireshark_parameter(extended: bool, size: int) -> bool:
     """Whether Wireshark flags an Optional Parameter of a Type it does not know:
     one not empty, as it never steps past its value and misreads it as further
     parameters, and otherwise as :func:`_wireshark_extended` has it."""
     return bool(size) or _wireshark_extended(extended)
 
 
-def _wireshark_capability_past(extended: 'bool', past: 'bool', *_: 'Any') -> 'bool':
+def _wireshark_capability_past(extended: bool, past: bool, *_: Any) -> bool:
     """Whether Wireshark flags a capability past its Capabilities parameter,
     given whether the OPEN is of the extended format and whether the capability
     runs past the message: :data:`False` past the message, where it throws, and
@@ -413,8 +415,8 @@ def _wireshark_capability_past(extended: 'bool', past: 'bool', *_: 'Any') -> 'bo
     return extended or not past
 
 
-def _wireshark_capability(reader: 'BGPv4', data: 'bytes', rest: 'bytes', extended: 'bool',
-                          code: 'Enum_Capability', *_: 'Any') -> 'Verdict':
+def _wireshark_capability(reader: BGPv4, data: bytes, rest: bytes, extended: bool,
+                          code: Enum_Capability, *_: Any) -> Verdict:
     """What Wireshark does with a capability value breaking its format: as
     :func:`_mimic_bgp_capability`
     works it out, but as :func:`_wireshark_extended` has it in an OPEN of the
@@ -422,20 +424,20 @@ def _wireshark_capability(reader: 'BGPv4', data: 'bytes', rest: 'bytes', extende
     return Verdict.FLAG if extended else _mimic_bgp_capability(code, data, rest)
 
 
-def _scapy_first_capability(*args: 'Any') -> 'Verdict':
+def _scapy_first_capability(*args: Any) -> Verdict:
     """What Scapy 2.8.0 does with a capability, given its code and its
     parameter's ``room`` last: as :func:`_scapy_capability` works it out."""
     return _scapy_capability(int(args[-2]), args[-1])
 
 
-def _wireshark_routes(data: 'bytes', rest: 'bytes', detect: 'bool', read: 'bool') -> 'Verdict':
+def _wireshark_routes(data: bytes, rest: bytes, detect: bool, read: bool) -> Verdict:
     """What Wireshark does with IPv4 unicast prefixes: as
     :func:`_wireshark_prefixes` works them out, where it reads them at all."""
     return _wireshark_prefixes(data, rest, 32, detect=detect) if read else Verdict.ACCEPT
 
 
-def _mimic_bgp_notification(reader: 'BGPv4', code: 'int', subcode: 'int',
-                            data: 'bytes') -> 'Verdict':
+def _mimic_bgp_notification(reader: BGPv4, code: int, subcode: int,
+                            data: bytes) -> Verdict:
     """What Wireshark does with the Data of a NOTIFICATION message.
 
     Args:
@@ -459,8 +461,8 @@ def _mimic_bgp_notification(reader: 'BGPv4', code: 'int', subcode: 'int',
     return Verdict.ACCEPT
 
 
-def _mimic_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'bytes',
-                         rest: 'bytes') -> 'Verdict':
+def _mimic_bgp_attribute(reader: BGPv4, code: Enum_PathAttribute, data: bytes,
+                         rest: bytes) -> Verdict:
     """What Wireshark does with an attribute value.
 
     Args:
@@ -497,8 +499,8 @@ def _mimic_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'byt
     return Verdict.ACCEPT
 
 
-def _scapy_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'bytes',
-                         rest: 'bytes') -> 'Verdict':  # pylint: disable=unused-argument
+def _scapy_bgp_attribute(reader: BGPv4, code: Enum_PathAttribute, data: bytes,
+                         rest: bytes) -> Verdict:  # pylint: disable=unused-argument
     """What Scapy 2.8.0 does with an attribute value.
 
     Args:
@@ -516,7 +518,7 @@ def _scapy_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'byt
     return _scapy_attribute(int(code), data, reader._bgp_context_width() or 2)
 
 
-def _as_read(verdict: 'Optional[Verdict]', them: 'bool' = False) -> 'str':
+def _as_read(verdict: Optional[Verdict], them: bool = False) -> str:
     """What a value the engine set refuses or flags as it reads it is said to be.
 
     Args:
@@ -536,7 +538,7 @@ def _as_read(verdict: 'Optional[Verdict]', them: 'bool' = False) -> 'str':
     return f'read past the message, as Wireshark reads {which}'
 
 
-def _mimic_bgp_capability(code: 'Enum_Capability', data: 'bytes', rest: 'bytes') -> 'Verdict':
+def _mimic_bgp_capability(code: Enum_Capability, data: bytes, rest: bytes) -> Verdict:
     """What Wireshark does with a capability value breaking its format.
 
     Args:
@@ -567,7 +569,7 @@ def _mimic_bgp_capability(code: 'Enum_Capability', data: 'bytes', rest: 'bytes')
     return Verdict.ACCEPT
 
 
-def _mimic_bgp_items(reader: 'BGPv4', data: 'bytes', head: 'int') -> 'Verdict':
+def _mimic_bgp_items(reader: BGPv4, data: bytes, head: int) -> Verdict:
     """What Wireshark does with capabilities it reads to the end of a message other than an OPEN.
 
     Args:
@@ -607,7 +609,7 @@ def _mimic_bgp_items(reader: 'BGPv4', data: 'bytes', head: 'int') -> 'Verdict':
     return verdict
 
 
-def _mimic_bgp_update(reader: 'BGPv4', data: 'bytes') -> 'Verdict':
+def _mimic_bgp_update(reader: BGPv4, data: bytes) -> Verdict:
     """What Wireshark does with the octets past the header of a BGP-2 or BGP-3 UPDATE.
 
     BGP-2 and BGP-3 ask it, as ``dissect_bgp_update`` reads their UPDATE as
@@ -638,7 +640,7 @@ def _mimic_bgp_update(reader: 'BGPv4', data: 'bytes') -> 'Verdict':
     return _mimic_bgp_path(reader, rest[2:], int.from_bytes(rest[:2], 'big'))
 
 
-def _mimic_bgp_path(reader: 'BGPv4', data: 'bytes', size: 'int') -> 'Verdict':
+def _mimic_bgp_path(reader: BGPv4, data: bytes, size: int) -> Verdict:
     """What Wireshark does with the path attributes and the NLRI of an UPDATE.
 
     :func:`_mimic_bgp_update` asks it of the octets ``dissect_bgp_update``
@@ -684,7 +686,7 @@ def _mimic_bgp_path(reader: 'BGPv4', data: 'bytes', size: 'int') -> 'Verdict':
     return Verdict.FLAG if Verdict.FLAG in verdicts else Verdict.ACCEPT
 
 
-def _scapy_bgp_message(type_: 'int', data: 'bytes') -> 'Verdict':
+def _scapy_bgp_message(type_: int, data: bytes) -> Verdict:
     """What Scapy 2.8.0 does with a message of a Type BGP-2 and BGP-3 do not assign.
 
     BGP-2 and BGP-3 ask it, as they ask

@@ -11,6 +11,7 @@ schema below. The area after ``file`` is BOOTP's ``vend`` and DHCP's
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
         reserved: int
 
 
-def dhcp_area_length(packet: 'dict[str, Any]') -> 'int':
+def dhcp_area_length(packet: dict[str, Any]) -> int:
     """Length of :attr:`DHCP.options`.
 
     Args:
@@ -57,44 +58,44 @@ class DHCP(Schema):
     """Header schema for a BOOTP or DHCP message."""
 
     #: Message op code.
-    op: 'int' = UInt8Field()
+    op: int = UInt8Field()
     #: Hardware address type.
-    htype: 'int' = UInt8Field()
+    htype: int = UInt8Field()
     #: Hardware address length.
-    hlen: 'int' = UInt8Field()
+    hlen: int = UInt8Field()
     #: Hops.
-    hops: 'int' = UInt8Field()
+    hops: int = UInt8Field()
     #: Transaction ID.
-    xid: 'int' = UInt32Field()
+    xid: int = UInt32Field()
     #: Seconds elapsed since the client began.
-    secs: 'int' = UInt16Field()
+    secs: int = UInt16Field()
     #: Flags (:rfc:`1542#section-3.1.1`).
-    flags: 'Flags' = BitField(length=2, namespace={
+    flags: Flags = BitField(length=2, namespace={
         'broadcast': (0, 1),
         'reserved': (1, 15),
     })
     #: Client IP address.
-    ciaddr: 'IPv4Address' = IPv4AddressField()
+    ciaddr: IPv4Address = IPv4AddressField()
     #: Your (client) IP address.
-    yiaddr: 'IPv4Address' = IPv4AddressField()
+    yiaddr: IPv4Address = IPv4AddressField()
     #: Next server IP address.
-    siaddr: 'IPv4Address' = IPv4AddressField()
+    siaddr: IPv4Address = IPv4AddressField()
     #: Relay agent IP address.
-    giaddr: 'IPv4Address' = IPv4AddressField()
+    giaddr: IPv4Address = IPv4AddressField()
     #: Client hardware address.
-    chaddr: 'bytes' = BytesField(length=CHADDR_LENGTH)
+    chaddr: bytes = BytesField(length=CHADDR_LENGTH)
     #: Server host name.
-    sname: 'bytes' = BytesField(length=SNAME_LENGTH)
+    sname: bytes = BytesField(length=SNAME_LENGTH)
     #: Boot file name.
-    file: 'bytes' = BytesField(length=FILE_LENGTH)
+    file: bytes = BytesField(length=FILE_LENGTH)
     #: BOOTP's vendor area or DHCP's options, undecoded.
-    options: 'bytes' = BytesField(length=dhcp_area_length)
+    options: bytes = BytesField(length=dhcp_area_length)
     #: Octets after the message, which it does not define.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, op: 'int', htype: 'int', hlen: 'int', hops: 'int', xid: 'int', secs: 'int',
-                     flags: 'Flags', ciaddr: 'IPv4Address | str | bytes | int',
-                     yiaddr: 'IPv4Address | str | bytes | int', siaddr: 'IPv4Address | str | bytes | int',
-                     giaddr: 'IPv4Address | str | bytes | int', chaddr: 'bytes', sname: 'bytes', file: 'bytes',
-                     options: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, op: int, htype: int, hlen: int, hops: int, xid: int, secs: int,
+                     flags: Flags, ciaddr: IPv4Address | str | bytes | int,
+                     yiaddr: IPv4Address | str | bytes | int, siaddr: IPv4Address | str | bytes | int,
+                     giaddr: IPv4Address | str | bytes | int, chaddr: bytes, sname: bytes, file: bytes,
+                     options: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...

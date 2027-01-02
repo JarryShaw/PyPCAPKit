@@ -14,6 +14,8 @@ a stream past more octets than one read or seek can take, and
 :func:`~pcapkit.corekit.io.can_seek`, which tells whether a stream really seeks.
 
 """
+from __future__ import annotations
+
 import io
 import os
 import stat
@@ -36,7 +38,7 @@ if TYPE_CHECKING:
 __all__ = ['SeekableReader', 'PeekableStream', 'NamedStream', 'advance', 'can_seek']
 
 
-def _discard_buffer(file: 'IO[bytes]', path: 'str') -> 'None':
+def _discard_buffer(file: IO[bytes], path: str) -> None:
     """Close and remove the temporary file a :class:`SeekableReader` saved its buffer to.
 
     Args:
@@ -89,57 +91,57 @@ class SeekableReader(io.BufferedReader):
 
     if TYPE_CHECKING:
         #: Whether the stream should be closed upon exiting.
-        _closing: 'bool'
+        _closing: bool
 
         #: Whether the stream is closed.
-        _closed: 'bool'
+        _closed: bool
         #: Underlying raw stream.
-        _stream: 'IO[bytes]'
+        _stream: IO[bytes]
 
         #: Current position of the stream.
-        _tell: 'int'
+        _tell: int
 
         #: Buffer.
-        _buffer: 'BytesIO'
+        _buffer: BytesIO
         #: Buffer view.
-        _buffer_view: 'memoryview'
+        _buffer_view: memoryview
 
         #: Buffer size.
-        _buffer_size: 'int'
+        _buffer_size: int
         #: Buffer start position.
-        _buffer_set: 'int'
+        _buffer_set: int
         #: Buffer current position.
-        _buffer_cur: 'int'
+        _buffer_cur: int
         #: Octets :meth:`seek` reads past the position to find the end of the stream;
         #: the buffer size by default.
-        _read_ahead_size: 'int'
+        _read_ahead_size: int
 
         #: Path to save buffer.
-        _buffer_path: 'str'
+        _buffer_path: str
         #: File to save buffer.
-        _buffer_file: 'IO[bytes] | None'
+        _buffer_file: IO[bytes] | None
         #: Closes and removes the buffer file when it is a temporary one.
-        _buffer_discard: 'weakref.finalize | None'
+        _buffer_discard: weakref.finalize | None
 
     @property
-    def closed(self) -> 'bool':
+    def closed(self) -> bool:
         """:data:`True` if the stream is closed."""
         return self._closed
 
     @property
-    def raw(self) -> 'RawIOBase':
+    def raw(self) -> RawIOBase:
         """The underlying raw stream (a :class:`~io.RawIOBase` instance) that
         :class:`~io.BufferedIOBase` deals with. This is not part of the :class:`~io.BufferedIOBase`
         API and may not exist on some implementations."""
         return cast('RawIOBase', self._stream)
 
     @raw.setter
-    def raw(self, raw: 'RawIOBase', /) -> 'None':
+    def raw(self, raw: RawIOBase, /) -> None:
         raise UnsupportedCall("can't set attribute")
 
-    def __init__(self, raw: 'IO[bytes]', buffer_size: 'int' = io.DEFAULT_BUFFER_SIZE,
-                 buffer_save: 'bool' = False, buffer_path: 'Optional[str]' = None, *,
-                 stream_closing: 'bool' = True) -> 'None':
+    def __init__(self, raw: IO[bytes], buffer_size: int = io.DEFAULT_BUFFER_SIZE,
+                 buffer_save: bool = False, buffer_path: Optional[str] = None, *,
+                 stream_closing: bool = True) -> None:
         super().__init__(cast('RawIOBase', raw), buffer_size)
 
         self._closed = False
@@ -175,7 +177,7 @@ class SeekableReader(io.BufferedReader):
 
         self._tell = self._buffer_set = self._buffer_cur = 0
 
-    def _write_buffer(self, buf: 'bytes', /) -> 'None':
+    def _write_buffer(self, buf: bytes, /) -> None:
         if self._buffer_file is not None:
             self._buffer_file.write(buf)
             self._buffer_file.flush()
@@ -204,8 +206,8 @@ class SeekableReader(io.BufferedReader):
         else:
             self._buffer_view[old_ptr:self._buffer_cur] = buf
 
-    def _fill(self, size: 'int', minimum: 'Optional[int]' = None, /, *,
-              keep: 'Optional[int]' = None) -> 'bytes':
+    def _fill(self, size: int, minimum: Optional[int] = None, /, *,
+              keep: Optional[int] = None) -> bytes:
         """Read up to ``size`` octets from the stream into the buffer, and return them.
 
         Args:
@@ -259,7 +261,7 @@ class SeekableReader(io.BufferedReader):
         self._write_buffer(buf)
         return buf
 
-    def _read_ahead(self) -> 'int':
+    def _read_ahead(self) -> int:
         """Read the stream to :attr:`_read_ahead_size` octets past the position.
 
         Returns:
@@ -283,7 +285,7 @@ class SeekableReader(io.BufferedReader):
             end += len(self._fill(want, keep=self._tell))
         return end
 
-    def _seek_buffer(self) -> 'int':
+    def _seek_buffer(self) -> int:
         """Point the buffer at the current stream position, and say how much it can serve.
 
         The buffer is a sliding window whose octet 0 sits at absolute ``_buffer_set`` and
@@ -323,7 +325,7 @@ class SeekableReader(io.BufferedReader):
         self._buffer.seek(buf_off, io.SEEK_SET)
         return self._buffer_cur - buf_off
 
-    def _take_buffer(self, size: 'int', /, *, line: 'bool' = False) -> 'bytes':
+    def _take_buffer(self, size: int, /, *, line: bool = False) -> bytes:
         r"""Read up to ``size`` octets from the buffer's cursor, as a copy, and move past them.
 
         Args:
@@ -353,7 +355,7 @@ class SeekableReader(io.BufferedReader):
         self._buffer.seek(buf_off + len(buf), io.SEEK_SET)
         return buf
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Flush and close this stream. This method has no effect if the file is already closed.
         Once the file is closed, any operation on the file (e.g. reading or writing) will raise
         a :exc:`ValueError`.
@@ -377,12 +379,12 @@ class SeekableReader(io.BufferedReader):
 
         self._closed = True
 
-    def fileno(self) -> 'int':
+    def fileno(self) -> int:
         """Return the underlying file descriptor (an integer) of the stream if it exists.
         An :exc:`OSError` is raised if the IO object does not use a file descriptor."""
         return self._stream.fileno()
 
-    def flush(self) -> 'None':
+    def flush(self) -> None:
         """Flush the write buffers of the stream if applicable. This does nothing for
         read-only and non-blocking streams."""
         if self._buffer_file is not None:
@@ -392,17 +394,17 @@ class SeekableReader(io.BufferedReader):
         if not getattr(self._stream, 'closed', False):
             self._stream.flush()
 
-    def isatty(self) -> 'bool':
+    def isatty(self) -> bool:
         """Return :data:`True` if the stream is interactive (i.e., connected to a
         terminal/tty device)."""
         return self._stream.isatty()
 
-    def readable(self) -> 'bool':
+    def readable(self) -> bool:
         """Return :data:`True` if the stream can be read from. If :data:`False`,
         :meth:`read` will raise :exc:`OSError`."""
         return self._stream.readable()
 
-    def readline(self, size: 'int | None' = -1, /) -> 'bytes':
+    def readline(self, size: int | None = -1, /) -> bytes:
         r"""Read and return one line from the stream. If ``size`` is specified, at most
         ``size`` bytes will be read.
 
@@ -441,7 +443,7 @@ class SeekableReader(io.BufferedReader):
         self._tell += len(buf)
         return buf
 
-    def readlines(self, hint: 'int' = -1, /) -> 'list[bytes]':
+    def readlines(self, hint: int = -1, /) -> list[bytes]:
         """Read and return a list of lines from the stream. ``hint`` can be specified to control
         the number of lines read: no more lines will be read if the total size (in
         bytes/characters) of all lines so far exceeds ``hint``.
@@ -471,7 +473,7 @@ class SeekableReader(io.BufferedReader):
             size += len(line)
         return lines
 
-    def seek(self, offset: 'int', whence: 'int' = io.SEEK_SET, /) -> 'int':
+    def seek(self, offset: int, whence: int = io.SEEK_SET, /) -> int:
         """Change the stream position to the given byte ``offset``. ``offset`` is interpreted
         relative to the position indicated by ``whence``. The default value for ``whence`` is
         :data:`~os.SEEK_SET`. Values for ``whence`` are:
@@ -557,16 +559,16 @@ class SeekableReader(io.BufferedReader):
             self._buffer.seek(0, io.SEEK_SET)
         return self._tell
 
-    def seekable(self) -> 'bool':
+    def seekable(self) -> bool:
         """Return :data:`True` if the stream supports random access. If :data:`False`,
         :meth:`seek`, :meth:`tell` and :meth:`truncate` will raise :exc:`OSError`."""
         return True
 
-    def tell(self) -> 'int':
+    def tell(self) -> int:
         """Return the current stream position."""
         return self._tell
 
-    def truncate(self, size: 'int | None' = None, /) -> 'int':
+    def truncate(self, size: int | None = None, /) -> int:
         """Resize the stream to the given ``size`` in bytes (or the current position if ``size`` is
         not specified).
 
@@ -589,7 +591,7 @@ class SeekableReader(io.BufferedReader):
         """
         raise UnsupportedOperation('truncate')
 
-    def _truncate_buffer(self, size: 'int | None' = None, /) -> 'int':
+    def _truncate_buffer(self, size: int | None = None, /) -> int:
         """Resize the lookback buffer to the given ``size`` in bytes (or the current position if
         ``size`` is not specified). The current stream position isn't changed. This resizing can
         extend or reduce the current buffer size. In case of extension, the new area is
@@ -649,17 +651,17 @@ class SeekableReader(io.BufferedReader):
         self._buffer_cur = len(temp) - dropped
         return self._buffer_size
 
-    def writable(self) -> 'bool':
+    def writable(self) -> bool:
         """Return :obj:`True` if the stream supports writing. If :obj:`False`, :meth:`write` and
         :meth:`truncate` will raise :exc:`OSError`."""
         return False
 
-    def writelines(self, lines: 'Iterable[Buffer]', /) -> 'None':
+    def writelines(self, lines: Iterable[Buffer], /) -> None:
         """Write a list of lines to the stream. Line separators are not added, so it is usual for
         each of the lines provided to have a line separator at the end."""
         raise UnsupportedOperation('write')
 
-    def detach(self) -> 'RawIOBase':
+    def detach(self) -> RawIOBase:
         """Separate the underlying raw stream from the buffer and return it.
 
         After the raw stream has been detached, the buffer is in an unusable state.
@@ -672,7 +674,7 @@ class SeekableReader(io.BufferedReader):
             return self._stream.detach()
         raise UnsupportedOperation('detach')
 
-    def read(self, size: 'int | None' = -1, /) -> 'bytes':
+    def read(self, size: int | None = -1, /) -> bytes:
         """Read and return ``size`` bytes, or if ``size`` is not given or negative, until EOF or if
         the read call would block in non-blocking mode."""
         if size is None or size < 0:
@@ -701,7 +703,7 @@ class SeekableReader(io.BufferedReader):
         self._tell += len(buf)
         return buf
 
-    def read1(self, size: 'int | None' = -1, /) -> 'bytes':
+    def read1(self, size: int | None = -1, /) -> bytes:
         """Read and return up to ``size`` bytes with only one call on the raw stream. If at least
         one byte is buffered, only buffered bytes are returned. Otherwise, one raw stream read call
         is made."""
@@ -741,7 +743,7 @@ class SeekableReader(io.BufferedReader):
         self._tell += len(buf)
         return buf
 
-    def readinto(self, b: 'Buffer', /) -> 'int':
+    def readinto(self, b: Buffer, /) -> int:
         """Read bytes into a pre-allocated, writable :term:`bytes-like object` ``b`` and return the
         number of bytes read. For example, ``b`` might be a :obj:`bytearray`.
 
@@ -761,7 +763,7 @@ class SeekableReader(io.BufferedReader):
         b[:buf_len] = buf
         return buf_len
 
-    def readinto1(self, b: 'Buffer', /) -> 'int':
+    def readinto1(self, b: Buffer, /) -> int:
         """Read bytes into a pre-allocated, writable :term:`bytes-like object` ``b``, using at most
         one call to the underlying raw stream's :meth:`read` (or :meth:`readinto`) method. Return
         the number of bytes read.
@@ -779,7 +781,7 @@ class SeekableReader(io.BufferedReader):
         b[:buf_len] = buf
         return buf_len
 
-    def write(self, b: 'Buffer', /) -> 'int':
+    def write(self, b: Buffer, /) -> int:
         """Write the given :term:`bytes-like object`, ``b``, and return the number of bytes written
         (always equal to the length of ``b`` in bytes, since if the write fails an :exc:`OSError`
         will be raised).  Depending on the actual implementation, these bytes may be readily written
@@ -794,7 +796,7 @@ class SeekableReader(io.BufferedReader):
         """
         raise UnsupportedOperation('write')
 
-    def peek(self, size: 'int' = 0) -> 'bytes':
+    def peek(self, size: int = 0) -> bytes:
         """Return bytes from the stream without advancing the position.
 
         At most one single read on the raw stream is done to satisfy the call.
@@ -837,7 +839,7 @@ class SeekableReader(io.BufferedReader):
         return buf
 
 
-def can_seek(stream: 'IO[bytes]') -> 'bool':
+def can_seek(stream: IO[bytes]) -> bool:
     """Whether ``stream`` can really seek, rather than only saying it can.
 
     On Windows before CPython 3.16, a pipe reports :meth:`~io.IOBase.seekable`
@@ -862,7 +864,7 @@ def can_seek(stream: 'IO[bytes]') -> 'bool':
 _DISCARD_CHUNK = 1 << 20
 
 
-def advance(file: 'IO[bytes]', count: 'int', /) -> 'None':
+def advance(file: IO[bytes], count: int, /) -> None:
     """Move ``file`` forward by ``count`` octets, however many one read or seek can take.
 
     Args:
@@ -899,7 +901,7 @@ def advance(file: 'IO[bytes]', count: 'int', /) -> 'None':
         count -= step
 
 
-def _read_stream(file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
+def _read_stream(file: IO[bytes], length: Optional[int]) -> bytes:
     """Read ``file`` to ``length`` octets, or to its end where ``length`` is :data:`None` or negative.
 
     As :meth:`io.BufferedIOBase.read` reads, stopping where a read gives none. A read of a
@@ -962,10 +964,10 @@ class PeekableStream:
 
     """
 
-    def __init__(self, stream: 'IO[bytes]') -> 'None':
+    def __init__(self, stream: IO[bytes]) -> None:
         self._stream = stream
 
-    def peek(self, size: 'int' = 0) -> 'bytes':
+    def peek(self, size: int = 0) -> bytes:
         """Return up to ``size`` octets, at least one if any remain, without consuming them.
 
         Arguments:
@@ -981,7 +983,7 @@ class PeekableStream:
         finally:
             self._stream.seek(pos, io.SEEK_SET)
 
-    def __getattr__(self, name: 'str') -> 'Any':
+    def __getattr__(self, name: str) -> Any:
         # NOTE: ``_stream`` is refused, as :mod:`copy` and :mod:`pickle` skip :meth:`__init__` and
         # forwarding would recurse (#1524); a dunder is the proxy's protocol, not the stream's.
         if name == '_stream' or (name.startswith('__') and name.endswith('__')):
@@ -1006,12 +1008,12 @@ class NamedStream:
 
     """
 
-    def __init__(self, stream: 'BinaryIO', name: 'str') -> 'None':
+    def __init__(self, stream: BinaryIO, name: str) -> None:
         self._stream = stream
         #: Name of the underlying stream.
         self.name = name
 
-    def read(self, size: 'int' = -1) -> 'bytes':
+    def read(self, size: int = -1) -> bytes:
         """Read from the underlying stream.
 
         Args:

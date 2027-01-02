@@ -8,6 +8,8 @@ tables for DNS, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.schema.domain_name import name_length
 from pcapkit.utilities.config import MimicEngine
@@ -16,7 +18,7 @@ from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 __all__ = ['MIMIC_RULES']
 
 
-def _dpkt_name_length(size: 'int') -> 'bool':
+def _dpkt_name_length(size: int) -> bool:
     """Whether DPKT reads a domain name over the 255 octets of :rfc:`1035#section-2.3.4`.
 
     Args:

@@ -36,6 +36,8 @@ Octets      Bits        Name                    Description
 .. [*] https://en.wikipedia.org/wiki/Transmission_Control_Protocol
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import datetime
@@ -590,7 +592,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     #: Width in bits of the ports a bare :class:`int` key of :attr:`__proto__` is
     #: read from (:rfc:`9293#section-3.1`), against which a registrar checks one
     #: (:issue:`3777`).
-    __proto_bits__: 'ClassVar[int]' = 16
+    __proto_bits__: ClassVar[int] = 16
 
     #: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,
     #: and whether a bare :class:`int` is valid too. Read by
@@ -600,7 +602,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     #: its own; a bare :class:`int` is a port number, which an
     #: :class:`~pcapkit.const.reg.apptype.apptype.AppType` member carries
     #: (:issue:`2268`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_AppType, True)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_AppType, True)
 
     #: Option code to method mapping, see :meth:`_read_tcp_options` and
     #: :meth:`_make_tcp_options`. A :class:`str` value names the methods
@@ -675,27 +677,27 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Transmission Control Protocol"]':
+    def name(self) -> Literal["Transmission Control Protocol"]:
         """Name of current protocol."""
         return 'Transmission Control Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.hdr_len
 
     @property
-    def src(self) -> 'Enum_AppType':
+    def src(self) -> Enum_AppType:
         """Source port."""
         return self._info.srcport
 
     @property
-    def dst(self) -> 'Enum_AppType':
+    def dst(self) -> Enum_AppType:
         """Destination port."""
         return self._info.dstport
 
     @property
-    def connection(self) -> 'Enum_Flags':
+    def connection(self) -> Enum_Flags:
         """Connection flags."""
         return self._flags
 
@@ -703,7 +705,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_TCP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_TCP:  # pylint: disable=unused-argument
         """Read Transmission Control Protocol (TCP).
 
         Structure of TCP header [:rfc:`793`]::
@@ -827,28 +829,28 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return self._decode_next_layer(tcp, (tcp.srcport.port, tcp.dstport.port), length - tcp.hdr_len)
 
     def make(self, *,
-             srcport: 'Enum_AppType | int' = 0,
-             dstport: 'Enum_AppType | int' = 0,
-             seq_no: 'int' = 0,
-             ack_no: 'int' = 0,
-             ns: 'bool' = False,
-             cwr: 'bool' = False,
-             ece: 'bool' = False,
-             urg: 'bool' = False,
-             ack: 'bool' = False,
-             psh: 'bool' = False,
-             rst: 'bool' = False,
-             syn: 'bool' = False,
-             fin: 'bool' = False,
-             window: 'int' = 65535,  # reasonable default value
-             checksum: 'Optional[bytes]' = None,
-             urgent: 'int' = 0,
-             options: 'Optional[list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option]' = None,  # pylint: disable=line-too-long
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             padding: 'bytes' = b'',
-             reserved: 'int' = 0,
-             pseudo: 'Optional[IP_Pseudo]' = None,
-             **kwargs: 'Any') -> 'Schema_TCP':
+             srcport: Enum_AppType | int = 0,
+             dstport: Enum_AppType | int = 0,
+             seq_no: int = 0,
+             ack_no: int = 0,
+             ns: bool = False,
+             cwr: bool = False,
+             ece: bool = False,
+             urg: bool = False,
+             ack: bool = False,
+             psh: bool = False,
+             rst: bool = False,
+             syn: bool = False,
+             fin: bool = False,
+             window: int = 65535,  # reasonable default value
+             checksum: Optional[bytes] = None,
+             urgent: int = 0,
+             options: Optional[list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option] = None,  # pylint: disable=line-too-long
+             payload: bytes | ProtocolBase | Schema = b'',
+             padding: bytes = b'',
+             reserved: int = 0,
+             pseudo: Optional[IP_Pseudo] = None,
+             **kwargs: Any) -> Schema_TCP:
         """Make (construct) packet data.
 
         Args:
@@ -959,7 +961,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return schema
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -984,7 +986,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         cls.__option__[code] = meth
 
     @classmethod
-    def register_mp_option(cls, code: 'Enum_MPTCPOption', meth: 'str | tuple[MPOptionParser, MPOptionConstructor]') -> 'None':
+    def register_mp_option(cls, code: Enum_MPTCPOption, meth: str | tuple[MPOptionParser, MPOptionConstructor]) -> None:
         """Register an MPTCP option parser.
 
         Args:
@@ -1009,7 +1011,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         cls.__mp_option__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'TransType':
+    def index_member(cls) -> TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -1054,7 +1056,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         'window_size': 'window',
     }
 
-    def __length_hint__(self) -> 'Literal[20]':
+    def __length_hint__(self) -> Literal[20]:
         """Return an estimated length for the object."""
         return TCP_MIN_HEADER_LEN  # type: ignore[return-value]
 
@@ -1063,7 +1065,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_TCP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_TCP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -1095,7 +1097,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             # NOTE: An option without its length counts as the octets its maker writes (#4078).
             proto = cls()
 
-            def width(code: 'Enum_Option', option: 'Data_Option') -> 'int':
+            def width(code: Enum_Option, option: Data_Option) -> int:
                 name = proto._lookup_registry(proto.__option__, code)
                 meth = (cast('OptionConstructor', getattr(proto, f'_make_mode_{name}', proto._make_mode_donone))
                         if isinstance(name, str) else name[1])
@@ -1105,7 +1107,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                                                   (Enum_Option.End_of_Option_List, eool), padding, width=width)
         return {**super()._make_data(data), 'options': options, 'padding': padding}
 
-    def _read_tcp_options(self, size: 'int') -> 'Option':
+    def _read_tcp_options(self, size: int) -> Option:
         """Read TCP option list.
 
         Arguments:
@@ -1185,8 +1187,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return options
 
     def _make_tcp_options(self,
-                          options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option',
-                          padding: 'bytes' = b'') -> 'tuple[list[Schema_Option | bytes], int]':
+                          options: list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option,
+                          padding: bytes = b'') -> tuple[list[Schema_Option | bytes], int]:
         """Make options for TCP.
 
         Args:
@@ -1324,7 +1326,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 options_list.append(self._make_mode_eool(Enum_Option.End_of_Option_List))  # type: ignore[arg-type]
         return options_list, total_length
 
-    def _read_mode_donone(self, schema: 'Schema_UnassignedOption', *, options: 'Option') -> 'Data_UnassignedOption':  # pylint: disable=unused-argument
+    def _read_mode_donone(self, schema: Schema_UnassignedOption, *, options: Option) -> Data_UnassignedOption:  # pylint: disable=unused-argument
         """Read TCP unassigned option.
 
         Arguments:
@@ -1342,7 +1344,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return option
 
-    def _read_mode_eool(self, schema: 'Schema_EndOfOptionList', *, options: 'Option') -> 'Data_EndOfOptionList':  # pylint: disable=unused-argument
+    def _read_mode_eool(self, schema: Schema_EndOfOptionList, *, options: Option) -> Data_EndOfOptionList:  # pylint: disable=unused-argument
         """Read TCP End of Option List option.
 
         Structure of TCP end of option list option [:rfc:`793`]:
@@ -1367,7 +1369,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=1,
         )
 
-    def _read_mode_nop(self, schema: 'Schema_NoOperation', *, options: 'Option') -> 'Data_NoOperation':  # pylint: disable=unused-argument
+    def _read_mode_nop(self, schema: Schema_NoOperation, *, options: Option) -> Data_NoOperation:  # pylint: disable=unused-argument
         """Read TCP No Operation option.
 
         Structure of TCP no-operation option [:rfc:`793`]:
@@ -1392,7 +1394,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=1,
         )
 
-    def _read_mode_mss(self, schema: 'Schema_MaximumSegmentSize', *, options: 'Option') -> 'Data_MaximumSegmentSize':  # pylint: disable=unused-argument
+    def _read_mode_mss(self, schema: Schema_MaximumSegmentSize, *, options: Option) -> Data_MaximumSegmentSize:  # pylint: disable=unused-argument
         """Read TCP max segment size option.
 
         Structure of TCP maximum segment size option [:rfc:`793`]:
@@ -1419,7 +1421,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_ws(self, schema: 'Schema_WindowScale', *, options: 'Option') -> 'Data_WindowScale':  # pylint: disable=unused-argument
+    def _read_mode_ws(self, schema: Schema_WindowScale, *, options: Option) -> Data_WindowScale:  # pylint: disable=unused-argument
         """Read TCP window scale option.
 
         Structure of TCP window scale option [:rfc:`7323`]:
@@ -1446,7 +1448,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_sackpmt(self, schema: 'Schema_SACKPermitted', *, options: 'Option') -> 'Data_SACKPermitted':  # pylint: disable=unused-argument
+    def _read_mode_sackpmt(self, schema: Schema_SACKPermitted, *, options: Option) -> Data_SACKPermitted:  # pylint: disable=unused-argument
         """Read TCP SACK permitted option.
 
         Structure of TCP SACK permitted option [:rfc:`2018`]:
@@ -1470,7 +1472,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=schema.length,
         )
 
-    def _read_mode_sack(self, schema: 'Schema_SACK', *, options: 'Option') -> 'Data_SACK':  # pylint: disable=unused-argument
+    def _read_mode_sack(self, schema: Schema_SACK, *, options: Option) -> Data_SACK:  # pylint: disable=unused-argument
         """Read TCP SACK option.
 
         Structure of TCP SACK option [:rfc:`2018`]:
@@ -1525,7 +1527,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_echo(self, schema: 'Schema_Echo', *, options: 'Option') -> 'Data_Echo':  # pylint: disable=unused-argument
+    def _read_mode_echo(self, schema: Schema_Echo, *, options: Option) -> Data_Echo:  # pylint: disable=unused-argument
         """Read TCP echo option.
 
         Structure of TCP echo option [:rfc:`1072`]:
@@ -1551,7 +1553,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_echore(self, schema: 'Schema_EchoReply', *, options: 'Option') -> 'Data_EchoReply':  # pylint: disable=unused-argument
+    def _read_mode_echore(self, schema: Schema_EchoReply, *, options: Option) -> Data_EchoReply:  # pylint: disable=unused-argument
         """Read TCP echo reply option.
 
         Structure of TCP echo reply option [:rfc:`1072`]:
@@ -1577,7 +1579,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_ts(self, schema: 'Schema_Timestamps', *, options: 'Option') -> 'Data_Timestamps':  # pylint: disable=unused-argument
+    def _read_mode_ts(self, schema: Schema_Timestamps, *, options: Option) -> Data_Timestamps:  # pylint: disable=unused-argument
         """Read TCP timestamps option.
 
         Structure of TCP timestamp option [:rfc:`7323`]:
@@ -1605,7 +1607,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_poc(self, schema: 'Schema_PartialOrderConnectionPermitted', *, options: 'Option') -> 'Data_PartialOrderConnectionPermitted':  # pylint: disable=unused-argument
+    def _read_mode_poc(self, schema: Schema_PartialOrderConnectionPermitted, *, options: Option) -> Data_PartialOrderConnectionPermitted:  # pylint: disable=unused-argument
         """Read TCP partial order connection permitted option.
 
         Structure of TCP ``POC-Permitted`` option [:rfc:`1693`][:rfc:`6247`]:
@@ -1629,7 +1631,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=schema.length,
         )
 
-    def _read_mode_pocsp(self, schema: 'Schema_PartialOrderServiceProfile', *, options: 'Option') -> 'Data_PartialOrderServiceProfile':  # pylint: disable=unused-argument
+    def _read_mode_pocsp(self, schema: Schema_PartialOrderServiceProfile, *, options: Option) -> Data_PartialOrderServiceProfile:  # pylint: disable=unused-argument
         """Read TCP partial order connection service profile option.
 
         Structure of TCP ``POC-SP`` option [:rfc:`1693`][:rfc:`6247`]:
@@ -1658,7 +1660,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_cc(self, schema: 'Schema_CC', *, options: 'Option') -> 'Data_CC':  # pylint: disable=unused-argument
+    def _read_mode_cc(self, schema: Schema_CC, *, options: Option) -> Data_CC:  # pylint: disable=unused-argument
         """Read TCP connection count option.
 
         Structure of TCP ``CC`` option [:rfc:`1644`]:
@@ -1685,7 +1687,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_ccnew(self, schema: 'Schema_CCNew', *, options: 'Option') -> 'Data_CCNew':  # pylint: disable=unused-argument
+    def _read_mode_ccnew(self, schema: Schema_CCNew, *, options: Option) -> Data_CCNew:  # pylint: disable=unused-argument
         """Read TCP connection count (new) option.
 
         Structure of TCP ``CC.NEW`` option [:rfc:`1644`]:
@@ -1712,7 +1714,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_ccecho(self, schema: 'Schema_CCEcho', *, options: 'Option') -> 'Data_CCEcho':  # pylint: disable=unused-argument
+    def _read_mode_ccecho(self, schema: Schema_CCEcho, *, options: Option) -> Data_CCEcho:  # pylint: disable=unused-argument
         """Read TCP connection count (echo) option.
 
         Structure of TCP ``CC.ECHO`` option [:rfc:`1644`]:
@@ -1739,7 +1741,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_chkreq(self, schema: 'Schema_AlternateChecksumRequest', *, options: 'Option') -> 'Data_AlternateChecksumRequest':  # pylint: disable=unused-argument
+    def _read_mode_chkreq(self, schema: Schema_AlternateChecksumRequest, *, options: Option) -> Data_AlternateChecksumRequest:  # pylint: disable=unused-argument
         """Read TCP Alternate Checksum Request option.
 
         Structure of TCP ``CHKSUM-REQ`` [:rfc:`1146`][:rfc:`6247`]:
@@ -1765,7 +1767,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_chksum(self, schema: 'Schema_AlternateChecksumData', *, options: 'Option') -> 'Data_AlternateChecksumData':  # pylint: disable=unused-argument
+    def _read_mode_chksum(self, schema: Schema_AlternateChecksumData, *, options: Option) -> Data_AlternateChecksumData:  # pylint: disable=unused-argument
         """Read Alternate Checksum Data option.
 
         Structure of TCP ``CHKSUM`` [:rfc:`1146`][:rfc:`6247`]:
@@ -1791,7 +1793,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_sig(self, schema: 'Schema_MD5Signature', *, options: 'Option') -> 'Data_MD5Signature':  # pylint: disable=unused-argument
+    def _read_mode_sig(self, schema: Schema_MD5Signature, *, options: Option) -> Data_MD5Signature:  # pylint: disable=unused-argument
         """Read MD5 Signature option.
 
         Structure of TCP ``SIG`` option [:rfc:`2385`]:
@@ -1825,8 +1827,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_scps(self, schema: 'Schema_SCPSCapabilities', *,
-                        options: 'Option') -> 'Data_SCPSCapabilities | Data_SCPSExtendedCapabilities':
+    def _read_mode_scps(self, schema: Schema_SCPSCapabilities, *,
+                        options: Option) -> Data_SCPSCapabilities | Data_SCPSExtendedCapabilities:
         """Read SCPS Capabilities option.
 
         Structure of TCP SCPS Capabilities option [CCSDS 714.0-B-2 section 3.2.3]:
@@ -1943,7 +1945,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return Data_SCPSExtendedCapabilities(kind=schema.kind, length=schema.length,
                                              capabilities=tuple(capabilities))
 
-    def _read_mode_snack(self, schema: 'Schema_SNACK', *, options: 'Option') -> 'Data_SNACK':  # pylint: disable=unused-argument
+    def _read_mode_snack(self, schema: Schema_SNACK, *, options: Option) -> Data_SNACK:  # pylint: disable=unused-argument
         """Read TCP selective negative acknowledgement option.
 
         Structure of TCP ``SNACK`` option [CCSDS 714.0-B-2 section 3.5]:
@@ -1982,7 +1984,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return Data_SNACK(kind=schema.kind, length=schema.length, offset=schema.offset, size=schema.size,
                           bitvector=schema.bitvector)
 
-    def _read_mode_recbound(self, schema: 'Schema_RecordBoundary', *, options: 'Option') -> 'Data_RecordBoundary':  # pylint: disable=unused-argument
+    def _read_mode_recbound(self, schema: Schema_RecordBoundary, *, options: Option) -> Data_RecordBoundary:  # pylint: disable=unused-argument
         """Read TCP record boundary option.
 
         Structure of TCP record boundary option [CCSDS 714.0-B-2 section 3.3.1]:
@@ -2005,8 +2007,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         """
         return Data_RecordBoundary(kind=schema.kind, length=schema.length)
 
-    def _read_mode_correxp(self, schema: 'Schema_CorruptionExperienced', *,
-                           options: 'Option') -> 'Data_CorruptionExperienced':  # pylint: disable=unused-argument
+    def _read_mode_correxp(self, schema: Schema_CorruptionExperienced, *,
+                           options: Option) -> Data_CorruptionExperienced:  # pylint: disable=unused-argument
         """Read TCP corruption experienced option.
 
         Structure of TCP corruption experienced option [CCSDS 714.0-B-2 section 3.4.2.6]:
@@ -2029,7 +2031,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         """
         return Data_CorruptionExperienced(kind=schema.kind, length=schema.length)
 
-    def _read_mode_qs(self, schema: 'Schema_QuickStartResponse', *, options: 'Option') -> 'Data_QuickStartResponse':  # pylint: disable=unused-argument
+    def _read_mode_qs(self, schema: Schema_QuickStartResponse, *, options: Option) -> Data_QuickStartResponse:  # pylint: disable=unused-argument
         """Read Quick-Start Response option.
 
         Structure of TCP ``QSopt`` [:rfc:`4782`]:
@@ -2064,7 +2066,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_timeout(self, schema: 'Schema_UserTimeout', *, options: 'Option') -> 'Data_UserTimeout':  # pylint: disable=unused-argument
+    def _read_mode_timeout(self, schema: Schema_UserTimeout, *, options: Option) -> Data_UserTimeout:  # pylint: disable=unused-argument
         """Read User Timeout option.
 
         Structure of TCP ``TIMEOUT`` [:rfc:`5482`]:
@@ -2098,7 +2100,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_ao(self, schema: 'Schema_Authentication', *, options: 'Option') -> 'Data_Authentication':  # pylint: disable=unused-argument
+    def _read_mode_ao(self, schema: Schema_Authentication, *, options: Option) -> Data_Authentication:  # pylint: disable=unused-argument
         """Read Authentication option.
 
         Structure of TCP ``AOopt`` [:rfc:`5925`]:
@@ -2144,7 +2146,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_mp(self, schema: 'Schema_MPTCP', *, options: 'Option') -> 'Data_MPTCP':  # pylint: disable=unused-argument
+    def _read_mode_mp(self, schema: Schema_MPTCP, *, options: Option) -> Data_MPTCP:  # pylint: disable=unused-argument
         """Read Multipath TCP option.
 
         Structure of ``MP-TCP`` [:rfc:`8684`]:
@@ -2181,7 +2183,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         data = meth(schema, options=options)
         return data
 
-    def _read_mptcp_unknown(self, schema: 'Schema_MPTCPUnknown', *, options: 'Option') -> 'Data_MPTCPUnknown':  # pylint: disable=unused-argument
+    def _read_mptcp_unknown(self, schema: Schema_MPTCPUnknown, *, options: Option) -> Data_MPTCPUnknown:  # pylint: disable=unused-argument
         """Read unknown MPTCP subtype.
 
         Arguments:
@@ -2200,7 +2202,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mptcp_capable(self, schema: 'Schema_MPTCPCapable', *, options: 'Option') -> 'Data_MPTCPCapable':  # pylint: disable=unused-argument
+    def _read_mptcp_capable(self, schema: Schema_MPTCPCapable, *, options: Option) -> Data_MPTCPCapable:  # pylint: disable=unused-argument
         """Read Multipath Capable option.
 
         Structure of ``MP_CAPABLE`` [:rfc:`8684`]:
@@ -2284,7 +2286,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mptcp_join(self, schema: 'Schema_MPTCPJoin', *, options: 'Option') -> 'Data_MPTCPJoin':
+    def _read_mptcp_join(self, schema: Schema_MPTCPJoin, *, options: Option) -> Data_MPTCPJoin:
         """Read Join Connection option.
 
         Arguments:
@@ -2306,7 +2308,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             return self._read_join_ack(schema, options=options)  # type: ignore[arg-type]
         raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] {schema.subtype}: invalid flags combination')
 
-    def _read_mptcp_dss(self, schema: 'Schema_MPTCPDSS', *, options: 'Option') -> 'Data_MPTCPDSS':  # pylint: disable=unused-argument
+    def _read_mptcp_dss(self, schema: Schema_MPTCPDSS, *, options: Option) -> Data_MPTCPDSS:  # pylint: disable=unused-argument
         """Read Data Sequence Signal (Data ACK and Data Sequence Mapping) option.
 
         Structure of ``DSS`` [:rfc:`8684`, section 3.3, figure 9]:
@@ -2390,7 +2392,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mptcp_addaddr(self, schema: 'Schema_MPTCPAddAddress', *, options: 'Option') -> 'Data_MPTCPAddAddress':  # pylint: disable=unused-argument
+    def _read_mptcp_addaddr(self, schema: Schema_MPTCPAddAddress, *, options: Option) -> Data_MPTCPAddAddress:  # pylint: disable=unused-argument
         """Read Add Address option.
 
         Structure of ``ADD_ADDR`` [:rfc:`8684`, section 3.4.1, figure 12]:
@@ -2445,7 +2447,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mptcp_remove(self, schema: 'Schema_MPTCPRemoveAddress', *, options: 'Option') -> 'Data_MPTCPRemoveAddress':  # pylint: disable=unused-argument
+    def _read_mptcp_remove(self, schema: Schema_MPTCPRemoveAddress, *, options: Option) -> Data_MPTCPRemoveAddress:  # pylint: disable=unused-argument
         """Read Remove Address option.
 
         Structure of ``REMOVE_ADDR`` [:rfc:`8684`, section 3.4.2, figure 13]:
@@ -2490,7 +2492,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         return data
 
-    def _read_mptcp_prio(self, schema: 'Schema_MPTCPPriority', *, options: 'Option') -> 'Data_MPTCPPriority':  # pylint: disable=unused-argument
+    def _read_mptcp_prio(self, schema: Schema_MPTCPPriority, *, options: Option) -> Data_MPTCPPriority:  # pylint: disable=unused-argument
         """Read Change Subflow Priority option.
 
         Structure of ``MP_PRIO`` [:rfc:`6824`, section 3.3.8, figure 11]:
@@ -2544,7 +2546,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         return data
 
-    def _read_mptcp_fail(self, schema: 'Schema_MPTCPFallback', *, options: 'Option') -> 'Data_MPTCPFallback':  # pylint: disable=unused-argument
+    def _read_mptcp_fail(self, schema: Schema_MPTCPFallback, *, options: Option) -> Data_MPTCPFallback:  # pylint: disable=unused-argument
         """Read Fallback option.
 
         Structure of ``MP_FAIL`` [:rfc:`8684`, section 3.7, figure 16]:
@@ -2585,7 +2587,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mptcp_fastclose(self, schema: 'Schema_MPTCPFastclose', options: 'Option') -> 'Data_MPTCPFastclose':  # pylint: disable=unused-argument
+    def _read_mptcp_fastclose(self, schema: Schema_MPTCPFastclose, options: Option) -> Data_MPTCPFastclose:  # pylint: disable=unused-argument
         """Read Fast Close option.
 
         Structure of ``MP_FASTCLOSE`` [:rfc:`8684`, section 3.5, figure 14]:
@@ -2634,7 +2636,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mptcp_tcprst(self, schema: 'Schema_MPTCPSubflowReset', *, options: 'Option') -> 'Data_MPTCPSubflowReset':  # pylint: disable=unused-argument
+    def _read_mptcp_tcprst(self, schema: Schema_MPTCPSubflowReset, *, options: Option) -> Data_MPTCPSubflowReset:  # pylint: disable=unused-argument
         """Read Subflow Reset option.
 
         Structure of ``MP_TCPRST`` [:rfc:`8684`, section 3.6, figure 15]:
@@ -2674,7 +2676,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_fastopen(self, schema: 'Schema_FastOpenCookie', *, options: 'Option') -> 'Data_FastOpenCookie':  # pylint: disable=unused-argument
+    def _read_mode_fastopen(self, schema: Schema_FastOpenCookie, *, options: Option) -> Data_FastOpenCookie:  # pylint: disable=unused-argument
         """Read Fast Open option.
 
         Structure of TCP ``FASTOPEN`` [:rfc:`7413`]:
@@ -2726,8 +2728,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_eno(self, schema: 'Schema_EncryptionNegotiation', *,
-                       options: 'Option') -> 'Data_EncryptionNegotiation':
+    def _read_mode_eno(self, schema: Schema_EncryptionNegotiation, *,
+                       options: Option) -> Data_EncryptionNegotiation:
         """Read TCP-ENO option.
 
         Structure of TCP ``ENO`` in a SYN segment [:rfc:`8547#section-4.1`]:
@@ -2826,8 +2828,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return Data_EncryptionNegotiation(kind=schema.kind, length=schema.length, suboptions=tuple(suboptions),
                                           data=b'')
 
-    def _read_mode_accecn(self, schema: 'Schema_AccurateECN', *,
-                          options: 'Option') -> 'Data_AccurateECN':  # pylint: disable=unused-argument
+    def _read_mode_accecn(self, schema: Schema_AccurateECN, *,
+                          options: Option) -> Data_AccurateECN:  # pylint: disable=unused-argument
         """Read Accurate ECN option.
 
         Structure of TCP ``AccECN0`` [:rfc:`9768#section-3.2.3`]:
@@ -2885,8 +2887,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_mode_exp(self, schema: 'Schema_Experimental', *,
-                       options: 'Option') -> 'Data_Experimental':  # pylint: disable=unused-argument
+    def _read_mode_exp(self, schema: Schema_Experimental, *,
+                       options: Option) -> Data_Experimental:  # pylint: disable=unused-argument
         """Read TCP experimental option.
 
         Structure of TCP experimental option, kind ``253`` or ``254``, with a
@@ -2963,9 +2965,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data=contents[size:],
         )
 
-    def _make_mode_donone(self, code: 'Enum_Option', opt: 'Optional[Data_UnassignedOption]' = None, *,
-                         data: 'bytes' = b'',
-                         **kwargs: 'Any') -> 'Schema_UnassignedOption':
+    def _make_mode_donone(self, code: Enum_Option, opt: Optional[Data_UnassignedOption] = None, *,
+                         data: bytes = b'',
+                         **kwargs: Any) -> Schema_UnassignedOption:
         """Make TCP unassigned option.
 
         Args:
@@ -2987,7 +2989,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data=data,
         )
 
-    def _make_mode_eool(self, code: 'Enum_Option', opt: 'Optional[Data_EndOfOptionList]' = None, **kwargs: 'Any') -> 'Schema_EndOfOptionList':
+    def _make_mode_eool(self, code: Enum_Option, opt: Optional[Data_EndOfOptionList] = None, **kwargs: Any) -> Schema_EndOfOptionList:
         """Make TCP End of Option List option.
 
         Args:
@@ -3004,7 +3006,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=1,
         )
 
-    def _make_mode_nop(self, code: 'Enum_Option', opt: 'Optional[Data_NoOperation]' = None, **kwargs: 'Any') -> 'Schema_NoOperation':
+    def _make_mode_nop(self, code: Enum_Option, opt: Optional[Data_NoOperation] = None, **kwargs: Any) -> Schema_NoOperation:
         """Make TCP NoOperation option.
 
         Args:
@@ -3021,9 +3023,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=1,
         )
 
-    def _make_mode_mss(self, code: 'Enum_Option', opt: 'Optional[Data_MaximumSegmentSize]' = None, *,
-                       mss: 'int' = 65535,  # reasonable default value
-                       **kwargs: 'Any') -> 'Schema_MaximumSegmentSize':
+    def _make_mode_mss(self, code: Enum_Option, opt: Optional[Data_MaximumSegmentSize] = None, *,
+                       mss: int = 65535,  # reasonable default value
+                       **kwargs: Any) -> Schema_MaximumSegmentSize:
         """Make TCP maximum segment size option.
 
         Args:
@@ -3048,9 +3050,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             mss=self._make_uint(mss, bits=16, name=f'[OptNo {code}] mss'),
         )
 
-    def _make_mode_ws(self, code: 'Enum_Option', opt: 'Optional[Data_WindowScale]' = None, *,
-                      shift: 'int' = 0,  # reasonable default value
-                      **kwargs: 'Any') -> 'Schema_WindowScale':
+    def _make_mode_ws(self, code: Enum_Option, opt: Optional[Data_WindowScale] = None, *,
+                      shift: int = 0,  # reasonable default value
+                      **kwargs: Any) -> Schema_WindowScale:
         """Make TCP window scale option.
 
         Args:
@@ -3075,8 +3077,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             shift=self._make_uint(shift, bits=8, name=f'[OptNo {code}] shift'),
         )
 
-    def _make_mode_sackpmt(self, code: 'Enum_Option', opt: 'Optional[Data_SACKPermitted]' = None,
-                           **kwargs: 'Any') -> 'Schema_SACKPermitted':
+    def _make_mode_sackpmt(self, code: Enum_Option, opt: Optional[Data_SACKPermitted] = None,
+                           **kwargs: Any) -> Schema_SACKPermitted:
         """Make TCP SACK permitted option.
 
         Args:
@@ -3093,9 +3095,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=2,
         )
 
-    def _make_mode_sack(self, code: 'Enum_Option', opt: 'Optional[Data_SACK]' = None, *,
-                        sack: 'Optional[list[tuple[int, int]]]' = None,
-                        **kwargs: 'Any') -> 'Schema_SACK':
+    def _make_mode_sack(self, code: Enum_Option, opt: Optional[Data_SACK] = None, *,
+                        sack: Optional[list[tuple[int, int]]] = None,
+                        **kwargs: Any) -> Schema_SACK:
         """Make TCP SACK option.
 
         Args:
@@ -3131,9 +3133,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             sack=sack_val,
         )
 
-    def _make_mode_echo(self, code: 'Enum_Option', opt: 'Optional[Data_Echo]' = None, *,
-                        data: 'bytes' = b'\x00\x00\x00\x00',
-                        **kwargs: 'Any') -> 'Schema_Echo':
+    def _make_mode_echo(self, code: Enum_Option, opt: Optional[Data_Echo] = None, *,
+                        data: bytes = b'\x00\x00\x00\x00',
+                        **kwargs: Any) -> Schema_Echo:
         """Make TCP echo option.
 
         Args:
@@ -3158,9 +3160,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data=self._make_octets(data, size=4, name=f'[OptNo {code}] data'),
         )
 
-    def _make_mode_echore(self, code: 'Enum_Option', opt: 'Optional[Data_EchoReply]' = None, *,
-                          data: 'bytes' = b'\x00\x00\x00\x00',
-                          **kwargs: 'Any') -> 'Schema_EchoReply':
+    def _make_mode_echore(self, code: Enum_Option, opt: Optional[Data_EchoReply] = None, *,
+                          data: bytes = b'\x00\x00\x00\x00',
+                          **kwargs: Any) -> Schema_EchoReply:
         """Make TCP echo reply option.
 
         Args:
@@ -3186,10 +3188,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @keyword_aliases({'timestamp': 'tsval', 'echo': 'tsecr'})
-    def _make_mode_ts(self, code: 'Enum_Option', opt: 'Optional[Data_Timestamps]' = None, *,
-                      tsval: 'int' = 0,
-                      tsecr: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_Timestamps':
+    def _make_mode_ts(self, code: Enum_Option, opt: Optional[Data_Timestamps] = None, *,
+                      tsval: int = 0,
+                      tsecr: int = 0,
+                      **kwargs: Any) -> Schema_Timestamps:
         """Make TCP timestamps option.
 
         Args:
@@ -3224,8 +3226,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             reply=self._make_uint(tsecr, bits=32, name=f'[OptNo {code}] tsecr'),
         )
 
-    def _make_mode_poc(self, code: 'Enum_Option', opt: 'Optional[Data_PartialOrderConnectionPermitted]' = None,
-                       **kwargs: 'Any') -> 'Schema_PartialOrderConnectionPermitted':
+    def _make_mode_poc(self, code: Enum_Option, opt: Optional[Data_PartialOrderConnectionPermitted] = None,
+                       **kwargs: Any) -> Schema_PartialOrderConnectionPermitted:
         """Make TCP partial order connection option.
 
         Args:
@@ -3242,11 +3244,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=2,
         )
 
-    def _make_mode_pocsp(self, code: 'Enum_Option', opt: 'Optional[Data_PartialOrderServiceProfile]' = None, *,
-                         start: 'bool' = False,
-                         end: 'bool' = False,
-                         reserved: 'int' = 0,
-                         **kwargs: 'Any') -> 'Schema_PartialOrderServiceProfile':
+    def _make_mode_pocsp(self, code: Enum_Option, opt: Optional[Data_PartialOrderServiceProfile] = None, *,
+                         start: bool = False,
+                         end: bool = False,
+                         reserved: int = 0,
+                         **kwargs: Any) -> Schema_PartialOrderServiceProfile:
         """Make TCP partial order connection service profile option.
 
         Args:
@@ -3280,9 +3282,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @keyword_aliases({'cc': 'count'})
-    def _make_mode_cc(self, code: 'Enum_Option', opt: 'Optional[Data_CC]' = None, *,
-                      count: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_CC':
+    def _make_mode_cc(self, code: Enum_Option, opt: Optional[Data_CC] = None, *,
+                      count: int = 0,
+                      **kwargs: Any) -> Schema_CC:
         """Make TCP connection count option.
 
         Args:
@@ -3314,9 +3316,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @keyword_aliases({'cc': 'count'})
-    def _make_mode_ccnew(self, code: 'Enum_Option', opt: 'Optional[Data_CCNew]' = None, *,
-                         count: 'int' = 0,
-                         **kwargs: 'Any') -> 'Schema_CCNew':
+    def _make_mode_ccnew(self, code: Enum_Option, opt: Optional[Data_CCNew] = None, *,
+                         count: int = 0,
+                         **kwargs: Any) -> Schema_CCNew:
         """Make TCP connection count new option.
 
         Args:
@@ -3348,9 +3350,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @keyword_aliases({'cc': 'count'})
-    def _make_mode_ccecho(self, code: 'Enum_Option', opt: 'Optional[Data_CCEcho]' = None, *,
-                          count: 'int' = 0,
-                          **kwargs: 'Any') -> 'Schema_CCEcho':
+    def _make_mode_ccecho(self, code: Enum_Option, opt: Optional[Data_CCEcho] = None, *,
+                          count: int = 0,
+                          **kwargs: Any) -> Schema_CCEcho:
         """Make TCP connection count echo option.
 
         Args:
@@ -3382,9 +3384,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @keyword_aliases({'chksum': 'algorithm'})
-    def _make_mode_chkreq(self, code: 'Enum_Option', opt: 'Optional[Data_AlternateChecksumRequest]' = None, *,
-                          algorithm: 'Enum_Checksum | int' = Enum_Checksum.TCP_checksum,
-                          **kwargs: 'Any') -> 'Schema_AlternateChecksumRequest':
+    def _make_mode_chkreq(self, code: Enum_Option, opt: Optional[Data_AlternateChecksumRequest] = None, *,
+                          algorithm: Enum_Checksum | int = Enum_Checksum.TCP_checksum,
+                          **kwargs: Any) -> Schema_AlternateChecksumRequest:
         """Make TCP alternate checksum request option.
 
         Args:
@@ -3416,9 +3418,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             algorithm=self._make_index(algorithm, Enum_Checksum, bits=8, name=f'[OptNo {code}] algorithm'),
         )
 
-    def _make_mode_chksum(self, code: 'Enum_Option', opt: 'Optional[Data_AlternateChecksumData]' = None, *,
-                          data: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_AlternateChecksumData':
+    def _make_mode_chksum(self, code: Enum_Option, opt: Optional[Data_AlternateChecksumData] = None, *,
+                          data: bytes = b'',
+                          **kwargs: Any) -> Schema_AlternateChecksumData:
         """Make TCP alternate checksum data option.
 
         Args:
@@ -3440,9 +3442,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data=data,
         )
 
-    def _make_mode_sig(self, code: 'Enum_Option', opt: 'Optional[Data_MD5Signature]' = None, *,
-                       digest: 'bytes' = bytes(16),
-                       **kwargs: 'Any') -> 'Schema_MD5Signature':
+    def _make_mode_sig(self, code: Enum_Option, opt: Optional[Data_MD5Signature] = None, *,
+                       digest: bytes = bytes(16),
+                       **kwargs: Any) -> Schema_MD5Signature:
         """Make TCP MD5 signature option.
 
         Args:
@@ -3467,17 +3469,17 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             digest=self._make_octets(digest, size=16, name=f'[OptNo {code}] digest'),
         )
 
-    def _make_mode_scps(self, code: 'Enum_Option',
-                        opt: 'Optional[Data_SCPSCapabilities | Data_SCPSExtendedCapabilities]' = None, *,
-                        bets: 'bool' = False,
-                        sn1: 'bool' = False,
-                        sn2: 'bool' = False,
-                        com: 'bool' = False,
-                        nlts: 'bool' = False,
-                        reserved: 'int' = 0,
-                        connection_id: 'int' = 0,
-                        capabilities: 'Optional[Iterable[Mapping[str, Any]]]' = None,
-                        **kwargs: 'Any') -> 'Schema_SCPSCapabilities':
+    def _make_mode_scps(self, code: Enum_Option,
+                        opt: Optional[Data_SCPSCapabilities | Data_SCPSExtendedCapabilities] = None, *,
+                        bets: bool = False,
+                        sn1: bool = False,
+                        sn2: bool = False,
+                        com: bool = False,
+                        nlts: bool = False,
+                        reserved: int = 0,
+                        connection_id: int = 0,
+                        capabilities: Optional[Iterable[Mapping[str, Any]]] = None,
+                        **kwargs: Any) -> Schema_SCPSCapabilities:
         """Make TCP SCPS Capabilities option.
 
         ``capabilities`` makes an extended option (CCSDS 714.0-B-2 section 3.2.5), each
@@ -3569,11 +3571,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             raise ProtocolError(f'{self.alias}: invalid {where}: extended, with the standard Length of 4')
         return Schema_SCPSCapabilities(kind=code, length=2 + len(contents), contents=bytes(contents))
 
-    def _make_mode_snack(self, code: 'Enum_Option', opt: 'Optional[Data_SNACK]' = None, *,
-                         offset: 'int' = 0,
-                         size: 'int' = 0,
-                         bitvector: 'bytes' = b'',
-                         **kwargs: 'Any') -> 'Schema_SNACK':
+    def _make_mode_snack(self, code: Enum_Option, opt: Optional[Data_SNACK] = None, *,
+                         offset: int = 0,
+                         size: int = 0,
+                         bitvector: bytes = b'',
+                         **kwargs: Any) -> Schema_SNACK:
         """Make TCP selective negative acknowledgement option.
 
         Args:
@@ -3604,8 +3606,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                             offset=self._make_uint(offset, bits=16, name=f'{where} offset'),
                             size=self._make_uint(size, bits=16, name=f'{where} size'), bitvector=bytes(bitvector))
 
-    def _make_mode_recbound(self, code: 'Enum_Option', opt: 'Optional[Data_RecordBoundary]' = None,
-                            **kwargs: 'Any') -> 'Schema_RecordBoundary':
+    def _make_mode_recbound(self, code: Enum_Option, opt: Optional[Data_RecordBoundary] = None,
+                            **kwargs: Any) -> Schema_RecordBoundary:
         """Make TCP record boundary option.
 
         Args:
@@ -3621,8 +3623,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         """
         return Schema_RecordBoundary(kind=code, length=2)
 
-    def _make_mode_correxp(self, code: 'Enum_Option', opt: 'Optional[Data_CorruptionExperienced]' = None,
-                           **kwargs: 'Any') -> 'Schema_CorruptionExperienced':
+    def _make_mode_correxp(self, code: Enum_Option, opt: Optional[Data_CorruptionExperienced] = None,
+                           **kwargs: Any) -> Schema_CorruptionExperienced:
         """Make TCP corruption experienced option.
 
         Args:
@@ -3639,13 +3641,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return Schema_CorruptionExperienced(kind=code, length=2)
 
     @keyword_aliases({'req_rate': 'rate', 'ttl_diff': 'diff'})
-    def _make_mode_qs(self, code: 'Enum_Option', opt: 'Optional[Data_QuickStartResponse]' = None, *,
-                      rate: 'int' = 0,
-                      diff: 'timedelta | int' = 0,
-                      nonce: 'int' = 0,
-                      reserved: 'int' = 0,
-                      nonce_reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_QuickStartResponse':
+    def _make_mode_qs(self, code: Enum_Option, opt: Optional[Data_QuickStartResponse] = None, *,
+                      rate: int = 0,
+                      diff: timedelta | int = 0,
+                      nonce: int = 0,
+                      reserved: int = 0,
+                      nonce_reserved: int = 0,
+                      **kwargs: Any) -> Schema_QuickStartResponse:
         """Make TCP quick start response option.
 
         Args:
@@ -3703,10 +3705,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             },
         )
 
-    def _make_mode_timeout(self, code: 'Enum_Option', opt: 'Optional[Data_UserTimeout]' = None, *,
-                           timeout: 'timedelta | int' = 0,
-                           granularity: 'Optional[bool]' = None,
-                           **kwargs: 'Any') -> 'Schema_UserTimeout':
+    def _make_mode_timeout(self, code: Enum_Option, opt: Optional[Data_UserTimeout] = None, *,
+                           timeout: timedelta | int = 0,
+                           granularity: Optional[bool] = None,
+                           **kwargs: Any) -> Schema_UserTimeout:
         """Make TCP user timeout option.
 
         Args:
@@ -3761,11 +3763,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             },
         )
 
-    def _make_mode_ao(self, code: 'Enum_Option', opt: 'Optional[Data_Authentication]' = None, *,
-                      key_id: 'int' = 0,
-                      next_key_id: 'int' = 0,
-                      mac: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_Authentication':
+    def _make_mode_ao(self, code: Enum_Option, opt: Optional[Data_Authentication] = None, *,
+                      key_id: int = 0,
+                      next_key_id: int = 0,
+                      mac: bytes = b'',
+                      **kwargs: Any) -> Schema_Authentication:
         """Make TCP authentication option.
 
         Args:
@@ -3798,9 +3800,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @_forwards_keywords
-    def _make_mode_mp(self, code: 'Enum_Option', opt: 'Optional[Data_MPTCP]' = None, *,
-                      subtype: 'Enum_MPTCPOption | int' = Enum_MPTCPOption.MP_CAPABLE,
-                      **kwargs: 'Any') -> 'Schema_MPTCP':
+    def _make_mode_mp(self, code: Enum_Option, opt: Optional[Data_MPTCP] = None, *,
+                      subtype: Enum_MPTCPOption | int = Enum_MPTCPOption.MP_CAPABLE,
+                      **kwargs: Any) -> Schema_MPTCP:
         """Make multipath TCP option.
 
         Args:
@@ -3838,9 +3840,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         schema.subtype = subtype_val
         return schema
 
-    def _make_mptcp_unknown(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPUnknown]' = None, *,
-                            data: 'bytes' = b'\x00',
-                            **kwargs: 'Any') -> 'Schema_MPTCPUnknown':
+    def _make_mptcp_unknown(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPUnknown] = None, *,
+                            data: bytes = b'\x00',
+                            **kwargs: Any) -> Schema_MPTCPUnknown:
         """Make unknown multipath TCP option.
 
         Args:
@@ -3876,19 +3878,19 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
     @keyword_aliases({'flags': {'req': 'flag_req', 'ext': 'flag_ext', 'deny_join': 'flag_deny_join',
                                 'reserved': 'flag_reserved', 'hsa': 'flag_hsa'}})
-    def _make_mptcp_capable(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPCapable]' = None, *,
-                            version: 'int' = 0,
-                            flag_req: 'bool' = False,
-                            flag_ext: 'bool' = False,
-                            flag_deny_join: 'bool' = False,
-                            flag_reserved: 'int' = 0,
-                            flag_hsa: 'bool' = False,
-                            skey: 'Optional[int] | NoValueType' = NO_VALUE,
-                            rkey: 'Optional[int] | NoValueType' = NO_VALUE,
-                            dl_len: 'Optional[int]' = None,
-                            checksum: 'Optional[bytes]' = None,
-                            data: 'Optional[bytes]' = None,
-                            **kwargs: 'Any') -> 'Schema_MPTCPCapable':
+    def _make_mptcp_capable(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPCapable] = None, *,
+                            version: int = 0,
+                            flag_req: bool = False,
+                            flag_ext: bool = False,
+                            flag_deny_join: bool = False,
+                            flag_reserved: int = 0,
+                            flag_hsa: bool = False,
+                            skey: Optional[int] | NoValueType = NO_VALUE,
+                            rkey: Optional[int] | NoValueType = NO_VALUE,
+                            dl_len: Optional[int] = None,
+                            checksum: Optional[bytes] = None,
+                            data: Optional[bytes] = None,
+                            **kwargs: Any) -> Schema_MPTCPCapable:
         """Make multipath TCP capable option.
 
         Each field is present only if every field before it is, which selects
@@ -4016,7 +4018,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @_forwards_keywords
-    def _make_mptcp_join(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPJoin]' = None, **kwargs: 'Any') -> 'Schema_MPTCPJoin':
+    def _make_mptcp_join(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPJoin] = None, **kwargs: Any) -> Schema_MPTCPJoin:
         """Make multipath TCP join option.
 
         Args:
@@ -4046,17 +4048,17 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         self._check_builder(maker, kwargs, name=f'[OptNo {Enum_Option.Multipath_TCP}] {subtype}:', positional=2)
         return maker(subtype, opt, **kwargs)
 
-    def _make_mptcp_dss(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPDSS]' = None, *,
-                        reserved: 'int' = 0,
-                        data_fin: 'bool' = False,
-                        ack_wide: 'Optional[bool]' = None,
-                        ack: 'Optional[int]' = None,
-                        dsn_wide: 'Optional[bool]' = None,
-                        dsn: 'Optional[int]' = None,
-                        ssn: 'Optional[int]' = None,
-                        dl_len: 'Optional[int]' = None,
-                        checksum: 'Optional[bytes]' = None,
-                        **kwargs: 'Any') -> 'Schema_MPTCPDSS':
+    def _make_mptcp_dss(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPDSS] = None, *,
+                        reserved: int = 0,
+                        data_fin: bool = False,
+                        ack_wide: Optional[bool] = None,
+                        ack: Optional[int] = None,
+                        dsn_wide: Optional[bool] = None,
+                        dsn: Optional[int] = None,
+                        ssn: Optional[int] = None,
+                        dl_len: Optional[int] = None,
+                        checksum: Optional[bytes] = None,
+                        **kwargs: Any) -> Schema_MPTCPDSS:
         """Make multipath TCP DSS option.
 
         Args:
@@ -4141,14 +4143,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             checksum=None if checksum is None else self._make_octets(checksum, size=2, name=f'{where} checksum'),
         )
 
-    def _make_mptcp_addaddr(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPAddAddress]' = None, *,
-                             reserved: 'Optional[int]' = None,
-                             echo: 'Optional[bool]' = None,
-                             addr_id: 'int' = 0,
-                             addr: 'IPv4Address | IPv6Address | int | bytes | str' = '0.0.0.0',  # nosec: B104
-                             port: 'Optional[int]' = None,
-                             hmac: 'Optional[bytes]' = None,
-                             **kwargs: 'Any') -> 'Schema_MPTCPAddAddress':
+    def _make_mptcp_addaddr(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPAddAddress] = None, *,
+                             reserved: Optional[int] = None,
+                             echo: Optional[bool] = None,
+                             addr_id: int = 0,
+                             addr: IPv4Address | IPv6Address | int | bytes | str = '0.0.0.0',  # nosec: B104
+                             port: Optional[int] = None,
+                             hmac: Optional[bytes] = None,
+                             **kwargs: Any) -> Schema_MPTCPAddAddress:
         """Make multipath TCP add address option.
 
         Args:
@@ -4218,10 +4220,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             hmac=hmac,
         )
 
-    def _make_mptcp_remove(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPRemoveAddress]' = None, *,
-                           reserved: 'int' = 0,
-                           addr_id: 'Optional[list[int]]' = None,
-                           **kwargs: 'Any') -> 'Schema_MPTCPRemoveAddress':
+    def _make_mptcp_remove(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPRemoveAddress] = None, *,
+                           reserved: int = 0,
+                           addr_id: Optional[list[int]] = None,
+                           **kwargs: Any) -> Schema_MPTCPRemoveAddress:
         """Make multipath TCP remove address option.
 
         Args:
@@ -4260,11 +4262,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             addr_id=addr_id_list,
         )
 
-    def _make_mptcp_prio(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPPriority]' = None, *,
-                             reserved: 'int' = 0,
-                             backup: 'bool' = False,
-                             addr_id: 'Optional[int]' = None,
-                             **kwargs: 'Any') -> 'Schema_MPTCPPriority':
+    def _make_mptcp_prio(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPPriority] = None, *,
+                             reserved: int = 0,
+                             backup: bool = False,
+                             addr_id: Optional[int] = None,
+                             **kwargs: Any) -> Schema_MPTCPPriority:
         """Make multipath TCP priority option.
 
         Args:
@@ -4304,10 +4306,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             addr_id=None if addr_id is None else self._make_uint(addr_id, bits=8, name=f'{where} addr_id'),
         )
 
-    def _make_mptcp_fail(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPFallback]' = None, *,
-                         reserved: 'int' = 0,
-                         dsn: 'int' = 0,
-                         **kwargs: 'Any') -> 'Schema_MPTCPFallback':
+    def _make_mptcp_fail(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPFallback] = None, *,
+                         reserved: int = 0,
+                         dsn: int = 0,
+                         **kwargs: Any) -> Schema_MPTCPFallback:
         """Make multipath TCP fail option.
 
         Args:
@@ -4341,10 +4343,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
 
     @keyword_aliases({'rkey': 'key'})
-    def _make_mptcp_fastclose(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPFastclose]' = None, *,
-                              reserved: 'int' = 0,
-                              key: 'int' = 0,
-                              **kwargs: 'Any') -> 'Schema_MPTCPFastclose':
+    def _make_mptcp_fastclose(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPFastclose] = None, *,
+                              reserved: int = 0,
+                              key: int = 0,
+                              **kwargs: Any) -> Schema_MPTCPFastclose:
         """Make multipath TCP fastclose option.
 
         Args:
@@ -4383,11 +4385,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             key=self._make_uint(key, bits=64, name=f'{where} key'),
         )
 
-    def _make_mptcp_tcprst(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPSubflowReset]' = None, *,
-                           reserved: 'int' = 0,
-                           transient: 'bool' = False,
-                           reason: 'Enum_MPTCPRSTReason | int' = Enum_MPTCPRSTReason.Unspecified_error,
-                           **kwargs: 'Any') -> 'Schema_MPTCPSubflowReset':
+    def _make_mptcp_tcprst(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPSubflowReset] = None, *,
+                           reserved: int = 0,
+                           transient: bool = False,
+                           reason: Enum_MPTCPRSTReason | int = Enum_MPTCPRSTReason.Unspecified_error,
+                           **kwargs: Any) -> Schema_MPTCPSubflowReset:
         """Make multipath TCP subflow reset option.
 
         Args:
@@ -4425,9 +4427,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             reason=self._make_index(reason, Enum_MPTCPRSTReason, bits=8, name=f'{where} reason'),
         )
 
-    def _make_mode_fastopen(self, code: 'Enum_Option', opt: 'Optional[Data_FastOpenCookie]' = None, *,
-                            cookie: 'Optional[bytes]' = None,
-                            **kwargs: 'Any') -> 'Schema_FastOpenCookie':
+    def _make_mode_fastopen(self, code: Enum_Option, opt: Optional[Data_FastOpenCookie] = None, *,
+                            cookie: Optional[bytes] = None,
+                            **kwargs: Any) -> Schema_FastOpenCookie:
         """Make TCP Fast Open option.
 
         Args:
@@ -4449,10 +4451,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             cookie=cookie,
         )
 
-    def _make_mode_eno(self, code: 'Enum_Option', opt: 'Optional[Data_EncryptionNegotiation]' = None, *,
-                       suboptions: 'Optional[Iterable[Mapping[str, Any]]]' = None,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_EncryptionNegotiation':
+    def _make_mode_eno(self, code: Enum_Option, opt: Optional[Data_EncryptionNegotiation] = None, *,
+                       suboptions: Optional[Iterable[Mapping[str, Any]]] = None,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_EncryptionNegotiation:
         """Make TCP-ENO option.
 
         A suboption is a mapping of the fields of
@@ -4537,12 +4539,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             contents=bytes(contents),
         )
 
-    def _make_mode_accecn(self, code: 'Enum_Option', opt: 'Optional[Data_AccurateECN]' = None, *,
-                          ee0b: 'Optional[int]' = None,
-                          eceb: 'Optional[int]' = None,
-                          ee1b: 'Optional[int]' = None,
-                          padding: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_AccurateECN':
+    def _make_mode_accecn(self, code: Enum_Option, opt: Optional[Data_AccurateECN] = None, *,
+                          ee0b: Optional[int] = None,
+                          eceb: Optional[int] = None,
+                          ee1b: Optional[int] = None,
+                          padding: bytes = b'',
+                          **kwargs: Any) -> Schema_AccurateECN:
         """Make Accurate ECN option.
 
         The fields are written in the order ``code`` gives, ``EE0B``, ``ECEB``
@@ -4600,10 +4602,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             data=data,
         )
 
-    def _make_mode_exp(self, code: 'Enum_Option', opt: 'Optional[Data_Experimental]' = None, *,
-                       exid: 'Optional[Enum_ExID | int]' = None,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_Experimental':
+    def _make_mode_exp(self, code: Enum_Option, opt: Optional[Data_Experimental] = None, *,
+                       exid: Optional[Enum_ExID | int] = None,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_Experimental:
         """Make TCP experimental option.
 
         Args:
@@ -4661,7 +4663,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                        structural=True)
         return Schema_Experimental(kind=code, length=2 + len(contents), contents=contents)
 
-    def _read_join_syn(self, schema: 'Schema_MPTCPJoinSYN', *, options: 'Option') -> 'Data_MPTCPJoinSYN':  # pylint: disable=unused-argument
+    def _read_join_syn(self, schema: Schema_MPTCPJoinSYN, *, options: Option) -> Data_MPTCPJoinSYN:  # pylint: disable=unused-argument
         """Read Join Connection option for Initial SYN.
 
         Structure of ``MP_JOIN-SYN`` [:rfc:`8684`, section 3.2, figure 5]:
@@ -4706,7 +4708,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_join_synack(self, schema: 'Schema_MPTCPJoinSYNACK', options: 'Option') -> 'Data_MPTCPJoinSYNACK':  # pylint: disable=unused-argument
+    def _read_join_synack(self, schema: Schema_MPTCPJoinSYNACK, options: Option) -> Data_MPTCPJoinSYNACK:  # pylint: disable=unused-argument
         """Read Join Connection option for Responding SYN/ACK.
 
         Structure of ``MP_JOIN-SYN/ACK`` [:rfc:`8684`, section 3.2, figure 6]:
@@ -4760,7 +4762,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _read_join_ack(self, schema: 'Schema_MPTCPJoinACK', *, options: 'Option') -> 'Data_MPTCPJoinACK':  # pylint: disable=unused-argument
+    def _read_join_ack(self, schema: Schema_MPTCPJoinACK, *, options: Option) -> Data_MPTCPJoinACK:  # pylint: disable=unused-argument
         """Read Join Connection option for Third ACK.
 
         Structure of ``MP_JOIN-ACK`` [:rfc:`8684`, section 3.2, figure 7]:
@@ -4804,13 +4806,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
-    def _make_join_syn(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPJoinSYN]' = None, *,
-                       reserved: 'int' = 0,
-                       backup: 'bool' = False,
-                       addr_id: 'int' = 0,
-                       token: 'int' = 0,
-                       nonce: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_MPTCPJoinSYN':
+    def _make_join_syn(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPJoinSYN] = None, *,
+                       reserved: int = 0,
+                       backup: bool = False,
+                       addr_id: int = 0,
+                       token: int = 0,
+                       nonce: int = 0,
+                       **kwargs: Any) -> Schema_MPTCPJoinSYN:
         """Make multipath TCP join SYN option.
 
         Args:
@@ -4851,13 +4853,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             nonce=self._make_uint(nonce, bits=32, name=f'{where} nonce'),
         )
 
-    def _make_join_synack(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPJoinSYNACK]' = None, *,
-                          reserved: 'int' = 0,
-                          backup: 'bool' = False,
-                          addr_id: 'int' = 0,
-                          hmac: 'bytes' = bytes(8),
-                          nonce: 'int' = 0,
-                          **kwargs: 'Any') -> 'Schema_MPTCPJoinSYNACK':
+    def _make_join_synack(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPJoinSYNACK] = None, *,
+                          reserved: int = 0,
+                          backup: bool = False,
+                          addr_id: int = 0,
+                          hmac: bytes = bytes(8),
+                          nonce: int = 0,
+                          **kwargs: Any) -> Schema_MPTCPJoinSYNACK:
         """Make multipath TCP join SYN/ACK option.
 
         Args:
@@ -4903,10 +4905,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             nonce=self._make_uint(nonce, bits=32, name=f'{where} nonce'),
         )
 
-    def _make_join_ack(self, subtype: 'Enum_MPTCPOption', opt: 'Optional[Data_MPTCPJoinACK]' = None, *,
-                       reserved: 'int' = 0,
-                       hmac: 'bytes' = bytes(20),
-                       **kwargs: 'Any') -> 'Schema_MPTCPJoinACK':
+    def _make_join_ack(self, subtype: Enum_MPTCPOption, opt: Optional[Data_MPTCPJoinACK] = None, *,
+                       reserved: int = 0,
+                       hmac: bytes = bytes(20),
+                       **kwargs: Any) -> Schema_MPTCPJoinACK:
         """Make multipath TCP join ACK option.
 
         Args:
@@ -4941,7 +4943,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             hmac=self._make_octets(hmac, size=20, name=f'{where} hmac'),
         )
 
-    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+    def _reread_option(self, octets: bytes) -> Optional[Data_Option]:
         """Read the octets of one option as a segment of these SYN and ACK flags reads them.
 
         Args:

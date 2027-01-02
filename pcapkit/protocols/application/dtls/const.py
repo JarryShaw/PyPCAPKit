@@ -4,6 +4,7 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
 
 from pcapkit.protocols.application.ssl.const import _DTLSV1_0_VERSION
 

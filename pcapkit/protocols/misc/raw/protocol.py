@@ -10,6 +10,8 @@ an extractor for unknown protocols, and constructs a
 :class:`~pcapkit.protocols.protocol.Protocol` like object.
 
 """
+from __future__ import annotations
+
 import io
 from typing import TYPE_CHECKING, overload
 
@@ -36,19 +38,19 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
 
     # name of current protocol
     @property
-    def name(self) -> 'Literal["Unknown"]':
+    def name(self) -> Literal["Unknown"]:
         """Name of current protocol."""
         return 'Unknown'
 
     # header length of current protocol
     @property
-    def length(self) -> 'Literal[0]':
+    def length(self) -> Literal[0]:
         """Header length of current protocol."""
         return 0
 
     # name of next layer protocol
     @property
-    def protocol(self) -> 'NoReturn':
+    def protocol(self) -> NoReturn:
         """Name of next layer protocol.
 
         Raises:
@@ -61,8 +63,8 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, error: 'Optional[str]' = None,  # pylint: disable=arguments-differ
-             alias: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_Raw':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, error: Optional[str] = None,  # pylint: disable=arguments-differ
+             alias: Optional[int] = None, **kwargs: Any) -> Data_Raw:  # pylint: disable=unused-argument
         """Read raw packet data.
 
         Args:
@@ -84,8 +86,8 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
         return raw
 
     def make(self, *,
-             packet: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_Raw':
+             packet: bytes = b'',
+             **kwargs: Any) -> Schema_Raw:
         """Make raw packet data.
 
         Args:
@@ -101,7 +103,7 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
         )
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -115,12 +117,12 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
     ##########################################################################
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         When :mod:`pcapkit` meets a malformed packet, or a layer past a
@@ -177,7 +179,7 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_Raw') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_Raw) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         ``protocol`` is passed on, as given, as the ``alias`` :meth:`read` takes.

@@ -18,6 +18,7 @@ inside, and the joined lines of a ``#:`` comment would render it with a space
 in it. The Cisco references for ``Umbrella Ident`` and ``DeviceID`` are such.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -38,7 +39,7 @@ class Option(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/dns-parameters/dns-parameters-11.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

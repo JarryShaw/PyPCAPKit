@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for OSPFv3 protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def _ospfv3_option(pkt: 'OSPFv3', bit: 'int') -> 'bool':
+def _ospfv3_option(pkt: OSPFv3, bit: int) -> bool:
     """Whether a Hello or DD packet sets ``bit`` of its Options (:rfc:`5340#appendix-A.3.2`,
     :rfc:`5340#appendix-A.3.3`)."""
     # NOTE: A rebuild holds the body as its next layer, a parse as octets.
@@ -35,7 +36,7 @@ def _ospfv3_option(pkt: 'OSPFv3', bit: 'int') -> 'bool':
             and bool(int.from_bytes(body[offset:offset + 3], 'big') & bit))
 
 
-def _ospfv3_at(pkt: 'OSPFv3') -> 'bool':
+def _ospfv3_at(pkt: OSPFv3) -> bool:
     """Whether an Authentication Trailer follows: as the AT-bit says in a Hello or DD
     packet (:rfc:`7166#section-2.1`), and in any other as
     :data:`~pcapkit.utilities.config.OSPFV3_EXPECT_AT` says."""
@@ -44,9 +45,9 @@ def _ospfv3_at(pkt: 'OSPFv3') -> 'bool':
     return config.OSPFV3_EXPECT_AT
 
 
-def _block_size(offset: 'int', unit: 'int') -> 'Callable[[Schema, bytes], int]':
+def _block_size(offset: int, unit: int) -> Callable[[Schema, bytes], int]:
     """Size a block by the 16-bit length at ``offset``, counted in ``unit`` octets."""
-    def size(pkt: 'Schema', block: 'bytes') -> 'int':  # pylint: disable=unused-argument
+    def size(pkt: Schema, block: bytes) -> int:  # pylint: disable=unused-argument
         return int.from_bytes(block[offset:offset + 2], 'big') * unit if len(block) >= offset + 2 else len(block)
     return size
 
@@ -76,31 +77,31 @@ class OSPFv3(Schema):
     """
 
     #: Version.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Type.
-    type: 'Enum_Packet' = EnumField(length=1, namespace=Enum_Packet)
+    type: Enum_Packet = EnumField(length=1, namespace=Enum_Packet)
     #: Length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Router ID.
-    router_id: 'IPv4Address' = IPv4AddressField()
+    router_id: IPv4Address = IPv4AddressField()
     #: Area ID.
-    area_id: 'IPv4Address' = IPv4AddressField()
+    area_id: IPv4Address = IPv4AddressField()
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Instance ID.
-    instance_id: 'Enum_V3InstanceID' = EnumField(length=1, namespace=Enum_V3InstanceID)
+    instance_id: Enum_V3InstanceID = EnumField(length=1, namespace=Enum_V3InstanceID)
     #: Reserved octet.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'] - 16)
+    payload: bytes = PayloadField(length=lambda pkt: pkt['length'] - 16)
     #: Octets captured past the Packet Length; compare
     #: :attr:`OSPFv2.trailer <pcapkit.protocols.application.ospfv2.schema.OSPFv2.trailer>`.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, 16, trailing=(LLS, AT))
+    trailer: bytes = Extent('length', Covers.PACKET, 16, trailing=(LLS, AT))
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_Packet', length: 'int',
-                     router_id: 'IPv4Address | bytes | str | int',
-                     area_id: 'IPv4Address | bytes | str | int',
-                     checksum: 'bytes', instance_id: 'Enum_V3InstanceID', reserved: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, version: int, type: Enum_Packet, length: int,
+                     router_id: IPv4Address | bytes | str | int,
+                     area_id: IPv4Address | bytes | str | int,
+                     checksum: bytes, instance_id: Enum_V3InstanceID, reserved: bytes,
+                     payload: bytes | ProtocolBase | Schema,
+                     trailer: bytes = b'') -> None: ...

@@ -13,6 +13,8 @@ constants are bare ``INTEGER`` values, tagged with no type: see
 :func:`partition`.
 
 """
+from __future__ import annotations
+
 import importlib
 from typing import TYPE_CHECKING
 
@@ -24,7 +26,7 @@ if TYPE_CHECKING:
 __all__ = ['ProcedureCode']
 
 
-def partition(crawler: 'Any') -> 'tuple[list[tuple[str, int]], list[tuple[str, int]]]':
+def partition(crawler: Any) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
     """Split SABP's ``id-`` constants into procedure codes and protocol IE IDs.
 
     3GPP TS 25.419 declares both as bare ``INTEGER`` values, so an ``id-``
@@ -72,7 +74,7 @@ class ProcedureCode(NGAP_ProcedureCode):
 
     ASN1 = 'SABP'
 
-    def _request(self) -> 'list[tuple[str, int]]':  # type: ignore[override]
+    def _request(self) -> list[tuple[str, int]]:  # type: ignore[override]
         """Read the assignment from |pycrate|_'s compiled SABP specification.
 
         Returns:

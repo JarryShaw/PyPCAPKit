@@ -47,6 +47,8 @@ it.
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 import ipaddress
 from typing import TYPE_CHECKING
@@ -146,17 +148,17 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Network Time Protocol"]':
+    def name(self) -> Literal["Network Time Protocol"]:
         """Name of current protocol."""
         return 'Network Time Protocol'
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol, naming the version :meth:`read` read."""
         return self._alias
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Length of the message, its header and the octets after it."""
         return self._length
 
@@ -165,7 +167,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["NTP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["NTP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -174,7 +176,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         """
         return ('NTP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_NTPMessage':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_NTPMessage:  # pylint: disable=unused-argument
         """Read an NTP message.
 
         Structure of an NTP message header [:rfc:`5905#section-7.3`]:
@@ -258,23 +260,23 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         return ntp
 
     def make(self, *,
-             leap: 'Enum_LeapIndicator | int' = Enum_LeapIndicator.No_Warning,
-             version: 'int' = 4,
-             mode: 'Enum_Mode | int' = Enum_Mode.Client,
-             stratum: 'int' = 0,
-             poll: 'int' = 0,
-             precision: 'int' = 0,
-             root_delay: 'float' = 0,
-             root_dispersion: 'float' = 0,
-             reference_id: 'Optional[Enum_ReferenceID | Enum_KissCode | str | ipaddress.IPv4Address | bytes]' = None,  # pylint: disable=line-too-long
-             reference_timestamp: 'NTPTimestamp | Mapping[str, int] | int' = 0,
-             origin_timestamp: 'NTPTimestamp | Mapping[str, int] | int' = 0,
-             receive_timestamp: 'NTPTimestamp | Mapping[str, int] | int' = 0,
-             transmit_timestamp: 'NTPTimestamp | Mapping[str, int] | int' = 0,
-             extension_fields: 'Optional[Iterable[Data_ExtensionField | Mapping[str, Any]]]' = None,
-             key_id: 'Optional[int]' = None,
-             digest: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_NTPMessage':
+             leap: Enum_LeapIndicator | int = Enum_LeapIndicator.No_Warning,
+             version: int = 4,
+             mode: Enum_Mode | int = Enum_Mode.Client,
+             stratum: int = 0,
+             poll: int = 0,
+             precision: int = 0,
+             root_delay: float = 0,
+             root_dispersion: float = 0,
+             reference_id: Optional[Enum_ReferenceID | Enum_KissCode | str | ipaddress.IPv4Address | bytes] = None,  # pylint: disable=line-too-long
+             reference_timestamp: NTPTimestamp | Mapping[str, int] | int = 0,
+             origin_timestamp: NTPTimestamp | Mapping[str, int] | int = 0,
+             receive_timestamp: NTPTimestamp | Mapping[str, int] | int = 0,
+             transmit_timestamp: NTPTimestamp | Mapping[str, int] | int = 0,
+             extension_fields: Optional[Iterable[Data_ExtensionField | Mapping[str, Any]]] = None,
+             key_id: Optional[int] = None,
+             digest: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_NTPMessage:
         """Make (construct) packet data.
 
         Extension fields and a MAC are made only where the message reads them back
@@ -369,7 +371,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, an NTP message header's."""
         return NTP_HEADER_LENGTH
 
@@ -378,7 +380,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     ##########################################################################
 
     @staticmethod
-    def _read_short(value: 'int', *, signed: 'bool') -> 'float':
+    def _read_short(value: int, *, signed: bool) -> float:
         """Read a 32-bit fixed-point number of seconds, its point between bits 15 and 16.
 
         Args:
@@ -393,7 +395,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         """
         return (value - (1 << 32) if signed and value & 0x8000_0000 else value) / 0x1_0000
 
-    def _make_short(self, value: 'float', *, signed: 'bool', name: 'str') -> 'int':
+    def _make_short(self, value: float, *, signed: bool, name: str) -> int:
         """Make a 32-bit fixed-point number of seconds.
 
         Args:
@@ -417,8 +419,8 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             return self._make_sint(units, bits=32, name=name, alias=self.alias)
         return self._make_uint(units, bits=32, name=name, alias=self.alias)
 
-    def _read_reference_id(self, value: 'bytes', *, version: 'int',
-                           stratum: 'int') -> 'Enum_ReferenceID | Enum_KissCode | ipaddress.IPv4Address | bytes':
+    def _read_reference_id(self, value: bytes, *, version: int,
+                           stratum: int) -> Enum_ReferenceID | Enum_KissCode | ipaddress.IPv4Address | bytes:
         """Read a Reference ID by the Stratum.
 
         Args:
@@ -451,7 +453,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             return Enum_KissCode(text.decode('ascii'))
         return Enum_ReferenceID(text.decode('ascii'))
 
-    def _make_reference_id(self, value: 'Optional[Enum_ReferenceID | Enum_KissCode | str | ipaddress.IPv4Address | bytes]') -> 'bytes':  # pylint: disable=line-too-long
+    def _make_reference_id(self, value: Optional[Enum_ReferenceID | Enum_KissCode | str | ipaddress.IPv4Address | bytes]) -> bytes:  # pylint: disable=line-too-long
         """Make a Reference ID.
 
         Args:
@@ -477,7 +479,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         return self._make_octets(value, size=4, name='reference ID', alias=self.alias)
 
     @staticmethod
-    def _read_timestamp(value: 'int') -> 'NTPTimestamp':
+    def _read_timestamp(value: int) -> NTPTimestamp:
         """Read a 64-bit NTP timestamp (:rfc:`5905#section-6`).
 
         Args:
@@ -489,7 +491,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         """
         return NTPTimestamp(seconds=value >> 32, fraction=value & 0xFFFF_FFFF)
 
-    def _make_timestamp(self, value: 'NTPTimestamp | Mapping[str, int] | int', *, name: 'str') -> 'int':
+    def _make_timestamp(self, value: NTPTimestamp | Mapping[str, int] | int, *, name: str) -> int:
         """Make a 64-bit NTP timestamp.
 
         Args:
@@ -509,7 +511,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             return seconds << 32 | fraction
         return self._make_uint(value, bits=64, name=name, alias=self.alias)
 
-    def _split_trailer(self, version: 'int', trailer: 'bytes') -> 'Split':
+    def _split_trailer(self, version: int, trailer: bytes) -> Split:
         """Split the octets after the header into its extension fields and its MAC.
 
         An engine splits them as the ``'trailer'`` site of
@@ -542,7 +544,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             pos += size
         return spans, trailer[pos:]
 
-    def _read_extension_field(self, span: 'bytes') -> 'Data_ExtensionField':
+    def _read_extension_field(self, span: bytes) -> Data_ExtensionField:
         """Read an extension field from its octets.
 
         Args:
@@ -566,7 +568,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
                    verdict=engine_verdict(MIMIC_RULES.extension_unaligned))
         return Data_ExtensionField(type=Enum_ExtensionField.get(code), length=size, value=span[4:])
 
-    def _make_extension_fields(self, fields: 'Iterable[Data_ExtensionField | Mapping[str, Any]]') -> 'list[bytes]':
+    def _make_extension_fields(self, fields: Iterable[Data_ExtensionField | Mapping[str, Any]]) -> list[bytes]:
         """Make the extension fields of a message.
 
         Args:

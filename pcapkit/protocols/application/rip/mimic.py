@@ -9,6 +9,8 @@ and the Wireshark replay their records call.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.rip.const import (RIP_AUTHENTICATION, RIP_ENTRY_LENGTH,
@@ -22,8 +24,8 @@ if TYPE_CHECKING:
 __all__ = ['MIMIC_RULES']
 
 
-def _wireshark_throws(flags: 'list[tuple[str, Site]]', alias: 'str', data: 'bytes',
-                      start: 'int', end: 'int', total: 'int') -> 'bool':
+def _wireshark_throws(flags: list[tuple[str, Site]], alias: str, data: bytes,
+                      start: int, end: int, total: int) -> bool:
     """Whether Wireshark throws reading octets ``start`` to ``end``, noting where it marks the message malformed.
 
     A read past the octets captured throws, which ends the dissection.
@@ -55,7 +57,7 @@ def _wireshark_throws(flags: 'list[tuple[str, Site]]', alias: 'str', data: 'byte
     return True
 
 
-def _wireshark_flags(alias: 'str', data: 'bytes', total: 'int') -> 'list[tuple[str, Site]]':
+def _wireshark_flags(alias: str, data: bytes, total: int) -> list[tuple[str, Site]]:
     """What Wireshark flags in a RIPv1 or RIPv2 message.
 
     Wireshark's ``dissect_rip`` reads an entry every 20 octets from octet 4,

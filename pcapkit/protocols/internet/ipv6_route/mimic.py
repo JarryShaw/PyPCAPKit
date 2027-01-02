@@ -8,6 +8,8 @@ tables for IPv6-Route, which :func:`~pcapkit.utilities.conformance.engine_verdic
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
@@ -21,7 +23,7 @@ if TYPE_CHECKING:
 __all__ = ['MIMIC_RULES', 'ipv6_route_scapy_tail']
 
 
-def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, held: 'Optional[int]' = None) -> 'int':
+def ipv6_route_scapy_tail(hdr_ext_len: int, type: Enum_Routing | int, *, held: Optional[int] = None) -> int:
     """Octets of an IPv6-Route header that Scapy 2.8.0 hands to the next layer.
 
     Scapy 2.8.0's :file:`scapy/layers/inet6.py` reads every routing type but a

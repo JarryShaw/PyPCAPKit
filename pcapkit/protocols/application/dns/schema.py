@@ -15,6 +15,7 @@ the compression of :rfc:`1035#section-4.1.4`, for the codec of
    :mod:`pcapkit.corekit.schema.domain_name` (:issue:`2934`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -57,8 +58,8 @@ if TYPE_CHECKING:
         rcode: int
 
 
-def compress_name(labels: 'Sequence[bytes]', table: 'dict[tuple[bytes, ...], int]',
-                  offset: 'int') -> 'tuple[int, Optional[int]]':
+def compress_name(labels: Sequence[bytes], table: dict[tuple[bytes, ...], int],
+                  offset: int) -> tuple[int, Optional[int]]:
     """Choose how to write a name against the names already written.
 
     Args:
@@ -83,8 +84,8 @@ def compress_name(labels: 'Sequence[bytes]', table: 'dict[tuple[bytes, ...], int
     return literal, pointer
 
 
-def record_name(labels: 'Sequence[bytes]', literal: 'int', table: 'dict[tuple[bytes, ...], int]',
-                offset: 'int') -> 'None':
+def record_name(labels: Sequence[bytes], literal: int, table: dict[tuple[bytes, ...], int],
+                offset: int) -> None:
     """Add the label suffixes a name writes in full to ``table``.
 
     Args:
@@ -101,7 +102,7 @@ def record_name(labels: 'Sequence[bytes]', literal: 'int', table: 'dict[tuple[by
         pos += 1 + len(labels[index])
 
 
-def dns_body_length(pkt: 'dict[str, Any]') -> 'int':
+def dns_body_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`DNS.body`.
 
     Args:
@@ -129,14 +130,14 @@ class DNS(Schema):
     """
 
     #: Message length, over TCP.
-    length: 'Optional[int]' = ConditionalField(
+    length: Optional[int] = ConditionalField(
         UInt16Field(),
         lambda pkt: pkt['__framed__'],
     )
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Flags.
-    flags: 'Flags' = BitField(length=2, namespace={
+    flags: Flags = BitField(length=2, namespace={
         'qr': (0, 1),
         'opcode': (1, 4),
         'aa': (5, 1),
@@ -149,20 +150,20 @@ class DNS(Schema):
         'rcode': (12, 4),
     })
     #: Number of question entries.
-    qdcount: 'int' = UInt16Field()
+    qdcount: int = UInt16Field()
     #: Number of answer records.
-    ancount: 'int' = UInt16Field()
+    ancount: int = UInt16Field()
     #: Number of authority records.
-    nscount: 'int' = UInt16Field()
+    nscount: int = UInt16Field()
     #: Number of additional records.
-    arcount: 'int' = UInt16Field()
+    arcount: int = UInt16Field()
     #: The four sections, undecoded.
-    body: 'bytes' = BytesField(length=dns_body_length)
+    body: bytes = BytesField(length=dns_body_length)
     #: Octets after the message, e.g. a further message over TCP.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -171,7 +172,7 @@ class DNS(Schema):
         """
         packet.setdefault('__framed__', False)
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process.
 
         Args:
@@ -181,6 +182,6 @@ class DNS(Schema):
         packet['__framed__'] = packet.get('length') is not None
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'Optional[int]', id: 'int', flags: 'Flags', qdcount: 'int',
-                     ancount: 'int', nscount: 'int', arcount: 'int', body: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, length: Optional[int], id: int, flags: Flags, qdcount: int,
+                     ancount: int, nscount: int, arcount: int, body: bytes,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

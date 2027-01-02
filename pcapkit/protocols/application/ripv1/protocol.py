@@ -60,6 +60,8 @@ octets after it, as :class:`~pcapkit.protocols.application.ripv1.data.OtherEntry
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from ipaddress import IPv4Address
 from typing import TYPE_CHECKING
 
@@ -136,29 +138,29 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
     """
 
     #: Octets of the message, its payload left out, as :meth:`read` reads them.
-    _length: 'int'
+    _length: int
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Routing Information Protocol"]':
+    def name(self) -> Literal["Routing Information Protocol"]:
         """Name of current protocol."""
         return 'Routing Information Protocol'
 
     @property
-    def alias(self) -> 'Literal["RIPv1"]':
+    def alias(self) -> Literal["RIPv1"]:
         """Acronym of current protocol, as :rfc:`1923` names it."""
         return 'RIPv1'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the octets of its message."""
         return self._length
 
     @property
-    def command(self) -> 'Enum_Command':
+    def command(self) -> Enum_Command:
         """Command."""
         return self._info.command
 
@@ -167,7 +169,7 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["RIP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["RIP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -176,7 +178,7 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         """
         return ('RIP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RIPv1':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_RIPv1:  # pylint: disable=unused-argument
         """Read Routing Information Protocol.
 
         Structure of RIPv1 message [:rfc:`1058`]:
@@ -253,15 +255,15 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         return self._decode_next_layer(rip, -1, payload)
 
     def make(self, *,
-             command: 'Enum_Command | int' = Enum_Command.Request,
-             version: 'int' = 1,
-             reserved: 'int' = 0,
-             trigger: 'Optional[Data_Trigger | Mapping[str, Any]]' = None,
-             update_request: 'Optional[Data_UpdateRequest | Mapping[str, Any]]' = None,
-             update: 'Optional[Data_Update | Mapping[str, Any]]' = None,
-             entries: 'Iterable[Data_Entry | Data_OtherEntry | Mapping[str, Any]]' = (),
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_RIPv1':
+             command: Enum_Command | int = Enum_Command.Request,
+             version: int = 1,
+             reserved: int = 0,
+             trigger: Optional[Data_Trigger | Mapping[str, Any]] = None,
+             update_request: Optional[Data_UpdateRequest | Mapping[str, Any]] = None,
+             update: Optional[Data_Update | Mapping[str, Any]] = None,
+             entries: Iterable[Data_Entry | Data_OtherEntry | Mapping[str, Any]] = (),
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_RIPv1:
         """Make (construct) packet data.
 
         Args:
@@ -325,7 +327,7 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_RIPv1') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_RIPv1) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -339,8 +341,8 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         # NOTE: The version reads the cut record, which no entry of the table can (#2880, #4407).
         return {**super()._make_data(data), 'version': cls._rebuilt_version(data, 1)}
 
-    def _read_entry(self, entry: 'Schema_Entry', index: 'int', command: 'int',
-                    whole: 'bool', checked: 'bool') -> 'Data_Entry | Data_OtherEntry':
+    def _read_entry(self, entry: Schema_Entry, index: int, command: int,
+                    whole: bool, checked: bool) -> Data_Entry | Data_OtherEntry:
         """Read an entry, and check it where the data holds all of it.
 
         Args:
@@ -380,7 +382,7 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
             metric=entry.metric,
         )
 
-    def _make_entry(self, entry: 'Any', index: 'int') -> 'Schema_Entry':
+    def _make_entry(self, entry: Any, index: int) -> Schema_Entry:
         """Make an entry.
 
         Args:

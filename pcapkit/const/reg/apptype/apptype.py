@@ -9,6 +9,8 @@ This module contains the constant enumeration for **Application Layer Protocol N
 which is automatically generated from :class:`pcapkit.vendor.reg.apptype.apptype.AppType`.
 
 """
+from __future__ import annotations
+
 import keyword
 import re
 from typing import TYPE_CHECKING, cast
@@ -77,7 +79,7 @@ class TransportProtocol(EnumLookup, IntEnum):
     dccp = cast('TransportProtocol', auto())
 
     @classmethod
-    def get(cls, key: 'int | str', default: 'Any' = NO_DEFAULT) -> 'TransportProtocol':
+    def get(cls, key: int | str, default: Any = NO_DEFAULT) -> TransportProtocol:
         """Resolve ``key`` to a member, matching a name case-insensitively.
 
         Delegates to :meth:`~pcapkit.corekit.enum.EnumLookup.get` for
@@ -2322,16 +2324,16 @@ class AppType(EnumRegistry, StrEnum):
 
     if TYPE_CHECKING:
         #: Service name.
-        svc: 'str'
+        svc: str
         #: Port number.
-        port: 'int'
+        port: int
         #: Transport protocol carrying the service, i.e. the single transport
         #: protocol of the registry this member lives in.
-        proto: 'TransportProtocol'
+        proto: TransportProtocol
 
     #: Transport protocol whose assignments this registry holds. The base
     #: registry holds none, so it names none.
-    __transport__: 'TransportProtocol' = TransportProtocol.undefined
+    __transport__: TransportProtocol = TransportProtocol.undefined
 
     #: Members of this registry, keyed on port number -- a
     #: :class:`~pcapkit.corekit.multidict.MultiDict` because IANA genuinely
@@ -2342,20 +2344,20 @@ class AppType(EnumRegistry, StrEnum):
     #: class attribute declared on this class would be *shared* by every
     #: subclass, so every transport's ports would collide with each other in
     #: one mapping.
-    __registry__: 'Optional[MultiDict[int, AppType]]' = None
+    __registry__: Optional[MultiDict[int, AppType]] = None
 
     #: Registry class owning each transport protocol, i.e. what
     #: :meth:`get` delegates to when called on this class rather than on one of
     #: them. Populated by :mod:`pcapkit.const.reg.apptype`, which imports each
     #: of them on first use, since this module cannot import its own subclasses.
-    __registries__: 'Mapping[TransportProtocol, Type[AppType]]' = {}
+    __registries__: Mapping[TransportProtocol, Type[AppType]] = {}
 
     #: Canonical service per port, for the ports carrying more than one. The base
     #: registry has no members and so no collisions.
-    __canonical__: 'dict[int, str]' = {}
+    __canonical__: dict[int, str] = {}
 
-    def __new__(cls, value: 'int', name: 'str',
-                proto: 'TransportProtocol' = TransportProtocol.undefined) -> 'Type[AppType]':
+    def __new__(cls, value: int, name: str,
+                proto: TransportProtocol = TransportProtocol.undefined) -> Type[AppType]:
         """Create a member from a registry row and add it to :attr:`__registry__`.
 
         A member declares its port alone where its service name is its own name,
@@ -2396,8 +2398,8 @@ class AppType(EnumRegistry, StrEnum):
         return obj
 
     @staticmethod
-    def _generate_next_value_(name: 'str', start: 'int', count: 'int', last_values: 'list[Any]',
-                              *args: 'Any', **kwds: 'Any') -> 'tuple[Any, ...]':
+    def _generate_next_value_(name: str, start: int, count: int, last_values: list[Any],
+                              *args: Any, **kwds: Any) -> tuple[Any, ...]:
         """Take the member's name as the service name of a member declaring its port alone.
 
         |aenum|_ calls this for a member declaring fewer values than
@@ -2419,7 +2421,7 @@ class AppType(EnumRegistry, StrEnum):
         return (*args, name)
 
     @property
-    def aliases(self) -> 'tuple[AppType, ...]':
+    def aliases(self) -> tuple[AppType, ...]:
         """Other services sharing :attr:`port` in this member's own registry.
 
         :issue:`807`. No storage of its own: the registry already keeps every
@@ -2443,7 +2445,7 @@ class AppType(EnumRegistry, StrEnum):
         return tuple(member for member in self.__registry__.getlist(self.port)  # type: ignore[union-attr]
                      if member is not self)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Show the member as ``<Registry.service: port [transport]>``, listing its
         :attr:`aliases` before the closing bracket when it has any."""
         # NOTE: the suffix (#807) appears only when :attr:`aliases` is non-empty, else the #806 form;
@@ -2454,7 +2456,7 @@ class AppType(EnumRegistry, StrEnum):
             return f'{base}>'
         return f'{base} (aliases: {", ".join(alias.svc for alias in aliases)})>'
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         """Show the member as ``service [port - transport]``, followed by its
         :attr:`aliases` when it has any."""
         # NOTE: the __repr__ suffix, never folded into ``_value_``: that is the ``_value2member_map_``
@@ -2465,30 +2467,30 @@ class AppType(EnumRegistry, StrEnum):
             return base
         return f'{base} (aliases: {", ".join(alias.svc for alias in aliases)})'
 
-    def __int__(self) -> 'int':
+    def __int__(self) -> int:
         """Convert the member to its port number."""
         return self.port
 
-    def __lt__(self, other: 'AppType') -> 'bool':
+    def __lt__(self, other: AppType) -> bool:
         return self.port < other
 
-    def __gt__(self, other: 'AppType') -> 'bool':
+    def __gt__(self, other: AppType) -> bool:
         return self.port > other
 
-    def __le__(self, other: 'AppType') -> 'bool':
+    def __le__(self, other: AppType) -> bool:
         return self.port <= other
 
-    def __ge__(self, other: 'AppType') -> 'bool':
+    def __ge__(self, other: AppType) -> bool:
         return self.port >= other
 
-    def __eq__(self, other: 'Any') -> 'bool':
+    def __eq__(self, other: Any) -> bool:
         """Compare the member's port number with ``other``."""
         return self.port == other
 
-    def __ne__(self, other: 'Any') -> 'bool':
+    def __ne__(self, other: Any) -> bool:
         return self.port != other
 
-    def __hash__(self) -> 'int':
+    def __hash__(self) -> int:
         """Hash the member by its port number, as :meth:`__eq__` compares it.
 
         Keeping the two consistent is what lets a member and the bare
@@ -2503,7 +2505,7 @@ class AppType(EnumRegistry, StrEnum):
         return hash(self.port)
 
     @classmethod
-    def _dispatch(cls, key: 'int', proto: 'TransportProtocol | str | int') -> 'Type[AppType]':
+    def _dispatch(cls, key: int, proto: TransportProtocol | str | int) -> Type[AppType]:
         """The registry that owns ``proto``, or ``cls`` where it is one already.
 
         Args:
@@ -2558,8 +2560,8 @@ class AppType(EnumRegistry, StrEnum):
                          f'{cls.__name__}')
 
     @classmethod
-    def get(cls, key: 'int', default: 'Any' = NO_DEFAULT, *,
-            proto: 'TransportProtocol | str | int' = TransportProtocol.undefined) -> 'AppType':
+    def get(cls, key: int, default: Any = NO_DEFAULT, *,
+            proto: TransportProtocol | str | int = TransportProtocol.undefined) -> AppType:
         """Resolve port ``key`` to the member for its canonical service.
 
         Takes the ``default`` :meth:`~pcapkit.corekit.enum.EnumLookup.get`
@@ -2648,8 +2650,8 @@ class AppType(EnumRegistry, StrEnum):
         return ret
 
     @classmethod
-    def get_all(cls, key: 'int', *,
-                proto: 'TransportProtocol | str | int' = TransportProtocol.undefined) -> 'tuple[AppType, ...]':
+    def get_all(cls, key: int, *,
+                proto: TransportProtocol | str | int = TransportProtocol.undefined) -> tuple[AppType, ...]:
         """Every service IANA assigns to a port, canonical first.
 
         :meth:`get` answers with one member because that is what a port lookup
@@ -2679,7 +2681,7 @@ class AppType(EnumRegistry, StrEnum):
         return (canonical, *(member for member in matched if member is not canonical))
 
     @classmethod
-    def _sanitize_identifier(cls, name: 'str') -> 'str':
+    def _sanitize_identifier(cls, name: str) -> str:
         """Derive a valid Python attribute name from a raw service name.
 
         Shared by :meth:`register` and :meth:`register_alias`, both of which
@@ -2714,7 +2716,7 @@ class AppType(EnumRegistry, StrEnum):
         return identifier
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a port number in ``0``-``65535``.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -2735,7 +2737,7 @@ class AppType(EnumRegistry, StrEnum):
             raise EnumValueError(f'{value!r} is not a valid {cls.__name__}')
 
     @classmethod
-    def register(cls, port: 'int', name: 'str') -> 'AppType':  # pylint: disable=arguments-renamed
+    def register(cls, port: int, name: str) -> AppType:  # pylint: disable=arguments-renamed
         """Mint the first, canonical member at ``port``, in this registry alone.
 
         The counterpart of :meth:`register_alias`: that method requires
@@ -2808,7 +2810,7 @@ class AppType(EnumRegistry, StrEnum):
         return extend_enum(cls, identifier, port, name, cls.__transport__)
 
     @classmethod
-    def register_alias(cls, port: 'int', name: 'str') -> 'AppType':  # pylint: disable=arguments-renamed
+    def register_alias(cls, port: int, name: str) -> AppType:  # pylint: disable=arguments-renamed
         """Register ``name`` as a new alias on ``port``, in this registry alone.
 
         :issue:`807`'s third ask, deliberately scoped to **this**
@@ -2884,8 +2886,8 @@ class AppType(EnumRegistry, StrEnum):
         return extend_enum(cls, identifier, port, name, cls.__transport__)
 
     @classmethod
-    def _unregistered_member(cls, value: 'int', name: 'str',
-                              proto: 'TransportProtocol' = TransportProtocol.undefined) -> 'AppType':
+    def _unregistered_member(cls, value: int, name: str,
+                              proto: TransportProtocol = TransportProtocol.undefined) -> AppType:
         """Build a member absent from this registry's own lookup tables and
         its :data:`__registry__` side table alike.
 
@@ -2943,7 +2945,7 @@ class AppType(EnumRegistry, StrEnum):
         return cls._make_reducible(obj, value, name, proto)
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'Optional[AppType]':
+    def _missing_(cls, value: int) -> Optional[AppType]:
         """Lookup function used when value is not found.
 
         Args:

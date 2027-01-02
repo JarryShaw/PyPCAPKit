@@ -8,6 +8,8 @@ tables for HTTP/1.*, which :func:`~pcapkit.utilities.conformance.engine_verdict`
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import re
 
 from pcapkit.protocols.application.http.const import _RE_WIRESHARK_TOKEN
@@ -17,7 +19,7 @@ from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 __all__ = ['MIMIC_RULES']
 
 
-def _wireshark_leading(line: 'bytes') -> 'bool':
+def _wireshark_leading(line: bytes) -> bool:
     """Whether Wireshark accepts a whitespace-led line after the start line.
 
     Args:
@@ -33,7 +35,7 @@ def _wireshark_leading(line: 'bytes') -> 'bool':
     return b':' not in line.split(b'\r\n', 1)[0]
 
 
-def _wireshark_name(line: 'bytes') -> 'bool':
+def _wireshark_name(line: bytes) -> bool:
     """Whether Wireshark accepts a field line whose name is no token.
 
     Args:
@@ -47,7 +49,7 @@ def _wireshark_name(line: 'bytes') -> 'bool':
     return _RE_WIRESHARK_TOKEN.match(line.split(b':', 1)[0]) is not None
 
 
-def _wireshark_value(line: 'bytes') -> 'bool':
+def _wireshark_value(line: bytes) -> bool:
     """Whether Wireshark accepts a field line whose value holds a CR, LF or NUL.
 
     Args:
@@ -65,7 +67,7 @@ def _wireshark_value(line: 'bytes') -> 'bool':
     return b'\x00' not in head.partition(b':')[2]
 
 
-def _dpkt_refuses(line: 'bytes') -> 'bool':
+def _dpkt_refuses(line: bytes) -> bool:
     """Whether dpkt refuses a line of the field section.
 
     Args:

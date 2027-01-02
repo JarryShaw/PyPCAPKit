@@ -24,6 +24,8 @@ Octets      Bits        Name                    Description
 .. [*] https://en.wikipedia.org/wiki/Internetwork_Packet_Exchange
 
 """
+from __future__ import annotations
+
 import collections
 import textwrap
 from typing import TYPE_CHECKING
@@ -111,7 +113,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
     #: Width in bits of the one-octet Packet Type a bare :class:`int` key of
     #: :attr:`__proto__` is read from, against which a registrar checks one
     #: (:issue:`3777`).
-    __proto_bits__: 'ClassVar[int]' = 8
+    __proto_bits__: ClassVar[int] = 8
 
     #: What :attr:`__proto__` is keyed by, declared as
     #: :attr:`Internet.__proto_key__ <pcapkit.protocols.internet.internet.Internet.__proto_key__>`
@@ -119,34 +121,34 @@ class IPX(Internet[Data_IPX, Schema_IPX],
     #: :func:`~pcapkit.foundation.registry.protocols.internet.register_ipx` checks its own.
     #: A bare :class:`int` is a valid key too, because the IPX Packet Type is a
     #: number in its own right (:issue:`2268`, :issue:`2511`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_Packet, True)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_Packet, True)
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internetwork Packet Exchange"]':
+    def name(self) -> Literal["Internetwork Packet Exchange"]:
         """Name of corresponding protocol."""
         return 'Internetwork Packet Exchange'
 
     @property
-    def length(self) -> 'Literal[30]':
+    def length(self) -> Literal[30]:
         """Header length of corresponding protocol."""
         return 30
 
     @property
-    def protocol(self) -> 'Enum_Packet':
+    def protocol(self) -> Enum_Packet:
         """IPX Packet Type of next layer protocol."""
         return self._info.type
 
     @property
-    def src(self) -> 'str':
+    def src(self) -> str:
         """Source IPX address."""
         return self._info.src.addr
 
     @property
-    def dst(self) -> 'str':
+    def dst(self) -> str:
         """Destination IPX address."""
         return self._info.dst.addr
 
@@ -154,7 +156,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IPX':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_IPX:
         """Read Internetwork Packet Exchange.
 
         Args:
@@ -185,15 +187,15 @@ class IPX(Internet[Data_IPX, Schema_IPX],
         return self._decode_next_layer(ipx, ipx.type, ipx.len - 30)
 
     def make(self, *,
-             chksum: 'bytes' = b'\x00\x00',
-             count: 'int' = 0,
-             type: 'Enum_Packet | int' = Enum_Packet.Unknown,
-             total_length: 'Optional[int]' = None,
-             dst: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
-             src: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_IPX':
+             chksum: bytes = b'\x00\x00',
+             count: int = 0,
+             type: Enum_Packet | int = Enum_Packet.Unknown,
+             total_length: Optional[int] = None,
+             dst: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+             src: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_IPX:
         """Make (construct) packet data.
 
         Args:
@@ -248,7 +250,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
         )
 
     @classmethod
-    def register(cls, code: 'Enum_Packet | int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # pylint: disable=line-too-long
+    def register(cls, code: Enum_Packet | int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # pylint: disable=line-too-long
         r"""Register a new protocol class for an IPX Packet Type.
 
         Notes:
@@ -288,7 +290,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
         cls.__proto__[code] = entry
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -312,7 +314,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
         'src': ('src', lambda addr: IPX._make_ipx_address(addr)),
     }
 
-    def __length_hint__(self) -> 'Literal[30]':
+    def __length_hint__(self) -> Literal[30]:
         """Return an estimated length for the object."""
         return 30
 
@@ -320,7 +322,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
     # Utilities.
     ##########################################################################
 
-    def _read_ipx_address(self, addr: 'bytes') -> 'Data_Address':
+    def _read_ipx_address(self, addr: bytes) -> Data_Address:
         """Read IPX address field.
 
         Args:
@@ -353,7 +355,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
         return ipx_addr
 
     @staticmethod
-    def _make_ipx_address(addr: 'Data_Address') -> 'bytes':
+    def _make_ipx_address(addr: Data_Address) -> bytes:
         """Make IPX address field.
 
         Args:
@@ -368,7 +370,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
                 + bytes.fromhex(addr.node.replace('-', ''))
                 + int(addr.socket).to_bytes(2, 'big', signed=False))
 
-    def _next_exthdr_depth(self, proto: 'Optional[int]', extension: 'bool' = False) -> 'int':  # pylint: disable=unused-argument
+    def _next_exthdr_depth(self, proto: Optional[int], extension: bool = False) -> int:  # pylint: disable=unused-argument
         """Place the next layer in its chain of IPv6 extension headers.
 
         Arguments:

@@ -17,6 +17,7 @@ comment, on one line. A code of the one-octet field the registry does not list,
 ``0`` among them, resolves as ``Unassigned``.
 
 """
+from __future__ import annotations
 
 import re
 
@@ -36,7 +37,7 @@ class RelayAgentSubOption(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/bootp-dhcp-parameters/relay-agent-sub-options.csv'
 
-    def safe_name(self, name: 'str') -> 'str':
+    def safe_name(self, name: str) -> str:
         """Convert a ``Sub-Option Description`` cell to a member identifier.
 
         Args:
@@ -53,7 +54,7 @@ class RelayAgentSubOption(Vendor):
             return f'Reserved_{match.group(1)}'
         return super().safe_name(name)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -69,7 +70,7 @@ class RelayAgentSubOption(Vendor):
         return enum, miss
 
     @staticmethod
-    def wrap_comment(text: 'str') -> 'str':
+    def wrap_comment(text: str) -> str:
         """Wrap ``text`` as :meth:`~pcapkit.vendor.default.Vendor.wrap_comment`
         does, once its runs of whitespace are single spaces.
 

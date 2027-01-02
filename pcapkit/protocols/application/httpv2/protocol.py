@@ -58,6 +58,8 @@ exceptions:
    after its module (:issue:`2529`).
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING, TypeVar, cast
 
@@ -138,7 +140,7 @@ __all__ = ['HTTPv2']
 _FT = TypeVar('_FT', bound='Schema_FrameType')
 
 
-def _opens_whole_frame(data: 'bytes') -> 'bool':
+def _opens_whole_frame(data: bytes) -> bool:
     """Whether ``data`` opens with a whole HTTP/2 frame.
 
     Only the 9-octet frame header is read: the frame is whole when its Length,
@@ -156,7 +158,7 @@ def _opens_whole_frame(data: 'bytes') -> 'bool':
     return len(data) >= 9 and 9 + int.from_bytes(data[:3], 'big') <= len(data)
 
 
-def _flag_bits(flags: 'int') -> 'dict[str, Any]':
+def _flag_bits(flags: int) -> dict[str, Any]:
     """The packet data a frame payload schema packs under, whose fields read the flags.
 
     Args:
@@ -288,18 +290,18 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     ##########################################################################
 
     @property
-    def alias(self) -> 'Literal["HTTP/2"]':
+    def alias(self) -> Literal["HTTP/2"]:
         """Acronym of current protocol."""
         return 'HTTP/2'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the 9-octet frame header, after the
         24-octet connection preface when one opens the payload."""
         return 9 + self._preface_length
 
     @property
-    def version(self) -> 'Literal["2"]':
+    def version(self) -> Literal["2"]:
         """Version of current protocol."""
         return '2'
 
@@ -307,7 +309,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     # Methods.
     ##########################################################################
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_HTTP':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> Data_HTTP:
         """Unpack (parse) packet data.
 
         Args:
@@ -382,7 +384,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                                 f'shorter than the 9-octet frame header')
         return super().unpack(length, **kwargs)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_HTTP':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_HTTP:
         """Read Hypertext Transfer Protocol (HTTP/2).
 
         Structure of HTTP/2 packet [:rfc:`7540`]:
@@ -462,14 +464,14 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         return self._decode_next_layer(http, -1, length - 9 - schema.length)
 
     def make(self, *,  # type: ignore[override]
-             type: 'Enum_Frame | int' = Enum_Frame.DATA,
-             flags: 'Flags' = 0,  # type: ignore[assignment]
-             reserved: 'int' = 0,
-             sid: 'int' = 0,
-             frame: 'Optional[bytes | Data_HTTP | Schema_FrameType | dict[str, Any]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             preface: 'bool' = False,  # pylint: disable=unused-argument
-             **kwargs: 'Any') -> 'Schema_HTTP':
+             type: Enum_Frame | int = Enum_Frame.DATA,
+             flags: Flags = 0,  # type: ignore[assignment]
+             reserved: int = 0,
+             sid: int = 0,
+             frame: Optional[bytes | Data_HTTP | Schema_FrameType | dict[str, Any]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             preface: bool = False,  # pylint: disable=unused-argument
+             **kwargs: Any) -> Schema_HTTP:
         """Make (construct) packet data.
 
         Args:
@@ -567,7 +569,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             payload=payload,
         )
 
-    def pack(self, **kwargs: 'Any') -> 'bytes':
+    def pack(self, **kwargs: Any) -> bytes:
         """Pack (construct) packet data.
 
         Args:
@@ -593,7 +595,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         return data
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HTTP/2"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["HTTP/2"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         :rfc:`9113` names the protocol ``HTTP/2``.
@@ -610,7 +612,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         return ('HTTP/2',)
 
     @classmethod
-    def register_frame(cls, code: 'Enum_Frame', meth: 'str | tuple[FrameParser, FrameConstructor]') -> 'None':
+    def register_frame(cls, code: Enum_Frame, meth: str | tuple[FrameParser, FrameConstructor]) -> None:
         """Register a frame parser.
 
         Args:
@@ -644,7 +646,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         'preface': ('preface', bool),
     }
 
-    def __length_hint__(self) -> 'Literal[9]':
+    def __length_hint__(self) -> Literal[9]:
         """Return an estimated length for the object."""
         return 9
 
@@ -653,7 +655,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_HTTP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_HTTP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -672,7 +674,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         return {**super()._make_data(data), 'frame': data}
 
     @staticmethod
-    def _make_http_length(frame: 'bytes | Schema_FrameType', flags: 'Flags') -> 'int':
+    def _make_http_length(frame: bytes | Schema_FrameType, flags: Flags) -> int:
         """Calculate HTTP/2 frame payload length for construction.
 
         Several frame payload schemas use conditional fields keyed by the
@@ -714,8 +716,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             return len(frame.fragment)
         return len(frame.pack())
 
-    def _read_http_none(self, schema: 'Schema_UnassignedFrame', *,
-                        header: 'Schema_HTTP') -> 'Data_UnassignedFrame':
+    def _read_http_none(self, schema: Schema_UnassignedFrame, *,
+                        header: Schema_HTTP) -> Data_UnassignedFrame:
         """Read HTTP packet with unassigned type.
 
         Args:
@@ -739,8 +741,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_data(self, schema: 'Schema_DataFrame', *,
-                        header: 'Schema_HTTP') -> 'Data_DataFrame':
+    def _read_http_data(self, schema: Schema_DataFrame, *,
+                        header: Schema_HTTP) -> Data_DataFrame:
         """Read HTTP/2 ``DATA`` frames.
 
         Structure of HTTP/2 ``DATA`` frame [:rfc:`7540`]:
@@ -795,8 +797,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_headers(self, schema: 'Schema_HeadersFrame', *,
-                           header: 'Schema_HTTP') -> 'Data_HeadersFrame':
+    def _read_http_headers(self, schema: Schema_HeadersFrame, *,
+                           header: Schema_HTTP) -> Data_HeadersFrame:
         """Read HTTP/2 ``HEADERS`` frames.
 
         Structure of HTTP/2 ``HEADERS`` frame [:rfc:`7540`]:
@@ -863,8 +865,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_priority(self, schema: 'Schema_PriorityFrame', *,
-                            header: 'Schema_HTTP') -> 'Data_PriorityFrame':  # pylint: disable=unused-argument
+    def _read_http_priority(self, schema: Schema_PriorityFrame, *,
+                            header: Schema_HTTP) -> Data_PriorityFrame:  # pylint: disable=unused-argument
         """Read HTTP/2 ``PRIORITY`` frames.
 
         Structure of HTTP/2 ``PRIORITY`` frame [:rfc:`7540`]:
@@ -916,8 +918,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_rst_stream(self, schema: 'Schema_RSTStreamFrame', *,
-                              header: 'Schema_HTTP') -> 'Data_RSTStreamFrame':  # pylint: disable=unused-argument
+    def _read_http_rst_stream(self, schema: Schema_RSTStreamFrame, *,
+                              header: Schema_HTTP) -> Data_RSTStreamFrame:  # pylint: disable=unused-argument
         """Read HTTP/2 ``RST_STREAM`` frames.
 
         Structure of HTTP/2 ``RST_STREAM`` frame [:rfc:`7540`]:
@@ -962,8 +964,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_settings(self, schema: 'Schema_SettingsFrame', *,
-                            header: 'Schema_HTTP') -> 'Data_SettingsFrame':
+    def _read_http_settings(self, schema: Schema_SettingsFrame, *,
+                            header: Schema_HTTP) -> Data_SettingsFrame:
         """Read HTTP/2 ``SETTINGS`` frames.
 
         Structure of HTTP/2 ``SETTINGS`` frame [:rfc:`7540`]:
@@ -1043,8 +1045,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_push_promise(self, schema: 'Schema_PushPromiseFrame', *,
-                                header: 'Schema_HTTP') -> 'Data_PushPromiseFrame':
+    def _read_http_push_promise(self, schema: Schema_PushPromiseFrame, *,
+                                header: Schema_HTTP) -> Data_PushPromiseFrame:
         """Read HTTP/2 ``PUSH_PROMISE`` frames.
 
         Structure of HTTP/2 ``PUSH_PROMISE`` frame [:rfc:`7540`]:
@@ -1116,8 +1118,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         return data
 
-    def _read_http_ping(self, schema: 'Schema_PingFrame', *,
-                        header: 'Schema_HTTP') -> 'Data_PingFrame':
+    def _read_http_ping(self, schema: Schema_PingFrame, *,
+                        header: Schema_HTTP) -> Data_PingFrame:
         """Read HTTP/2 ``PING`` frames.
 
         Structure of HTTP/2 ``PING`` frame [:rfc:`7540`]:
@@ -1171,8 +1173,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_goaway(self, schema: 'Schema_GoawayFrame', *,
-                          header: 'Schema_HTTP') -> 'Data_GoawayFrame':  # pylint: disable=unused-argument
+    def _read_http_goaway(self, schema: Schema_GoawayFrame, *,
+                          header: Schema_HTTP) -> Data_GoawayFrame:  # pylint: disable=unused-argument
         """Read HTTP/2 ``GOAWAY`` frames.
 
         Structure of HTTP/2 ``GOAWAY`` frame [:rfc:`7540`]:
@@ -1214,8 +1216,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_window_update(self, schema: 'Schema_WindowUpdateFrame', *,
-                                 header: 'Schema_HTTP') -> 'Data_WindowUpdateFrame':  # pylint: disable=unused-argument
+    def _read_http_window_update(self, schema: Schema_WindowUpdateFrame, *,
+                                 header: Schema_HTTP) -> Data_WindowUpdateFrame:  # pylint: disable=unused-argument
         """Read HTTP/2 ``WINDOW_UPDATE`` frames.
 
         Structure of HTTP/2 ``WINDOW_UPDATE`` frame [:rfc:`7540`]:
@@ -1264,8 +1266,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _read_http_continuation(self, schema: 'Schema_ContinuationFrame', *,
-                                header: 'Schema_HTTP') -> 'Data_ContinuationFrame':
+    def _read_http_continuation(self, schema: Schema_ContinuationFrame, *,
+                                header: Schema_HTTP) -> Data_ContinuationFrame:
         """Read HTTP/2 ``CONTINUATION`` frames.
 
         Structure of HTTP/2 ``CONTINUATION`` frame [:rfc:`7540`]:
@@ -1307,9 +1309,9 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         )
         return data
 
-    def _make_http_none(self, frame: 'Optional[Data_UnassignedFrame]' = None, *,
-                        data: 'bytes' = b'',
-                        **kwargs: 'Any') -> 'tuple[Schema_UnassignedFrame, Flags]':
+    def _make_http_none(self, frame: Optional[Data_UnassignedFrame] = None, *,
+                        data: bytes = b'',
+                        **kwargs: Any) -> tuple[Schema_UnassignedFrame, Flags]:
         """Make HTTP/2 unassigned frame type.
 
         Args:
@@ -1330,13 +1332,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
     @_computes('pad_len')
     @keyword_aliases({'flags': {'END_STREAM': 'end_stream', 'PADDED': 'padded'}})
-    def _make_http_data(self, frame: 'Optional[Data_DataFrame]' = None, *,
-                        end_stream: 'bool' = False,
-                        padded: 'bool' = False,
-                        pad_len: 'Optional[int]' = None,
-                        data: 'bytes' = b'',
-                        padding: 'bytes' = b'',
-                        **kwargs: 'Any') -> 'tuple[Schema_DataFrame | bytes, Flags]':
+    def _make_http_data(self, frame: Optional[Data_DataFrame] = None, *,
+                        end_stream: bool = False,
+                        padded: bool = False,
+                        pad_len: Optional[int] = None,
+                        data: bytes = b'',
+                        padding: bytes = b'',
+                        **kwargs: Any) -> tuple[Schema_DataFrame | bytes, Flags]:
         """Make HTTP/2 ``DATA`` frame.
 
         Args:
@@ -1397,18 +1399,18 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     @keyword_aliases({'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep',
                       'flags': {'END_STREAM': 'end_stream', 'END_HEADERS': 'end_headers',
                                 'PADDED': 'padded', 'PRIORITY': 'priority'}})
-    def _make_http_headers(self, frame: 'Optional[Data_HeadersFrame]' = None, *,
-                           end_stream: 'bool' = False,
-                           end_headers: 'bool' = False,
-                           padded: 'bool' = False,
-                           priority: 'Optional[bool]' = None,
-                           pad_len: 'Optional[int]' = None,
-                           excl_dep: 'bool' = False,
-                           sid_dep: 'Optional[int]' = None,
-                           weight: 'int' = 0,
-                           fragment: 'bytes' = b'',
-                           padding: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'tuple[Schema_HeadersFrame | bytes, Flags]':
+    def _make_http_headers(self, frame: Optional[Data_HeadersFrame] = None, *,
+                           end_stream: bool = False,
+                           end_headers: bool = False,
+                           padded: bool = False,
+                           priority: Optional[bool] = None,
+                           pad_len: Optional[int] = None,
+                           excl_dep: bool = False,
+                           sid_dep: Optional[int] = None,
+                           weight: int = 0,
+                           fragment: bytes = b'',
+                           padding: bytes = b'',
+                           **kwargs: Any) -> tuple[Schema_HeadersFrame | bytes, Flags]:
         """Make HTTP/2 ``HEADERS`` frame.
 
         Args:
@@ -1501,11 +1503,11 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         ), flags), flags
 
     @keyword_aliases({'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep'})
-    def _make_http_priority(self, frame: 'Optional[Data_PriorityFrame]' = None, *,
-                            sid_dep: 'int' = 0,
-                            excl_dep: 'bool' = False,
-                            weight: 'int' = 0,
-                            **kwargs: 'Any') -> 'tuple[Schema_PriorityFrame | bytes, Flags]':
+    def _make_http_priority(self, frame: Optional[Data_PriorityFrame] = None, *,
+                            sid_dep: int = 0,
+                            excl_dep: bool = False,
+                            weight: int = 0,
+                            **kwargs: Any) -> tuple[Schema_PriorityFrame | bytes, Flags]:
         """Make HTTP/2 ``PRIORITY`` frame.
 
         Args:
@@ -1539,9 +1541,9 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             weight=weight - 1 if weight else 0,
         ), 0, 5), cast('Flags', 0)
 
-    def _make_http_rst_stream(self, frame: 'Optional[Data_RSTStreamFrame]' = None, *,
-                              error: 'Enum_ErrorCode | int' = Enum_ErrorCode.NO_ERROR,
-                              **kwargs: 'Any') -> 'tuple[Schema_RSTStreamFrame | bytes, Flags]':
+    def _make_http_rst_stream(self, frame: Optional[Data_RSTStreamFrame] = None, *,
+                              error: Enum_ErrorCode | int = Enum_ErrorCode.NO_ERROR,
+                              **kwargs: Any) -> tuple[Schema_RSTStreamFrame | bytes, Flags]:
         """Make HTTP/2 ``RST_STREAM`` frame.
 
         Args:
@@ -1574,10 +1576,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         ), 0, 4), cast('Flags', 0)
 
     @keyword_aliases({'flags': {'ACK': 'ack'}})
-    def _make_http_settings(self, frame: 'Optional[Data_SettingsFrame]' = None, *,
-                            ack: 'bool' = False,
-                            settings: 'Optional[OrderedMultiDict[Enum_Setting | int, int] | dict[Enum_Setting | int, int] | bytes | list[Schema_SettingPair | tuple[Enum_Setting | int, int]]]' = None,  # pylint: disable=line-too-long
-                            **kwargs: 'Any') -> 'tuple[Schema_SettingsFrame, Flags]':
+    def _make_http_settings(self, frame: Optional[Data_SettingsFrame] = None, *,
+                            ack: bool = False,
+                            settings: Optional[OrderedMultiDict[Enum_Setting | int, int] | dict[Enum_Setting | int, int] | bytes | list[Schema_SettingPair | tuple[Enum_Setting | int, int]]] = None,  # pylint: disable=line-too-long
+                            **kwargs: Any) -> tuple[Schema_SettingsFrame, Flags]:
         """Make HTTP/2 ``SETTINGS`` frame.
 
         Args:
@@ -1695,15 +1697,15 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
     @_computes('pad_len')
     @keyword_aliases({'flags': {'END_HEADERS': 'end_headers', 'PADDED': 'padded'}})
-    def _make_http_push_promise(self, frame: 'Optional[Data_PushPromiseFrame]' = None, *,
-                                end_headers: 'bool' = False,
-                                padded: 'bool' = False,
-                                pad_len: 'Optional[int]' = None,
-                                promised_reserved: 'int' = 0,
-                                promised_sid: 'int' = 2,
-                                fragment: 'bytes' = b'',
-                                padding: 'bytes' = b'',
-                                **kwargs: 'Any') -> 'tuple[Schema_PushPromiseFrame | bytes, Flags]':
+    def _make_http_push_promise(self, frame: Optional[Data_PushPromiseFrame] = None, *,
+                                end_headers: bool = False,
+                                padded: bool = False,
+                                pad_len: Optional[int] = None,
+                                promised_reserved: int = 0,
+                                promised_sid: int = 2,
+                                fragment: bytes = b'',
+                                padding: bytes = b'',
+                                **kwargs: Any) -> tuple[Schema_PushPromiseFrame | bytes, Flags]:
         """Make HTTP/2 ``PUSH_PROMISE`` frame.
 
         Args:
@@ -1774,10 +1776,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         ), flags), flags
 
     @keyword_aliases({'data': 'opaque_data', 'flags': {'ACK': 'ack'}})
-    def _make_http_ping(self, frame: 'Optional[Data_PingFrame]' = None, *,
-                        ack: 'bool' = False,
-                        opaque_data: 'bytes' = bytes(8),
-                        **kwargs: 'Any') -> 'tuple[Schema_PingFrame | bytes, Flags]':
+    def _make_http_ping(self, frame: Optional[Data_PingFrame] = None, *,
+                        ack: bool = False,
+                        opaque_data: bytes = bytes(8),
+                        **kwargs: Any) -> tuple[Schema_PingFrame | bytes, Flags]:
         """Make HTTP/2 ``PING`` frame.
 
         Args:
@@ -1822,12 +1824,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             data=opaque_data,
         ), flags, 8), flags
 
-    def _make_http_goaway(self, frame: 'Optional[Data_GoawayFrame]' = None, *,
-                          last_reserved: 'int' = 0,
-                          last_sid: 'int' = 0,
-                          error: 'Enum_ErrorCode | int' = Enum_ErrorCode.NO_ERROR,
-                          debug_data: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'tuple[Schema_GoawayFrame, Flags]':
+    def _make_http_goaway(self, frame: Optional[Data_GoawayFrame] = None, *,
+                          last_reserved: int = 0,
+                          last_sid: int = 0,
+                          error: Enum_ErrorCode | int = Enum_ErrorCode.NO_ERROR,
+                          debug_data: bytes = b'',
+                          **kwargs: Any) -> tuple[Schema_GoawayFrame, Flags]:
         """Make HTTP/2 ``GOAWAY`` frame.
 
         Args:
@@ -1871,10 +1873,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             debug=debug,
         ), cast('Flags', 0)
 
-    def _make_http_window_update(self, frame: 'Optional[Data_WindowUpdateFrame]' = None, *,
-                                 incr_reserved: 'int' = 0,
-                                 incr: 'int' = 1,
-                                 **kwargs: 'Any') -> 'tuple[Schema_WindowUpdateFrame | bytes, Flags]':
+    def _make_http_window_update(self, frame: Optional[Data_WindowUpdateFrame] = None, *,
+                                 incr_reserved: int = 0,
+                                 incr: int = 1,
+                                 **kwargs: Any) -> tuple[Schema_WindowUpdateFrame | bytes, Flags]:
         """Make HTTP/2 ``WINDOW_UPDATE`` frame.
 
         Args:
@@ -1904,10 +1906,10 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         ), 0, 4), cast('Flags', 0)
 
     @keyword_aliases({'flags': {'END_HEADERS': 'end_headers'}})
-    def _make_http_continuation(self, frame: 'Optional[Data_ContinuationFrame]' = None, *,
-                                end_headers: 'bool' = False,
-                                fragment: 'bytes' = b'',
-                                **kwargs: 'Any') -> 'tuple[Schema_ContinuationFrame, Flags]':
+    def _make_http_continuation(self, frame: Optional[Data_ContinuationFrame] = None, *,
+                                end_headers: bool = False,
+                                fragment: bytes = b'',
+                                **kwargs: Any) -> tuple[Schema_ContinuationFrame, Flags]:
         """Make HTTP/2 ``CONTINUATION`` frame.
 
         Args:
@@ -1946,8 +1948,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         ), flags
 
     @staticmethod
-    def _make_http_sized(frame: 'Optional[Data_HTTP]', schema: '_FT', flags: 'int',
-                         size: 'int') -> 'bytes | _FT':
+    def _make_http_sized(frame: Optional[Data_HTTP], schema: _FT, flags: int,
+                         size: int) -> bytes | _FT:
         """The payload of a frame of fixed size, as long as the frame rebuilt declares it.
 
         Args:
@@ -1969,7 +1971,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         return (schema.pack(_flag_bits(flags)) + remainder)[:length]
 
     @staticmethod
-    def _make_http_padded(frame: 'Optional[Data_HTTP]', schema: '_FT', flags: 'int') -> 'bytes | _FT':
+    def _make_http_padded(frame: Optional[Data_HTTP], schema: _FT, flags: int) -> bytes | _FT:
         """The payload of a padded frame, with no more padding than the frame rebuilt holds.
 
         Args:
@@ -1997,7 +1999,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             return schema
         return octets[:-missing]
 
-    def _check_size(self, header: 'Schema_HTTP') -> 'None':
+    def _check_size(self, header: Schema_HTTP) -> None:
         """Report a frame of fixed size whose Length is another (:rfc:`9113#section-6.3`,
         :rfc:`9113#section-6.4`, :rfc:`9113#section-6.7`, :rfc:`9113#section-6.9`).
 
@@ -2013,7 +2015,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                           f'HTTP/2: [Type {header.type}] invalid length: {header.length}, not {size}',
                           header.type)
 
-    def _check_padding(self, header: 'Schema_HTTP', pad_len: 'int', fixed: 'int') -> 'None':
+    def _check_padding(self, header: Schema_HTTP, pad_len: int, fixed: int) -> None:
         """Report a Pad Length past the octets the frame leaves after its fields
         (:rfc:`9113#section-6.1`, :rfc:`9113#section-6.2`, :rfc:`9113#section-6.6`).
 
@@ -2028,7 +2030,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             self._conform(self._mimic.padding, f'HTTP/2: [Type {header.type}] invalid pad length: {pad_len}, '
                                      f'past the {header.length - fixed} octet(s) left')
 
-    def _check_dependency(self, header: 'Schema_HTTP', dependency: 'int') -> 'None':
+    def _check_dependency(self, header: Schema_HTTP, dependency: int) -> None:
         """Report a stream depending on itself (:rfc:`7540#section-5.3.1`).
 
         Args:
@@ -2041,7 +2043,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             self._conform(self._mimic.dependency, f'HTTP/2: [Type {header.type}] stream {sid} depends on itself')
 
     @staticmethod
-    def _read_http_flags(schema: 'Schema_FrameType') -> 'Data_Flags':
+    def _read_http_flags(schema: Schema_FrameType) -> Data_Flags:
         """Read the flags of an HTTP/2 frame type that defines none.
 
         Args:
@@ -2057,8 +2059,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         })
         return flags
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further whole frame, or the rest undissected.
 
         A TCP segment may carry several frames (:issue:`2536`). So the ``-1``
@@ -2088,8 +2090,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_frame(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_frame(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further frame :meth:`_import_next_layer` found.
 
         Arguments:

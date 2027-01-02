@@ -15,6 +15,8 @@ the Mobility Header both read.
    (:issue:`2968`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import Info, info_final
@@ -47,9 +49,9 @@ class NTPTimestamp(Info):
     """
 
     #: Seconds since 1 January 1900, 0 h UTC, in the current era.
-    seconds: 'int'
+    seconds: int
     #: Fraction of a second, in units of 2\ :sup:`-32` second.
-    fraction: 'int'
+    fraction: int
 
     if TYPE_CHECKING:
-        def __init__(self, seconds: 'int', fraction: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, seconds: int, fraction: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

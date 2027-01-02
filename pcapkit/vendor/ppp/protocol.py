@@ -8,6 +8,7 @@ This module contains the vendor crawler for **PPP DLL Protocol Numbers**,
 which is automatically generating :class:`pcapkit.const.ppp.protocol.Protocol`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
 __all__ = ['Protocol']
 
 
-def hexlify(code: 'int') -> 'str':
+def hexlify(code: int) -> str:
     """Convert code to hex form."""
     return f'0x{code:04X}'
 
@@ -41,7 +42,7 @@ class Protocol(Vendor):
     #: :attr:`~pcapkit.vendor.default.Vendor.PROTO_DEST`.
     PROTO_DEST = (ModuleDescriptor('pcapkit.protocols.link.ppp.protocol', 'PPP'),)
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -56,7 +57,7 @@ class Protocol(Vendor):
         return collections.Counter(map(lambda item: self.safe_name(item[1]),
                                        filter(lambda item: len(item[0].split('-')) != 2, reader)))
 
-    def rename(self, name: 'str', code: 'str', *, original: 'Optional[str]' = None) -> 'str':  # pylint: disable=redefined-outer-name
+    def rename(self, name: str, code: str, *, original: Optional[str] = None) -> str:  # pylint: disable=redefined-outer-name
         """Rename duplicated fields.
 
         Args:
@@ -75,7 +76,7 @@ class Protocol(Vendor):
             name = f'{name}_{code}'
         return self.safe_name(name)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

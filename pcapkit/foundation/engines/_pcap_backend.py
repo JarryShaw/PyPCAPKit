@@ -26,6 +26,8 @@ imports nothing from :mod:`pcapkit.foundation`, so it cannot introduce an
 import cycle.
 
 """
+from __future__ import annotations
+
 import contextvars
 import importlib
 import importlib.metadata
@@ -66,26 +68,26 @@ class Probe(Info):
 
     #: Distribution that provided the imported module -- :data:`PYPCAP`,
     #: :data:`PCAP_CT`, or :data:`None` when the import did not succeed.
-    name: 'Optional[str]'
+    name: Optional[str]
     #: ``pcap.__version__``, when there was a module to read it from.
-    version: 'Optional[str]'
+    version: Optional[str]
     #: ``pcap.__file__``, which is what distinguishes an extension module from a
     #: package directory to a human reading a bug report.
-    origin: 'Optional[str]'
+    origin: Optional[str]
     #: Why the import failed, as a short phrase, or :data:`None` on success.
-    failure: 'Optional[str]'
+    failure: Optional[str]
     #: Whether the failure was simply "not installed", i.e. an
     #: :exc:`ImportError`. This matters because
     #: :meth:`Extractor.import_test
     #: <pcapkit.foundation.extraction.Extractor.import_test>` already reports that
     #: case perfectly well, whereas the *other* kind of failure escapes it --
     #: see :func:`probe`.
-    missing: 'bool'
+    missing: bool
     #: Distributions found installed, whether or not their module was importable.
     #: More than one means the collision described in this module's docstring.
-    installed: 'tuple[str, ...]'
+    installed: tuple[str, ...]
 
-    def describe(self) -> 'str':
+    def describe(self) -> str:
         """A one-line description fit for a warning or a bug report.
 
         Returns:
@@ -100,7 +102,7 @@ class Probe(Info):
         return f'{self.name} {version} ({origin})'
 
 
-def identify(module: 'ModuleType') -> 'str':
+def identify(module: ModuleType) -> str:
     """Which distribution does an imported |pcap|_ module come from?
 
     `pcap-ct`_ ships |pcap|_ as a package whose ``__init__`` does
@@ -125,7 +127,7 @@ def identify(module: 'ModuleType') -> 'str':
     return PCAP_CT if hasattr(module, '_pcap') else PYPCAP
 
 
-def installed_distributions() -> 'tuple[str, ...]':
+def installed_distributions() -> tuple[str, ...]:
     """Which of :data:`DISTRIBUTIONS` are installed, per package metadata.
 
     Asked of the metadata rather than of |pcap|_ itself, because that is the
@@ -158,7 +160,7 @@ def installed_distributions() -> 'tuple[str, ...]':
     return tuple(found)
 
 
-def _purge() -> 'None':
+def _purge() -> None:
     """Drop the |pcap|_ and ``libpcap`` module trees from :data:`sys.modules`.
 
     Called after a failed import so that the *next* probe reproduces the same
@@ -204,26 +206,26 @@ class Memo:
 
     __slots__ = ('found', '_tokens')
 
-    def __init__(self) -> 'None':
+    def __init__(self) -> None:
         #: The probe taken under this memo, or :data:`None` before the first.
         self.found = None  # type: Optional[Probe]
         self._tokens = []  # type: list[contextvars.Token[Optional[Memo]]]
 
-    def __enter__(self) -> 'Memo':
+    def __enter__(self) -> Memo:
         self._tokens.append(_MEMO.set(self))
         return self
 
-    def __exit__(self, *exc: 'object') -> 'None':
+    def __exit__(self, *exc: object) -> None:
         _MEMO.reset(self._tokens.pop())
 
 
 #: The :class:`Memo` entered in this context, if any. A
 #: :class:`~contextvars.ContextVar` so that one thread's extraction never answers
 #: another's.
-_MEMO: 'contextvars.ContextVar[Optional[Memo]]' = contextvars.ContextVar('_MEMO', default=None)
+_MEMO: contextvars.ContextVar[Optional[Memo]] = contextvars.ContextVar('_MEMO', default=None)
 
 
-def probe() -> 'Probe':
+def probe() -> Probe:
     """Import |pcap|_ and report what was found.
 
     Not cached, except within a :class:`Memo`, which an extraction enters so
@@ -258,7 +260,7 @@ def probe() -> 'Probe':
     return memo.found
 
 
-def _probe() -> 'Probe':
+def _probe() -> Probe:
     """:func:`probe`, without consulting a :class:`Memo`."""
     installed = installed_distributions()
 
@@ -281,7 +283,7 @@ def _probe() -> 'Probe':
     )
 
 
-def wrong_backend_reason(wanted: 'str', found: 'Probe') -> 'Optional[str]':
+def wrong_backend_reason(wanted: str, found: Probe) -> Optional[str]:
     """Why ``wanted`` cannot run, when some *other* distribution owns |pcap|_.
 
     Args:
@@ -306,7 +308,7 @@ def wrong_backend_reason(wanted: 'str', found: 'Probe') -> 'Optional[str]':
             f'({found.version or "unknown version"}), not {wanted}{suggestion}')
 
 
-def engine_reason(wanted: 'str', found: 'Probe') -> 'Optional[str]':
+def engine_reason(wanted: str, found: Probe) -> Optional[str]:
     """Why the engine driving ``wanted`` cannot run on ``found``, if it cannot.
 
     The verdict both engines' ``unsupported_reason()`` give, kept in one place so
@@ -340,7 +342,7 @@ def engine_reason(wanted: 'str', found: 'Probe') -> 'Optional[str]':
     return None
 
 
-def collision_reason(found: 'Probe') -> 'Optional[str]':
+def collision_reason(found: Probe) -> Optional[str]:
     """A description of both distributions being installed at once, if they are.
 
     Returns:

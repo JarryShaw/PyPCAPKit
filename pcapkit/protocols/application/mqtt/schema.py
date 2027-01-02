@@ -5,6 +5,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def mqtt_variable_integer(data: 'bytes', offset: 'int') -> 'Optional[tuple[int, int]]':
+def mqtt_variable_integer(data: bytes, offset: int) -> Optional[tuple[int, int]]:
     """Decode the Variable Byte Integer at ``offset`` of ``data``.
 
     Each octet carries seven bits of the value, least significant first, and its
@@ -49,7 +50,7 @@ def mqtt_variable_integer(data: 'bytes', offset: 'int') -> 'Optional[tuple[int, 
     return None
 
 
-def mqtt_packet_length(data: 'bytes') -> 'Optional[int]':
+def mqtt_packet_length(data: bytes) -> Optional[int]:
     """The octets of the Control Packet ``data`` opens with.
 
     That is its first octet, its Remaining Length, and the octets the Remaining
@@ -72,7 +73,7 @@ def mqtt_packet_length(data: 'bytes') -> 'Optional[int]':
     return offset + remaining if offset + remaining <= len(data) else None
 
 
-def mqtt_layer_length(packet: 'dict[str, Any]') -> 'int':
+def mqtt_layer_length(packet: dict[str, Any]) -> int:
     """Compute :attr:`MQTT.data`'s length.
 
     Args:
@@ -97,11 +98,11 @@ class MQTT(Schema):
 
     #: The octets from here on, matched forward, which :attr:`data` takes its
     #: length from.
-    test: 'bytes' = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
+    test: bytes = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
     #: The Control Packet, its fixed header, variable header and payload.
-    data: 'bytes' = BytesField(length=mqtt_layer_length)
+    data: bytes = BytesField(length=mqtt_layer_length)
     #: Payload, the octets after :attr:`data`.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, data: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...

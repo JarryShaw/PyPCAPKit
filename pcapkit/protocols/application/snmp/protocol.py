@@ -50,6 +50,8 @@ are compiled by its ``pycrate_asn1c`` into
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 import ipaddress
 import sys
@@ -96,7 +98,7 @@ __all__ = ['SNMP', 'ValueType', 'load_pycrate']
 #: Each version and the member that reads it, resolved in
 #: :meth:`SNMP._member_of_version` rather than imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_MEMBERS: 'tuple[tuple[int, ModuleDescriptor[SNMP]], ...]' = (
+_MEMBERS: tuple[tuple[int, ModuleDescriptor[SNMP]], ...] = (
     (0, ModuleDescriptor('pcapkit.protocols.application.snmpv1.protocol', 'SNMPv1')),
     (1, ModuleDescriptor('pcapkit.protocols.application.snmpv2c.protocol', 'SNMPv2c')),
     (3, ModuleDescriptor('pcapkit.protocols.application.snmpv3.protocol', 'SNMPv3')),
@@ -106,12 +108,12 @@ _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[SNMP]], ...]' = (
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 #: A class of the vendored modules of SNMPv2c and SNMPv3, resolved in
 #: :func:`load_pycrate` rather than imported, as it imports |pycrate|_, so their
 #: first import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_VENDORED: 'ModuleDescriptor[Any]' = ModuleDescriptor('pcapkit.protocols.application.snmp.asn1._snmp',
+_VENDORED: ModuleDescriptor[Any] = ModuleDescriptor('pcapkit.protocols.application.snmp.asn1._snmp',
                                                       'SNMPv2_PDU')
 
 #: The loaded |pycrate|_ modules; see :func:`load_pycrate`. :data:`NotImplemented`
@@ -123,7 +125,7 @@ _PYCRATE = NotImplemented  # type: Any
 _PYCRATE_LOCK = threading.Lock()
 
 
-def load_pycrate(action: 'str') -> 'Any':
+def load_pycrate(action: str) -> Any:
     """Load the optional |pycrate|_ modules an SNMP message is read and made with.
 
     Args:
@@ -169,7 +171,7 @@ def load_pycrate(action: 'str') -> 'Any':
     return _PYCRATE
 
 
-def _unbounded(spec: 'Any') -> 'Any':
+def _unbounded(spec: Any) -> Any:
     """Turn off the bound checks of a |pycrate|_ type and of every type beneath it.
 
     A private copy is read this way, so that a value past its range or a string of
@@ -275,21 +277,21 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         #: Each site's verdicts, for
         #: :func:`~pcapkit.utilities.conformance.engine_verdict`: each member that
         #: checks a site has its own, so a site a member shares reads that member's.
-        _mimic: 'RuleSet'
+        _mimic: RuleSet
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol, the first name of its :meth:`id`."""
         return self.id()[0]
 
     #: NOTE: On the base, as L2TP's is, so a consumer finds ``snmp`` whichever
     #: version was on the wire.
     @property
-    def info_name(self) -> 'Literal["snmp"]':
+    def info_name(self) -> Literal["snmp"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'snmp'
 
@@ -298,7 +300,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SNMP"], Literal["SNMPv2c"], Literal["SNMPv3"]]':
+    def id(cls) -> tuple[Literal["SNMP"], Literal["SNMPv2c"], Literal["SNMPv3"]]:
         """Index ID of the protocol.
 
         :rfc:`1157` names the version 0 protocol ``SNMP``, without a version, so the
@@ -313,7 +315,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return ('SNMP', 'SNMPv2c', 'SNMPv3')
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -333,7 +335,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'Literal[20]':
+    def __length_hint__(self) -> Literal[20]:
         """Return an estimated length for the object: the shortest message, an
         SNMPv1 GetRequest-PDU with an empty community and no variable bindings."""
         return 20
@@ -342,24 +344,24 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[0, 1, 3]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[0, 1, 3]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[0, 1, 3]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[0, 1, 3]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[0, 1, 3]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[0, 1, 3]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -407,7 +409,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+    def _version_of(cls, head: bytes, context: Any) -> int:  # pylint: disable=unused-argument
         """The ``version`` the message ``head`` opens with.
 
         Its ``SEQUENCE`` tag and length, then the tag, length and contents of its
@@ -446,7 +448,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(refusal) from error
         raise ProtocolError(refusal)
 
-    def _make_version(self, version: 'Any') -> 'int':
+    def _make_version(self, version: Any) -> int:
         """Check that ``version`` is one this class reads, for :meth:`make` to write.
 
         Args:
@@ -463,7 +465,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{type(self).__name__}: version={version!r} names another member')
         return int(version)
 
-    def _make_string(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_string(self, value: Any, name: str) -> bytes:
         """Check an OCTET STRING given to :meth:`make`.
 
         Args:
@@ -484,7 +486,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         raise ProtocolError(f'{type(self).__name__}: invalid {name}: {value!r}')
 
     @staticmethod
-    def _read_enum(value: 'int', namespace: 'Type[EnumRegistry]') -> 'Any':
+    def _read_enum(value: int, namespace: Type[EnumRegistry]) -> Any:
         """Read an ``INTEGER`` field its enumeration names.
 
         Args:
@@ -502,7 +504,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         except ValueError:
             return value
 
-    def _make_enum(self, value: 'Any', namespace: 'Type[EnumRegistry]', name: 'str') -> 'Any':
+    def _make_enum(self, value: Any, namespace: Type[EnumRegistry], name: str) -> Any:
         """Resolve an enumeration field given to :meth:`make`, a member or an :class:`int`.
 
         Args:
@@ -524,7 +526,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         except ValueError:
             raise ProtocolError(f'{type(self).__name__}: invalid {name}: {value!r}') from None
 
-    def _make_integer(self, value: 'Any', name: 'str') -> 'int':
+    def _make_integer(self, value: Any, name: str) -> int:
         """Check an INTEGER given to :meth:`make`, which BER bounds no further.
 
         Args:
@@ -542,7 +544,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{type(self).__name__}: invalid {name}: {value!r}')
         return int(value)
 
-    def _make_oid(self, value: 'Any', name: 'str') -> 'tuple[int, ...]':
+    def _make_oid(self, value: Any, name: str) -> tuple[int, ...]:
         """Check an OBJECT IDENTIFIER given to :meth:`make`, as its arcs.
 
         Args:
@@ -566,7 +568,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 return tuple(int(arc) for arc in arcs)
         raise ProtocolError(f'{type(self).__name__}: invalid {name}: {value!r}')
 
-    def _read_components(self, tlv: 'list[Any]', count: 'Optional[int]', name: 'str') -> 'list[list[Any]]':
+    def _read_components(self, tlv: list[Any], count: Optional[int], name: str) -> list[list[Any]]:
         """The components of a ``SEQUENCE``'s TLV, but an indefinite length's end-of-contents.
 
         Args:
@@ -589,7 +591,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return parts
 
     @staticmethod
-    def _read_address(octets: 'bytes') -> 'ipaddress.IPv4Address | bytes':
+    def _read_address(octets: bytes) -> ipaddress.IPv4Address | bytes:
         """Read an IpAddress.
 
         Args:
@@ -603,7 +605,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             return ipaddress.IPv4Address(octets)
         return bytes(octets)
 
-    def _make_address(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_address(self, value: Any, name: str) -> bytes:
         """Make an IpAddress, as :meth:`make` takes it.
 
         Args:
@@ -627,7 +629,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 pass
         raise ProtocolError(f'{type(self).__name__}: invalid {name}: {value!r}')
 
-    def _check_encoding(self, tlvs: 'Iterable[list[Any]]', leaves: 'list[list[Any]]') -> 'None':
+    def _check_encoding(self, tlvs: Iterable[list[Any]], leaves: list[list[Any]]) -> None:
         """Report an indefinite length, or a simple type of the constructed form, in
         a message of SNMPv2c or SNMPv3 (:rfc:`3417#section-8`).
 
@@ -650,7 +652,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{type(self).__name__}: invalid encoding: a constructed encoding of a simple '
                    'type, where only the primitive form is used', verdict=engine_verdict(self._mimic.primitive))
 
-    def _read_pdu(self, choice: 'tuple[str, dict[str, Any]]', tag: 'int') -> 'Data_PDU | Data_BulkPDU':
+    def _read_pdu(self, choice: tuple[str, dict[str, Any]], tag: int) -> Data_PDU | Data_BulkPDU:
         """Read a ``PDUs`` alternative (:rfc:`3416#section-3`).
 
         Args:
@@ -681,8 +683,8 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             variable_bindings=bindings,
         )
 
-    def _make_pdu(self, pdus: 'Any', type_: 'Any', given: 'dict[str, Any]',
-                  bindings: 'Iterable[Any]') -> 'tuple[str, dict[str, Any]]':
+    def _make_pdu(self, pdus: Any, type_: Any, given: dict[str, Any],
+                  bindings: Iterable[Any]) -> tuple[str, dict[str, Any]]:
         """Make a ``PDUs`` alternative, as the members' ``make()`` takes it.
 
         Args:
@@ -724,7 +726,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         body['variable-bindings'] = self._make_varbinds(bindings)
         return tags[(2, int(type_))], body
 
-    def _read_pdu_layout(self, pdu: 'list[Any]') -> 'list[list[Any]]':
+    def _read_pdu_layout(self, pdu: list[Any]) -> list[list[Any]]:
         """Check that each ``SEQUENCE`` of a PDU holds the components :rfc:`3416` gives it.
 
         Args:
@@ -744,7 +746,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             leaves.extend(self._read_components(binding, 2, 'VarBind'))
         return leaves
 
-    def _check_pdu(self, pdu: 'Data_PDU | Data_BulkPDU', contents: 'list[bytes]') -> 'None':
+    def _check_pdu(self, pdu: Data_PDU | Data_BulkPDU, contents: list[bytes]) -> None:
         """Report a PDU field breaking a value rule of :rfc:`3416`.
 
         Args:
@@ -766,7 +768,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             self._check_oid(binding.name, 'ObjectName', named=True)
             self._check_value(binding.value, octets)
 
-    def _check_value(self, value: 'Data_Value', octets: 'bytes') -> 'None':
+    def _check_value(self, value: Data_Value, octets: bytes) -> None:
         """Report a variable binding's value breaking its type's range or size
         (:rfc:`3416#section-3`, :rfc:`3416#section-4.1`).
 
@@ -794,7 +796,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         elif syntax == ValueType.OBJECT:
             self._check_oid(cast('tuple[int, ...]', content), kind, named=False)
 
-    def _check_range(self, value: 'int', name: 'str', low: 'int', high: 'int', site: 'Site') -> 'None':
+    def _check_range(self, value: int, name: str, low: int, high: int, site: Site) -> None:
         """Report an INTEGER outside its range.
 
         Args:
@@ -809,7 +811,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{type(self).__name__}: invalid {name}: {value}, past {low} to {high}',
                    verdict=engine_verdict(site))
 
-    def _check_oid(self, arcs: 'tuple[int, ...]', name: 'str', *, named: 'bool') -> 'None':
+    def _check_oid(self, arcs: tuple[int, ...], name: str, *, named: bool) -> None:
         """Report an OBJECT IDENTIFIER of more than 128 sub-identifiers, or one past
         ``2**32-1`` (:rfc:`3416#section-4.1`).
 
@@ -828,7 +830,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             report(f'{type(self).__name__}: invalid {name}: {len(arcs)} sub-identifiers, past '
                    f'{SNMP_OID_ARCS}', verdict=engine_verdict(self._mimic.oid))
 
-    def _read_value(self, choice: 'tuple[str, Any]') -> 'Data_Value':
+    def _read_value(self, choice: tuple[str, Any]) -> Data_Value:
         """Read a variable binding's value.
 
         Args:
@@ -850,7 +852,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             content = tuple(content)
         return Data_Value(syntax=syntax, value=content)
 
-    def _make_varbinds(self, bindings: 'Iterable[Any]') -> 'list[dict[str, Any]]':
+    def _make_varbinds(self, bindings: Iterable[Any]) -> list[dict[str, Any]]:
         """Make variable-bindings, as the members' ``make()`` takes them.
 
         Args:
@@ -881,7 +883,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             items.append({'name': self._make_oid(oid, 'ObjectName'), 'valueType': self._make_value(value)})
         return items
 
-    def _make_value(self, value: 'Any') -> 'tuple[str, Any]':
+    def _make_value(self, value: Any) -> tuple[str, Any]:
         """Make a variable binding's value.
 
         Args:

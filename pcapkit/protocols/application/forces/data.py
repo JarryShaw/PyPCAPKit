@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -29,26 +30,26 @@ class ForCES(Protocol):
     """
 
     #: Version.
-    version: 'int'
+    version: int
     #: rsvd, the four bits after the Version.
-    rsvd: 'int'
+    rsvd: int
     #: Message Type.
-    type: 'Enum_MessageType'
+    type: Enum_MessageType
     #: Length, of the message in 32-bit words.
-    length: 'int'
+    length: int
     #: Source ID.
-    source: 'int'
+    source: int
     #: Destination ID.
-    destination: 'int'
+    destination: int
     #: Correlator.
-    correlator: 'int'
+    correlator: int
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: TLVs, in order.
-    tlvs: 'tuple[Union[TLV, LFBSelectTLV], ...]'
+    tlvs: tuple[Union[TLV, LFBSelectTLV], ...]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', rsvd: 'int', type: 'Enum_MessageType', length: 'int', source: 'int', destination: 'int', correlator: 'int', flags: 'Flags', tlvs: 'tuple[Union[TLV, LFBSelectTLV], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, version: int, rsvd: int, type: Enum_MessageType, length: int, source: int, destination: int, correlator: int, flags: Flags, tlvs: tuple[Union[TLV, LFBSelectTLV], ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -61,24 +62,24 @@ class Flags(Data):
 
     #: ACK indicator, ``0`` NoACK, ``1`` SuccessACK, ``2`` FailureACK and ``3``
     #: AlwaysACK.
-    ack: 'int'
+    ack: int
     #: Priority, ``0`` to ``7``.
-    priority: 'int'
+    priority: int
     #: Rsrvd., the three bits after the Priority.
-    rsvd: 'int'
+    rsvd: int
     #: Execution Mode, ``1`` execute-all-or-none, ``2`` execute-until-failure and
     #: ``3`` continue-execute-on-failure; ``0`` is reserved.
-    execution_mode: 'int'
+    execution_mode: int
     #: Atomic Transaction, ``0`` for a stand-alone message and ``1`` for one of a
     #: 2PC transaction.
-    atomic: 'int'
+    atomic: int
     #: Transaction Phase, ``0`` SOT, ``1`` MOT, ``2`` EOT and ``3`` ABT.
-    phase: 'int'
+    phase: int
     #: Reserved, the last 19 bits.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, ack: 'int', priority: 'int', rsvd: 'int', execution_mode: 'int', atomic: 'int', phase: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, ack: int, priority: int, rsvd: int, execution_mode: int, atomic: int, phase: int, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -91,16 +92,16 @@ class TLV(Data):
     """
 
     #: TLV Type.
-    type: 'Enum_TLVType'
+    type: Enum_TLVType
     #: TLV Length, of the TLV without its padding.
-    length: 'int'
+    length: int
     #: TLV Value.
-    value: 'bytes'
+    value: bytes
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_TLVType', length: 'int', value: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Enum_TLVType, length: int, value: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -112,20 +113,20 @@ class LFBSelectTLV(Data):
     """
 
     #: TLV Type, LFBselect-TLV.
-    type: 'Enum_TLVType'
+    type: Enum_TLVType
     #: TLV Length, of the TLV without its padding.
-    length: 'int'
+    length: int
     #: LFB Class ID.
-    class_id: 'int'
+    class_id: int
     #: LFB Instance ID.
-    instance_id: 'int'
+    instance_id: int
     #: OPER-TLVs, in order.
-    operations: 'tuple[OperTLV, ...]'
+    operations: tuple[OperTLV, ...]
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_TLVType', length: 'int', class_id: 'int', instance_id: 'int', operations: 'tuple[OperTLV, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Enum_TLVType, length: int, class_id: int, instance_id: int, operations: tuple[OperTLV, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -137,13 +138,13 @@ class OperTLV(Data):
     """
 
     #: OPER-TLV Type.
-    type: 'Enum_OperTLVType'
+    type: Enum_OperTLVType
     #: TLV Length, of the TLV without its padding.
-    length: 'int'
+    length: int
     #: TLV Value, the PATH-DATA-TLVs of the operation.
-    value: 'bytes'
+    value: bytes
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OperTLVType', length: 'int', value: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Enum_OperTLVType, length: int, value: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

@@ -10,6 +10,7 @@ a :class:`~datetime.datetime` back to a UNIX timestamp without GraalPy's lost
 second before 1970 (:issue:`2134`).
 
 """
+from __future__ import annotations
 
 import datetime
 import math
@@ -45,7 +46,7 @@ _TIME_T = 2**63
 _TIMESTAMP_TRUNCATES = sys.implementation.name == 'graalpy'
 
 
-def fromtimestamp(timestamp: 'float | int', tz: 'tzinfo') -> 'datetime.datetime':
+def fromtimestamp(timestamp: float | int, tz: tzinfo) -> datetime.datetime:
     """:meth:`datetime.datetime.fromtimestamp` with a ``tz``, minus the C library's range.
 
     The result equals ``datetime.datetime.fromtimestamp(timestamp, tz)`` on
@@ -91,7 +92,7 @@ def fromtimestamp(timestamp: 'float | int', tz: 'tzinfo') -> 'datetime.datetime'
     return tz.fromutc(utc.replace(tzinfo=tz))
 
 
-def totimestamp(dt: 'datetime.datetime') -> 'float':
+def totimestamp(dt: datetime.datetime) -> float:
     """:meth:`datetime.datetime.timestamp`, as CPython computes it, on every interpreter.
 
     For an aware ``dt`` that is ``(dt - epoch).total_seconds()``. GraalPy's own

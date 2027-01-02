@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Ethertype IEEE 802 Numbers**,
 which is automatically generating :class:`pcapkit.const.reg.ethertype.EtherType`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -52,7 +53,7 @@ class EtherType(Vendor):
         'Old Xerox Experimental values. Invalid as an Ethertype since 1983.',
     })
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -67,7 +68,7 @@ class EtherType(Vendor):
         return collections.Counter(map(lambda item: self.safe_name(item[4]),
                                        filter(lambda item: len(item[1].split('-')) != 2, reader)))
 
-    def rename(self, name: 'str', code: 'str', *, original: 'Optional[str]' = None) -> 'str':  # pylint: disable=redefined-outer-name
+    def rename(self, name: str, code: str, *, original: Optional[str] = None) -> str:  # pylint: disable=redefined-outer-name
         """Rename duplicated fields.
 
         Args:
@@ -86,7 +87,7 @@ class EtherType(Vendor):
         return self.safe_name(name)
 
     @staticmethod
-    def _insert_range(ranges: 'list[tuple[int, int, list[str]]]', entry: 'tuple[int, int, list[str]]') -> 'None':
+    def _insert_range(ranges: list[tuple[int, int, list[str]]], entry: tuple[int, int, list[str]]) -> None:
         """Insert a range block ahead of the first already-placed range that fully contains it.
 
         The generated :meth:`~pcapkit.const.reg.ethertype.EtherType._missing_` tests these ``if`` blocks in
@@ -113,7 +114,7 @@ class EtherType(Vendor):
                 return
         ranges.append(entry)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

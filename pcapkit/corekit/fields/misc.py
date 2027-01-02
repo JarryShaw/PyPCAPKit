@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """miscellaneous field class"""
+from __future__ import annotations
 
 import io
 from collections.abc import Mapping
@@ -38,7 +39,7 @@ _TF = TypeVar('_TF', bound='FieldBase')
 _POLICY = ('_on_cut', '_sized_by', '_refused', '_rule')
 
 
-def _hand_on(wrapper: 'FieldBase', field: '_TF') -> '_TF':
+def _hand_on(wrapper: FieldBase, field: _TF) -> _TF:
     """Give the field a wrapper yields the cut policy and value rule the wrapper was given itself.
 
     Args:
@@ -64,16 +65,16 @@ class NoValueField(FieldBase[_TN]):
     _default = NO_VALUE
 
     @property
-    def template(self) -> 'str':
+    def template(self) -> str:
         """Field template."""
         return '0s'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size."""
         return 0
 
-    def pack(self, value: 'Optional[_TN]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[_TN], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -86,7 +87,7 @@ class NoValueField(FieldBase[_TN]):
         """
         return b''
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TN':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _TN:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -122,76 +123,76 @@ class ConditionalField(FieldBase[_TC]):
     _checks_as = 'wrap'
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Field name."""
         return self._field.name
 
     @name.setter
-    def name(self, value: 'str') -> 'None':
+    def name(self, value: str) -> None:
         """Set field name."""
         self._field.name = value
 
     @property
-    def default(self) -> '_TC | NoValueType':
+    def default(self) -> _TC | NoValueType:
         """Field default value."""
         return self._field.default
 
     @default.setter
-    def default(self, value: '_TC | NoValueType') -> 'None':
+    def default(self, value: _TC | NoValueType) -> None:
         """Set field default value."""
         self._field.default = value
 
     @default.deleter
-    def default(self) -> 'None':
+    def default(self) -> None:
         """Delete field default value."""
         self._field.default = NO_VALUE
 
     @property
-    def template(self) -> 'str':
+    def template(self) -> str:
         """Field template."""
         return self._field.template
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size."""
         return self._field.length
 
     @property
-    def optional(self) -> 'bool':
+    def optional(self) -> bool:
         """Field is optional."""
         return True
 
     @property
-    def on_cut(self) -> 'Literal["keep", "refuse"]':
+    def on_cut(self) -> Literal["keep", "refuse"]:
         """What the field does with data ending inside it; its own policy, else its field's."""
         return vars(self).get('_on_cut', self._field.on_cut)
 
     @property
-    def sized_by(self) -> 'Optional[str]':
+    def sized_by(self) -> Optional[str]:
         """The field whose value sizes this one; its own, else its field's."""
         return vars(self).get('_sized_by', self._field.sized_by)
 
     @property
-    def refused(self) -> 'Optional[Callable[[Any, dict[str, Any]], bool]]':
+    def refused(self) -> Optional[Callable[[Any, dict[str, Any]], bool]]:
         """Whether the layer refuses the value read; its own check, else its field's."""
         return vars(self).get('_refused', self._field.refused)
 
     @property
-    def rule(self) -> 'Optional[MustBeZero]':
+    def rule(self) -> Optional[MustBeZero]:
         """The value rule the field holds to; its own, else its field's."""
         return vars(self).get('_rule', self._field.rule)
 
     @property
-    def field(self) -> 'FieldBase[_TC]':
+    def field(self) -> FieldBase[_TC]:
         """Field instance."""
         return self._field
 
-    def __init__(self, field: 'FieldBase[_TC]',  # pylint: disable=super-init-not-called
-                 condition: 'Callable[[dict[str, Any]], bool]') -> 'None':
+    def __init__(self, field: FieldBase[_TC],  # pylint: disable=super-init-not-called
+                 condition: Callable[[dict[str, Any]], bool]) -> None:
         self._field = field  # type: FieldBase[_TC]
         self._condition = condition
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Arguments:
@@ -209,7 +210,7 @@ class ConditionalField(FieldBase[_TC]):
             new_self._field = _hand_on(self, new_self._field(packet))
         return new_self
 
-    def pre_process(self, value: '_TC', packet: 'dict[str, Any]') -> 'Any':  # pylint: disable=unused-argument
+    def pre_process(self, value: _TC, packet: dict[str, Any]) -> Any:  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
         Arguments:
@@ -222,7 +223,7 @@ class ConditionalField(FieldBase[_TC]):
         """
         return self._field.pre_process(value, packet)
 
-    def pack(self, value: 'Optional[_TC]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[_TC], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -237,7 +238,7 @@ class ConditionalField(FieldBase[_TC]):
             return b''
         return self._field.pack(value, packet)
 
-    def post_process(self, value: 'Any', packet: 'dict[str, Any]') -> '_TC':  # pylint: disable=unused-argument
+    def post_process(self, value: Any, packet: dict[str, Any]) -> _TC:  # pylint: disable=unused-argument
         """Process field value after parsing (unpacking).
 
         Args:
@@ -250,7 +251,7 @@ class ConditionalField(FieldBase[_TC]):
         """
         return self._field.post_process(value, packet)
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TC':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _TC:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -265,7 +266,7 @@ class ConditionalField(FieldBase[_TC]):
             return self._field.default  # type: ignore[return-value]
         return self._field.unpack(buffer, packet)
 
-    def test(self, packet: 'dict[str, Any]') -> 'bool':
+    def test(self, packet: dict[str, Any]) -> bool:
         """Test field condition.
 
         Arguments:
@@ -294,22 +295,22 @@ class PayloadField(FieldBase[_TP]):
     """
 
     @property
-    def template(self) -> 'str':
+    def template(self) -> str:
         """Field template."""
         return self._template
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size."""
         return self._length
 
     @property
-    def optional(self) -> 'bool':
+    def optional(self) -> bool:
         """Field is optional."""
         return True
 
     @property
-    def protocol(self) -> 'Type[_TP]':
+    def protocol(self) -> Type[_TP]:
         """Payload protocol."""
         if self._protocol is None:
             from pcapkit.protocols.misc.raw.protocol import Raw  # pylint: disable=import-outside-toplevel # isort:skip
@@ -317,7 +318,7 @@ class PayloadField(FieldBase[_TP]):
         return self._protocol
 
     @protocol.setter
-    def protocol(self, protocol: 'Type[_TP] | str') -> 'None':
+    def protocol(self, protocol: Type[_TP] | str) -> None:
         """Set payload protocol.
 
         Arguments:
@@ -348,10 +349,10 @@ class PayloadField(FieldBase[_TP]):
             protocol = cast('Type[_TP]', resolved)
         self._protocol = protocol
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
-                 default: '_TP | NoValueType | bytes' = NO_VALUE,
-                 protocol: 'Optional[Type[_TP] | str]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int] = lambda _: -1,
+                 default: _TP | NoValueType | bytes = NO_VALUE,
+                 protocol: Optional[Type[_TP] | str] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         if not hasattr(self, '_name'):
             self._name = f'<{type(self).__name__[:-5].lower()}>'
 
@@ -369,7 +370,7 @@ class PayloadField(FieldBase[_TP]):
         self._length = length
         self._template = f'{self._length}s' if self._length >= 0 else '1024s'  # use a reasonable default
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Args:
@@ -389,7 +390,7 @@ class PayloadField(FieldBase[_TP]):
             new_self._template = f'{new_self._length}s'
         return new_self
 
-    def pack(self, value: 'Optional[_TP | Schema | bytes]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[_TP | Schema | bytes], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -419,7 +420,7 @@ class PayloadField(FieldBase[_TP]):
             return value.pack()
         return value.data  # type: ignore[union-attr]
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TP':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _TP:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -465,56 +466,56 @@ class SwitchField(FieldBase[_TC]):
     _checks_as = 'select'
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Field name."""
         return self._field.name
 
     @name.setter
-    def name(self, value: 'str') -> 'None':
+    def name(self, value: str) -> None:
         """Set field name."""
         self._field.name = value
 
     @property
-    def default(self) -> '_TC | NoValueType':
+    def default(self) -> _TC | NoValueType:
         """Field default value."""
         return self._field.default
 
     @default.setter
-    def default(self, value: '_TC | NoValueType') -> 'None':
+    def default(self, value: _TC | NoValueType) -> None:
         """Set field default value."""
         self._field.default = value
 
     @default.deleter
-    def default(self) -> 'None':
+    def default(self) -> None:
         """Delete field default value."""
         self._field.default = NO_VALUE
 
     @property
-    def template(self) -> 'str':
+    def template(self) -> str:
         """Field template."""
         return self._field.template
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size."""
         return self._field.length
 
     @property
-    def optional(self) -> 'bool':
+    def optional(self) -> bool:
         """Field is optional."""
         return True
 
     @property
-    def field(self) -> 'FieldBase[_TC]':
+    def field(self) -> FieldBase[_TC]:
         """Field instance."""
         return self._field
 
-    def __init__(self, selector: 'Callable[[dict[str, Any]], FieldBase[_TC]]' = lambda _: NoValueField()) -> 'None':
+    def __init__(self, selector: Callable[[dict[str, Any]], FieldBase[_TC]] = lambda _: NoValueField()) -> None:
         #self._name = '<switch>'
         self._field = cast('FieldBase[_TC]', NoValueField())
         self._selector = selector
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'SwitchField[_TC]':
+    def __call__(self, packet: dict[str, Any]) -> SwitchField[_TC]:
         """Call field.
 
         Args:
@@ -541,7 +542,7 @@ class SwitchField(FieldBase[_TC]):
         new_self._field.name = self.name
         return new_self
 
-    def pre_process(self, value: '_TC', packet: 'dict[str, Any]') -> 'Any':  # pylint: disable=unused-argument
+    def pre_process(self, value: _TC, packet: dict[str, Any]) -> Any:  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
         Arguments:
@@ -556,7 +557,7 @@ class SwitchField(FieldBase[_TC]):
             return NO_VALUE  # type: ignore[unreachable]
         return self._field.pre_process(value, packet)
 
-    def pack(self, value: 'Optional[_TC]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[_TC], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -571,7 +572,7 @@ class SwitchField(FieldBase[_TC]):
             return b''  # type: ignore[unreachable]
         return self._field.pack(value, packet)
 
-    def post_process(self, value: 'Any', packet: 'dict[str, Any]') -> '_TC':  # pylint: disable=unused-argument
+    def post_process(self, value: Any, packet: dict[str, Any]) -> _TC:  # pylint: disable=unused-argument
         """Process field value after parsing (unpacking).
 
         Args:
@@ -586,7 +587,7 @@ class SwitchField(FieldBase[_TC]):
             return NO_VALUE  # type: ignore[unreachable]
         return self._field.post_process(value, packet)
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TC':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _TC:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -602,7 +603,7 @@ class SwitchField(FieldBase[_TC]):
         return self._field.unpack(buffer, packet)
 
 
-def _merge_packet(packet: 'dict[str, Any]', own: 'dict[str, Any]') -> 'None':
+def _merge_packet(packet: dict[str, Any], own: dict[str, Any]) -> None:
     """Merge a :class:`SchemaField`'s own packet keys into ``packet``.
 
     Args:
@@ -621,7 +622,7 @@ def _merge_packet(packet: 'dict[str, Any]', own: 'dict[str, Any]') -> 'None':
         packet.update(own)
 
 
-def nested_packet_context(packet: 'dict[str, Any]') -> 'dict[str, Any]':
+def nested_packet_context(packet: dict[str, Any]) -> dict[str, Any]:
     """Build the packet context handed to a nested schema's field callbacks.
 
     Args:
@@ -714,25 +715,25 @@ class SchemaField(FieldBase[_TS]):
     """
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size."""
         return self._length
 
     @property
-    def optional(self) -> 'bool':
+    def optional(self) -> bool:
         """Field is optional."""
         return True
 
     @property
-    def schema(self) -> 'Type[_TS]':
+    def schema(self) -> Type[_TS]:
         """Field schema."""
         return self._schema
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
-                 schema: 'Optional[Type[_TS]]' = None,
-                 default: '_TS | NoValueType | bytes' = NO_VALUE,
-                 packet: 'Optional[dict[str, Any]]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int] = lambda _: -1,
+                 schema: Optional[Type[_TS]] = None,
+                 default: _TS | NoValueType | bytes = NO_VALUE,
+                 packet: Optional[dict[str, Any]] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         if not hasattr(self, '_name'):
             self._name = f'<{type(self).__name__[:-5].lower()}>'
 
@@ -757,7 +758,7 @@ class SchemaField(FieldBase[_TS]):
         self._length = length
         self._template = f'{self._length}s' if self._length >= 0 else '1024s'  # use a reasonable default
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Args:
@@ -777,7 +778,7 @@ class SchemaField(FieldBase[_TS]):
             new_self._template = f'{new_self._length}s' if new_self._length >= 0 else '1024s'  # use a reasonable default
         return new_self
 
-    def pack(self, value: 'Optional[_TS | bytes]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[_TS | bytes], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -820,7 +821,7 @@ class SchemaField(FieldBase[_TS]):
         _merge_packet(packet, self._packet)
         return cast('_TS', value).pack(nested_packet_context(packet))
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TS':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _TS:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -882,16 +883,16 @@ class RefusableSchemaField(SchemaField[_TS]):
     #: Whether a read that raises takes its warnings with it.
     _discard_raised = True
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
-                 schema: 'Optional[Type[_TS]]' = None,
-                 default: '_TS | NoValueType | bytes' = NO_VALUE,
-                 packet: 'Optional[dict[str, Any]]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None, *,
-                 refused: 'Callable[[_TS, dict[str, Any]], bool]') -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int] = lambda _: -1,
+                 schema: Optional[Type[_TS]] = None,
+                 default: _TS | NoValueType | bytes = NO_VALUE,
+                 packet: Optional[dict[str, Any]] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None, *,
+                 refused: Callable[[_TS, dict[str, Any]], bool]) -> None:
         super().__init__(length, schema, default, packet, callback)
         self._refused = refused
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TS':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _TS:
         """Unpack field value from :obj:`bytes`, holding the warnings of the read.
 
         Args:
@@ -928,58 +929,58 @@ class ForwardMatchField(FieldBase[_TC]):
     _checks_as = 'select'
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Field name."""
         return self._field.name
 
     @name.setter
-    def name(self, value: 'str') -> 'None':
+    def name(self, value: str) -> None:
         """Set field name."""
         self._field.name = value
 
     @property
-    def default(self) -> '_TC | NoValueType':
+    def default(self) -> _TC | NoValueType:
         """Field default value."""
         return self._field.default
 
     @default.setter
-    def default(self, value: '_TC | NoValueType') -> 'None':
+    def default(self, value: _TC | NoValueType) -> None:
         """Set field default value."""
         self._field.default = value
 
     @default.deleter
-    def default(self) -> 'None':
+    def default(self) -> None:
         """Delete field default value."""
         self._field.default = NO_VALUE
 
     @property
-    def template(self) -> 'str':
+    def template(self) -> str:
         """Field template."""
         return self._field.template
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size."""
         return self._field.length
 
     @property
-    def optional(self) -> 'bool':
+    def optional(self) -> bool:
         """Field is optional."""
         return True
 
     @property
-    def field(self) -> 'FieldBase[_TC]':
+    def field(self) -> FieldBase[_TC]:
         """Field instance."""
         return self._field
 
-    def __init__(self, field: 'FieldBase[_TC]') -> 'None':
+    def __init__(self, field: FieldBase[_TC]) -> None:
         #self._name = '<forward_match>'
         if field.rule is not None:
             raise TypeError(f'{type(self).__name__}: {type(field).__name__} declares a value rule, '
                             'which no selection holds')
         self._field = field
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Arguments:
@@ -996,7 +997,7 @@ class ForwardMatchField(FieldBase[_TC]):
         new_self._field = new_self._field(packet)
         return new_self
 
-    def pack(self, value: 'Optional[_TC]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[_TC], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -1009,7 +1010,7 @@ class ForwardMatchField(FieldBase[_TC]):
         """
         return b''
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TC':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _TC:
         """Unpack field value from :obj:`bytes`.
 
         Args:

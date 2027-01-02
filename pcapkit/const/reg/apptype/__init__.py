@@ -45,6 +45,7 @@ itself: TCP and UDP for being most of its import time
 (:issue:`2729`).
 
 """
+from __future__ import annotations
 
 import itertools
 from typing import TYPE_CHECKING
@@ -100,10 +101,10 @@ class _Registries(Info['Type[AppType]']):
     """
 
     if TYPE_CHECKING:
-        def __init__(self, dict_: 'Mapping[TransportProtocol, Type[AppType] | ModuleDescriptor[AppType]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, dict_: Mapping[TransportProtocol, Type[AppType] | ModuleDescriptor[AppType]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
-    def __update__(self, dict_: 'Optional[Mapping[Any, Any] | Iterable[tuple[Any, Any]]]' = None,
-                   **kwargs: 'Type[AppType] | ModuleDescriptor[AppType]') -> 'None':
+    def __update__(self, dict_: Optional[Mapping[Any, Any] | Iterable[tuple[Any, Any]]] = None,
+                   **kwargs: Type[AppType] | ModuleDescriptor[AppType]) -> None:
         """Hold each registry under the name made from its transport protocol.
 
         Args:
@@ -120,7 +121,7 @@ class _Registries(Info['Type[AppType]']):
             self.__map_reverse__[name] = proto
             self.__dict__[name] = registry
 
-    def __getitem__(self, key: 'Any') -> 'Type[AppType]':
+    def __getitem__(self, key: Any) -> Type[AppType]:
         # NOTE: ``__map__`` holds the transport protocols alone, so any other key, bookkeeping
         # attribute names included, raises :exc:`KeyError` as a missing :obj:`dict` key does.
         name = self.__map__[key]
@@ -130,28 +131,28 @@ class _Registries(Info['Type[AppType]']):
             self.__dict__[name] = registry
         return registry
 
-    def __contains__(self, key: 'object') -> 'bool':
+    def __contains__(self, key: object) -> bool:
         return key in self.__map__
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return repr(dict(self.items()))
 
     __str__ = __repr__
 
-    def __reduce_ex__(self, protocol: 'SupportsIndex') -> 'Any':
+    def __reduce_ex__(self, protocol: SupportsIndex) -> Any:
         self._resolve_all()
         return super().__reduce_ex__(protocol)
 
-    def items(self, multi: 'bool' = False) -> 'ItemsView[str, Type[AppType]] | Iterator[tuple[str, Type[AppType]]]':  # type: ignore[override] # pylint: disable=line-too-long
+    def items(self, multi: bool = False) -> ItemsView[str, Type[AppType]] | Iterator[tuple[str, Type[AppType]]]:  # type: ignore[override] # pylint: disable=line-too-long
         if multi:
             self._resolve_all()
         return super().items(multi)
 
-    def to_dict(self) -> 'OrderedMultiDict[str, Type[AppType]]':
+    def to_dict(self) -> OrderedMultiDict[str, Type[AppType]]:
         self._resolve_all()
         return super().to_dict()
 
-    def _resolve_all(self) -> 'None':
+    def _resolve_all(self) -> None:
         """Import every pending registry, as reading each value does."""
         list(self.values())
 

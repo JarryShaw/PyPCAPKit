@@ -10,6 +10,7 @@ which is automatically generating :class:`pcapkit.const.mpls.extended_label.Exte
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -24,7 +25,7 @@ class ExtendedLabel(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mpls-label-values/extended.csv'
 
-    def safe_name(self, name: 'str') -> 'str':
+    def safe_name(self, name: str) -> str:
         """Convert enumeration name to :class:`enum.Enum` friendly.
 
         Args:

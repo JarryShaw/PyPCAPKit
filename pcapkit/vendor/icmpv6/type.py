@@ -8,6 +8,7 @@ This module contains the vendor crawler for **ICMPv6 Type Numbers**,
 which is automatically generating :class:`pcapkit.const.icmpv6.type.Type`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class Type(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-2.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

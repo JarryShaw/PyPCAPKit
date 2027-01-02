@@ -10,6 +10,7 @@ which is automatically generating :class:`pcapkit.const.bgp.optional_parameter.O
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

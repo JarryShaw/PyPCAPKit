@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
 

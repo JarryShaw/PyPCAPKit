@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for raw protocol data"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -26,10 +27,10 @@ class Raw(Protocol):
     """
 
     #: Original enumeration of this protocol.
-    protocol: 'Optional[int]'
+    protocol: Optional[int]
     #: Message saying why the packet data is kept raw, if any -- that of the error its
     #: parse raised, or the dissection limit it is past.
-    error: 'Optional[str]'
+    error: Optional[str]
 
     if TYPE_CHECKING:
-        def __init__(self, protocol: 'Optional[int]', error: 'Optional[str]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, protocol: Optional[int], error: Optional[str]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

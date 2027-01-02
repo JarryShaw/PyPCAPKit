@@ -9,6 +9,7 @@ Acct-Status-Type**, which is automatically generating
 :class:`pcapkit.const.radius.acct_status_type.AcctStatusType`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

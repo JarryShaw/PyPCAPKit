@@ -14,6 +14,8 @@ reassembled (:rfc:`6347#section-4.2.3`). The decode itself is
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.protocols.application.dtls.protocol import DTLS
@@ -27,7 +29,7 @@ if TYPE_CHECKING:
 __all__ = ['dtls_handshake']
 
 
-def dtls_handshake(datagram: 'DTLS_Datagram') -> 'Optional[Data_DTLSHandshake]':
+def dtls_handshake(datagram: DTLS_Datagram) -> Optional[Data_DTLSHandshake]:
     """Parse a DTLS handshake message reassembled by
     :class:`~pcapkit.foundation.reassembly.dtls.reassembly.DTLS`.
 

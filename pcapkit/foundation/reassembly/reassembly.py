@@ -13,6 +13,8 @@ handshake messages, SCTP user messages and TLS records, and
 :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName`, naming them.
 
 """
+from __future__ import annotations
+
 import abc
 import math
 from typing import TYPE_CHECKING, Generic, Type, TypeVar, cast
@@ -85,7 +87,7 @@ class ReassemblyName(RegistryName):
     UDP = 'udp'
 
     @classmethod
-    def _fold(cls, name: 'str') -> 'str':
+    def _fold(cls, name: str) -> str:
         """``name`` lower-cased, as the registry is keyed."""
         return name.lower()
 
@@ -100,26 +102,26 @@ class ReassemblyMeta(abc.ABCMeta):
     """
     if TYPE_CHECKING:
         #: Protocol name of current reassembly object.
-        __protocol_name__: 'str'
+        __protocol_name__: str
         #: Protocol of current reassembly object.
-        __protocol_type__: 'Type[ProtocolBase]'
+        __protocol_type__: Type[ProtocolBase]
 
     @property
-    def name(cls) -> 'str':
+    def name(cls) -> str:
         """Protocol name of current reassembly object."""
         if hasattr(cls, '__protocol_name__'):
             return cls.__protocol_name__
         return cls.__name__
 
     @property
-    def protocol(cls) -> 'Type[ProtocolBase]':
+    def protocol(cls) -> Type[ProtocolBase]:
         """Protocol of current reassembly object."""
         if hasattr(cls, '__protocol_type__'):
             return cls.__protocol_type__
         return ProtocolBase.get_protocol(cls.name, Raw)
 
     @property
-    def registry(cls) -> 'dict[ReassemblyName | str, ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]]':
+    def registry(cls) -> dict[ReassemblyName | str, ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]]:
         """Mapping of protocol names to reassembly classes.
 
         Note:
@@ -173,21 +175,21 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
     """
     if TYPE_CHECKING:
         #: Protocol name of current reassembly object.
-        __protocol_name__: 'str'
+        __protocol_name__: str
         #: Protocol of current reassembly object.
-        __protocol_type__: 'Type[ProtocolBase]'
+        __protocol_type__: Type[ProtocolBase]
 
         #: List of callback functions upon reassembled datagram.
-        __callback_fn__: 'list[CallbackFn]'
+        __callback_fn__: list[CallbackFn]
 
-    _flag_s: 'bool'
-    _flag_d: 'bool'
-    _flag_n: 'bool'
-    _flag_c: 'bool'
-    _timeout: 'float'
+    _flag_s: bool
+    _flag_d: bool
+    _flag_n: bool
+    _flag_c: bool
+    _timeout: float
 
     # Internal data storage for cached properties.
-    __cached__: 'dict[str, Any]'
+    __cached__: dict[str, Any]
 
     ##########################################################################
     # Defaults.
@@ -198,14 +200,14 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
     #: :attr:`IPv6.__timeout__ <pcapkit.foundation.reassembly.ipv6.reassembly.IPv6.__timeout__>`.
     #: :data:`math.inf` means "never expire", which is the base default because
     #: nothing here knows what a protocol's specification asks for.
-    __timeout__: 'float' = math.inf
+    __timeout__: float = math.inf
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def timeout(self) -> 'float':
+    def timeout(self) -> float:
         """Reassembly timeout, in seconds, of the current reassembly object.
 
         A buffer whose first-arriving fragment is older than this many seconds
@@ -216,7 +218,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         return self._timeout
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Protocol name of current reassembly object.
 
         Note:
@@ -229,7 +231,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         return type(self).name  # type: ignore[return-value]
 
     @property
-    def protocol(self) -> 'Type[ProtocolBase]':
+    def protocol(self) -> Type[ProtocolBase]:
         """Protocol of current reassembly object.
 
         Note:
@@ -243,7 +245,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
 
     # total number of reassembled packets
     @property
-    def count(self) -> 'int':
+    def count(self) -> int:
         """Total number of reassembled packets.
 
         Read from a callback, it counts the stored datagrams only, as
@@ -268,7 +270,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
 
     # reassembled datagram
     @property
-    def datagram(self) -> 'tuple[_DT, ...]':
+    def datagram(self) -> tuple[_DT, ...]:
         """Reassembled datagram.
 
         Read from a callback, it holds the stored datagrams only, without
@@ -292,7 +294,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
 
     # reassembly procedure
     @abc.abstractmethod
-    def reassembly(self, info: '_PT') -> 'None':
+    def reassembly(self, info: _PT) -> None:
         """Reassembly procedure.
 
         Arguments:
@@ -306,7 +308,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
 
     # submit reassembled payload
     @abc.abstractmethod
-    def submit(self, buf: '_BT', **kwargs: 'Any') -> 'list[_DT]':
+    def submit(self, buf: _BT, **kwargs: Any) -> list[_DT]:
         """Submit reassembled payload.
 
         Arguments:
@@ -330,7 +332,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         """
 
     # abandon timed-out buffers
-    def expire(self, timestamp: 'float') -> 'list[_DT]':
+    def expire(self, timestamp: float) -> list[_DT]:
         """Abandon every buffer whose reassembly timeout has elapsed.
 
         Arguments:
@@ -399,7 +401,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         return ret
 
     # advance the capture clock
-    def advance(self, timestamp: 'float') -> 'None':
+    def advance(self, timestamp: float) -> None:
         """Advance the capture clock, keeping what it times out.
 
         Arguments:
@@ -424,7 +426,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
                 self.__cached__.clear()
 
     # fetch datagram
-    def fetch(self) -> 'tuple[_DT, ...]':
+    def fetch(self) -> tuple[_DT, ...]:
         """Fetch datagram.
 
         Returns:
@@ -478,7 +480,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         return ret
 
     # return datagram index
-    def index(self, pkt_num: 'int') -> 'Optional[int]':
+    def index(self, pkt_num: int) -> Optional[int]:
         """Return datagram index.
 
         Arguments:
@@ -495,7 +497,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         return None
 
     # run automatically
-    def run(self, packets: 'list[_PT]') -> 'None':
+    def run(self, packets: list[_PT]) -> None:
         """Run automatically.
 
         Arguments:
@@ -508,7 +510,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
 
     # register callback function
     @classmethod
-    def register_callback(cls, callback: 'CallbackFn', *, index: 'Optional[int]' = None) -> 'None':
+    def register_callback(cls, callback: CallbackFn, *, index: Optional[int] = None) -> None:
         """Register callback function.
 
         Arguments:
@@ -541,7 +543,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
     # Data models.
     ##########################################################################
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'Self':  # pylint: disable=unused-argument
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:  # pylint: disable=unused-argument
         self = super().__new__(cls)
 
         # NOTE: Assign this attribute after ``__new__`` to avoid shared memory
@@ -550,8 +552,8 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
 
         return self
 
-    def __init__(self, *, strict: 'bool' = True, store: 'bool' = True,
-                 timeout: 'Optional[float]' = None) -> 'None':
+    def __init__(self, *, strict: bool = True, store: bool = True,
+                 timeout: Optional[float] = None) -> None:
         """Initialise packet reassembly.
 
         Args:
@@ -621,7 +623,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         logger.debug('%s reassembly initialised (strict=%s, store=%s, timeout=%s)',
                      self.name, strict, store, self._timeout)
 
-    def __call__(self, packet: '_PT') -> 'None':
+    def __call__(self, packet: _PT) -> None:
         """Call packet reassembly.
 
         Arguments:
@@ -632,7 +634,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         self._flag_n = True
         self.reassembly(packet)
 
-    def __init_subclass__(cls) -> 'None':
+    def __init_subclass__(cls) -> None:
         """Initialise subclass.
 
         This method is to be used for generating necessary attributes
@@ -647,7 +649,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
     ##########################################################################
 
     # submit a buffer that has left the buffers for good
-    def _release(self, buf: '_BT', **kwargs: 'Any') -> 'list[_DT]':
+    def _release(self, buf: _BT, **kwargs: Any) -> list[_DT]:
         """Submit a buffer that has left :attr:`_buffer` for good, storing its
         datagrams exactly once.
 
@@ -677,7 +679,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         return datagrams
 
     # run the callbacks on submitted datagrams
-    def _notify(self, datagrams: 'list[_DT]', *, store: 'bool' = False) -> 'list[_DT]':
+    def _notify(self, datagrams: list[_DT], *, store: bool = False) -> list[_DT]:
         """Run each callback on the datagrams :meth:`submit` built.
 
         Arguments:
@@ -778,7 +780,7 @@ class Reassembly(ReassemblyBase[_PT, _DT, _IT, _BT], Generic[_PT, _DT, _IT, _BT]
 
     """
 
-    def __init_subclass__(cls, /, protocol: 'Optional[str]' = None, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, protocol: Optional[str] = None, *args: Any, **kwargs: Any) -> None:
         """Initialise subclass.
 
         This method is to be used for registering the reassembly class to

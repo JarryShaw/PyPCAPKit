@@ -37,6 +37,8 @@ form it defines, which trivial authentication sends (:rfc:`1157#section-4.1`).
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 import copy
 import ipaddress
@@ -79,7 +81,7 @@ _MESSAGE = None  # type: Any
 _MESSAGE_LOCK = threading.Lock()
 
 
-def _message(module: 'Any') -> 'Any':
+def _message(module: Any) -> Any:
     """The private ``Message`` copy, built on first use; call it holding :data:`_MESSAGE_LOCK`.
 
     Its ``data`` is ``PDUs``, and no bound of its own is checked, so that a Counter
@@ -188,12 +190,12 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Simple Network Management Protocol"]':
+    def name(self) -> Literal["Simple Network Management Protocol"]:
         """Name of current protocol."""
         return 'Simple Network Management Protocol'
 
     @property
-    def alias(self) -> 'Literal["SNMPv1"]':
+    def alias(self) -> Literal["SNMPv1"]:
         """Acronym of current protocol, as :rfc:`3411#section-2.14` names it.
 
         .. versionchanged:: 1.12.0
@@ -204,12 +206,12 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         return 'SNMPv1'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the octets of its message."""
         return len(self.__header__.data)
 
     @property
-    def type(self) -> 'Enum_PDUType':
+    def type(self) -> Enum_PDUType:
         """PDU type."""
         return self._info.pdu.type
 
@@ -218,7 +220,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SNMP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["SNMP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -227,7 +229,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         """
         return ('SNMP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SNMPv1':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SNMPv1:  # pylint: disable=unused-argument
         """Read Simple Network Management Protocol.
 
         Args:
@@ -291,20 +293,20 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         return snmp
 
     def make(self, *,
-             version: 'int' = SNMPV1_VERSION,
-             community: 'bytes | str' = b'',
-             type: 'Optional[Enum_PDUType | int]' = None,  # pylint: disable=redefined-builtin
-             request_id: 'Optional[int]' = None,
-             error_status: 'Optional[Enum_ErrorStatus | int]' = None,
-             error_index: 'Optional[int]' = None,
-             enterprise: 'Optional[Iterable[int]]' = None,
-             agent_addr: 'Optional[ipaddress.IPv4Address | str | bytes]' = None,
-             generic_trap: 'Optional[Enum_GenericTrap | int]' = None,
-             specific_trap: 'Optional[int]' = None,
-             time_stamp: 'Optional[int]' = None,
-             variable_bindings: 'Iterable[Data_VarBind | collections.abc.Mapping[str, Any] | tuple[Any, Any]]' = (),
-             raw: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_SNMPv1':
+             version: int = SNMPV1_VERSION,
+             community: bytes | str = b'',
+             type: Optional[Enum_PDUType | int] = None,  # pylint: disable=redefined-builtin
+             request_id: Optional[int] = None,
+             error_status: Optional[Enum_ErrorStatus | int] = None,
+             error_index: Optional[int] = None,
+             enterprise: Optional[Iterable[int]] = None,
+             agent_addr: Optional[ipaddress.IPv4Address | str | bytes] = None,
+             generic_trap: Optional[Enum_GenericTrap | int] = None,
+             specific_trap: Optional[int] = None,
+             time_stamp: Optional[int] = None,
+             variable_bindings: Iterable[Data_VarBind | collections.abc.Mapping[str, Any] | tuple[Any, Any]] = (),
+             raw: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_SNMPv1:
         """Make (construct) packet data.
 
         ``type`` names the PDU, and takes the keywords of its data model, every
@@ -420,8 +422,8 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
     # Utilities.
     ##########################################################################
 
-    def _read_pdu(self, choice: 'tuple[str, dict[str, Any]]',  # type: ignore[override]
-                  tag: 'int') -> 'Data_PDU | Data_Trap':
+    def _read_pdu(self, choice: tuple[str, dict[str, Any]],  # type: ignore[override]
+                  tag: int) -> Data_PDU | Data_Trap:
         """Read the PDU a message's ``data`` carries.
 
         Args:
@@ -453,8 +455,8 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             variable_bindings=bindings,
         )
 
-    def _make_pdu(self, type_: 'Enum_PDUType', given: 'dict[str, Any]',  # type: ignore[override]  # pylint: disable=arguments-differ
-                  bindings: 'Iterable[Any]') -> 'dict[str, Any]':
+    def _make_pdu(self, type_: Enum_PDUType, given: dict[str, Any],  # type: ignore[override]  # pylint: disable=arguments-differ
+                  bindings: Iterable[Any]) -> dict[str, Any]:
         """Make the PDU a message's ``data`` carries.
 
         Args:
@@ -498,7 +500,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             })
         return body
 
-    def _read_layout(self, message: 'list[Any]') -> 'list[list[Any]]':
+    def _read_layout(self, message: list[Any]) -> list[list[Any]]:
         """Check that each ``SEQUENCE`` of the message holds the components :rfc:`1157` gives it.
 
         Args:
@@ -523,7 +525,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             leaves.extend(self._read_components(binding, 2, 'VarBind'))
         return leaves
 
-    def _check_encoding(self, message: 'list[Any]', leaves: 'list[list[Any]]') -> 'None':  # type: ignore[override]  # pylint: disable=arguments-renamed
+    def _check_encoding(self, message: list[Any], leaves: list[list[Any]]) -> None:  # type: ignore[override]  # pylint: disable=arguments-renamed
         """Report an indefinite length, or a simple type of the constructed form
         (:rfc:`1157#section-3.2.2`, :rfc:`1155#section-3.2.3.2`).
 
@@ -545,7 +547,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             report('SNMPv1: invalid encoding: a constructed encoding of a simple type, where '
                    'only the primitive form is used', verdict=engine_verdict(self._mimic.primitive))
 
-    def _check_pdu(self, pdu: 'Data_PDU | Data_Trap', contents: 'list[bytes]') -> 'None':  # type: ignore[override]
+    def _check_pdu(self, pdu: Data_PDU | Data_Trap, contents: list[bytes]) -> None:  # type: ignore[override]
         """Report a PDU field breaking its rule, as the class lists them.
 
         Args:
@@ -575,7 +577,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
                 self._check_uint32(cast('int', value.value), SNMPV1_SYNTAX_TYPES[value.syntax],
                                    _range_site(self._mimic, octets, gauge=value.syntax == Syntax.GAUGE))
 
-    def _read_varbinds(self, items: 'list[dict[str, Any]]') -> 'tuple[Data_VarBind, ...]':
+    def _read_varbinds(self, items: list[dict[str, Any]]) -> tuple[Data_VarBind, ...]:
         """Read variable-bindings.
 
         Args:
@@ -588,7 +590,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         return tuple(Data_VarBind(name=tuple(item['name']), value=self._read_value(item['value']))
                      for item in items)
 
-    def _make_varbinds(self, bindings: 'Iterable[Any]') -> 'list[dict[str, Any]]':
+    def _make_varbinds(self, bindings: Iterable[Any]) -> list[dict[str, Any]]:
         """Make variable-bindings, as :meth:`make` takes them.
 
         Args:
@@ -615,7 +617,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             items.append({'name': self._make_oid(name, 'ObjectName'), 'value': self._make_value(value)})
         return items
 
-    def _read_value(self, choice: 'tuple[str, tuple[str, Any]]') -> 'Data_Value':  # type: ignore[override]
+    def _read_value(self, choice: tuple[str, tuple[str, Any]]) -> Data_Value:  # type: ignore[override]
         """Read a variable binding's value.
 
         Args:
@@ -635,7 +637,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             value = tuple(value)
         return Data_Value(syntax=syntax, value=value)
 
-    def _make_value(self, value: 'Any') -> 'tuple[str, tuple[str, Any]]':
+    def _make_value(self, value: Any) -> tuple[str, tuple[str, Any]]:
         """Make a variable binding's value, as :meth:`make` takes it.
 
         Args:
@@ -676,7 +678,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         branch = 'simple' if syntax.value in SNMPV1_SIMPLE_SYNTAX else 'application-wide'
         return branch, (syntax.value, content)
 
-    def _check_address(self, value: 'ipaddress.IPv4Address | bytes', name: 'str') -> 'None':
+    def _check_address(self, value: ipaddress.IPv4Address | bytes, name: str) -> None:
         """Report an IpAddress of other than four octets (:rfc:`1155#section-3.2.3.2`).
 
         Args:
@@ -688,7 +690,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             report(f'SNMPv1: invalid {name}: {len(value)} octet(s), not {SNMPV1_ADDRESS_LENGTH}',
                    verdict=engine_verdict(self._mimic.address))
 
-    def _check_uint32(self, value: 'int', name: 'str', site: 'Site') -> 'None':
+    def _check_uint32(self, value: int, name: str, site: Site) -> None:
         """Report a Counter, Gauge or TimeTicks outside ``0..4294967295`` (:rfc:`1155#section-6`).
 
         Args:

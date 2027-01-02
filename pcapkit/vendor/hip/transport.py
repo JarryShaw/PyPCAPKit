@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HIP Transport Modes**,
 which is automatically generating :class:`pcapkit.const.hip.transport.Transport`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

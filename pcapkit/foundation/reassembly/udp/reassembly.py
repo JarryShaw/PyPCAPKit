@@ -12,6 +12,8 @@ the original UDP datagram from the fragments its FRAG options carry
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from functools import partial
 from typing import TYPE_CHECKING, Generic
 
@@ -92,7 +94,7 @@ class UDP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer],  # pylin
 
     """
     if TYPE_CHECKING:
-        protocol: 'Type[UDP_Protocol]'
+        protocol: Type[UDP_Protocol]
 
     ##########################################################################
     # Defaults.
@@ -115,7 +117,7 @@ class UDP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer],  # pylin
     # Methods.
     ##########################################################################
 
-    def reassembly(self, info: 'Packet[_AT]') -> 'None':
+    def reassembly(self, info: Packet[_AT]) -> None:
         """Reassembly procedure.
 
         Arguments:
@@ -163,7 +165,7 @@ class UDP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer],  # pylin
         self._buffer.pop(BUFID)
         self._notify([self._datagram_from_buffer(buf, BUFID, Completion.COMPLETE)], store=True)
 
-    def submit(self, buf: 'Buffer', *, bufid: 'BufferID', expired: 'bool' = False, store: 'bool' = False) -> 'list[Datagram[_AT]]':  # type: ignore[override] # pylint: disable=arguments-differ,line-too-long
+    def submit(self, buf: Buffer, *, bufid: BufferID, expired: bool = False, store: bool = False) -> list[Datagram[_AT]]:  # type: ignore[override] # pylint: disable=arguments-differ,line-too-long
         """Submit reassembled payload.
 
         Arguments:
@@ -193,7 +195,7 @@ class UDP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer],  # pylin
     ##########################################################################
 
     @staticmethod
-    def _conflicts(buf: 'Buffer', info: 'Packet[_AT]', start: 'int', stop: 'int') -> 'bool':
+    def _conflicts(buf: Buffer, info: Packet[_AT], start: int, stop: int) -> bool:
         """Whether a fragment does not fit the others of its datagram.
 
         Arguments:
@@ -217,8 +219,8 @@ class UDP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer],  # pylin
         furthest = max((first + len(data) for (first, data) in buf.parts.items()), default=0)
         return buf.tail >= 0 or furthest > stop or not 8 <= info.rdos <= 8 + stop
 
-    def _datagram_from_buffer(self, buf: 'Buffer', bufid: 'BufferID',
-                              completion: 'Completion') -> 'Datagram[_AT]':
+    def _datagram_from_buffer(self, buf: Buffer, bufid: BufferID,
+                              completion: Completion) -> Datagram[_AT]:
         """Build a :class:`~pcapkit.foundation.reassembly.udp.data.Datagram`
         from a :class:`~pcapkit.foundation.reassembly.udp.data.Buffer`.
 

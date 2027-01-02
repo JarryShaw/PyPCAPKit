@@ -9,6 +9,7 @@ ARAP-Zone-Access**, which is automatically generating
 :class:`pcapkit.const.radius.arap_zone_access.ARAPZoneAccess`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

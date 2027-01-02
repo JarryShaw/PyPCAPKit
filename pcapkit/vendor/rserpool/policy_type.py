@@ -13,6 +13,7 @@ The registry is IANA's ``RSerPool Policy Types`` table, which
 Member Selection Policy parameter (:rfc:`5354#section-3.8`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.rserpool.asap_message_type import ASAPMessageType
 

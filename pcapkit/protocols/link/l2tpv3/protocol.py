@@ -38,6 +38,8 @@ message has neither.
 .. [*] https://en.wikipedia.org/wiki/Layer_2_Tunneling_Protocol
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.l2tp.sublayer_type import SublayerType as Enum_SublayerType
@@ -70,7 +72,7 @@ if TYPE_CHECKING:
 __all__ = ['L2TPv3', 'L2TPv3Context']
 
 
-def _check_layout(cookie_length: 'Any', sublayer: 'Any') -> 'Enum_SublayerType':
+def _check_layout(cookie_length: Any, sublayer: Any) -> Enum_SublayerType:
     """Check a session's Cookie length and L2-Specific Sublayer.
 
     Args:
@@ -122,17 +124,17 @@ class L2TPv3Context(ProtocolContext):
     ##########################################################################
 
     @property
-    def cookie_length(self) -> 'int':
+    def cookie_length(self) -> int:
         """Cookie length of a session not registered."""
         return self.__cookie_length__
 
     @property
-    def sublayer(self) -> 'Enum_SublayerType':
+    def sublayer(self) -> Enum_SublayerType:
         """L2-Specific Sublayer Type of a session not registered."""
         return self.__sublayer__
 
     @property
-    def sessions(self) -> 'dict[int, tuple[int, Enum_SublayerType]]':
+    def sessions(self) -> dict[int, tuple[int, Enum_SublayerType]]:
         """Registered sessions, each Session ID to its Cookie length and sublayer."""
         return dict(self.__sessions__)
 
@@ -141,12 +143,12 @@ class L2TPv3Context(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["L2TPv3"]]':
+    def protocol(cls) -> tuple[Literal["L2TPv3"]]:
         """Index ID of the protocol this context applies to."""
         return ('L2TPv3',)
 
-    def register(self, session_id: 'int', *, cookie_length: 'int' = 0,
-                 sublayer: 'Enum_SublayerType | int' = 0) -> 'None':
+    def register(self, session_id: int, *, cookie_length: int = 0,
+                 sublayer: Enum_SublayerType | int = 0) -> None:
         """Add a session, in place of one registered under the same ID.
 
         Args:
@@ -165,7 +167,7 @@ class L2TPv3Context(ProtocolContext):
             raise ProtocolError(f'L2TPv3: invalid Session ID: {session_id!r}')
         self.__sessions__[session_id] = (cookie_length, _check_layout(cookie_length, sublayer))
 
-    def match(self, session_id: 'int') -> 'tuple[int, Enum_SublayerType]':
+    def match(self, session_id: int) -> tuple[int, Enum_SublayerType]:
         """Find the Cookie length and L2-Specific Sublayer of a session.
 
         Args:
@@ -181,7 +183,7 @@ class L2TPv3Context(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *, cookie_length: 'int' = 0, sublayer: 'Enum_SublayerType | int' = 0) -> 'None':
+    def __init__(self, *, cookie_length: int = 0, sublayer: Enum_SublayerType | int = 0) -> None:
         self.__sublayer__ = _check_layout(cookie_length, sublayer)
         self.__cookie_length__ = cookie_length
         self.__sessions__ = {}  # type: dict[int, tuple[int, Enum_SublayerType]]
@@ -219,17 +221,17 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Layer 2 Tunnelling Protocol version 3"]':
+    def name(self) -> Literal["Layer 2 Tunnelling Protocol version 3"]:
         """Name of current protocol."""
         return 'Layer 2 Tunnelling Protocol version 3'
 
     @property
-    def alias(self) -> 'Literal["L2TPv3"]':
+    def alias(self) -> Literal["L2TPv3"]:
         """Acronym of current protocol."""
         return 'L2TPv3'
 
     @property
-    def version(self) -> 'Literal[3]':
+    def version(self) -> Literal[3]:
         """Version of current protocol.
 
         Always ``3``: :meth:`read` refuses a ``Ver`` other than ``3``, and a data
@@ -239,12 +241,12 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         return 3
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.hdr_len
 
     @property
-    def type(self) -> 'Enum_Type':
+    def type(self) -> Enum_Type:
         """L2TP type."""
         return self._info.type
 
@@ -252,7 +254,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_L2TPv3':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_L2TPv3:
         """Read Layer Two Tunnelling Protocol version 3.
 
         Structure of an L2TPv3 control message header over UDP
@@ -403,22 +405,22 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         return self._decode_next_layer(l2tpv3, -1, size)
 
     def make(self, *,
-             version: 'Literal[3]' = 3,
-             udp: 'bool' = True,
-             type: 'Enum_Type | int' = Enum_Type.Data,  # pylint: disable=redefined-builtin
-             flags: 'Optional[Data_Flags | Mapping[str, Any]]' = None,
-             reserved_bits: 'int' = 0,
-             total_length: 'Optional[int]' = None,
-             ccid: 'Optional[int]' = None,
-             ns: 'Optional[int]' = None,
-             nr: 'Optional[int]' = None,
-             reserved: 'Optional[int]' = None,
-             session_id: 'Optional[int]' = None,
-             cookie: 'Optional[bytes]' = None,
-             sublayer: 'Optional[Data_Sublayer | Mapping[str, Any]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_L2TPv3':  # pylint: disable=unused-argument
+             version: Literal[3] = 3,
+             udp: bool = True,
+             type: Enum_Type | int = Enum_Type.Data,  # pylint: disable=redefined-builtin
+             flags: Optional[Data_Flags | Mapping[str, Any]] = None,
+             reserved_bits: int = 0,
+             total_length: Optional[int] = None,
+             ccid: Optional[int] = None,
+             ns: Optional[int] = None,
+             nr: Optional[int] = None,
+             reserved: Optional[int] = None,
+             session_id: Optional[int] = None,
+             cookie: Optional[bytes] = None,
+             sublayer: Optional[Data_Sublayer | Mapping[str, Any]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_L2TPv3:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         ``udp`` and ``type`` pick the form, and a field the form does not carry must
@@ -506,7 +508,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
             raise ProtocolError(f'{self.alias}: reserved bits outside {mask:#06x}: {reserved_bits:#06x}')
         if control:
             reserved_bits |= (bit_t << 15) | ((LENGTH_BIT * bit_l | SEQUENCE_BIT * bit_s) << 4)
-        word: 'FlagsType' = {
+        word: FlagsType = {
             'type': reserved_bits >> 15,
             'bits': (reserved_bits >> 4) & 0x7FF,
             'version': 3,
@@ -553,7 +555,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["L2TP"], Literal["L2TPv3"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["L2TP"], Literal["L2TPv3"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -566,7 +568,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         return ('L2TP', 'L2TPv3')
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -594,7 +596,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         'length': 'total_length',
     }
 
-    def __length_hint__(self) -> 'Literal[20]':
+    def __length_hint__(self) -> Literal[20]:
         """Return an estimated length for the object.
 
         The longest form, as for
@@ -606,28 +608,28 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         return 20
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 version: 'Optional[Literal[3]]' = ...,
-                 udp: 'Optional[bool]' = ...,
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 version: Optional[Literal[3]] = ...,
+                 udp: Optional[bool] = ...,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, version: 'Optional[Literal[3]]' = ...,
-                 udp: 'Optional[bool]' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, version: Optional[Literal[3]] = ...,
+                 udp: Optional[bool] = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[3]]' = None,
-                 udp: 'Optional[bool]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[3]] = None,
+                 udp: Optional[bool] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -672,8 +674,8 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
-    def __post_init__(self, file: 'Optional[Any]' = None, length: 'Optional[int]' = None,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[Any] = None, length: Optional[int] = None,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         The form and a data message's Cookie length and sublayer reach the schema
@@ -712,7 +714,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
     # Utilities.
     ##########################################################################
 
-    def _make_sublayer(self, sublayer: 'Data_Sublayer | Mapping[str, Any]') -> 'SublayerType':
+    def _make_sublayer(self, sublayer: Data_Sublayer | Mapping[str, Any]) -> SublayerType:
         """Make the Default L2-Specific Sublayer.
 
         Args:
@@ -736,7 +738,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
             'number': self._make_uint(sublayer['number'], bits=24, name='sublayer number'),
         }
 
-    def _session_layout(self, octets: 'bytes', udp: 'bool') -> 'tuple[int, int]':
+    def _session_layout(self, octets: bytes, udp: bool) -> tuple[int, int]:
         """The Cookie length and L2-Specific Sublayer of the data message in ``octets``.
 
         Args:

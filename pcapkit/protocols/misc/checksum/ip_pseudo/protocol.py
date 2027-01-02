@@ -56,6 +56,8 @@ these members:
 The sum itself is in :mod:`pcapkit.corekit.checksum.internet`.
 
 """
+from __future__ import annotations
+
 import ipaddress
 from typing import TYPE_CHECKING, cast, overload
 
@@ -104,8 +106,8 @@ __all__ = ['IP_Pseudo', 'pseudo_header', 'compute_upper', 'verify_upper']
 #: :func:`compute_upper` looks through under IPv6, resolved there rather than
 #: imported, so their first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_AH: 'ModuleDescriptor[AH]' = ModuleDescriptor('pcapkit.protocols.internet.ah.protocol', 'AH')
-_IPV6_EXT: 'ModuleDescriptor[IPv6_Ext]' = \
+_AH: ModuleDescriptor[AH] = ModuleDescriptor('pcapkit.protocols.internet.ah.protocol', 'AH')
+_IPV6_EXT: ModuleDescriptor[IPv6_Ext] = \
     ModuleDescriptor('pcapkit.protocols.internet.ipv6_ext.protocol', 'IPv6_Ext')
 
 
@@ -134,32 +136,32 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["IP Pseudo-Header"]':
+    def name(self) -> Literal["IP Pseudo-Header"]:
         """Name of current protocol."""
         return 'IP Pseudo-Header'
 
     @property
-    def length(self) -> 'Literal[12, 40]':
+    def length(self) -> Literal[12, 40]:
         """Header length of current protocol."""
         return IPV6_PSEUDO_LEN if self._is_ipv6(self._info.src) else IPV4_PSEUDO_LEN  # type: ignore[return-value]
 
     @property
-    def protocol(self) -> 'Enum_TransType':
+    def protocol(self) -> Enum_TransType:
         """Upper-layer protocol."""
         return self._info.protocol
 
     @property
-    def version(self) -> 'Literal[4, 6]':
+    def version(self) -> Literal[4, 6]:
         """IP version of the enclosing layer."""
         return self._info.version
 
     @property
-    def src(self) -> 'IPv4Address | IPv6Address':
+    def src(self) -> IPv4Address | IPv6Address:
         """Source address."""
         return self._info.src
 
     @property
-    def dst(self) -> 'IPv4Address | IPv6Address':
+    def dst(self) -> IPv4Address | IPv6Address:
         """Destination address."""
         return self._info.dst
 
@@ -167,7 +169,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IP_Pseudo':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_IP_Pseudo:  # pylint: disable=unused-argument
         """Read IP pseudo-header.
 
         Structure of the IPv4 pseudo-header [:rfc:`793`]:
@@ -218,7 +220,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         """
         schema = self.__header__
 
-        version: 'Literal[4, 6]' = schema.src.version
+        version: Literal[4, 6] = schema.src.version
         return Data_IP_Pseudo(
             version=version,
             src=schema.src,
@@ -229,13 +231,13 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         )
 
     def make(self, *,
-             ip: 'Optional[IPv4 | IPv6]' = None,
-             src: 'Optional[IPv4Address | IPv6Address | str | int | bytes]' = None,
-             dst: 'Optional[IPv4Address | IPv6Address | str | int | bytes]' = None,
-             protocol: 'Optional[Enum_TransType | int]' = None,
-             upper_length: 'Optional[int]' = None,
-             zero: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_IP_Pseudo':
+             ip: Optional[IPv4 | IPv6] = None,
+             src: Optional[IPv4Address | IPv6Address | str | int | bytes] = None,
+             dst: Optional[IPv4Address | IPv6Address | str | int | bytes] = None,
+             protocol: Optional[Enum_TransType | int] = None,
+             upper_length: Optional[int] = None,
+             zero: bytes = b'',
+             **kwargs: Any) -> Schema_IP_Pseudo:
         """Make (construct) packet data.
 
         Values not given are read from ``ip``. ``src`` is a Home Address option's
@@ -321,7 +323,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         )
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -338,24 +340,24 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         # NOTE: ``protocol`` stops a parse and is a field of a construction, so each
         # shape types it as such (#3081); the ``__init__`` called is the inherited one.
         @overload
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload
-        def __init__(self, *, protocol: 'Optional[Enum_TransType | int]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
-        def __init__(self, *args: 'Any', **kwargs: 'Any') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, *, protocol: Optional[Enum_TransType | int] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
+        def __init__(self, *args: Any, **kwargs: Any) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -393,7 +395,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         #: pcapkit.corekit.protochain.ProtoChain: Protocol chain from current layer.
         self._protos = ProtoChain(self.__class__, self.alias)
 
-    def __length_hint__(self) -> 'Literal[12]':
+    def __length_hint__(self) -> Literal[12]:
         """Return an estimated length for the object."""
         return IPV4_PSEUDO_LEN  # type: ignore[return-value]
 
@@ -402,7 +404,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IP_Pseudo') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IP_Pseudo) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -426,11 +428,11 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         }
 
     @staticmethod
-    def _is_ipv6(address: 'IPv4Address | IPv6Address') -> 'TypeIs[IPv6Address]':
+    def _is_ipv6(address: IPv4Address | IPv6Address) -> TypeIs[IPv6Address]:
         """Tell whether ``address`` selects the IPv6 layout."""
         return isinstance(address, ipaddress.IPv6Address)
 
-    def _source(self, ip: 'IPv4 | IPv6') -> 'IPv4Address | IPv6Address':
+    def _source(self, ip: IPv4 | IPv6) -> IPv4Address | IPv6Address:
         """Read the pseudo-header source address from an IP layer.
 
         Args:
@@ -463,7 +465,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
                                     'parsed; give src')
         return src
 
-    def _destination(self, ip: 'IPv4 | IPv6') -> 'IPv4Address | IPv6Address':
+    def _destination(self, ip: IPv4 | IPv6) -> IPv4Address | IPv6Address:
         """Read the pseudo-header destination address from an IP layer.
 
         Args:
@@ -528,7 +530,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
             raise ProtocolError(f'{self.alias}: Routing header of {ip.alias} not parsed; give dst')
         return dst
 
-    def _upper_protocol(self, ip: 'IPv4 | IPv6') -> 'Enum_TransType':
+    def _upper_protocol(self, ip: IPv4 | IPv6) -> Enum_TransType:
         """Read the upper-layer protocol from an IP layer.
 
         Args:
@@ -545,7 +547,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         """
         return self._upper(ip)[0]
 
-    def _upper_length(self, ip: 'IPv4 | IPv6', *, from_layer: 'bool' = True) -> 'int':
+    def _upper_length(self, ip: IPv4 | IPv6, *, from_layer: bool = True) -> int:
         """Read the upper-layer packet length from an IP layer.
 
         Args:
@@ -588,7 +590,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         return self._udp_length(ip, protocol, IPV6_HEADER_LEN + before, extent - before, from_layer)
 
     @staticmethod
-    def _walk(ip: 'IPv6') -> 'tuple[Enum_TransType, int]':
+    def _walk(ip: IPv6) -> tuple[Enum_TransType, int]:
         """Walk the extension headers of an IPv6 layer up to its upper layer.
 
         A Mobility Header or HIP (:rfc:`6275#section-6.1.1`, :rfc:`7401#section-5.1.1`)
@@ -618,7 +620,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
             code = header.info.next
         return code, before
 
-    def _upper(self, ip: 'IPv4 | IPv6') -> 'tuple[Enum_TransType, int]':
+    def _upper(self, ip: IPv4 | IPv6) -> tuple[Enum_TransType, int]:
         """Read the upper-layer protocol and the octets of the headers ahead of it.
 
         A Mobility Header or HIP (:rfc:`6275#section-6.1.1`, :rfc:`7401#section-5.1.1`)
@@ -665,7 +667,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         return code, before
 
     @staticmethod
-    def _is_extension_header(code: 'int') -> 'bool':
+    def _is_extension_header(code: int) -> bool:
         """Tell whether ``code`` is an IPv6 extension header number."""
         try:
             Enum_ExtensionHeader(code)
@@ -673,8 +675,8 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
             return False
         return True
 
-    def _udp_length(self, ip: 'IPv4 | IPv6', protocol: 'int', hdr_len: 'int', length: 'int',
-                    from_layer: 'bool') -> 'int':
+    def _udp_length(self, ip: IPv4 | IPv6, protocol: int, hdr_len: int, length: int,
+                    from_layer: bool) -> int:
         """Prefer the Length field of a UDP header to the length from the IP layer.
 
         Args:
@@ -700,7 +702,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         return int.from_bytes(octets, 'big') or length
 
 
-def pseudo_header(pseudo: 'IP_Pseudo', length: 'int') -> 'bytes':
+def pseudo_header(pseudo: IP_Pseudo, length: int) -> bytes:
     """Octets of ``pseudo`` with ``length`` as its upper-layer length.
 
     Args:
@@ -721,7 +723,7 @@ def pseudo_header(pseudo: 'IP_Pseudo', length: 'int') -> 'bytes':
                                     upper_length=length, zero=pseudo.info.zero).data
 
 
-def compute_upper(ip: 'Schema_IPv4 | Schema_IPv6') -> 'Optional[bytes]':
+def compute_upper(ip: Schema_IPv4 | Schema_IPv6) -> Optional[bytes]:
     """Compute the pending checksum of the upper layer an IP header carries.
 
     The upper layer is the payload of ``ip``, or a layer that headers of that
@@ -799,7 +801,7 @@ def compute_upper(ip: 'Schema_IPv4 | Schema_IPv6') -> 'Optional[bytes]':
     return octets[:before] + computed + octets[before + len(upper.data):]
 
 
-def verify_upper(ip: 'IPv4 | IPv6') -> 'None':
+def verify_upper(ip: IPv4 | IPv6) -> None:
     """Verify the checksum of the upper layer ``ip`` carries over its pseudo-header.
 
     The upper layer is the payload of ``ip``, past any Authentication Header

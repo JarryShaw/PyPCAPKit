@@ -14,6 +14,7 @@ not assign resolves to an unregistered member, as a host ignores an extension
 field of an unknown type (:rfc:`7822#section-3`).
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -31,7 +32,7 @@ class ExtensionField(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ntp-parameters/ntp-parameters-3.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         The registry's ``Field Type`` column is hexadecimal (``0x0104``, or a range

@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Seed-ID Types**,
 which is automatically generated from :class:`pcapkit.vendor.ipv6.seed_id.SeedID`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -35,7 +36,7 @@ class SeedID(EnumRegistry, IntEnum):
     SEEDID_128_BIT_UNSIGNED_INTEGER = 0b11
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -59,7 +60,7 @@ class SeedID(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'SeedID':
+    def _missing_(cls, value: int) -> SeedID:
         """Lookup function used when value is not found.
 
         Args:

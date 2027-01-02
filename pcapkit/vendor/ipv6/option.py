@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Destination Options and Hop-by-Hop
 which is automatically generating :class:`pcapkit.const.ipv6.option.Option`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -30,7 +31,7 @@ class Option(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ipv6-parameters/ipv6-parameters-2.csv'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -44,7 +45,7 @@ class Option(Vendor):
         next(reader)  # header
         return collections.Counter(map(lambda item: self.safe_name(item[4]), reader))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

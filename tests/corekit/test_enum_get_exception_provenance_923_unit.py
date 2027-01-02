@@ -94,7 +94,7 @@ __all__ = [
 #: ``return``. Matched rather than sliced by line number so that neither half
 #: moving keeps the check from finding it.
 TRANSPORT_GET = re.compile(
-    r"\n    @classmethod\n    def get\(cls, key: 'int \| str'.*?"
+    r"\n    @classmethod\n    def get\(cls, key: int \| str.*?"
     r"\n        return super\(\)\.get\(key, default\)\n", re.S)
 
 

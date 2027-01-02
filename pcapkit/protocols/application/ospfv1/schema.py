@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for OSPFv1 protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -36,31 +37,31 @@ class OSPFv1(Schema):
     """
 
     #: Version.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Type.
-    type: 'Enum_Packet' = EnumField(length=1, namespace=Enum_Packet)
+    type: Enum_Packet = EnumField(length=1, namespace=Enum_Packet)
     #: Length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Router ID.
-    router_id: 'IPv4Address' = IPv4AddressField()
+    router_id: IPv4Address = IPv4AddressField()
     #: Area ID.
-    area_id: 'IPv4Address' = IPv4AddressField()
+    area_id: IPv4Address = IPv4AddressField()
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Authentication type.
-    auth_type: 'Enum_Authentication' = EnumField(length=2, namespace=Enum_Authentication)
+    auth_type: Enum_Authentication = EnumField(length=2, namespace=Enum_Authentication)
     #: Authentication data.
-    auth_data: 'bytes' = BytesField(length=8)
+    auth_data: bytes = BytesField(length=8)
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'] - 24)
+    payload: bytes = PayloadField(length=lambda pkt: pkt['length'] - 24)
     #: Octets captured past the Packet Length; compare
     #: :attr:`OSPFv2.trailer <pcapkit.protocols.application.ospfv2.schema.OSPFv2.trailer>`.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, 24)
+    trailer: bytes = Extent('length', Covers.PACKET, 24)
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_Packet', length: 'int',
-                     router_id: 'IPv4Address | bytes | str | int',
-                     area_id: 'IPv4Address | bytes | str | int',
-                     checksum: 'bytes', auth_type: 'Enum_Authentication', auth_data: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, version: int, type: Enum_Packet, length: int,
+                     router_id: IPv4Address | bytes | str | int,
+                     area_id: IPv4Address | bytes | str | int,
+                     checksum: bytes, auth_type: Enum_Authentication, auth_data: bytes,
+                     payload: bytes | ProtocolBase | Schema,
+                     trailer: bytes = b'') -> None: ...

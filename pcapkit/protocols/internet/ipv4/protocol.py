@@ -37,6 +37,8 @@ Octets      Bits        Name                    Description
 .. [*] https://en.wikipedia.org/wiki/IPv4
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import datetime
@@ -150,13 +152,13 @@ __all__ = ['IPv4']
 #: verifies it in :meth:`IPv4.__post_init__`, resolved there rather than
 #: imported, so their first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_COMPUTE_UPPER: 'ModuleDescriptor[Any]' = \
+_COMPUTE_UPPER: ModuleDescriptor[Any] = \
     ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'compute_upper')
-_VERIFY_UPPER: 'ModuleDescriptor[Any]' = \
+_VERIFY_UPPER: ModuleDescriptor[Any] = \
     ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'verify_upper')
 
 
-def _route_slots(length: 'int') -> 'int':
+def _route_slots(length: int) -> int:
     """Count the address slots of a route option by its length.
 
     Args:
@@ -171,8 +173,8 @@ def _route_slots(length: 'int') -> 'int':
     return (length - 3) // 4
 
 
-def _read_cover(layer: 'IPv4', octets: 'bytes', schema: 'Schema_IPv4',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':
+def _read_cover(layer: IPv4, octets: bytes, schema: Schema_IPv4,  # pylint: disable=unused-argument
+                context: Context) -> Cover:
     """Give the octets a parse verifies the header checksum over.
 
     Args:
@@ -191,8 +193,8 @@ def _read_cover(layer: 'IPv4', octets: 'bytes', schema: 'Schema_IPv4',  # pylint
     return Cover(octets, {'length': context.length})
 
 
-def _make_cover(layer: 'IPv4', octets: 'bytes', schema: 'Schema_IPv4',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':
+def _make_cover(layer: IPv4, octets: bytes, schema: Schema_IPv4,  # pylint: disable=unused-argument
+                context: Context) -> Cover:
     """Give the octets a construction computes the header checksum over.
 
     Args:
@@ -416,29 +418,29 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internet Protocol version 4"]':
+    def name(self) -> Literal["Internet Protocol version 4"]:
         """Name of corresponding protocol."""
         return 'Internet Protocol version 4'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of corresponding protocol."""
         return self._info.hdr_len
 
     @property
-    def protocol(self) -> 'Enum_TransType':
+    def protocol(self) -> Enum_TransType:
         """Name of next layer protocol."""
         return self._info.protocol
 
     # source IP address
     @property
-    def src(self) -> 'IPv4Address':
+    def src(self) -> IPv4Address:
         """Source IP address."""
         return self._info.src
 
     # destination IP address
     @property
-    def dst(self) -> 'IPv4Address':
+    def dst(self) -> IPv4Address:
         """Destination IP address."""
         return self._info.dst
 
@@ -446,8 +448,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *,  # pylint: disable=unused-argument,arguments-differ
-             __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_IPv4':
+    def read(self, length: Optional[int] = None, *,  # pylint: disable=unused-argument,arguments-differ
+             __packet__: Optional[dict[str, Any]] = None, **kwargs: Any) -> Data_IPv4:
         """Read Internet Protocol version 4 (IPv4).
 
         Structure of IPv4 header [:rfc:`791`]:
@@ -656,27 +658,27 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             return self._decode_next_layer(ipv4, proto, _plen, packet=__packet__, declared=declared)
 
     def make(self, *,
-             tos_pre: 'Enum_ToSPrecedence | int' = Enum_ToSPrecedence.Routine,
-             tos_del: 'Enum_ToSDelay | int' = Enum_ToSDelay.NORMAL,
-             tos_thr: 'Enum_ToSThroughput | int' = Enum_ToSThroughput.NORMAL,
-             tos_rel: 'Enum_ToSReliability | int' = Enum_ToSReliability.NORMAL,
-             tos_ecn: 'Enum_ToSECN | int' = Enum_ToSECN.Not_ECT,
-             id: 'int' = 0,
-             reserved: 'int' = 0,
-             df: 'bool' = False,
-             mf: 'bool' = False,
-             offset: 'int' = 0,
-             ttl: 'timedelta | int' = 0,
-             protocol: 'Enum_TransType | int' = Enum_TransType.UDP,
-             checksum: 'Optional[bytes]' = None,
-             src: 'IPv4Address | str | int | bytes' = '127.0.0.1',
-             dst: 'IPv4Address | str | int | bytes' = '0.0.0.0',  # nosec: B104
-             options: 'Optional[list[Schema_Option | tuple[Enum_OptionNumber | int, dict[str, Any]] | bytes] | Option]' = None,  # pylint: disable=line-too-long
-             total_length: 'Optional[int]' = None,
-             padding: 'Optional[bytes]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_IPv4':
+             tos_pre: Enum_ToSPrecedence | int = Enum_ToSPrecedence.Routine,
+             tos_del: Enum_ToSDelay | int = Enum_ToSDelay.NORMAL,
+             tos_thr: Enum_ToSThroughput | int = Enum_ToSThroughput.NORMAL,
+             tos_rel: Enum_ToSReliability | int = Enum_ToSReliability.NORMAL,
+             tos_ecn: Enum_ToSECN | int = Enum_ToSECN.Not_ECT,
+             id: int = 0,
+             reserved: int = 0,
+             df: bool = False,
+             mf: bool = False,
+             offset: int = 0,
+             ttl: timedelta | int = 0,
+             protocol: Enum_TransType | int = Enum_TransType.UDP,
+             checksum: Optional[bytes] = None,
+             src: IPv4Address | str | int | bytes = '127.0.0.1',
+             dst: IPv4Address | str | int | bytes = '0.0.0.0',  # nosec: B104
+             options: Optional[list[Schema_Option | tuple[Enum_OptionNumber | int, dict[str, Any]] | bytes] | Option] = None,  # pylint: disable=line-too-long
+             total_length: Optional[int] = None,
+             padding: Optional[bytes] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_IPv4:
         """Make (construct) packet data.
 
         An upper layer whose ``make()`` left its checksum pending, as the
@@ -841,7 +843,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 schema.payload = computed
         return schema
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IPv4':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> Data_IPv4:
         """Unpack (parse) packet data.
 
         The Version field is checked before the header schema is parsed, so
@@ -876,7 +878,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         return super().unpack(length, **kwargs)
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IPv4"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["IPv4"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -886,7 +888,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         return ('IPv4',)
 
     @classmethod
-    def register_option(cls, code: 'Enum_OptionNumber', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_OptionNumber, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -911,7 +913,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         cls.__option__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -964,24 +966,24 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # NOTE: ``protocol`` stops a parse and is a field of a construction, so each
         # shape types it as such (#3081); the ``__init__`` called is the inherited one.
         @overload
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[4, 6]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[4, 6]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload
-        def __init__(self, *, version: 'Optional[Literal[4, 6]]' = ..., protocol: 'Enum_TransType | int' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
-        def __init__(self, *args: 'Any', **kwargs: 'Any') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, *, version: Optional[Literal[4, 6]] = ..., protocol: Enum_TransType | int = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
+        def __init__(self, *args: Any, **kwargs: Any) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
-    def __length_hint__(self) -> 'Literal[20]':
+    def __length_hint__(self) -> Literal[20]:
         """Return an estimated length for the object."""
         return IPV4_HEADER_LEN  # type: ignore[return-value]
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Once parsed, the checksum of the upper layer is verified over this
@@ -1016,7 +1018,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IPv4') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IPv4) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -1049,7 +1051,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             # NOTE: An option without its length counts as the octets its maker writes (#4078).
             proto = cls()
 
-            def width(code: 'Enum_OptionNumber', option: 'Data_Option') -> 'int':
+            def width(code: Enum_OptionNumber, option: Data_Option) -> int:
                 name = proto._lookup_registry(proto.__option__, code)
                 meth = (cast('OptionConstructor', getattr(proto, f'_make_opt_{name}', proto._make_opt_unassigned))
                         if isinstance(name, str) else name[1])
@@ -1062,7 +1064,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # List, which no option records. The header length is not passed, so edited options recompute it.
         return {**super()._make_data(data), 'options': options, 'padding': padding}
 
-    def _read_ipv4_options(self, length: 'int') -> 'Option':
+    def _read_ipv4_options(self, length: int) -> Option:
         """Read IPv4 option list.
 
         Arguments:
@@ -1126,8 +1128,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             raise ProtocolError(f'IPv4: invalid format')
         return options
 
-    def _make_ipv4_options(self, options: 'list[Schema_Option | tuple[Enum_OptionNumber | int, dict[str, Any]] | bytes] | Option',  # pylint: disable=line-too-long
-                           padding: 'Optional[bytes]' = None) -> 'tuple[list[Schema_Option | bytes], int]':
+    def _make_ipv4_options(self, options: list[Schema_Option | tuple[Enum_OptionNumber | int, dict[str, Any]] | bytes] | Option,  # pylint: disable=line-too-long
+                           padding: Optional[bytes] = None) -> tuple[list[Schema_Option | bytes], int]:
         """Make options for IPv4.
 
         A :obj:`list` is a fresh option list, so any ``NOP`` and ``EOOL`` in it
@@ -1281,7 +1283,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             options_list.append(end_opt)
         return options_list, total_length
 
-    def _read_opt_unassigned(self, schema: 'Schema_UnassignedOption', *, options: 'Option') -> 'Data_UnassignedOption':  # pylint: disable=unused-argument
+    def _read_opt_unassigned(self, schema: Schema_UnassignedOption, *, options: Option) -> Data_UnassignedOption:  # pylint: disable=unused-argument
         """Read IPv4 unassigned options.
 
         Structure of IPv4 unassigned options [:rfc:`791`]:
@@ -1322,7 +1324,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_eool(self, schema: 'Schema_EOOLOption', *, options: 'Option') -> 'Data_EOOLOption':  # pylint: disable=unused-argument
+    def _read_opt_eool(self, schema: Schema_EOOLOption, *, options: Option) -> Data_EOOLOption:  # pylint: disable=unused-argument
         """Read IPv4 End of Option List (``EOOL``) option.
 
         Structure of IPv4 End of Option List (``EOOL``) option [:rfc:`791`]:
@@ -1349,7 +1351,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_nop(self, schema: 'Schema_NOPOption', *, options: 'Option') -> 'Data_NOPOption':  # pylint: disable=unused-argument
+    def _read_opt_nop(self, schema: Schema_NOPOption, *, options: Option) -> Data_NOPOption:  # pylint: disable=unused-argument
         """Read IPv4 No Operation (``NOP``) option.
 
         Structure of IPv4 No Operation (``NOP``) option [:rfc:`791`]:
@@ -1376,7 +1378,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_rr(self, schema: 'Schema_RROption', *, options: 'Option') -> 'Data_RROption':  # pylint: disable=unused-argument
+    def _read_opt_rr(self, schema: Schema_RROption, *, options: Option) -> Data_RROption:  # pylint: disable=unused-argument
         """Read IPv4 Record Route (``RR``) option.
 
         Structure of IPv4 Record Route (``RR``) option [:rfc:`791`]:
@@ -1440,7 +1442,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_mtup(self, schema: 'Schema_MTUPOption', *, options: 'Option') -> 'Data_MTUPOption':  # pylint: disable=unused-argument
+    def _read_opt_mtup(self, schema: Schema_MTUPOption, *, options: Option) -> Data_MTUPOption:  # pylint: disable=unused-argument
         """Read IPv4 MTU Probe (``MTUP``) option.
 
         Structure of IPv4 MTU Probe (``MTUP``) option [:rfc:`1063`][:rfc:`1191`]:
@@ -1467,7 +1469,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_mtur(self, schema: 'Schema_MTUROption', *, options: 'Option') -> 'Data_MTUROption':  # pylint: disable=unused-argument
+    def _read_opt_mtur(self, schema: Schema_MTUROption, *, options: Option) -> Data_MTUROption:  # pylint: disable=unused-argument
         """Read IPv4 MTU Reply (``MTUR``) option.
 
         Structure of IPv4 MTU Reply (``MTUR``) option [:rfc:`1063`][:rfc:`1191`]:
@@ -1494,7 +1496,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_qs(self, schema: 'Schema_QSOption', *, options: 'Option') -> 'Data_QSOption':  # pylint: disable=unused-argument
+    def _read_opt_qs(self, schema: Schema_QSOption, *, options: Option) -> Data_QSOption:  # pylint: disable=unused-argument
         """Read IPv4 Quick Start (``QS``) option.
 
         Structure of IPv4 Quick Start (``QS``) option [:rfc:`4782`]:
@@ -1582,7 +1584,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] unknown QS function: {func}')
         return opt
 
-    def _read_opt_ts(self, schema: 'Schema_TSOption', *, options: 'Option') -> 'Data_TSOption':  # pylint: disable=unused-argument
+    def _read_opt_ts(self, schema: Schema_TSOption, *, options: Option) -> Data_TSOption:  # pylint: disable=unused-argument
         """Read IPv4 Time Stamp (``TS``) option.
 
         Structure of IPv4 Time Stamp (``TS``) option [:rfc:`791`]:
@@ -1656,7 +1658,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_tr(self, schema: 'Schema_TROption', *, options: 'Option') -> 'Data_TROption':  # pylint: disable=unused-argument
+    def _read_opt_tr(self, schema: Schema_TROption, *, options: Option) -> Data_TROption:  # pylint: disable=unused-argument
         """Read IPv4 Traceroute (``TR``) option.
 
         Structure of IPv4 Traceroute (``TR``) option [:rfc:`1393`][:rfc:`6814`]:
@@ -1691,7 +1693,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         })
         return opt
 
-    def _read_opt_sec(self, schema: 'Schema_SECOption', *, options: 'Option') -> 'Data_SECOption':  # pylint: disable=unused-argument
+    def _read_opt_sec(self, schema: Schema_SECOption, *, options: Option) -> Data_SECOption:  # pylint: disable=unused-argument
         """Read IPv4 Security (``SEC``) option.
 
         Structure of IPv4 Security (``SEC``) option [:rfc:`1108`]:
@@ -1757,7 +1759,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         return opt
 
-    def _read_opt_lsr(self, schema: 'Schema_LSROption', *, options: 'Option') -> 'Data_LSROption':  # pylint: disable=unused-argument
+    def _read_opt_lsr(self, schema: Schema_LSROption, *, options: Option) -> Data_LSROption:  # pylint: disable=unused-argument
         """Read IPv4 Loose Source Route (``LSR``) option.
 
         Structure of IPv4 Loose Source Route (``LSR``) option [:rfc:`791`]:
@@ -1820,7 +1822,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_e_sec(self, schema: 'Schema_ESECOption', *, options: 'Option') -> 'Data_ESECOption':  # pylint: disable=unused-argument
+    def _read_opt_e_sec(self, schema: Schema_ESECOption, *, options: Option) -> Data_ESECOption:  # pylint: disable=unused-argument
         """Read IPv4 Extended Security (``E-SEC``) option.
 
         Structure of IPv4 Extended Security (``E-SEC``) option [:rfc:`1108`]:
@@ -1851,7 +1853,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_sid(self, schema: 'Schema_SIDOption', *, options: 'Option') -> 'Data_SIDOption':  # pylint: disable=unused-argument
+    def _read_opt_sid(self, schema: Schema_SIDOption, *, options: Option) -> Data_SIDOption:  # pylint: disable=unused-argument
         """Read IPv4 Stream ID (``SID``) option.
 
         Structure of IPv4 Stream ID (``SID``) option [:rfc:`791`][:rfc:`6814`]:
@@ -1879,7 +1881,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_ssr(self, schema: 'Schema_SSROption', *, options: 'Option') -> 'Data_SSROption':  # pylint: disable=unused-argument
+    def _read_opt_ssr(self, schema: Schema_SSROption, *, options: Option) -> Data_SSROption:  # pylint: disable=unused-argument
         """Read IPv4 Strict Source Route (``SSR``) option.
 
         Structure of IPv4 Strict Source Route (``SSR``) option [:rfc:`791`]:
@@ -1943,7 +1945,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _read_opt_rtralt(self, schema: 'Schema_RTRALTOption', *, options: 'Option') -> 'Data_RTRALTOption':  # pylint: disable=unused-argument
+    def _read_opt_rtralt(self, schema: Schema_RTRALTOption, *, options: Option) -> Data_RTRALTOption:  # pylint: disable=unused-argument
         """Read IPv4 Router Alert (``RTRALT``) option.
 
         Structure of IPv4 Router Alert (``RTRALT``) option [:rfc:`2113`]:
@@ -1970,9 +1972,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
         return opt
 
-    def _make_opt_unassigned(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_UnassignedOption]' = None, *,
-                             data: 'bytes' = b'',
-                             **kwargs: 'Any') -> 'Schema_Option':
+    def _make_opt_unassigned(self, kind: Enum_OptionNumber, option: Optional[Data_UnassignedOption] = None, *,
+                             data: bytes = b'',
+                             **kwargs: Any) -> Schema_Option:
         """Make IPv4 unassigned options.
 
         Args:
@@ -1994,8 +1996,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             data=data,
         )
 
-    def _make_opt_eool(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_EOOLOption]' = None,
-                       **kwargs: 'Any') -> 'Schema_EOOLOption':
+    def _make_opt_eool(self, kind: Enum_OptionNumber, option: Optional[Data_EOOLOption] = None,
+                       **kwargs: Any) -> Schema_EOOLOption:
         """Make IPv4 End of Option List (``EOOL``) option.
 
         Args:
@@ -2012,8 +2014,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             length=1,
         )
 
-    def _make_opt_nop(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_NOPOption]' = None,
-                      **kwargs: 'Any') -> 'Schema_NOPOption':
+    def _make_opt_nop(self, kind: Enum_OptionNumber, option: Optional[Data_NOPOption] = None,
+                      **kwargs: Any) -> Schema_NOPOption:
         """Make IPv4 No Operation (``NOP``) option.
 
         Args:
@@ -2031,11 +2033,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
 
     @keyword_aliases({'length': ('counts', _route_slots)})
-    def _make_opt_rr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_RROption]' = None, *,
-                     counts: 'int' = 10,  # reasonable default
-                     route: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
-                     remaining: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
-                     **kwargs: 'Any') -> 'Schema_RROption':
+    def _make_opt_rr(self, kind: Enum_OptionNumber, option: Optional[Data_RROption] = None, *,
+                     counts: int = 10,  # reasonable default
+                     route: Optional[list[IPv4Address | str | bytes | int]] = None,
+                     remaining: Optional[list[IPv4Address | str | bytes | int]] = None,
+                     **kwargs: Any) -> Schema_RROption:
         """Make IPv4 Record Route (``RR``) option.
 
         Args:
@@ -2095,9 +2097,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             route=slots,
         )
 
-    def _make_opt_mtup(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_MTUPOption]' = None, *,
-                       mtu: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_MTUPOption':
+    def _make_opt_mtup(self, kind: Enum_OptionNumber, option: Optional[Data_MTUPOption] = None, *,
+                       mtu: int = 0,
+                       **kwargs: Any) -> Schema_MTUPOption:
         """Make IPv4 MTU Probe (``MTUP``) option.
 
         Args:
@@ -2122,9 +2124,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             mtu=self._make_uint(mtu, bits=16, name='MTU'),
         )
 
-    def _make_opt_mtur(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_MTUROption]' = None, *,
-                       mtu: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_MTUROption':
+    def _make_opt_mtur(self, kind: Enum_OptionNumber, option: Optional[Data_MTUROption] = None, *,
+                       mtu: int = 0,
+                       **kwargs: Any) -> Schema_MTUROption:
         """Make IPv4 MTU Reply (``MTUR``) option.
 
         Args:
@@ -2152,14 +2154,14 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     @_layout(lambda option: Data_QuickStartReportOption
              if option.get('func') == Enum_QSFunction.Report_of_Approved_Rate else Data_QuickStartRequestOption,
              unpicked=(Data_UnassignedOption,))
-    def _make_opt_qs(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption]' = None, *,
-                     func: 'Enum_QSFunction | int' = Enum_QSFunction.Quick_Start_Request,
-                     rate: 'int' = 0,
-                     ttl: 'timedelta | int' = 0,
-                     unused: 'int' = 0,
-                     nonce: 'int' = 0,
-                     reserved: 'int' = 0,
-                     **kwargs: 'Any') -> 'Schema_QSOption | Schema_UnassignedOption':
+    def _make_opt_qs(self, kind: Enum_OptionNumber, option: Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption] = None, *,
+                     func: Enum_QSFunction | int = Enum_QSFunction.Quick_Start_Request,
+                     rate: int = 0,
+                     ttl: timedelta | int = 0,
+                     unused: int = 0,
+                     nonce: int = 0,
+                     reserved: int = 0,
+                     **kwargs: Any) -> Schema_QSOption | Schema_UnassignedOption:
         """Make IPv4 Quick-Start (``QS``) option.
 
         Args:
@@ -2236,12 +2238,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         return cast('Schema_UnassignedOption', self._make_opt_unassigned(kind, data=data))
 
     @keyword_aliases({'length': ('counts', _TimestampLength)})
-    def _make_opt_ts(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_TSOption]' = None, *,
-                     counts: 'Optional[int]' = None,
-                     overflow: 'int' = 0,
-                     timestamp: 'Optional[list[int | timedelta] | dict[IPv4Address | str | int, int | timedelta]]' = None,
-                     remaining: 'Optional[list[int]]' = None,
-                     **kwargs: 'Any') -> 'Schema_TSOption':
+    def _make_opt_ts(self, kind: Enum_OptionNumber, option: Optional[Data_TSOption] = None, *,
+                     counts: Optional[int] = None,
+                     overflow: int = 0,
+                     timestamp: Optional[list[int | timedelta] | dict[IPv4Address | str | int, int | timedelta]] = None,
+                     remaining: Optional[list[int]] = None,
+                     **kwargs: Any) -> Schema_TSOption:
         """Make IPv4 Timestamp (``TS``) option.
 
         Args:
@@ -2397,12 +2399,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
 
     @keyword_aliases({'outbound': 'out', 'return': 'ret', 'originator': 'origin'})
-    def _make_opt_tr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_TROption]' = None, *,
-                     id: 'int' = 0,
-                     out: 'int' = 0,
-                     ret: 'int' = 0,
-                     origin: 'IPv4Address | str | bytes | int' = '127.0.0.1',
-                     **kwargs: 'Any') -> 'Schema_TROption':
+    def _make_opt_tr(self, kind: Enum_OptionNumber, option: Optional[Data_TROption] = None, *,
+                     id: int = 0,
+                     out: int = 0,
+                     ret: int = 0,
+                     origin: IPv4Address | str | bytes | int = '127.0.0.1',
+                     **kwargs: Any) -> Schema_TROption:
         """Make IPv4 Traceroute (``TR``) option.
 
         Args:
@@ -2445,10 +2447,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
 
     @keyword_aliases({'flags': 'authorities'})
-    def _make_opt_sec(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_SECOption]' = None, *,
-                      level: 'Enum_ClassificationLevel | int' = Enum_ClassificationLevel.Unclassified,
-                      authorities: 'Optional[list[Enum_ProtectionAuthority]]' = None,
-                      **kwargs: 'Any') -> 'Schema_SECOption':
+    def _make_opt_sec(self, kind: Enum_OptionNumber, option: Optional[Data_SECOption] = None, *,
+                      level: Enum_ClassificationLevel | int = Enum_ClassificationLevel.Unclassified,
+                      authorities: Optional[list[Enum_ProtectionAuthority]] = None,
+                      **kwargs: Any) -> Schema_SECOption:
         """Make IPv4 Security (``SEC``) option.
 
         Args:
@@ -2566,11 +2568,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
 
     @keyword_aliases({'length': ('counts', _route_slots)})
-    def _make_opt_lsr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_LSROption]' = None, *,
-                      counts: 'int' = 10,  # reasonable default
-                      route: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
-                      remaining: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
-                      **kwargs: 'Any') -> 'Schema_LSROption':
+    def _make_opt_lsr(self, kind: Enum_OptionNumber, option: Optional[Data_LSROption] = None, *,
+                      counts: int = 10,  # reasonable default
+                      route: Optional[list[IPv4Address | str | bytes | int]] = None,
+                      remaining: Optional[list[IPv4Address | str | bytes | int]] = None,
+                      **kwargs: Any) -> Schema_LSROption:
         """Make IPv4 Loose Source and Record Route (``LSR``) option.
 
         Args:
@@ -2630,10 +2632,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             route=slots,
         )
 
-    def _make_opt_e_sec(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_ESECOption]' = None, *,
-                       format: 'int' = 0,
-                       info: 'Optional[bytes]' = None,
-                       **kwargs: 'Any') -> 'Schema_ESECOption':
+    def _make_opt_e_sec(self, kind: Enum_OptionNumber, option: Optional[Data_ESECOption] = None, *,
+                       format: int = 0,
+                       info: Optional[bytes] = None,
+                       **kwargs: Any) -> Schema_ESECOption:
         """Make IPv4 Extended Security (``E-SEC``) option.
 
         Args:
@@ -2671,9 +2673,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             info=info,
         )
 
-    def _make_opt_sid(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_SIDOption]' = None, *,
-                      sid: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_SIDOption':
+    def _make_opt_sid(self, kind: Enum_OptionNumber, option: Optional[Data_SIDOption] = None, *,
+                      sid: int = 0,
+                      **kwargs: Any) -> Schema_SIDOption:
         """Make IPv4 Stream ID (``SID``) option.
 
         Args:
@@ -2699,11 +2701,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
 
     @keyword_aliases({'length': ('counts', _route_slots)})
-    def _make_opt_ssr(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_SSROption]' = None, *,
-                      counts: 'int' = 10,  # reasonable default
-                      route: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
-                      remaining: 'Optional[list[IPv4Address | str | bytes | int]]' = None,
-                      **kwargs: 'Any') -> 'Schema_SSROption':
+    def _make_opt_ssr(self, kind: Enum_OptionNumber, option: Optional[Data_SSROption] = None, *,
+                      counts: int = 10,  # reasonable default
+                      route: Optional[list[IPv4Address | str | bytes | int]] = None,
+                      remaining: Optional[list[IPv4Address | str | bytes | int]] = None,
+                      **kwargs: Any) -> Schema_SSROption:
         """Make IPv4 Strict Source Route (``SSR``) option.
 
         Args:
@@ -2763,9 +2765,9 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             route=slots,
         )
 
-    def _make_opt_rtralt(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_RTRALTOption]' = None, *,
-                         alert: 'Enum_RouterAlert | int' = Enum_RouterAlert.Aggregated_Reservation_Nesting_Level_0,
-                         **kwargs: 'Any') -> 'Schema_RTRALTOption':
+    def _make_opt_rtralt(self, kind: Enum_OptionNumber, option: Optional[Data_RTRALTOption] = None, *,
+                         alert: Enum_RouterAlert | int = Enum_RouterAlert.Aggregated_Reservation_Nesting_Level_0,
+                         **kwargs: Any) -> Schema_RTRALTOption:
         """Make IPv4 Router Alert (``RTRALT``) option.
 
         Args:
@@ -2791,7 +2793,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             alert=alert_val,
         )
 
-    def _read_ipv4_addr(self) -> 'IPv4Address':
+    def _read_ipv4_addr(self) -> IPv4Address:
         """Read IP address.
 
         Returns:
@@ -2803,7 +2805,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # return _addr
         return ipaddress.ip_address(_byte)  # type: ignore[return-value]
 
-    def _read_ipv4_opt_type(self, code: 'int') -> 'Data_OptionType':
+    def _read_ipv4_opt_type(self, code: int) -> Data_OptionType:
         """Read option type field.
 
         Arguments:
@@ -2824,7 +2826,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             'number': onum,
         })
 
-    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+    def _reread_option(self, octets: bytes) -> Optional[Data_Option]:
         """Read the octets of one option as a header holding them alone reads them.
 
         Args:
@@ -2845,7 +2847,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         options = header.info.get('options', OrderedMultiDict())
         return next((option for _, option in options.items(multi=True)), None)
 
-    def _ah_input(self, ah: 'AH') -> 'tuple[bytes, Optional[bytes], IPv4Address]':
+    def _ah_input(self, ah: AH) -> tuple[bytes, Optional[bytes], IPv4Address]:
         """Give what the ICV of the Authentication Header this layer carries covers of it.
 
         That is this header as :rfc:`4302#section-3.3.3.1.1` has the receiver

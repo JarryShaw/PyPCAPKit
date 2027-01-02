@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for RSTP RST BPDUs"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -26,33 +27,33 @@ class RSTP(Protocol):
 
     #: Protocol Version Identifier as captured, 2, or 3 or more for a BPDU
     #: that :ieee:`802.1Q-2022` clause 14.4 decodes as an RST BPDU.
-    protocol_version: 'ProtocolVersion'
+    protocol_version: ProtocolVersion
     #: BPDU Type.
-    type: 'BPDUType'
+    type: BPDUType
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Root Identifier.
-    root_id: 'BridgeID'
+    root_id: BridgeID
     #: Root Path Cost.
-    root_path_cost: 'int'
+    root_path_cost: int
     #: Bridge Identifier.
-    bridge_id: 'BridgeID'
+    bridge_id: BridgeID
     #: Port Identifier.
-    port_id: 'PortID'
+    port_id: PortID
     #: Message Age, in seconds.
-    message_age: 'float'
+    message_age: float
     #: Max Age, in seconds.
-    max_age: 'float'
+    max_age: float
     #: Hello Time, in seconds.
-    hello_time: 'float'
+    hello_time: float
     #: Forward Delay, in seconds.
-    forward_delay: 'float'
+    forward_delay: float
     #: Version 1 Length; :data:`None` for a BPDU of version 3 or more that ends
     #: before it.
-    version_1_length: 'Optional[int]'
+    version_1_length: Optional[int]
 
     if TYPE_CHECKING:
-        def __init__(self, protocol_version: 'ProtocolVersion', type: 'BPDUType', flags: 'Flags',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     root_id: 'BridgeID', root_path_cost: 'int', bridge_id: 'BridgeID', port_id: 'PortID',
-                     message_age: 'float', max_age: 'float', hello_time: 'float', forward_delay: 'float',
-                     version_1_length: 'Optional[int]') -> 'None': ...
+        def __init__(self, protocol_version: ProtocolVersion, type: BPDUType, flags: Flags,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     root_id: BridgeID, root_path_cost: int, bridge_id: BridgeID, port_id: PortID,
+                     message_age: float, max_age: float, hello_time: float, forward_delay: float,
+                     version_1_length: Optional[int]) -> None: ...

@@ -9,6 +9,7 @@ Framed-Management-Protocol Attribute**, which is automatically generating
 :class:`pcapkit.const.radius.framed_management_protocol.FramedManagementProtocol`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

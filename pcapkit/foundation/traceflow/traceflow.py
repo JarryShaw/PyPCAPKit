@@ -11,6 +11,8 @@ which is an abstract base class for all flow tracing classes, and
 :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`, naming them.
 
 """
+from __future__ import annotations
+
 import abc
 import collections
 import decimal
@@ -66,7 +68,7 @@ class TraceFlowName(RegistryName):
     SCTP = 'sctp'
 
     @classmethod
-    def _fold(cls, name: 'str') -> 'str':
+    def _fold(cls, name: str) -> str:
         """``name`` lower-cased, as the registry is keyed."""
         return name.lower()
 
@@ -93,7 +95,7 @@ if TYPE_CHECKING:
 _EXACT = decimal.Context(prec=decimal.MAX_PREC, Emax=decimal.MAX_EMAX, Emin=decimal.MIN_EMIN)
 
 
-def _exact(seconds: 'numbers.Real | float | decimal.Decimal') -> 'decimal.Decimal':
+def _exact(seconds: numbers.Real | float | decimal.Decimal) -> decimal.Decimal:
     """Read a capture timestamp, or a timeout, as the decimal it was written as.
 
     Args:
@@ -112,7 +114,7 @@ def _exact(seconds: 'numbers.Real | float | decimal.Decimal') -> 'decimal.Decima
     return decimal.Decimal(repr(float(seconds)))
 
 
-def _close_files(files: 'collections.OrderedDict[int, DumperBase]') -> 'None':
+def _close_files(files: collections.OrderedDict[int, DumperBase]) -> None:
     """Close every dumper of ``files``, least recently written first, and forget it.
 
     Args:
@@ -133,26 +135,26 @@ class TraceFlowMeta(abc.ABCMeta):
     """
     if TYPE_CHECKING:
         #: Protocol name of current object.
-        __protocol_name__: 'str'
+        __protocol_name__: str
         #: Protocol of current object.
-        __protocol_type__: 'Type[ProtocolBase]'
+        __protocol_type__: Type[ProtocolBase]
 
     @property
-    def name(cls) -> 'str':
+    def name(cls) -> str:
         """Protocol name of current object."""
         if hasattr(cls, '__protocol_name__'):
             return cls.__protocol_name__
         return cls.__name__
 
     @property
-    def protocol(cls) -> 'Type[ProtocolBase]':
+    def protocol(cls) -> Type[ProtocolBase]:
         """Protocol of current object."""
         if hasattr(cls, '__protocol_type__'):
             return cls.__protocol_type__
         return ProtocolBase.get_protocol(cls.name, Raw)
 
     @property
-    def registry(cls) -> 'dict[TraceFlowName | str, ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]]':
+    def registry(cls) -> dict[TraceFlowName | str, ModuleDescriptor[TraceFlowBase] | Type[TraceFlowBase]]:
         """Mapping of protocol names to flow tracing classes.
 
         Note:
@@ -201,19 +203,19 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
     """
     if TYPE_CHECKING:
         #: Protocol name of current flow tracing object.
-        __protocol_name__: 'str'
+        __protocol_name__: str
         #: Protocol of current flow tracing object.
-        __protocol_type__: 'Type[ProtocolBase]'
+        __protocol_type__: Type[ProtocolBase]
 
         #: List of callback functions upon a finalised flow.
-        __callback_fn__: 'list[CallbackFn]'
+        __callback_fn__: list[CallbackFn]
 
         #: Every flow label this tracer has handed out, created with the first
         #: flow and read by :meth:`_unique_label` to keep labels unique.
-        _labels: 'set[str]'
+        _labels: set[str]
 
     # Internal data storage for cached properties.
-    __cached__: 'dict[str, Any]'
+    __cached__: dict[str, Any]
 
     ##########################################################################
     # Defaults.
@@ -257,7 +259,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
     ##########################################################################
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Protocol name of current flow tracing object.
 
         Note:
@@ -270,7 +272,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         return type(self).name  # type: ignore[return-value]
 
     @property
-    def protocol(self) -> 'Type[ProtocolBase]':
+    def protocol(self) -> Type[ProtocolBase]:
         """Protocol of current flow tracing object.
 
         Note:
@@ -283,14 +285,14 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         return type(self).protocol  # type: ignore[return-value]
 
     @property
-    def index(self) -> 'tuple[_IT, ...]':
+    def index(self) -> tuple[_IT, ...]:
         """Index table for traced flows."""
         if self._buffer:
             return self.submit()
         return tuple(self._stream)
 
     @property
-    def timeout(self) -> 'float':
+    def timeout(self) -> float:
         """Idle timeout, in seconds, of the current flow tracing object.
 
         A flow whose latest packet is more than this many seconds old **on the
@@ -307,8 +309,8 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
     ##########################################################################
 
     @classmethod
-    def register_dumper(cls, format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dumper]', *,  # pylint: disable=redefined-builtin
-                        ext: 'str') -> 'None':
+    def register_dumper(cls, format: str, dumper: ModuleDescriptor[Dumper] | Type[Dumper], *,  # pylint: disable=redefined-builtin
+                        ext: str) -> None:
         r"""Register a new dumper class.
 
         Notes:
@@ -386,7 +388,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         cls.__output__[DumpFormat.extend(format)] = (dumper, ext)
 
     @classmethod
-    def register_callback(cls, callback: 'CallbackFn', *, index: 'Optional[int]' = None) -> 'None':
+    def register_callback(cls, callback: CallbackFn, *, index: Optional[int] = None) -> None:
         """Register callback function.
 
         Arguments:
@@ -412,9 +414,9 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
             cls.__callback_fn__.append(callback)
 
     @classmethod
-    def make_fout(cls, fout: 'str' = './tmp', *,
-                  format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
-                  ) -> 'tuple[Type[Dumper], str | None]':
+    def make_fout(cls, fout: str = './tmp', *,
+                  format: DumpFormat = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+                  ) -> tuple[Type[Dumper], str | None]:
         """Make root path for output.
 
         Args:
@@ -466,7 +468,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         logger.debug('flow tracing output root %s, format %s via %s', fout, format, output.__name__)
         return dumper, ext
 
-    def make_bufid(self, packet: '_PT') -> '_DT':
+    def make_bufid(self, packet: _PT) -> _DT:
         """Derive the buffer ID a packet belongs to.
 
         Arguments:
@@ -506,7 +508,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         return cast('_DT', (*near, *far))
 
     @abc.abstractmethod
-    def dump(self, packet: '_PT') -> 'None':
+    def dump(self, packet: _PT) -> None:
         """Dump frame to output files.
 
         Arguments:
@@ -515,12 +517,12 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         """
 
     @overload
-    def trace(self, packet: '_PT', *, output: 'Literal[True]' = ...) -> 'Dumper': ...
+    def trace(self, packet: _PT, *, output: Literal[True] = ...) -> Dumper: ...
     @overload
-    def trace(self, packet: '_PT', *, output: 'Literal[False]' = ...) -> 'str': ...
+    def trace(self, packet: _PT, *, output: Literal[False] = ...) -> str: ...
 
     @abc.abstractmethod
-    def trace(self, packet: '_PT', *, output: 'bool' = False) -> 'Dumper | str':
+    def trace(self, packet: _PT, *, output: bool = False) -> Dumper | str:
         """Trace packets.
 
         Arguments:
@@ -536,7 +538,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         """
 
     @abc.abstractmethod
-    def submit(self) -> 'tuple[_IT, ...]':
+    def submit(self) -> tuple[_IT, ...]:
         """Submit traced flows.
 
         Returns:
@@ -544,7 +546,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
         """
 
-    def advance(self, timestamp: 'float') -> 'None':
+    def advance(self, timestamp: float) -> None:
         """Advance the capture clock, finalising every flow it leaves idle.
 
         Arguments:
@@ -579,7 +581,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
             logger.debug('%s flow %s idle for over %.6fs', self.name, bufid, self._timeout)
             self._finalise(bufid)
 
-    def finish(self) -> 'None':
+    def finish(self) -> None:
         """Finalise every flow still being traced.
 
         Called by :meth:`Extractor._cleanup
@@ -605,7 +607,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         """
         self.close()
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Close every flow output file this tracer keeps open.
 
         :meth:`_write` keeps a flow's file open between its frames. A flow
@@ -623,7 +625,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
     # Data models.
     ##########################################################################
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'Self':  # pylint: disable=unused-argument
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:  # pylint: disable=unused-argument
         self = super().__new__(cls)
 
         # NOTE: Assign this attribute after ``__new__`` to avoid shared memory
@@ -632,11 +634,11 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
 
         return self
 
-    def __init__(self, *, fout: 'str' = './tmp',
-                 format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
-                 byteorder: 'Literal["little", "big"]' = sys.byteorder,
-                 nanosecond: 'bool' = False, bidirectional: 'bool' = True,
-                 analyze: 'bool' = False, timeout: 'Optional[float]' = None) -> 'None':
+    def __init__(self, *, fout: str = './tmp',
+                 format: DumpFormat = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+                 byteorder: Literal["little", "big"] = sys.byteorder,
+                 nanosecond: bool = False, bidirectional: bool = True,
+                 analyze: bool = False, timeout: Optional[float] = None) -> None:
         """Initialise instance.
 
         Arguments:
@@ -734,7 +736,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
                      'nanosecond=%s, bidirectional=%s, analyze=%s, timeout=%s)', self.name, fout,
                      format, byteorder, nanosecond, bidirectional, analyze, self._timeout)
 
-    def __call__(self, packet: '_PT') -> 'None':
+    def __call__(self, packet: _PT) -> None:
         """Dump frame to output files.
 
         Arguments:
@@ -751,7 +753,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
             self.close()
             raise
 
-    def __init_subclass__(cls) -> 'None':
+    def __init_subclass__(cls) -> None:
         """Initialise subclass.
 
         This method is to be used for generating necessary attributes
@@ -765,7 +767,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
     # Utilities.
     ##########################################################################
 
-    def _write(self, dumper: 'Dumper', value: 'Any', name: 'str', *, hold: 'bool' = True) -> 'None':
+    def _write(self, dumper: Dumper, value: Any, name: str, *, hold: bool = True) -> None:
         """Write a frame to a flow's output file, keeping the file open.
 
         Arguments:
@@ -796,7 +798,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
             files[key] = held
         dumper(value, name=name)
 
-    def _release(self, dumper: 'Dumper') -> 'None':
+    def _release(self, dumper: Dumper) -> None:
         """Close a flow's output file, once the flow takes no more frames.
 
         Arguments:
@@ -807,7 +809,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         if held is not None:
             held.close()
 
-    def _endpoints(self, packet: '_PT') -> 'tuple[tuple[Any, ...], tuple[Any, ...]]':
+    def _endpoints(self, packet: _PT) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
         """The endpoints of a flow packet: its sender's, then its receiver's.
 
         Arguments:
@@ -827,7 +829,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         info = cast('Any', packet)
         return (info.src, info.srcport), (info.dst, info.dstport)
 
-    def _make_label(self, packet: '_PT') -> 'str':
+    def _make_label(self, packet: _PT) -> str:
         """Label a new flow after the packet that opens it.
 
         Arguments:
@@ -854,7 +856,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
             label = label.replace(':', '.')
         return self._unique_label(label)
 
-    def _unique_label(self, label: 'str') -> 'str':
+    def _unique_label(self, label: str) -> str:
         """Make a new flow's label unique within this tracer.
 
         Arguments:
@@ -886,7 +888,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         used.add(unique)
         return unique
 
-    def _make_fpout(self, label: 'str', protocol: 'Any') -> 'Dumper':
+    def _make_fpout(self, label: str, protocol: Any) -> Dumper:
         """Make the dumper a new flow writes its output file through.
 
         Arguments:
@@ -905,7 +907,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
                                               'nanosecond': self._nnsecd})
         return self._foutio(fname=f'{self._fproot}/{label}{self._fdpext or ""}', **fields)
 
-    def _output_path(self, label: 'str') -> 'Optional[str]':
+    def _output_path(self, label: str) -> Optional[str]:
         """Path of a flow's output file, as an index entry reports it.
 
         Arguments:
@@ -930,7 +932,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
             return None
         return f'{self._fproot}/{label}{self._fdpext}'
 
-    def _append(self, buffer: '_BT', packet: '_PT') -> 'None':
+    def _append(self, buffer: _BT, packet: _PT) -> None:
         """Record a packet's frame number in its flow, and in the direction it went.
 
         Arguments:
@@ -952,7 +954,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         else:
             flow.reverse.append(info.index)
 
-    def _touch(self, bufid: '_DT', timestamp: 'float') -> 'None':
+    def _touch(self, bufid: _DT, timestamp: float) -> None:
         """Note when an open flow last saw a packet, for :meth:`advance` to time it out.
 
         Arguments:
@@ -970,7 +972,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         exact, seen = _exact(timestamp), self._seen.get(bufid)
         self._seen[bufid] = exact if seen is None else max(seen, exact)
 
-    def _make_index(self, buffer: '_BT') -> '_IT':
+    def _make_index(self, buffer: _BT) -> _IT:
         """Report a flow's buffer as its index entry.
 
         Arguments:
@@ -989,7 +991,7 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         """
         raise NotImplementedError(f'{type(self).__name__} reports no index entry of its own')
 
-    def _finalise(self, bufid: '_DT') -> '_IT':
+    def _finalise(self, bufid: _DT) -> _IT:
         """Finalise a flow: report it, and stop tracing into it.
 
         Arguments:
@@ -1101,7 +1103,7 @@ class TraceFlow(TraceFlowBase[_DT, _BT, _IT, _PT], Generic[_DT, _BT, _IT, _PT]):
 
     """
 
-    def __init_subclass__(cls, /, protocol: 'Optional[str]' = None, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, protocol: Optional[str] = None, *args: Any, **kwargs: Any) -> None:
         """Initialise subclass.
 
         This method is to be used for registering the flow tracing class to

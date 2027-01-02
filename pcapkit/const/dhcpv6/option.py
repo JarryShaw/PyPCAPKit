@@ -9,6 +9,7 @@ This module contains the constant enumeration for **DHCPv6 Option Codes**,
 which is automatically generated from :class:`pcapkit.vendor.dhcpv6.option.Option`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -480,7 +481,7 @@ class Option(EnumRegistry, IntEnum):
     OPTION_IALOCATOR = 150
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -504,7 +505,7 @@ class Option(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'Option':
+    def _missing_(cls, value: int) -> Option:
         """Lookup function used when value is not found.
 
         Args:

@@ -18,6 +18,7 @@ beyond the listing, such as ``0xE0`` (NetWare) and ``0xF0`` (NetBIOS), are
 in its unreserved ranges and resolve under that label.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -65,7 +66,7 @@ class LSAP(Vendor):
     #: :attr:`~pcapkit.vendor.default.Vendor.PROTO_DEST`.
     PROTO_DEST = (ModuleDescriptor('pcapkit.protocols.link.llc.protocol', 'LLC'),)
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -74,7 +75,7 @@ class LSAP(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -86,7 +87,7 @@ class LSAP(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         The listing leaves every value whose second least significant bit is

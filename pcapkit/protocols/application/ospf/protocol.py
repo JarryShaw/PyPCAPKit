@@ -99,6 +99,8 @@ own version there (:rfc:`1131` Section 8.2, :rfc:`2328#section-8.2`,
    its own ``read``, ``make`` and ``length`` (:issue:`3105`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.ospf.authentication import Authentication as Enum_Authentication
@@ -140,8 +142,8 @@ _OSPFV2_MIMIC = ModuleDescriptor('pcapkit.protocols.application.ospfv2.mimic',
                                  'MIMIC_RULES')  # type: ModuleDescriptor[Any]
 
 
-def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
+def _read_cover(layer: OSPF, octets: bytes, schema: Any,  # pylint: disable=unused-argument
+                context: Context) -> Cover | ChecksumStatus:  # pylint: disable=unused-argument
     """Give the octets a parse verifies a 24-octet header's checksum over.
 
     Args:
@@ -170,8 +172,8 @@ def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
     return Cover(octets[:16] + octets[24:end], {'length': end - 8})
 
 
-def _make_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':  # pylint: disable=unused-argument
+def _make_cover(layer: OSPF, octets: bytes, schema: Any,  # pylint: disable=unused-argument
+                context: Context) -> Optional[Cover]:  # pylint: disable=unused-argument
     """Give the octets a construction computes a 24-octet header's checksum over.
 
     Args:
@@ -276,7 +278,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     #: :meth:`read` has returned. See ``ARP._acnm`` on
     #: :class:`~pcapkit.protocols.link.arp.protocol.ARP`, which has the same constraint.
     #: Each member's :meth:`read` sets it.
-    _version: 'int'
+    _version: int
 
     __members__ = tuple(member for _, member in _MEMBERS)
     __versions__ = _MEMBERS
@@ -300,12 +302,12 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Name of current protocol."""
         return f'Open Shortest Path First version {self._version}'
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol, by the version read; the class's name before.
 
         .. versionchanged:: 1.12.0
@@ -322,12 +324,12 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     #: NOTE: On the base, as L2TP's is, so a consumer finds ``ospf`` whichever
     #: version was on the wire.
     @property
-    def info_name(self) -> 'Literal["ospf"]':
+    def info_name(self) -> Literal["ospf"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'ospf'
 
     @property
-    def type(self) -> 'Enum_Packet':
+    def type(self) -> Enum_Packet:
         """OSPF packet type."""
         return self._info.type  # type: ignore[attr-defined]
 
@@ -336,7 +338,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["OSPFv1"], Literal["OSPFv2"], Literal["OSPFv3"]]':
+    def id(cls) -> tuple[Literal["OSPFv1"], Literal["OSPFv2"], Literal["OSPFv3"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -348,7 +350,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return ('OSPFv1', 'OSPFv2', 'OSPFv3')
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -364,7 +366,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object.
 
         The longest member's header, OSPFv1's and OSPFv2's 24 octets, as
@@ -379,24 +381,24 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[int]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[int] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[int]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[int] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[int]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[int] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -445,7 +447,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+    def _version_of(cls, head: bytes, context: Any) -> int:  # pylint: disable=unused-argument
         """The Version octet, the first of ``head``.
 
         Args:
@@ -459,7 +461,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return head[0]
 
     @classmethod
-    def _dispatch(cls, data: 'bytes', length: 'int') -> 'Type[ProtocolBase] | Type[Raw]':  # pylint: disable=unused-argument
+    def _dispatch(cls, data: bytes, length: int) -> Type[ProtocolBase] | Type[Raw]:  # pylint: disable=unused-argument
         """Pick the class that parses the OSPF packet at the start of ``data``.
 
         As :meth:`IGMP._dispatch <pcapkit.protocols.internet.igmp.protocol.IGMP._dispatch>`
@@ -483,7 +485,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
         return Raw
 
-    def _make_version(self, version: 'Any') -> 'int':
+    def _make_version(self, version: Any) -> int:
         """Check that ``version`` is one this class reads, for :meth:`make` to write.
 
         Args:
@@ -504,7 +506,7 @@ class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         return int(version)
 
     @staticmethod
-    def _rebuilt_version(data: 'Any', own: 'int') -> 'int':
+    def _rebuilt_version(data: Any, own: int) -> int:
         """The version a rebuild of ``data`` writes: its own, or ``own`` if the capture ended first.
 
         A capture that ends before the Version octet leaves it zero, which names no

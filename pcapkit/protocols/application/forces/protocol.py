@@ -19,6 +19,8 @@ and
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.forces.message_type import MessageType as Enum_MessageType
@@ -51,7 +53,7 @@ __all__ = ['ForCES']
 #: resolved there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_SCTP: 'ModuleDescriptor[AppType_SCTP]' = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
+_SCTP: ModuleDescriptor[AppType_SCTP] = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
 
 
 class ForCES(Application[Data_ForCES, Schema_ForCES],
@@ -90,12 +92,12 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Forwarding and Control Element Separation"]':
+    def name(self) -> Literal["Forwarding and Control Element Separation"]:
         """Name of current protocol."""
         return 'Forwarding and Control Element Separation'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its message."""
         return len(self.__header__.data)
 
@@ -104,7 +106,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ForCES"]]':
+    def id(cls) -> tuple[Literal["ForCES"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -113,7 +115,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
         """
         return ('ForCES',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_ForCES':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_ForCES:  # pylint: disable=unused-argument
         """Read Forwarding and Control Element Separation (ForCES).
 
         Args:
@@ -186,15 +188,15 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
                            correlator=correlator, flags=flags, tlvs=tuple(tlvs))
 
     def make(self, *,
-             version: 'int' = FORCES_VERSION,
-             rsvd: 'int' = 0,
-             type: 'Optional[Enum_MessageType | int]' = None,  # pylint: disable=redefined-builtin
-             source: 'int' = 0,
-             destination: 'int' = 0,
-             correlator: 'int' = 0,
-             flags: 'Optional[Mapping[str, int]]' = None,
-             tlvs: 'Optional[Iterable[Mapping[str, Any]]]' = None,
-             **kwargs: 'Any') -> 'Schema_ForCES':
+             version: int = FORCES_VERSION,
+             rsvd: int = 0,
+             type: Optional[Enum_MessageType | int] = None,  # pylint: disable=redefined-builtin
+             source: int = 0,
+             destination: int = 0,
+             correlator: int = 0,
+             flags: Optional[Mapping[str, int]] = None,
+             tlvs: Optional[Iterable[Mapping[str, Any]]] = None,
+             **kwargs: Any) -> Schema_ForCES:
         """Make (construct) packet data.
 
         Args:
@@ -247,7 +249,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
         return Schema_ForCES(data=header + body)
 
     @classmethod
-    def index_member(cls) -> 'AppType_SCTP':
+    def index_member(cls) -> AppType_SCTP:
         """Registry member of the protocol.
 
         Returns:
@@ -270,7 +272,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the octets of the common header."""
         return FORCES_HEADER_LENGTH
 
@@ -278,7 +280,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
     # Utilities.
     ##########################################################################
 
-    def _read_tlvs(self, data: 'bytes') -> 'list[tuple[int, int, bytes, bytes]]':
+    def _read_tlvs(self, data: bytes) -> list[tuple[int, int, bytes, bytes]]:
         """Split ``data`` into the TLVs it holds, each padded to a 32-bit word.
 
         Args:
@@ -311,7 +313,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             pos = end
         return tlvs
 
-    def _make_tlv(self, item: 'Mapping[str, Any]', *, last: 'bool') -> 'bytes':
+    def _make_tlv(self, item: Mapping[str, Any], *, last: bool) -> bytes:
         """Make a TLV of a message, with its padding.
 
         Args:
@@ -345,8 +347,8 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             value = self._make_bytes(item.get('value', b''), 'TLV value')
         return self._make_value(code, item, last=last, value=value)
 
-    def _make_value(self, code: 'int', item: 'Mapping[str, Any]', *, last: 'bool',
-                    value: 'Optional[bytes]' = None) -> 'bytes':
+    def _make_value(self, code: int, item: Mapping[str, Any], *, last: bool,
+                    value: Optional[bytes] = None) -> bytes:
         """Make the Type, Length and padding around a TLV's value.
 
         Args:
@@ -377,7 +379,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             raise ProtocolError(f'ForCES: invalid TLV: length {item.get("length", size)!r}, padding {padding!r}')
         return self._make_pack(code, size=2) + self._make_pack(size, size=2) + value + bytes(padding)
 
-    def _make_bytes(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_bytes(self, value: Any, name: str) -> bytes:
         """Check that ``value`` is octets.
 
         Args:

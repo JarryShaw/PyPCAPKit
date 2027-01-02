@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 __all__ = ['T2_AID_SNMP_TRAP', 'T2_AID_PORTS', 'T2_IMPLICIT_PORT']
 

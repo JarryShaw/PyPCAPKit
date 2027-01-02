@@ -10,6 +10,7 @@ which is automatically generating :class:`pcapkit.const.rip.address_family.Addre
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -29,7 +30,7 @@ class AddressFamily(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/rip-types/rip-types-3.csv'
 
-    def rename(self, name: 'str', code: 'str', *, original: 'Optional[str]' = None) -> 'str':  # pylint: disable=redefined-outer-name
+    def rename(self, name: str, code: str, *, original: Optional[str] = None) -> str:  # pylint: disable=redefined-outer-name
         """Rename duplicated fields.
 
         Args:

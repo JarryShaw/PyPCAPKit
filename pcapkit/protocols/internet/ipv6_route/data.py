@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for IPv6 Routing Header"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -32,13 +33,13 @@ class IPv6_Route(Protocol):
     """Data model for IPv6-Route protocol."""
 
     #: Next header.
-    next: 'TransType'
+    next: TransType
     #: Header length, in octets, decoded from ``Hdr Ext Len``.
-    length: 'int'
+    length: int
     #: Routing type.
-    type: 'Routing'
+    type: Routing
     #: Segments left.
-    seg_left: 'int'
+    seg_left: int
 
 
 @info_final
@@ -46,11 +47,11 @@ class UnknownType(IPv6_Route):
     """Data model for IPv6-Route unknown type."""
 
     #: Data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, next: TransType, length: int, type: Routing, seg_left: int,
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -68,17 +69,17 @@ class SourceRoute(IPv6_Route):
     """
 
     #: The four reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Source addresses.
-    ip: 'tuple[IPv6Address, ...]'
+    ip: tuple[IPv6Address, ...]
 
     if TYPE_CHECKING:
         #: Octets ``Hdr Ext Len`` declares past the addresses, present only
         #: when there are any.
-        padding: 'bytes'
+        padding: bytes
 
-        def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
-                     reserved: 'bytes', ip: 'tuple[IPv6Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, next: TransType, length: int, type: Routing, seg_left: int,
+                     reserved: bytes, ip: tuple[IPv6Address, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -96,17 +97,17 @@ class Type2(IPv6_Route):
     """
 
     #: The four reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Address.
-    ip: 'IPv6Address'
+    ip: IPv6Address
 
     if TYPE_CHECKING:
         #: Octets ``Hdr Ext Len`` declares past the home address, present only
         #: when there are any.
-        padding: 'bytes'
+        padding: bytes
 
-        def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
-                     reserved: 'bytes', ip: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, next: TransType, length: int, type: Routing, seg_left: int,
+                     reserved: bytes, ip: IPv6Address) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -121,22 +122,22 @@ class RPL(IPv6_Route):
     """
 
     #: CmprI.
-    cmpr_i: 'int'
+    cmpr_i: int
     #: CmprE.
-    cmpr_e: 'int'
+    cmpr_e: int
     #: Pad.
-    pad: 'int'
+    pad: int
     #: Reserved bits, carried verbatim so that a rebuild reproduces them.
-    reserved: 'int'
+    reserved: int
     #: Addresses, and last, raw, any octets past ``Addresses[n]`` that a count
     #: :rfc:`6554#section-4.2` does not divide leaves (:issue:`3270`).
-    ip: 'tuple[IPv6Address | bytes, ...]'
+    ip: tuple[IPv6Address | bytes, ...]
     #: The ``Pad`` octets after the addresses, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
-                     cmpr_i: 'int', cmpr_e: 'int', pad: 'int', reserved: 'int', ip: 'tuple[IPv6Address | bytes, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, next: TransType, length: int, type: Routing, seg_left: int,
+                     cmpr_i: int, cmpr_e: int, pad: int, reserved: int, ip: tuple[IPv6Address | bytes, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -148,13 +149,13 @@ class SRHFlags(Data):
     """
 
     #: O-flag [:rfc:`9259#section-2`].
-    oam: 'bool'
+    oam: bool
     #: The flag bits the IANA registry leaves unassigned, as captured, as an
     #: integer over the flags octet with the O-flag cleared.
-    unassigned: 'int'
+    unassigned: int
 
     if TYPE_CHECKING:
-        def __init__(self, oam: 'bool', unassigned: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, oam: bool, unassigned: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -166,20 +167,20 @@ class SRH(IPv6_Route):
     """
 
     #: Last Entry.
-    last_entry: 'int'
+    last_entry: int
     #: Flags.
-    flags: 'SRHFlags'
+    flags: SRHFlags
     #: Tag.
-    tag: 'int'
+    tag: int
     #: Segment List, ``Segment List[0]`` first.
-    segments: 'tuple[IPv6Address, ...]'
+    segments: tuple[IPv6Address, ...]
     #: TLVs.
-    tlvs: 'OrderedMultiInfo[SRHTLV, TLV]'
+    tlvs: OrderedMultiInfo[SRHTLV, TLV]
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
-                     last_entry: 'int', flags: 'SRHFlags', tag: 'int', segments: 'tuple[IPv6Address, ...]',
-                     tlvs: 'OrderedMultiDict[SRHTLV, TLV]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, next: TransType, length: int, type: Routing, seg_left: int,
+                     last_entry: int, flags: SRHFlags, tag: int, segments: tuple[IPv6Address, ...],
+                     tlvs: OrderedMultiDict[SRHTLV, TLV]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -192,11 +193,11 @@ class CRH(IPv6_Route):
 
     #: Segment Identifiers, ``SID[0]`` first, those past the last one included,
     #: which are ``0`` where a header is padded [:rfc:`9631#section-3`].
-    sids: 'tuple[int, ...]'
+    sids: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'TransType', length: 'int', type: 'Routing', seg_left: 'int',
-                     sids: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, next: TransType, length: int, type: Routing, seg_left: int,
+                     sids: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 class TLV(Data):
@@ -207,11 +208,11 @@ class TLV(Data):
     """
 
     #: Type.
-    type: 'SRHTLV'
+    type: SRHTLV
     #: Whether the TLV data can change en route, the high bit of its type.
-    change: 'bool'
+    change: bool
     #: Length of the whole TLV, its ``Type`` and ``Length`` octets included.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -223,10 +224,10 @@ class UnknownTLV(TLV):
     """
 
     #: Variable-length data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'SRHTLV', change: 'bool', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: SRHTLV, change: bool, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -238,10 +239,10 @@ class PadTLV(TLV):
     """
 
     #: Padding, as captured; empty for a ``Pad1`` TLV.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'SRHTLV', change: 'bool', length: 'int', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: SRHTLV, change: bool, length: int, padding: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -253,18 +254,18 @@ class HMACTLV(TLV):
     """
 
     #: ``D`` flag, that Destination Address verification is disabled.
-    dst_disabled: 'bool'
+    dst_disabled: bool
     #: ``RESERVED`` bits, as captured.
-    reserved: 'int'
+    reserved: int
     #: HMAC Key ID.
-    key_id: 'int'
+    key_id: int
     #: HMAC.
-    hmac: 'bytes'
+    hmac: bytes
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`hmac`, present only under an
         #: :class:`~pcapkit.protocols.internet.ipv6_route.protocol.SRHContext`.
-        hmac_status: 'SRHAuthStatus'
+        hmac_status: SRHAuthStatus
 
-        def __init__(self, type: 'SRHTLV', change: 'bool', length: 'int', dst_disabled: 'bool', reserved: 'int',
-                     key_id: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: SRHTLV, change: bool, length: int, dst_disabled: bool, reserved: int,
+                     key_id: int, hmac: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long

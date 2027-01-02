@@ -8,6 +8,8 @@ tables for HTTP/2, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.http.frame import Frame as Enum_Frame
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
@@ -15,7 +17,7 @@ from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 __all__ = ['MIMIC_RULES']
 
 
-def _scapy_long(type: 'Enum_Frame') -> 'bool':
+def _scapy_long(type: Enum_Frame) -> bool:
     """Whether Scapy reads a frame of fixed size longer than its fields.
 
     Args:

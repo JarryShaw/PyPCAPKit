@@ -18,6 +18,8 @@ bookkeeping every registrar shares.
    this module's public functions (:issue:`2578`).
 
 """
+from __future__ import annotations
+
 import collections.abc
 import contextlib
 import enum
@@ -47,7 +49,7 @@ logger = get_logger(__name__)
 
 
 # NOTE: pcapkit.protocols.protocol.ProtocolBase.__registry__
-def register_protocol(protocol: 'Type[ProtocolBase]') -> 'None':
+def register_protocol(protocol: Type[ProtocolBase]) -> None:
     """Register a protocol class.
 
     The protocol class must be a subclass of
@@ -143,7 +145,7 @@ def register_protocol(protocol: 'Type[ProtocolBase]') -> 'None':
     logger.debug('registered protocol: %s', protocol.__name__)
 
 
-def _denotes(entry: 'Any', protocol: 'Any') -> 'bool':
+def _denotes(entry: Any, protocol: Any) -> bool:
     """Whether a by-name registry ``entry`` is ``protocol``, or a descriptor naming it.
 
     A :class:`~pcapkit.corekit.module.ModuleDescriptor` names the class its
@@ -183,7 +185,7 @@ class _NameLease:
 
     __slots__ = ('name', 'protocol', 'displaced', 'codes')
 
-    def __init__(self, name: 'str', protocol: 'Type[ProtocolBase]', displaced: 'Any') -> 'None':
+    def __init__(self, name: str, protocol: Type[ProtocolBase], displaced: Any) -> None:
         #: The key written in the by-name registry.
         self.name = name
         #: The class written under it.
@@ -204,7 +206,7 @@ _CODE_LEASES = {}  # type: dict[tuple[type, Any], _NameLease]
 _LEASE_LOCK = threading.RLock()
 
 
-def _fold_lease(stack: 'list[_NameLease]', index: 'int') -> 'None':
+def _fold_lease(stack: list[_NameLease], index: int) -> None:
     """Retire ``stack[index]``, a lease now displacing its own class.
 
     That happens once the lease between it and an earlier write of the same
@@ -232,7 +234,7 @@ def _fold_lease(stack: 'list[_NameLease]', index: 'int') -> 'None':
             _CODE_LEASES[target] = below
 
 
-def _release_name(target: 'tuple[type, Any]') -> 'None':
+def _release_name(target: tuple[type, Any]) -> None:
     """Hand back the lease ``target``'s registration held.
 
     Once no code holds the lease, it leaves its name's stack. A lease on top
@@ -278,7 +280,7 @@ def _release_name(target: 'tuple[type, Any]') -> 'None':
 
 
 @contextlib.contextmanager
-def _restoring() -> 'Iterator[list[tuple[Any, Any, Any]]]':
+def _restoring() -> Iterator[list[tuple[Any, Any, Any]]]:
     """Put back what the block writes, should it raise.
 
     A registrar writing several registries, or one and then a name, records
@@ -310,7 +312,7 @@ def _restoring() -> 'Iterator[list[tuple[Any, Any, Any]]]':
         raise
 
 
-def _held_names(name: 'str', targets: 'tuple[tuple[type, Any], ...]') -> 'Iterator[tuple[Any, Any, Any]]':
+def _held_names(name: str, targets: tuple[tuple[type, Any], ...]) -> Iterator[tuple[Any, Any, Any]]:
     """The records :func:`_restoring` takes of what :func:`_register_name` may write.
 
     That is the by-name entry and the lease stack of ``name`` and of each
@@ -337,7 +339,7 @@ def _held_names(name: 'str', targets: 'tuple[tuple[type, Any], ...]') -> 'Iterat
         yield _CODE_LEASES, code, _CODE_LEASES.get(code, MISSING)
 
 
-def _register_name(protocol: 'Type[ProtocolBase]', *targets: 'tuple[type, Any]') -> 'None':
+def _register_name(protocol: Type[ProtocolBase], *targets: tuple[type, Any]) -> None:
     """Name ``protocol`` in the by-name registry for ``targets``.
 
     The tail of every code registrar: :func:`register_protocol`, preceded by
@@ -386,7 +388,7 @@ def _register_name(protocol: 'Type[ProtocolBase]', *targets: 'tuple[type, Any]')
             _CODE_LEASES[target] = lease
 
 
-def _iter_code_targets(code: 'Any') -> 'Iterator[tuple[Type[ProtocolBase], Any]]':
+def _iter_code_targets(code: Any) -> Iterator[tuple[Type[ProtocolBase], Any]]:
     """Flatten a ``code=`` argument into ``(destination, key)`` pairs.
 
     Args:
@@ -431,7 +433,7 @@ linktype.LinkType` member yields both :class:`Frame` and :class:`PCAPNG`.
                         f'explicit destination, e.g. code={{TCP: {code!r}}}')
 
 
-def _held_entries(destination: 'Any', key: 'Any', *names: 'str') -> 'Iterator[tuple[dict[Any, Any], Any, Any]]':
+def _held_entries(destination: Any, key: Any, *names: str) -> Iterator[tuple[dict[Any, Any], Any, Any]]:
     """The records :func:`_restoring` takes of what a write puts in ``destination``'s maps under ``key``.
 
     Those are the maps ``names`` gives, by default those a shipped
@@ -461,7 +463,7 @@ def _held_entries(destination: 'Any', key: 'Any', *names: 'str') -> 'Iterator[tu
         yield table, key, entry
 
 
-def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None':
+def register_protocol_code(protocol: Type[ProtocolBase], code: Any) -> None:
     r"""Register ``protocol`` into the next-layer dispatch registry (or
     registries) named by ``code``.
 
@@ -587,8 +589,8 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
                          destination.__name__, key)
 
 
-def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]', *,
-                number: 'bool' = False, name: 'str' = 'code') -> 'None':
+def _check_code(code: Any, kind: Optional[type], target: Type[ProtocolBase], *,
+                number: bool = False, name: str = 'code') -> None:
     """Reject a registration key that is not a member of the enum its
     destination registry is keyed by, or a bare :class:`int` its field cannot
     hold.
@@ -652,7 +654,7 @@ def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]
     raise RegistryError(f'{target.__name__}: {name} must be {expected}, not {code!r}')
 
 
-def _check_meth(meth: 'Any', target: 'Type[ProtocolBase]') -> 'None':
+def _check_meth(meth: Any, target: Type[ProtocolBase]) -> None:
     """Reject a ``meth`` that is neither a method name nor a pair of callables.
 
     Each registrar taking a ``meth`` calls this beside :func:`_check_code`,

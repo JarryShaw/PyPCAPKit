@@ -20,6 +20,8 @@ an IKEv2 transform registry; and :func:`extend_sequence` and
    :func:`resolve_transform`, there ``_resolve`` and now public.
 
 """
+from __future__ import annotations
+
 import hashlib
 import hmac
 from typing import TYPE_CHECKING, cast
@@ -43,8 +45,8 @@ __all__ = ['IntegritySuite', 'INTEGRITY_SUITES', 'resolve_transform', 'extend_se
 _CMAC = NotImplemented  # type: Any
 
 
-def resolve_transform(registry: 'Type[Cipher] | Type[Integrity]', value: 'Any', *,
-                      prefix: 'str', kind: 'str', alias: 'str') -> 'Any':
+def resolve_transform(registry: Type[Cipher] | Type[Integrity], value: Any, *,
+                      prefix: str, kind: str, alias: str) -> Any:
     """Resolve ``value`` to a member of an IKEv2 transform registry.
 
     Args:
@@ -90,7 +92,7 @@ def resolve_transform(registry: 'Type[Cipher] | Type[Integrity]', value: 'Any', 
     raise ProtocolError(f'{alias}: unknown {kind} algorithm: {value!r}')
 
 
-def extend_sequence(seq: 'int', *, top: 'int', window: 'int') -> 'int':
+def extend_sequence(seq: int, *, top: int, window: int) -> int:
     """Infer the full Extended Sequence Number of a packet from its low-order 32 bits.
 
     The high-order 32 bits ``Seqh`` are chosen from ``top`` and ``window`` by
@@ -117,7 +119,7 @@ def extend_sequence(seq: 'int', *, top: 'int', window: 'int') -> 'int':
     return ((high % 0x100000000) << 32) | seq
 
 
-def split_sequence(seq: 'int', *, esn: 'bool', alias: 'str') -> 'tuple[bytes, bytes]':
+def split_sequence(seq: int, *, esn: bool, alias: str) -> tuple[bytes, bytes]:
     """Split a full sequence number into the octets sent and those kept back.
 
     Args:
@@ -174,29 +176,29 @@ class IntegritySuite(Info):
     """
 
     #: Integrity algorithm the suite describes.
-    integrity: 'Integrity'
+    integrity: Integrity
     #: Hash the HMAC runs, named for :mod:`hashlib`, or :data:`None` when
     #: :attr:`mac` is not ``'hmac'``.
-    digest: 'Optional[str]'
+    digest: Optional[str]
     #: Length of the truncated ICV, in octets.
-    icv_length: 'int'
+    icv_length: int
     #: Key length required by the specification, in octets, short of any salt.
-    key_size: 'int'
+    key_size: int
     #: MAC the ICV truncates, ``'hmac'`` [:rfc:`2104`], ``'cmac'``
     #: [:rfc:`4493`], ``'xcbc'`` [:rfc:`3566` §4] or ``'gmac'`` [:rfc:`4543`
     #: §2], or :data:`None` when the algorithm computes no ICV of its own.
-    mac: 'Optional[Literal["hmac", "cmac", "xcbc", "gmac"]]'
+    mac: Optional[Literal["hmac", "cmac", "xcbc", "gmac"]]
     #: Whether the algorithm needs the optional |cryptography|_ dependency.
-    requires_cryptography: 'bool'
+    requires_cryptography: bool
     #: Length of the IV the ICV field carries ahead of the ICV, in octets
     #: [:rfc:`4543` §4], or 0 for an algorithm without one.
-    iv_length: 'int'
+    iv_length: int
     #: Length of the salt ending the keying material, in octets [:rfc:`4543`
     #: §5.4], or 0 for an algorithm without one.
-    salt_length: 'int'
+    salt_length: int
 
     @property
-    def mac_length(self) -> 'int':
+    def mac_length(self) -> int:
         """Length of the MAC's output, in octets, which :attr:`icv_length` truncates.
 
         An HMAC outputs its hash's digest [:rfc:`2104` §2], and every other
@@ -214,7 +216,7 @@ class IntegritySuite(Info):
         return 16
 
     @classmethod
-    def get(cls, value: 'Integrity | str | int', *, alias: 'str') -> 'IntegritySuite':
+    def get(cls, value: Integrity | str | int, *, alias: str) -> IntegritySuite:
         """Look up how to apply an integrity algorithm.
 
         Args:
@@ -248,7 +250,7 @@ class IntegritySuite(Info):
                                 f'{", ".join(key.name for key in INTEGRITY_SUITES)}')
         return suite
 
-    def check_key(self, key: 'bytes', *, alias: 'str') -> 'None':
+    def check_key(self, key: bytes, *, alias: str) -> None:
         """Check that ``key`` is as long as the algorithm specifies.
 
         Args:
@@ -273,7 +275,7 @@ class IntegritySuite(Info):
              f'{self.key_size}-octet key, got {len(key)} octets; '
              f'the ICV will very likely fail to verify', ProtocolWarning)
 
-    def unavailable(self, *, alias: 'str') -> 'Optional[str]':
+    def unavailable(self, *, alias: str) -> Optional[str]:
         """Say whether the algorithm can be applied at all.
 
         Args:
@@ -290,8 +292,8 @@ class IntegritySuite(Info):
                     f'optional "cryptography" dependency, which is not installed')
         return None
 
-    def compute(self, message: 'bytes', *, key: 'bytes', length: 'int', alias: 'str',
-                salt: 'bytes' = b'', iv: 'bytes' = b'') -> 'bytes':
+    def compute(self, message: bytes, *, key: bytes, length: int, alias: str,
+                salt: bytes = b'', iv: bytes = b'') -> bytes:
         """Compute the ICV of ``message``.
 
         The MAC of ``message`` under ``key``, its leftmost ``length`` octets
@@ -347,7 +349,7 @@ class IntegritySuite(Info):
         return hmac.new(key, message, getattr(hashlib, digest)).digest()[:length]
 
 
-def _load_cmac() -> 'Optional[tuple[Any, Any, Any, Any]]':
+def _load_cmac() -> Optional[tuple[Any, Any, Any, Any]]:
     """Load the |cryptography|_ primitives AES-CMAC, AES-XCBC-MAC and AES-GMAC need.
 
     Returns:
@@ -377,7 +379,7 @@ def _load_cmac() -> 'Optional[tuple[Any, Any, Any, Any]]':
     return _CMAC
 
 
-def _xcbc(cipher: 'Any', aes: 'Any', modes: 'Any', key: 'bytes', message: 'bytes') -> 'bytes':
+def _xcbc(cipher: Any, aes: Any, modes: Any, key: bytes, message: bytes) -> bytes:
     """Compute the AES-XCBC-MAC of ``message``, untruncated [:rfc:`3566` §4].
 
     Args:

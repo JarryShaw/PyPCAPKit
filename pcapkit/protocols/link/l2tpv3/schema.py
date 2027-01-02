@@ -5,6 +5,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -49,7 +50,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         number: int
 
 
-def l2tpv3_has_word(pkt: 'dict[str, Any]') -> 'bool':
+def l2tpv3_has_word(pkt: dict[str, Any]) -> bool:
     """Whether the message opens with the word carrying ``T`` and ``Ver``.
 
     Args:
@@ -63,7 +64,7 @@ def l2tpv3_has_word(pkt: 'dict[str, Any]') -> 'bool':
     return bool(pkt['__udp__']) or pkt['ip_session_id'] == 0
 
 
-def l2tpv3_control(pkt: 'dict[str, Any]') -> 'bool':
+def l2tpv3_control(pkt: dict[str, Any]) -> bool:
     """Whether the message is a control message.
 
     Args:
@@ -79,7 +80,7 @@ def l2tpv3_control(pkt: 'dict[str, Any]') -> 'bool':
     return pkt['ip_session_id'] == 0
 
 
-def l2tpv3_has_length(pkt: 'dict[str, Any]') -> 'bool':
+def l2tpv3_has_length(pkt: dict[str, Any]) -> bool:
     """Whether the message is a control message carrying its Length.
 
     Args:
@@ -93,7 +94,7 @@ def l2tpv3_has_length(pkt: 'dict[str, Any]') -> 'bool':
     return l2tpv3_control(pkt) and bool(pkt['flags']['bits'] & LENGTH_BIT)
 
 
-def l2tpv3_has_sequence(pkt: 'dict[str, Any]') -> 'bool':
+def l2tpv3_has_sequence(pkt: dict[str, Any]) -> bool:
     """Whether the message is a control message carrying its Ns and Nr.
 
     Args:
@@ -107,7 +108,7 @@ def l2tpv3_has_sequence(pkt: 'dict[str, Any]') -> 'bool':
     return l2tpv3_control(pkt) and bool(pkt['flags']['bits'] & SEQUENCE_BIT)
 
 
-def l2tpv3_udp_data(pkt: 'dict[str, Any]') -> 'bool':
+def l2tpv3_udp_data(pkt: dict[str, Any]) -> bool:
     """Whether the message is a data message over UDP.
 
     Args:
@@ -120,7 +121,7 @@ def l2tpv3_udp_data(pkt: 'dict[str, Any]') -> 'bool':
     return bool(pkt['__udp__']) and not pkt['flags']['type']
 
 
-def l2tpv3_payload_length(pkt: 'dict[str, Any]') -> 'int':
+def l2tpv3_payload_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`L2TPv3.payload` field.
 
     Args:
@@ -149,12 +150,12 @@ class L2TPv3(Schema):
     """
 
     #: Session ID over IP, zero for a control message.
-    ip_session_id: 'Optional[int]' = ConditionalField(
+    ip_session_id: Optional[int] = ConditionalField(
         UInt32Field(),
         lambda pkt: not pkt['__udp__'],
     )
     #: Type, bits 1 to 11 and version of a control message or a UDP data message.
-    flags: 'Optional[FlagsType]' = ConditionalField(
+    flags: Optional[FlagsType] = ConditionalField(
         BitField(length=2, namespace={
             'type': (0, 1),
             'bits': (1, 11),
@@ -163,42 +164,42 @@ class L2TPv3(Schema):
         l2tpv3_has_word,
     )
     #: Length of a control message, where its ``L`` bit is set.
-    length: 'Optional[int]' = ConditionalField(
+    length: Optional[int] = ConditionalField(
         UInt16Field(),
         l2tpv3_has_length,
     )
     #: Reserved field of a UDP data message.
-    reserved: 'Optional[int]' = ConditionalField(
+    reserved: Optional[int] = ConditionalField(
         UInt16Field(),
         l2tpv3_udp_data,
     )
     #: Control Connection ID of a control message.
-    ccid: 'Optional[int]' = ConditionalField(
+    ccid: Optional[int] = ConditionalField(
         UInt32Field(),
         l2tpv3_control,
     )
     #: Sequence number of a control message, where its ``S`` bit is set.
-    ns: 'Optional[int]' = ConditionalField(
+    ns: Optional[int] = ConditionalField(
         UInt16Field(),
         l2tpv3_has_sequence,
     )
     #: Next sequence number of a control message, where its ``S`` bit is set.
-    nr: 'Optional[int]' = ConditionalField(
+    nr: Optional[int] = ConditionalField(
         UInt16Field(),
         l2tpv3_has_sequence,
     )
     #: Session ID of a UDP data message.
-    session_id: 'Optional[int]' = ConditionalField(
+    session_id: Optional[int] = ConditionalField(
         UInt32Field(),
         l2tpv3_udp_data,
     )
     #: Cookie of a data message.
-    cookie: 'Optional[bytes]' = ConditionalField(
+    cookie: Optional[bytes] = ConditionalField(
         BytesField(length=lambda pkt: pkt['__cookie_length__']),
         lambda pkt: not l2tpv3_control(pkt),
     )
     #: Default L2-Specific Sublayer of a data message.
-    sublayer: 'Optional[SublayerType]' = ConditionalField(
+    sublayer: Optional[SublayerType] = ConditionalField(
         BitField(length=4, namespace={
             'bit_0': (0, 1),
             'seq': (1, 1),
@@ -208,14 +209,14 @@ class L2TPv3(Schema):
         lambda pkt: not l2tpv3_control(pkt) and pkt['__sublayer__'] == 1,
     )
     #: Payload, a control message's AVPs or a data message's tunnelled frame.
-    payload: 'bytes' = PayloadField(length=l2tpv3_payload_length)
+    payload: bytes = PayloadField(length=l2tpv3_payload_length)
     #: Octets captured past a control message's Length, see
     #: :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
     #: Always empty for a message with no Length, whose payload takes the rest.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, 8)
+    trailer: bytes = Extent('length', Covers.PACKET, 8)
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -226,7 +227,7 @@ class L2TPv3(Schema):
         packet.setdefault('__cookie_length__', 0)
         packet.setdefault('__sublayer__', 0)
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process.
 
         Args:
@@ -238,8 +239,8 @@ class L2TPv3(Schema):
         packet['__sublayer__'] = int(packet.get('sublayer') is not None)
 
     if TYPE_CHECKING:
-        def __init__(self, ip_session_id: 'Optional[int]', flags: 'Optional[FlagsType]',
-                     length: 'Optional[int]', reserved: 'Optional[int]', ccid: 'Optional[int]',
-                     ns: 'Optional[int]', nr: 'Optional[int]', session_id: 'Optional[int]',
-                     cookie: 'Optional[bytes]', sublayer: 'Optional[SublayerType]',
-                     payload: 'bytes | ProtocolBase | Schema', trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, ip_session_id: Optional[int], flags: Optional[FlagsType],
+                     length: Optional[int], reserved: Optional[int], ccid: Optional[int],
+                     ns: Optional[int], nr: Optional[int], session_id: Optional[int],
+                     cookie: Optional[bytes], sublayer: Optional[SublayerType],
+                     payload: bytes | ProtocolBase | Schema, trailer: bytes = b'') -> None: ...

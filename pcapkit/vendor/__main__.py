@@ -8,6 +8,7 @@
 constant enumerations.
 
 """
+from __future__ import annotations
 
 import argparse
 import contextlib
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 
-def get_parser() -> 'ArgumentParser':
+def get_parser() -> ArgumentParser:
     """CLI argument parser."""
     parser = argparse.ArgumentParser(prog='pcapkit-vendor',
                                      description='update constant enumerations')
@@ -49,7 +50,7 @@ def get_parser() -> 'ArgumentParser':
 
 
 @contextlib.contextmanager
-def _snapshot_and_restore(vendor: 'Type[Vendor]') -> 'Iterator[None]':
+def _snapshot_and_restore(vendor: Type[Vendor]) -> Iterator[None]:
     """Copy a target's const file aside before it runs; restore it if it raises.
 
     As ruled in review of the work for :issue:`872`, a failed target is undone
@@ -153,7 +154,7 @@ def _snapshot_and_restore(vendor: 'Type[Vendor]') -> 'Iterator[None]':
             os.remove(backup)
 
 
-def run(vendor: 'Type[Vendor]') -> 'bool':
+def run(vendor: Type[Vendor]) -> bool:
     """Script runner.
 
     Args:
@@ -185,7 +186,7 @@ def run(vendor: 'Type[Vendor]') -> 'bool':
     return True
 
 
-def main() -> 'int':
+def main() -> int:
     """Entrypoint.
 
     Every target is attempted regardless of earlier failures -- a crawler that

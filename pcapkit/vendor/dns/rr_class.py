@@ -16,6 +16,7 @@ parenthetical of ``Internet (IN)`` is ``IN``, and ``QCLASS NONE`` and
 names :rfc:`2136#section-1.3` and :rfc:`1035#section-3.2.5` give them.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -41,7 +42,7 @@ class RRClass(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/dns-parameters/dns-parameters-2.csv'
 
-    def clean_name(self, raw: 'str') -> 'str':
+    def clean_name(self, raw: str) -> str:
         """Turn an IANA ``Name`` cell into a member identifier.
 
         Args:
@@ -57,7 +58,7 @@ class RRClass(Vendor):
             return match.group(1)
         return re.sub(r'\AQCLASS\s+', '', raw)
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -74,7 +75,7 @@ class RRClass(Vendor):
             for item in reader if len(item[0].split('-')) != 2
         )
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -13,6 +13,8 @@ stream (:rfc:`9846#section-5`). The decode itself is :meth:`TLS.analyze_record
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.protocols.application.tls.protocol import TLS
@@ -26,7 +28,7 @@ if TYPE_CHECKING:
 __all__ = ['tls_record']
 
 
-def tls_record(datagram: 'TLS_Datagram') -> 'Optional[ProtocolBase]':
+def tls_record(datagram: TLS_Datagram) -> Optional[ProtocolBase]:
     """Parse a TLS record reassembled by
     :class:`~pcapkit.foundation.reassembly.tls.reassembly.TLS`.
 

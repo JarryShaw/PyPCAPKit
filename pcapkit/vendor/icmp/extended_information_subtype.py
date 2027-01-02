@@ -14,6 +14,7 @@ raises :exc:`ValueError`.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

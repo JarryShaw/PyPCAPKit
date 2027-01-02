@@ -13,6 +13,7 @@ A value is an artifact of the registry, with no meaning on the wire
 reads an attribute of the type by, its hyphen an underscore.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -27,7 +28,7 @@ class DataType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/radius-types/data-type.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

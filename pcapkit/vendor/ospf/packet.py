@@ -8,6 +8,7 @@ This module contains the vendor crawler for **OSPF Packet Types**,
 which is automatically generating :class:`pcapkit.const.ospf.packet.Packet`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

@@ -30,6 +30,8 @@ Octets      Bits        Name                    Description
    and :mod:`pcapkit.corekit.checksum.crc` computes the CRC32c (:issue:`3949`).
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import functools
@@ -245,7 +247,7 @@ if TYPE_CHECKING:
 __all__ = ['SCTP']
 
 
-def _keep_padding(schema: 'Schema', data: 'Data_T') -> 'Data_T':
+def _keep_padding(schema: Schema, data: Data_T) -> Data_T:
     """Keep a chunk's, parameter's or cause's non-zero trailing padding.
 
     Args:
@@ -267,7 +269,7 @@ def _keep_padding(schema: 'Schema', data: 'Data_T') -> 'Data_T':
     return data
 
 
-def _padding_width(schema: 'Schema') -> 'int':
+def _padding_width(schema: Schema) -> int:
     """Number of padding octets a fresh build writes in ``schema``'s ``padding``.
 
     Args:
@@ -286,7 +288,7 @@ def _padding_width(schema: 'Schema') -> 'int':
     return schema.__fields__['padding'](dict(schema.__dict__, __padding__=None)).length
 
 
-def _keep_read(schema: 'Schema', data: 'Data_T') -> 'Data_T':
+def _keep_read(schema: Schema, data: Data_T) -> Data_T:
     """Keep what a chunk's, parameter's or cause's rebuild needs of how it was read.
 
     Args:
@@ -311,7 +313,7 @@ def _keep_read(schema: 'Schema', data: 'Data_T') -> 'Data_T':
     return keep_declared(data, declared)
 
 
-def _restore_padding(data: 'Optional[Data]', schema: 'Schema_T') -> 'Schema_T':
+def _restore_padding(data: Optional[Data], schema: Schema_T) -> Schema_T:
     """Write back the trailing padding :func:`_keep_padding` kept, if any.
 
     Args:
@@ -334,7 +336,7 @@ def _restore_padding(data: 'Optional[Data]', schema: 'Schema_T') -> 'Schema_T':
     return schema
 
 
-def _last_item_only(schemas: 'List_T') -> 'List_T':
+def _last_item_only(schemas: List_T) -> List_T:
     """Drop the short-padding record from every item but the last.
 
     Args:
@@ -355,7 +357,7 @@ def _last_item_only(schemas: 'List_T') -> 'List_T':
     return schemas
 
 
-def _drop_padding_record(schema: 'Schema | bytes') -> 'None':
+def _drop_padding_record(schema: Schema | bytes) -> None:
     """Drop ``schema``'s short-padding record, and its nested items' too.
 
     Args:
@@ -373,8 +375,8 @@ def _drop_padding_record(schema: 'Schema | bytes') -> 'None':
                 _drop_padding_record(item)
 
 
-def _read_nested(schema: 'Schema', name: 'str',
-                 reader: 'Callable[[list[Any]], Items_T]') -> 'Items_T | bytes':
+def _read_nested(schema: Schema, name: str,
+                 reader: Callable[[list[Any]], Items_T]) -> Items_T | bytes:
     """Read a chunk's parameter or error cause list, or keep it raw.
 
     Args:
@@ -403,8 +405,8 @@ def _read_nested(schema: 'Schema', name: 'str',
         return keep_raw(schema, name)
 
 
-def _cover(layer: 'SCTP', octets: 'bytes', schema: 'Schema_SCTP',  # pylint: disable=unused-argument
-           context: 'Context') -> 'Cover | ChecksumStatus':
+def _cover(layer: SCTP, octets: bytes, schema: Schema_SCTP,  # pylint: disable=unused-argument
+           context: Context) -> Cover | ChecksumStatus:
     """Give the octets the checksum covers.
 
     Args:
@@ -749,7 +751,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     #: Width in bits of the Payload Protocol Identifier a bare :class:`int` key of
     #: :attr:`__proto__` is read from (:rfc:`9260#section-3.3.1`), against which a
     #: registrar checks one (:issue:`3777`).
-    __proto_bits__: 'ClassVar[int]' = 32
+    __proto_bits__: ClassVar[int] = 32
 
     #: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,
     #: and whether a bare :class:`int` is valid too. Read by
@@ -757,7 +759,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     #: to check a ``code=`` key as
     #: :func:`~pcapkit.foundation.registry.protocols.transport.register_sctp` checks
     #: its own; a bare :class:`int` is a PPID (:issue:`2268`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_PayloadProtocolIdentifier, True)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_PayloadProtocolIdentifier, True)
 
     #: Chunk type to method mapping, see :meth:`_read_sctp_chunks` and
     #: :meth:`_make_sctp_chunks`. A :class:`str` value names the methods
@@ -841,27 +843,27 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Stream Control Transmission Protocol"]':
+    def name(self) -> Literal["Stream Control Transmission Protocol"]:
         """Name of current protocol."""
         return 'Stream Control Transmission Protocol'
 
     @property
-    def length(self) -> 'Literal[12]':
+    def length(self) -> Literal[12]:
         """Header length of current protocol, i.e. the SCTP common header."""
         return 12
 
     @property
-    def src(self) -> 'Enum_AppType':
+    def src(self) -> Enum_AppType:
         """Source port."""
         return self._info.srcport
 
     @property
-    def dst(self) -> 'Enum_AppType':
+    def dst(self) -> Enum_AppType:
         """Destination port."""
         return self._info.dstport
 
     @property
-    def ppid(self) -> 'Optional[Enum_PayloadProtocolIdentifier]':
+    def ppid(self) -> Optional[Enum_PayloadProtocolIdentifier]:
         """Payload protocol identifier of the first DATA or I-DATA chunk of the packet.
 
         Returns:
@@ -877,7 +879,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SCTP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SCTP:  # pylint: disable=unused-argument
         """Read Stream Control Transmission Protocol (SCTP).
 
         Structure of SCTP common header [:rfc:`9260`]:
@@ -949,13 +951,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return self._decode_next_layer(sctp, self._ppid, len(self._payload))
 
     def make(self, *,
-             srcport: 'Enum_AppType | int' = 0,
-             dstport: 'Enum_AppType | int' = 0,
-             vtag: 'int' = 0,
-             chksum: 'Optional[bytes]' = None,
-             chunks: 'Optional[list[Schema_Chunk | tuple[Enum_Chunk | int, dict[str, Any]] | bytes] | Chunks]' = None,  # pylint: disable=line-too-long
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_SCTP':
+             srcport: Enum_AppType | int = 0,
+             dstport: Enum_AppType | int = 0,
+             vtag: int = 0,
+             chksum: Optional[bytes] = None,
+             chunks: Optional[list[Schema_Chunk | tuple[Enum_Chunk | int, dict[str, Any]] | bytes] | Chunks] = None,  # pylint: disable=line-too-long
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_SCTP:
         """Make (construct) packet data.
 
         Args:
@@ -1006,11 +1008,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return schema
 
     @classmethod
-    def analyze(cls, ppid: 'Optional[Enum_PayloadProtocolIdentifier | int]', payload: 'bytes', /, *,  # type: ignore[override] # pylint: disable=arguments-renamed,line-too-long
-                layer: 'Layer | str | None' = None,
-                protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                ) -> 'ProtocolBase':
+    def analyze(cls, ppid: Optional[Enum_PayloadProtocolIdentifier | int], payload: bytes, /, *,  # type: ignore[override] # pylint: disable=arguments-renamed,line-too-long
+                layer: Layer | str | None = None,
+                protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                ) -> ProtocolBase:
         """Analyse packet payload.
 
         Args:
@@ -1082,7 +1084,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return cls._analyze_next_layer(klass, payload, ppid, layer=layer, protocol=protocol, context=context)
 
     @classmethod
-    def register(cls, code: 'Enum_PayloadProtocolIdentifier | int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # pylint: disable=line-too-long
+    def register(cls, code: Enum_PayloadProtocolIdentifier | int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # pylint: disable=line-too-long
         r"""Register a new protocol class for a payload protocol identifier.
 
         Notes:
@@ -1129,7 +1131,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         cls.__proto__[code] = entry
 
     @classmethod
-    def register_chunk(cls, code: 'Enum_Chunk', meth: 'str | tuple[ChunkParser, ChunkConstructor]') -> 'None':
+    def register_chunk(cls, code: Enum_Chunk, meth: str | tuple[ChunkParser, ChunkConstructor]) -> None:
         """Register a chunk parser.
 
         Args:
@@ -1154,7 +1156,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         cls.__chunk__[code] = meth
 
     @classmethod
-    def register_parameter(cls, code: 'Enum_Parameter', meth: 'str | tuple[ParameterParser, ParameterConstructor]') -> 'None':
+    def register_parameter(cls, code: Enum_Parameter, meth: str | tuple[ParameterParser, ParameterConstructor]) -> None:
         """Register a chunk parameter parser.
 
         Args:
@@ -1179,7 +1181,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         cls.__parameter__[code] = meth
 
     @classmethod
-    def register_cause(cls, code: 'Enum_CauseCode', meth: 'str | tuple[CauseParser, CauseConstructor]') -> 'None':
+    def register_cause(cls, code: Enum_CauseCode, meth: str | tuple[CauseParser, CauseConstructor]) -> None:
         """Register an error cause parser.
 
         Args:
@@ -1204,7 +1206,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         cls.__cause__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -1233,7 +1235,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[12]':
+    def __length_hint__(self) -> Literal[12]:
         """Return an estimated length for the object."""
         return 12
 
@@ -1241,7 +1243,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
     # Utilities.
     ##########################################################################
 
-    def _read_sctp_chunks(self) -> 'Chunks':
+    def _read_sctp_chunks(self) -> Chunks:
         """Read SCTP chunk list.
 
         Returns:
@@ -1296,7 +1298,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks.add(code, _keep_read(schema, meth(schema, chunks=chunks)))
         return chunks
 
-    def _make_sctp_chunks(self, chunks: 'list[Schema_Chunk | tuple[Enum_Chunk | int, dict[str, Any]] | bytes] | Chunks') -> 'list[Schema_Chunk | bytes]':  # pylint: disable=line-too-long
+    def _make_sctp_chunks(self, chunks: list[Schema_Chunk | tuple[Enum_Chunk | int, dict[str, Any]] | bytes] | Chunks) -> list[Schema_Chunk | bytes]:  # pylint: disable=line-too-long
         """Make chunks for SCTP.
 
         Args:
@@ -1354,9 +1356,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             chunks_list.append(declared or self._make_sctp_chunk(code, chunk))
         return _last_item_only(chunks_list)
 
-    def _decode_next_layer(self, dict_: 'Data_SCTP', proto: 'Optional[int]' = None,  # type: ignore[override]
-                           length: 'Optional[int]' = None, *,
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'Data_SCTP':
+    def _decode_next_layer(self, dict_: Data_SCTP, proto: Optional[int] = None,  # type: ignore[override]
+                           length: Optional[int] = None, *,
+                           packet: Optional[dict[str, Any]] = None) -> Data_SCTP:
         r"""Decode next layer protocol.
 
         Arguments:
@@ -1391,7 +1393,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return ProtocolBase._decode_next_layer(  # pylint: disable=protected-access
             self, dict_, proto, length, packet=packet)  # type: ignore[arg-type]
 
-    def _read_chunk_donone(self, schema: 'Schema_UnknownChunk', *, chunks: 'Chunks') -> 'Data_UnknownChunk':  # pylint: disable=unused-argument
+    def _read_chunk_donone(self, schema: Schema_UnknownChunk, *, chunks: Chunks) -> Data_UnknownChunk:  # pylint: disable=unused-argument
         """Read SCTP chunk of an unsupported type.
 
         This is the fall-through for every chunk type :mod:`pcapkit` does not
@@ -1415,7 +1417,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_chunk_data(self, schema: 'Schema_DATAChunk', *, chunks: 'Chunks') -> 'Data_DATAChunk':  # pylint: disable=unused-argument
+    def _read_chunk_data(self, schema: Schema_DATAChunk, *, chunks: Chunks) -> Data_DATAChunk:  # pylint: disable=unused-argument
         """Read SCTP DATA chunk.
 
         Structure of SCTP DATA chunk [:rfc:`9260#section-3.3.1`]:
@@ -1467,7 +1469,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=schema.data,
         )
 
-    def _read_chunk_init(self, schema: 'Schema_INITChunk', *, chunks: 'Chunks') -> 'Data_INITChunk':  # pylint: disable=unused-argument
+    def _read_chunk_init(self, schema: Schema_INITChunk, *, chunks: Chunks) -> Data_INITChunk:  # pylint: disable=unused-argument
         """Read SCTP INIT chunk.
 
         Structure of SCTP INIT chunk [:rfc:`9260#section-3.3.2`]:
@@ -1514,7 +1516,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
-    def _read_chunk_init_ack(self, schema: 'Schema_INITACKChunk', *, chunks: 'Chunks') -> 'Data_INITACKChunk':  # pylint: disable=unused-argument
+    def _read_chunk_init_ack(self, schema: Schema_INITACKChunk, *, chunks: Chunks) -> Data_INITACKChunk:  # pylint: disable=unused-argument
         """Read SCTP INIT ACK chunk.
 
         Structure of SCTP INIT ACK chunk [:rfc:`9260#section-3.3.3`]:
@@ -1561,7 +1563,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
-    def _read_chunk_sack(self, schema: 'Schema_SACKChunk', *, chunks: 'Chunks') -> 'Data_SACKChunk':  # pylint: disable=unused-argument
+    def _read_chunk_sack(self, schema: Schema_SACKChunk, *, chunks: Chunks) -> Data_SACKChunk:  # pylint: disable=unused-argument
         """Read SCTP SACK chunk.
 
         Structure of SCTP SACK chunk [:rfc:`9260#section-3.3.4`]:
@@ -1622,7 +1624,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             dup_tsn=tuple(schema.dup_tsn),
         )
 
-    def _read_chunk_heartbeat(self, schema: 'Schema_HeartbeatChunk', *, chunks: 'Chunks') -> 'Data_HeartbeatChunk':  # pylint: disable=unused-argument
+    def _read_chunk_heartbeat(self, schema: Schema_HeartbeatChunk, *, chunks: Chunks) -> Data_HeartbeatChunk:  # pylint: disable=unused-argument
         """Read SCTP HEARTBEAT chunk.
 
         Structure of SCTP HEARTBEAT chunk [:rfc:`9260#section-3.3.5`]:
@@ -1667,7 +1669,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
-    def _read_chunk_heartbeat_ack(self, schema: 'Schema_HeartbeatACKChunk', *, chunks: 'Chunks') -> 'Data_HeartbeatACKChunk':  # pylint: disable=unused-argument
+    def _read_chunk_heartbeat_ack(self, schema: Schema_HeartbeatACKChunk, *, chunks: Chunks) -> Data_HeartbeatACKChunk:  # pylint: disable=unused-argument
         """Read SCTP HEARTBEAT ACK chunk.
 
         Structure of SCTP HEARTBEAT ACK chunk [:rfc:`9260#section-3.3.6`]:
@@ -1707,7 +1709,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=_read_nested(schema, 'parameters', self._read_sctp_parameters),
         )
 
-    def _read_chunk_abort(self, schema: 'Schema_AbortChunk', *, chunks: 'Chunks') -> 'Data_AbortChunk':  # pylint: disable=unused-argument
+    def _read_chunk_abort(self, schema: Schema_AbortChunk, *, chunks: Chunks) -> Data_AbortChunk:  # pylint: disable=unused-argument
         """Read SCTP ABORT chunk.
 
         Structure of SCTP ABORT chunk [:rfc:`9260#section-3.3.7`]:
@@ -1750,7 +1752,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             error=_read_nested(schema, 'error', self._read_sctp_causes),
         )
 
-    def _read_chunk_shutdown(self, schema: 'Schema_ShutdownChunk', *, chunks: 'Chunks') -> 'Data_ShutdownChunk':  # pylint: disable=unused-argument
+    def _read_chunk_shutdown(self, schema: Schema_ShutdownChunk, *, chunks: Chunks) -> Data_ShutdownChunk:  # pylint: disable=unused-argument
         """Read SCTP SHUTDOWN chunk.
 
         Structure of SCTP SHUTDOWN chunk [:rfc:`9260#section-3.3.8`]:
@@ -1780,7 +1782,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             cum_tsn_ack=schema.cum_tsn_ack,
         )
 
-    def _read_chunk_shutdown_ack(self, schema: 'Schema_ShutdownACKChunk', *, chunks: 'Chunks') -> 'Data_ShutdownACKChunk':  # pylint: disable=unused-argument
+    def _read_chunk_shutdown_ack(self, schema: Schema_ShutdownACKChunk, *, chunks: Chunks) -> Data_ShutdownACKChunk:  # pylint: disable=unused-argument
         """Read SCTP SHUTDOWN ACK chunk.
 
         Structure of SCTP SHUTDOWN ACK chunk [:rfc:`9260#section-3.3.9`]:
@@ -1807,7 +1809,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             flags=schema.flags,
         )
 
-    def _read_chunk_error(self, schema: 'Schema_ErrorChunk', *, chunks: 'Chunks') -> 'Data_ErrorChunk':  # pylint: disable=unused-argument
+    def _read_chunk_error(self, schema: Schema_ErrorChunk, *, chunks: Chunks) -> Data_ErrorChunk:  # pylint: disable=unused-argument
         """Read SCTP ERROR chunk.
 
         Structure of SCTP ERROR chunk [:rfc:`9260#section-3.3.10`]:
@@ -1847,7 +1849,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             error=_read_nested(schema, 'error', self._read_sctp_causes),
         )
 
-    def _read_chunk_cookie_echo(self, schema: 'Schema_CookieEchoChunk', *, chunks: 'Chunks') -> 'Data_CookieEchoChunk':  # pylint: disable=unused-argument
+    def _read_chunk_cookie_echo(self, schema: Schema_CookieEchoChunk, *, chunks: Chunks) -> Data_CookieEchoChunk:  # pylint: disable=unused-argument
         """Read SCTP COOKIE ECHO chunk.
 
         Structure of SCTP COOKIE ECHO chunk [:rfc:`9260#section-3.3.11`]:
@@ -1890,7 +1892,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             cookie=schema.cookie,
         )
 
-    def _read_chunk_cookie_ack(self, schema: 'Schema_CookieACKChunk', *, chunks: 'Chunks') -> 'Data_CookieACKChunk':  # pylint: disable=unused-argument
+    def _read_chunk_cookie_ack(self, schema: Schema_CookieACKChunk, *, chunks: Chunks) -> Data_CookieACKChunk:  # pylint: disable=unused-argument
         """Read SCTP COOKIE ACK chunk.
 
         Structure of SCTP COOKIE ACK chunk [:rfc:`9260#section-3.3.12`]:
@@ -1917,7 +1919,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             flags=schema.flags,
         )
 
-    def _read_chunk_shutdown_complete(self, schema: 'Schema_ShutdownCompleteChunk', *, chunks: 'Chunks') -> 'Data_ShutdownCompleteChunk':  # pylint: disable=unused-argument
+    def _read_chunk_shutdown_complete(self, schema: Schema_ShutdownCompleteChunk, *, chunks: Chunks) -> Data_ShutdownCompleteChunk:  # pylint: disable=unused-argument
         """Read SCTP SHUTDOWN COMPLETE chunk.
 
         Structure of SCTP SHUTDOWN COMPLETE chunk [:rfc:`9260#section-3.3.13`]:
@@ -1947,7 +1949,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ),
         )
 
-    def _read_chunk_i_data(self, schema: 'Schema_IDATAChunk', *, chunks: 'Chunks') -> 'Data_IDATAChunk':  # pylint: disable=unused-argument
+    def _read_chunk_i_data(self, schema: Schema_IDATAChunk, *, chunks: Chunks) -> Data_IDATAChunk:  # pylint: disable=unused-argument
         """Read SCTP I-DATA chunk.
 
         Structure of SCTP I-DATA chunk [:rfc:`8260#section-2.1`]:
@@ -2006,7 +2008,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=schema.data,
         )
 
-    def _read_chunk_pad(self, schema: 'Schema_PaddingChunk', *, chunks: 'Chunks') -> 'Data_PaddingChunk':  # pylint: disable=unused-argument
+    def _read_chunk_pad(self, schema: Schema_PaddingChunk, *, chunks: Chunks) -> Data_PaddingChunk:  # pylint: disable=unused-argument
         """Read SCTP PAD chunk.
 
         Structure of SCTP PAD chunk [:rfc:`4820#section-3`]:
@@ -2049,7 +2051,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=schema.data,
         )
 
-    def _read_chunk_forward_tsn(self, schema: 'Schema_ForwardTSNChunk', *, chunks: 'Chunks') -> 'Data_ForwardTSNChunk':  # pylint: disable=unused-argument
+    def _read_chunk_forward_tsn(self, schema: Schema_ForwardTSNChunk, *, chunks: Chunks) -> Data_ForwardTSNChunk:  # pylint: disable=unused-argument
         """Read SCTP FORWARD TSN chunk.
 
         Structure of SCTP FORWARD TSN chunk [:rfc:`3758#section-3.2`]:
@@ -2092,7 +2094,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ),
         )
 
-    def _read_chunk_i_forward_tsn(self, schema: 'Schema_IForwardTSNChunk', *, chunks: 'Chunks') -> 'Data_IForwardTSNChunk':  # pylint: disable=unused-argument
+    def _read_chunk_i_forward_tsn(self, schema: Schema_IForwardTSNChunk, *, chunks: Chunks) -> Data_IForwardTSNChunk:  # pylint: disable=unused-argument
         """Read SCTP I-FORWARD-TSN chunk.
 
         Structure of SCTP I-FORWARD-TSN chunk [:rfc:`8260#section-2.3.1`]:
@@ -2160,7 +2162,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ),
         )
 
-    def _read_param_donone(self, schema: 'Schema_UnknownParameter', *, parameters: 'Parameters') -> 'Data_UnknownParameter':  # pylint: disable=unused-argument
+    def _read_param_donone(self, schema: Schema_UnknownParameter, *, parameters: Parameters) -> Data_UnknownParameter:  # pylint: disable=unused-argument
         """Read SCTP chunk parameter of an unsupported type.
 
         This is the fall-through for every chunk parameter type :mod:`pcapkit`
@@ -2181,7 +2183,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_param_hbinfo(self, schema: 'Schema_HeartbeatInfoParameter', *, parameters: 'Parameters') -> 'Data_HeartbeatInfoParameter':  # pylint: disable=unused-argument
+    def _read_param_hbinfo(self, schema: Schema_HeartbeatInfoParameter, *, parameters: Parameters) -> Data_HeartbeatInfoParameter:  # pylint: disable=unused-argument
         """Read SCTP heartbeat info parameter.
 
         Structure of SCTP heartbeat info parameter [:rfc:`9260#section-3.3.5`]:
@@ -2217,7 +2219,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             info=schema.info,
         )
 
-    def _read_param_ipv4(self, schema: 'Schema_IPv4AddressParameter', *, parameters: 'Parameters') -> 'Data_IPv4AddressParameter':  # pylint: disable=unused-argument
+    def _read_param_ipv4(self, schema: Schema_IPv4AddressParameter, *, parameters: Parameters) -> Data_IPv4AddressParameter:  # pylint: disable=unused-argument
         """Read SCTP IPv4 address parameter.
 
         Structure of SCTP IPv4 address parameter [:rfc:`9260#section-3.3.2.1.1`]:
@@ -2245,7 +2247,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             address=schema.address,
         )
 
-    def _read_param_ipv6(self, schema: 'Schema_IPv6AddressParameter', *, parameters: 'Parameters') -> 'Data_IPv6AddressParameter':  # pylint: disable=unused-argument
+    def _read_param_ipv6(self, schema: Schema_IPv6AddressParameter, *, parameters: Parameters) -> Data_IPv6AddressParameter:  # pylint: disable=unused-argument
         """Read SCTP IPv6 address parameter.
 
         Structure of SCTP IPv6 address parameter [:rfc:`9260#section-3.3.2.1.2`]:
@@ -2276,7 +2278,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             address=schema.address,
         )
 
-    def _read_param_cookie(self, schema: 'Schema_StateCookieParameter', *, parameters: 'Parameters') -> 'Data_StateCookieParameter':  # pylint: disable=unused-argument
+    def _read_param_cookie(self, schema: Schema_StateCookieParameter, *, parameters: Parameters) -> Data_StateCookieParameter:  # pylint: disable=unused-argument
         """Read SCTP state cookie parameter.
 
         Structure of SCTP state cookie parameter [:rfc:`9260#section-3.3.3.1.1`]:
@@ -2312,7 +2314,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             cookie=schema.cookie,
         )
 
-    def _read_param_unrecognized(self, schema: 'Schema_UnrecognizedParameter', *, parameters: 'Parameters') -> 'Data_UnrecognizedParameter':  # pylint: disable=unused-argument
+    def _read_param_unrecognized(self, schema: Schema_UnrecognizedParameter, *, parameters: Parameters) -> Data_UnrecognizedParameter:  # pylint: disable=unused-argument
         """Read SCTP unrecognized parameter parameter.
 
         Structure of SCTP unrecognized parameter [:rfc:`9260#section-3.3.3.1.2`]:
@@ -2354,7 +2356,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_param_preservative(self, schema: 'Schema_CookiePreservativeParameter', *, parameters: 'Parameters') -> 'Data_CookiePreservativeParameter':  # pylint: disable=unused-argument
+    def _read_param_preservative(self, schema: Schema_CookiePreservativeParameter, *, parameters: Parameters) -> Data_CookiePreservativeParameter:  # pylint: disable=unused-argument
         """Read SCTP cookie preservative parameter.
 
         Structure of SCTP cookie preservative parameter [:rfc:`9260#section-3.3.2.1.3`]:
@@ -2382,7 +2384,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             increment=schema.increment,
         )
 
-    def _read_param_hostname(self, schema: 'Schema_HostNameAddressParameter', *, parameters: 'Parameters') -> 'Data_HostNameAddressParameter':  # pylint: disable=unused-argument
+    def _read_param_hostname(self, schema: Schema_HostNameAddressParameter, *, parameters: Parameters) -> Data_HostNameAddressParameter:  # pylint: disable=unused-argument
         """Read SCTP host name address parameter.
 
         Structure of SCTP host name address parameter [:rfc:`9260#section-3.3.2.1.4`]:
@@ -2426,7 +2428,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             name=schema.name,
         )
 
-    def _read_param_addrtypes(self, schema: 'Schema_SupportedAddressTypesParameter', *, parameters: 'Parameters') -> 'Data_SupportedAddressTypesParameter':  # pylint: disable=unused-argument
+    def _read_param_addrtypes(self, schema: Schema_SupportedAddressTypesParameter, *, parameters: Parameters) -> Data_SupportedAddressTypesParameter:  # pylint: disable=unused-argument
         """Read SCTP supported address types parameter.
 
         Structure of SCTP supported address types parameter [:rfc:`9260#section-3.3.2.1.5`]:
@@ -2464,7 +2466,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             types=tuple(schema.types),
         )
 
-    def _read_param_pad(self, schema: 'Schema_PaddingParameter', *, parameters: 'Parameters') -> 'Data_PaddingParameter':  # pylint: disable=unused-argument
+    def _read_param_pad(self, schema: Schema_PaddingParameter, *, parameters: Parameters) -> Data_PaddingParameter:  # pylint: disable=unused-argument
         """Read SCTP padding parameter.
 
         Structure of SCTP padding parameter [:rfc:`4820#section-4`]:
@@ -2505,7 +2507,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=schema.data,
         )
 
-    def _read_param_extensions(self, schema: 'Schema_SupportedExtensionsParameter', *, parameters: 'Parameters') -> 'Data_SupportedExtensionsParameter':  # pylint: disable=unused-argument
+    def _read_param_extensions(self, schema: Schema_SupportedExtensionsParameter, *, parameters: Parameters) -> Data_SupportedExtensionsParameter:  # pylint: disable=unused-argument
         """Read SCTP supported extensions parameter.
 
         Structure of SCTP supported extensions parameter [:rfc:`5061#section-4.2.7`]:
@@ -2544,7 +2546,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             types=tuple(schema.types),
         )
 
-    def _read_param_forward_tsn_supported(self, schema: 'Schema_ForwardTSNSupportedParameter', *, parameters: 'Parameters') -> 'Data_ForwardTSNSupportedParameter':  # pylint: disable=unused-argument
+    def _read_param_forward_tsn_supported(self, schema: Schema_ForwardTSNSupportedParameter, *, parameters: Parameters) -> Data_ForwardTSNSupportedParameter:  # pylint: disable=unused-argument
         """Read SCTP Forward-TSN-Supported parameter.
 
         Structure of SCTP Forward-TSN-Supported parameter [:rfc:`3758#section-3.1`]:
@@ -2569,7 +2571,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=schema.length,
         )
 
-    def _read_cause_donone(self, schema: 'Schema_UnknownCause', *, causes: 'Causes') -> 'Data_UnknownCause':  # pylint: disable=unused-argument
+    def _read_cause_donone(self, schema: Schema_UnknownCause, *, causes: Causes) -> Data_UnknownCause:  # pylint: disable=unused-argument
         """Read SCTP error cause of an unsupported cause code.
 
         This is the fall-through for every error cause code :mod:`pcapkit` does
@@ -2590,7 +2592,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_cause_invalid_stream(self, schema: 'Schema_InvalidStreamIdentifierCause', *, causes: 'Causes') -> 'Data_InvalidStreamIdentifierCause':  # pylint: disable=unused-argument
+    def _read_cause_invalid_stream(self, schema: Schema_InvalidStreamIdentifierCause, *, causes: Causes) -> Data_InvalidStreamIdentifierCause:  # pylint: disable=unused-argument
         """Read SCTP invalid stream identifier error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.1`]:
@@ -2619,7 +2621,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             reserved=schema.reserved,
         )
 
-    def _read_cause_missing_param(self, schema: 'Schema_MissingMandatoryParameterCause', *, causes: 'Causes') -> 'Data_MissingMandatoryParameterCause':  # pylint: disable=unused-argument
+    def _read_cause_missing_param(self, schema: Schema_MissingMandatoryParameterCause, *, causes: Causes) -> Data_MissingMandatoryParameterCause:  # pylint: disable=unused-argument
         """Read SCTP missing mandatory parameter error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.2`]:
@@ -2658,7 +2660,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             types=tuple(schema.types),
         )
 
-    def _read_cause_stale_cookie(self, schema: 'Schema_StaleCookieCause', *, causes: 'Causes') -> 'Data_StaleCookieCause':  # pylint: disable=unused-argument
+    def _read_cause_stale_cookie(self, schema: Schema_StaleCookieCause, *, causes: Causes) -> Data_StaleCookieCause:  # pylint: disable=unused-argument
         """Read SCTP stale cookie error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.3`]:
@@ -2686,7 +2688,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             staleness=schema.staleness,
         )
 
-    def _read_cause_out_of_resource(self, schema: 'Schema_OutOfResourceCause', *, causes: 'Causes') -> 'Data_OutOfResourceCause':  # pylint: disable=unused-argument
+    def _read_cause_out_of_resource(self, schema: Schema_OutOfResourceCause, *, causes: Causes) -> Data_OutOfResourceCause:  # pylint: disable=unused-argument
         """Read SCTP out of resource error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.4`]:
@@ -2711,7 +2713,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=schema.length,
         )
 
-    def _read_cause_unresolvable_addr(self, schema: 'Schema_UnresolvableAddressCause', *, causes: 'Causes') -> 'Data_UnresolvableAddressCause':  # pylint: disable=unused-argument
+    def _read_cause_unresolvable_addr(self, schema: Schema_UnresolvableAddressCause, *, causes: Causes) -> Data_UnresolvableAddressCause:  # pylint: disable=unused-argument
         """Read SCTP unresolvable address error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.5`]:
@@ -2747,7 +2749,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_cause_unrecognized_chunk(self, schema: 'Schema_UnrecognizedChunkTypeCause', *, causes: 'Causes') -> 'Data_UnrecognizedChunkTypeCause':  # pylint: disable=unused-argument
+    def _read_cause_unrecognized_chunk(self, schema: Schema_UnrecognizedChunkTypeCause, *, causes: Causes) -> Data_UnrecognizedChunkTypeCause:  # pylint: disable=unused-argument
         """Read SCTP unrecognized chunk type error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.6`]:
@@ -2783,7 +2785,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_cause_invalid_param(self, schema: 'Schema_InvalidMandatoryParameterCause', *, causes: 'Causes') -> 'Data_InvalidMandatoryParameterCause':  # pylint: disable=unused-argument
+    def _read_cause_invalid_param(self, schema: Schema_InvalidMandatoryParameterCause, *, causes: Causes) -> Data_InvalidMandatoryParameterCause:  # pylint: disable=unused-argument
         """Read SCTP invalid mandatory parameter error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.7`]:
@@ -2808,7 +2810,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=schema.length,
         )
 
-    def _read_cause_unrecognized_params(self, schema: 'Schema_UnrecognizedParametersCause', *, causes: 'Causes') -> 'Data_UnrecognizedParametersCause':  # pylint: disable=unused-argument
+    def _read_cause_unrecognized_params(self, schema: Schema_UnrecognizedParametersCause, *, causes: Causes) -> Data_UnrecognizedParametersCause:  # pylint: disable=unused-argument
         """Read SCTP unrecognized parameters error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.8`]:
@@ -2844,7 +2846,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_cause_no_user_data(self, schema: 'Schema_NoUserDataCause', *, causes: 'Causes') -> 'Data_NoUserDataCause':  # pylint: disable=unused-argument
+    def _read_cause_no_user_data(self, schema: Schema_NoUserDataCause, *, causes: Causes) -> Data_NoUserDataCause:  # pylint: disable=unused-argument
         """Read SCTP no user data error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.9`]:
@@ -2872,7 +2874,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             tsn=schema.tsn,
         )
 
-    def _read_cause_cookie_shutdown(self, schema: 'Schema_CookieReceivedWhileShuttingDownCause', *, causes: 'Causes') -> 'Data_CookieReceivedWhileShuttingDownCause':  # pylint: disable=unused-argument
+    def _read_cause_cookie_shutdown(self, schema: Schema_CookieReceivedWhileShuttingDownCause, *, causes: Causes) -> Data_CookieReceivedWhileShuttingDownCause:  # pylint: disable=unused-argument
         """Read SCTP cookie received while shutting down error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.10`]:
@@ -2897,7 +2899,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=schema.length,
         )
 
-    def _read_cause_restart_addr(self, schema: 'Schema_RestartOfAnAssociationWithNewAddressesCause', *, causes: 'Causes') -> 'Data_RestartOfAnAssociationWithNewAddressesCause':  # pylint: disable=unused-argument
+    def _read_cause_restart_addr(self, schema: Schema_RestartOfAnAssociationWithNewAddressesCause, *, causes: Causes) -> Data_RestartOfAnAssociationWithNewAddressesCause:  # pylint: disable=unused-argument
         """Read SCTP restart of an association with new addresses error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.11`]:
@@ -2933,7 +2935,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=schema.value,
         )
 
-    def _read_cause_user_abort(self, schema: 'Schema_UserInitiatedAbortCause', *, causes: 'Causes') -> 'Data_UserInitiatedAbortCause':  # pylint: disable=unused-argument
+    def _read_cause_user_abort(self, schema: Schema_UserInitiatedAbortCause, *, causes: Causes) -> Data_UserInitiatedAbortCause:  # pylint: disable=unused-argument
         """Read SCTP user-initiated abort error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.12`]:
@@ -2969,7 +2971,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             info=schema.info,
         )
 
-    def _read_cause_protocol_violation(self, schema: 'Schema_ProtocolViolationCause', *, causes: 'Causes') -> 'Data_ProtocolViolationCause':  # pylint: disable=unused-argument
+    def _read_cause_protocol_violation(self, schema: Schema_ProtocolViolationCause, *, causes: Causes) -> Data_ProtocolViolationCause:  # pylint: disable=unused-argument
         """Read SCTP protocol violation error cause.
 
         Structure of the cause [:rfc:`9260#section-3.3.10.13`]:
@@ -3005,10 +3007,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             info=schema.info,
         )
 
-    def _make_chunk_donone(self, code: 'Enum_Chunk', chunk: 'Optional[Data_UnknownChunk]' = None, *,
-                           flags: 'bytes' = b'\x00',
-                           value: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_UnknownChunk':
+    def _make_chunk_donone(self, code: Enum_Chunk, chunk: Optional[Data_UnknownChunk] = None, *,
+                           flags: bytes = b'\x00',
+                           value: bytes = b'',
+                           **kwargs: Any) -> Schema_UnknownChunk:
         """Make SCTP chunk of an unsupported type.
 
         Args:
@@ -3039,18 +3041,18 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         )
 
     @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
-    def _make_chunk_data(self, code: 'Enum_Chunk', chunk: 'Optional[Data_DATAChunk]' = None, *,
-                         flags_reserved: 'int' = 0,
-                         I: 'bool' = False,  # noqa: E741
-                         U: 'bool' = False,
-                         B: 'bool' = True,
-                         E: 'bool' = True,
-                         tsn: 'int' = 0,
-                         stream_id: 'int' = 0,
-                         stream_seq: 'int' = 0,
-                         ppid: 'Enum_PayloadProtocolIdentifier | int' = 0,
-                         data: 'bytes' = b'',
-                         **kwargs: 'Any') -> 'Schema_DATAChunk':
+    def _make_chunk_data(self, code: Enum_Chunk, chunk: Optional[Data_DATAChunk] = None, *,
+                         flags_reserved: int = 0,
+                         I: bool = False,  # noqa: E741
+                         U: bool = False,
+                         B: bool = True,
+                         E: bool = True,
+                         tsn: int = 0,
+                         stream_id: int = 0,
+                         stream_seq: int = 0,
+                         ppid: Enum_PayloadProtocolIdentifier | int = 0,
+                         data: bytes = b'',
+                         **kwargs: Any) -> Schema_DATAChunk:
         """Make SCTP DATA chunk.
 
         Args:
@@ -3134,15 +3136,15 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=data,
         )
 
-    def _make_chunk_init(self, code: 'Enum_Chunk', chunk: 'Optional[Data_INITChunk]' = None, *,
-                         flags: 'bytes' = b'\x00',
-                         init_tag: 'int' = 0,
-                         a_rwnd: 'int' = 1500,  # minimum permitted by [RFC 9260]
-                         outbound_streams: 'int' = 1,
-                         inbound_streams: 'int' = 1,
-                         init_tsn: 'int' = 0,
-                         parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
-                         **kwargs: 'Any') -> 'Schema_INITChunk':
+    def _make_chunk_init(self, code: Enum_Chunk, chunk: Optional[Data_INITChunk] = None, *,
+                         flags: bytes = b'\x00',
+                         init_tag: int = 0,
+                         a_rwnd: int = 1500,  # minimum permitted by [RFC 9260]
+                         outbound_streams: int = 1,
+                         inbound_streams: int = 1,
+                         init_tsn: int = 0,
+                         parameters: Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes] = None,  # pylint: disable=line-too-long
+                         **kwargs: Any) -> Schema_INITChunk:
         """Make SCTP INIT chunk.
 
         Args:
@@ -3205,15 +3207,15 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=parameters_value,
         )
 
-    def _make_chunk_init_ack(self, code: 'Enum_Chunk', chunk: 'Optional[Data_INITACKChunk]' = None, *,
-                             flags: 'bytes' = b'\x00',
-                             init_tag: 'int' = 0,
-                             a_rwnd: 'int' = 1500,  # minimum permitted by [RFC 9260]
-                             outbound_streams: 'int' = 1,
-                             inbound_streams: 'int' = 1,
-                             init_tsn: 'int' = 0,
-                             parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
-                             **kwargs: 'Any') -> 'Schema_INITACKChunk':
+    def _make_chunk_init_ack(self, code: Enum_Chunk, chunk: Optional[Data_INITACKChunk] = None, *,
+                             flags: bytes = b'\x00',
+                             init_tag: int = 0,
+                             a_rwnd: int = 1500,  # minimum permitted by [RFC 9260]
+                             outbound_streams: int = 1,
+                             inbound_streams: int = 1,
+                             init_tsn: int = 0,
+                             parameters: Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes] = None,  # pylint: disable=line-too-long
+                             **kwargs: Any) -> Schema_INITACKChunk:
         """Make SCTP INIT ACK chunk.
 
         Args:
@@ -3272,13 +3274,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=parameters_value,
         )
 
-    def _make_chunk_sack(self, code: 'Enum_Chunk', chunk: 'Optional[Data_SACKChunk]' = None, *,
-                         flags: 'bytes' = b'\x00',
-                         cum_tsn_ack: 'int' = 0,
-                         a_rwnd: 'int' = 1500,  # the INIT minimum [RFC 9260]; a SACK may advertise less
-                         gap_blocks: 'Optional[list[Schema_GapAckBlock | Data_GapAckBlock | tuple[int, int]]]' = None,  # pylint: disable=line-too-long
-                         dup_tsn: 'Optional[list[int]]' = None,
-                         **kwargs: 'Any') -> 'Schema_SACKChunk':
+    def _make_chunk_sack(self, code: Enum_Chunk, chunk: Optional[Data_SACKChunk] = None, *,
+                         flags: bytes = b'\x00',
+                         cum_tsn_ack: int = 0,
+                         a_rwnd: int = 1500,  # the INIT minimum [RFC 9260]; a SACK may advertise less
+                         gap_blocks: Optional[list[Schema_GapAckBlock | Data_GapAckBlock | tuple[int, int]]] = None,  # pylint: disable=line-too-long
+                         dup_tsn: Optional[list[int]] = None,
+                         **kwargs: Any) -> Schema_SACKChunk:
         """Make SCTP SACK chunk.
 
         Args:
@@ -3341,10 +3343,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             dup_tsn=tsn_list,
         )
 
-    def _make_chunk_heartbeat(self, code: 'Enum_Chunk', chunk: 'Optional[Data_HeartbeatChunk]' = None, *,
-                              flags: 'bytes' = b'\x00',
-                              parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
-                              **kwargs: 'Any') -> 'Schema_HeartbeatChunk':
+    def _make_chunk_heartbeat(self, code: Enum_Chunk, chunk: Optional[Data_HeartbeatChunk] = None, *,
+                              flags: bytes = b'\x00',
+                              parameters: Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes] = None,  # pylint: disable=line-too-long
+                              **kwargs: Any) -> Schema_HeartbeatChunk:
         """Make SCTP HEARTBEAT chunk.
 
         Args:
@@ -3387,10 +3389,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters=parameters_value,
         )
 
-    def _make_chunk_heartbeat_ack(self, code: 'Enum_Chunk', chunk: 'Optional[Data_HeartbeatACKChunk]' = None, *,
-                                  flags: 'bytes' = b'\x00',
-                                  parameters: 'Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes]' = None,  # pylint: disable=line-too-long
-                                  **kwargs: 'Any') -> 'Schema_HeartbeatACKChunk':
+    def _make_chunk_heartbeat_ack(self, code: Enum_Chunk, chunk: Optional[Data_HeartbeatACKChunk] = None, *,
+                                  flags: bytes = b'\x00',
+                                  parameters: Optional[list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes] = None,  # pylint: disable=line-too-long
+                                  **kwargs: Any) -> Schema_HeartbeatACKChunk:
         """Make SCTP HEARTBEAT ACK chunk.
 
         Args:
@@ -3434,11 +3436,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         )
 
     @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'T': 'T'}})
-    def _make_chunk_abort(self, code: 'Enum_Chunk', chunk: 'Optional[Data_AbortChunk]' = None, *,
-                          flags_reserved: 'int' = 0,
-                          T: 'bool' = False,
-                          error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]' = None,  # pylint: disable=line-too-long
-                          **kwargs: 'Any') -> 'Schema_AbortChunk':
+    def _make_chunk_abort(self, code: Enum_Chunk, chunk: Optional[Data_AbortChunk] = None, *,
+                          flags_reserved: int = 0,
+                          T: bool = False,
+                          error: Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes] = None,  # pylint: disable=line-too-long
+                          **kwargs: Any) -> Schema_AbortChunk:
         """Make SCTP ABORT chunk.
 
         Args:
@@ -3503,10 +3505,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             error=error_value,
         )
 
-    def _make_chunk_shutdown(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ShutdownChunk]' = None, *,
-                             flags: 'bytes' = b'\x00',
-                             cum_tsn_ack: 'int' = 0,
-                             **kwargs: 'Any') -> 'Schema_ShutdownChunk':
+    def _make_chunk_shutdown(self, code: Enum_Chunk, chunk: Optional[Data_ShutdownChunk] = None, *,
+                             flags: bytes = b'\x00',
+                             cum_tsn_ack: int = 0,
+                             **kwargs: Any) -> Schema_ShutdownChunk:
         """Make SCTP SHUTDOWN chunk.
 
         Args:
@@ -3537,9 +3539,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             cum_tsn_ack=self._make_uint(cum_tsn_ack, bits=32, name=f'[Chunk {code}] cum_tsn_ack'),
         )
 
-    def _make_chunk_shutdown_ack(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ShutdownACKChunk]' = None, *,
-                                 flags: 'bytes' = b'\x00',
-                                 **kwargs: 'Any') -> 'Schema_ShutdownACKChunk':
+    def _make_chunk_shutdown_ack(self, code: Enum_Chunk, chunk: Optional[Data_ShutdownACKChunk] = None, *,
+                                 flags: bytes = b'\x00',
+                                 **kwargs: Any) -> Schema_ShutdownACKChunk:
         """Make SCTP SHUTDOWN ACK chunk.
 
         Args:
@@ -3566,10 +3568,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    def _make_chunk_error(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ErrorChunk]' = None, *,
-                          flags: 'bytes' = b'\x00',
-                          error: 'Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes]' = None,  # pylint: disable=line-too-long
-                          **kwargs: 'Any') -> 'Schema_ErrorChunk':
+    def _make_chunk_error(self, code: Enum_Chunk, chunk: Optional[Data_ErrorChunk] = None, *,
+                          flags: bytes = b'\x00',
+                          error: Optional[list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes] = None,  # pylint: disable=line-too-long
+                          **kwargs: Any) -> Schema_ErrorChunk:
         """Make SCTP ERROR chunk.
 
         Args:
@@ -3612,10 +3614,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             error=error_value,
         )
 
-    def _make_chunk_cookie_echo(self, code: 'Enum_Chunk', chunk: 'Optional[Data_CookieEchoChunk]' = None, *,
-                                flags: 'bytes' = b'\x00',
-                                cookie: 'bytes' = b'',
-                                **kwargs: 'Any') -> 'Schema_CookieEchoChunk':
+    def _make_chunk_cookie_echo(self, code: Enum_Chunk, chunk: Optional[Data_CookieEchoChunk] = None, *,
+                                flags: bytes = b'\x00',
+                                cookie: bytes = b'',
+                                **kwargs: Any) -> Schema_CookieEchoChunk:
         """Make SCTP COOKIE ECHO chunk.
 
         Args:
@@ -3646,9 +3648,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             cookie=cookie,
         )
 
-    def _make_chunk_cookie_ack(self, code: 'Enum_Chunk', chunk: 'Optional[Data_CookieACKChunk]' = None, *,
-                               flags: 'bytes' = b'\x00',
-                               **kwargs: 'Any') -> 'Schema_CookieACKChunk':
+    def _make_chunk_cookie_ack(self, code: Enum_Chunk, chunk: Optional[Data_CookieACKChunk] = None, *,
+                               flags: bytes = b'\x00',
+                               **kwargs: Any) -> Schema_CookieACKChunk:
         """Make SCTP COOKIE ACK chunk.
 
         Args:
@@ -3676,10 +3678,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         )
 
     @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'T': 'T'}})
-    def _make_chunk_shutdown_complete(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ShutdownCompleteChunk]' = None, *,
-                                      flags_reserved: 'int' = 0,
-                                      T: 'bool' = False,
-                                      **kwargs: 'Any') -> 'Schema_ShutdownCompleteChunk':
+    def _make_chunk_shutdown_complete(self, code: Enum_Chunk, chunk: Optional[Data_ShutdownCompleteChunk] = None, *,
+                                      flags_reserved: int = 0,
+                                      T: bool = False,
+                                      **kwargs: Any) -> Schema_ShutdownCompleteChunk:
         """Make SCTP SHUTDOWN COMPLETE chunk.
 
         Args:
@@ -3729,20 +3731,20 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         )
 
     @keyword_aliases({'flags': {'reserved': 'flags_reserved', 'I': 'I', 'U': 'U', 'B': 'B', 'E': 'E'}})
-    def _make_chunk_i_data(self, code: 'Enum_Chunk', chunk: 'Optional[Data_IDATAChunk]' = None, *,
-                           flags_reserved: 'int' = 0,
-                           I: 'bool' = False,  # noqa: E741
-                           U: 'bool' = False,
-                           B: 'bool' = True,
-                           E: 'bool' = True,
-                           tsn: 'int' = 0,
-                           stream_id: 'int' = 0,
-                           reserved: 'int' = 0,
-                           mid: 'int' = 0,
-                           ppid: 'Optional[Enum_PayloadProtocolIdentifier | int]' = None,
-                           fsn: 'int' = 0,
-                           data: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_IDATAChunk':
+    def _make_chunk_i_data(self, code: Enum_Chunk, chunk: Optional[Data_IDATAChunk] = None, *,
+                           flags_reserved: int = 0,
+                           I: bool = False,  # noqa: E741
+                           U: bool = False,
+                           B: bool = True,
+                           E: bool = True,
+                           tsn: int = 0,
+                           stream_id: int = 0,
+                           reserved: int = 0,
+                           mid: int = 0,
+                           ppid: Optional[Enum_PayloadProtocolIdentifier | int] = None,
+                           fsn: int = 0,
+                           data: bytes = b'',
+                           **kwargs: Any) -> Schema_IDATAChunk:
         """Make SCTP I-DATA chunk.
 
         Args:
@@ -3844,10 +3846,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=data,
         )
 
-    def _make_chunk_pad(self, code: 'Enum_Chunk', chunk: 'Optional[Data_PaddingChunk]' = None, *,
-                        flags: 'bytes' = b'\x00',
-                        data: 'bytes' = b'',
-                        **kwargs: 'Any') -> 'Schema_PaddingChunk':
+    def _make_chunk_pad(self, code: Enum_Chunk, chunk: Optional[Data_PaddingChunk] = None, *,
+                        flags: bytes = b'\x00',
+                        data: bytes = b'',
+                        **kwargs: Any) -> Schema_PaddingChunk:
         """Make SCTP PAD chunk.
 
         Args:
@@ -3878,11 +3880,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=data,
         )
 
-    def _make_chunk_forward_tsn(self, code: 'Enum_Chunk', chunk: 'Optional[Data_ForwardTSNChunk]' = None, *,
-                                flags: 'bytes' = b'\x00',
-                                new_cum_tsn: 'int' = 0,
-                                streams: 'Optional[list[Schema_ForwardTSNStream | Data_ForwardTSNStream | tuple[int, int]]]' = None,  # pylint: disable=line-too-long
-                                **kwargs: 'Any') -> 'Schema_ForwardTSNChunk':
+    def _make_chunk_forward_tsn(self, code: Enum_Chunk, chunk: Optional[Data_ForwardTSNChunk] = None, *,
+                                flags: bytes = b'\x00',
+                                new_cum_tsn: int = 0,
+                                streams: Optional[list[Schema_ForwardTSNStream | Data_ForwardTSNStream | tuple[int, int]]] = None,  # pylint: disable=line-too-long
+                                **kwargs: Any) -> Schema_ForwardTSNChunk:
         """Make SCTP FORWARD TSN chunk.
 
         Args:
@@ -3931,11 +3933,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             streams=entries,
         )
 
-    def _make_chunk_i_forward_tsn(self, code: 'Enum_Chunk', chunk: 'Optional[Data_IForwardTSNChunk]' = None, *,
-                                  flags: 'bytes' = b'\x00',
-                                  new_cum_tsn: 'int' = 0,
-                                  streams: 'Optional[list[Schema_IForwardTSNStream | Data_IForwardTSNStream | tuple[int, bool, int]]]' = None,  # pylint: disable=line-too-long
-                                  **kwargs: 'Any') -> 'Schema_IForwardTSNChunk':
+    def _make_chunk_i_forward_tsn(self, code: Enum_Chunk, chunk: Optional[Data_IForwardTSNChunk] = None, *,
+                                  flags: bytes = b'\x00',
+                                  new_cum_tsn: int = 0,
+                                  streams: Optional[list[Schema_IForwardTSNStream | Data_IForwardTSNStream | tuple[int, bool, int]]] = None,  # pylint: disable=line-too-long
+                                  **kwargs: Any) -> Schema_IForwardTSNChunk:
         """Make SCTP I-FORWARD-TSN chunk.
 
         Args:
@@ -3988,9 +3990,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             streams=entries,
         )
 
-    def _make_param_donone(self, code: 'Enum_Parameter', param: 'Optional[Data_UnknownParameter]' = None, *,
-                           value: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_UnknownParameter':
+    def _make_param_donone(self, code: Enum_Parameter, param: Optional[Data_UnknownParameter] = None, *,
+                           value: bytes = b'',
+                           **kwargs: Any) -> Schema_UnknownParameter:
         """Make SCTP chunk parameter of an unsupported type.
 
         Args:
@@ -4012,9 +4014,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_param_hbinfo(self, code: 'Enum_Parameter', param: 'Optional[Data_HeartbeatInfoParameter]' = None, *,
-                           info: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_HeartbeatInfoParameter':
+    def _make_param_hbinfo(self, code: Enum_Parameter, param: Optional[Data_HeartbeatInfoParameter] = None, *,
+                           info: bytes = b'',
+                           **kwargs: Any) -> Schema_HeartbeatInfoParameter:
         """Make SCTP heartbeat info parameter.
 
         Args:
@@ -4036,9 +4038,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             info=info,
         )
 
-    def _make_param_ipv4(self, code: 'Enum_Parameter', param: 'Optional[Data_IPv4AddressParameter]' = None, *,
-                         address: 'IPv4Address | int | str | bytes' = '0.0.0.0',  # nosec: B104
-                         **kwargs: 'Any') -> 'Schema_IPv4AddressParameter':
+    def _make_param_ipv4(self, code: Enum_Parameter, param: Optional[Data_IPv4AddressParameter] = None, *,
+                         address: IPv4Address | int | str | bytes = '0.0.0.0',  # nosec: B104
+                         **kwargs: Any) -> Schema_IPv4AddressParameter:
         """Make SCTP IPv4 address parameter.
 
         Args:
@@ -4060,9 +4062,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             address=address,
         )
 
-    def _make_param_ipv6(self, code: 'Enum_Parameter', param: 'Optional[Data_IPv6AddressParameter]' = None, *,
-                         address: 'IPv6Address | int | str | bytes' = '::',
-                         **kwargs: 'Any') -> 'Schema_IPv6AddressParameter':
+    def _make_param_ipv6(self, code: Enum_Parameter, param: Optional[Data_IPv6AddressParameter] = None, *,
+                         address: IPv6Address | int | str | bytes = '::',
+                         **kwargs: Any) -> Schema_IPv6AddressParameter:
         """Make SCTP IPv6 address parameter.
 
         Args:
@@ -4084,9 +4086,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             address=address,
         )
 
-    def _make_param_cookie(self, code: 'Enum_Parameter', param: 'Optional[Data_StateCookieParameter]' = None, *,
-                           cookie: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_StateCookieParameter':
+    def _make_param_cookie(self, code: Enum_Parameter, param: Optional[Data_StateCookieParameter] = None, *,
+                           cookie: bytes = b'',
+                           **kwargs: Any) -> Schema_StateCookieParameter:
         """Make SCTP state cookie parameter.
 
         Args:
@@ -4108,9 +4110,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             cookie=cookie,
         )
 
-    def _make_param_unrecognized(self, code: 'Enum_Parameter', param: 'Optional[Data_UnrecognizedParameter]' = None, *,
-                                 value: 'bytes' = b'',
-                                 **kwargs: 'Any') -> 'Schema_UnrecognizedParameter':
+    def _make_param_unrecognized(self, code: Enum_Parameter, param: Optional[Data_UnrecognizedParameter] = None, *,
+                                 value: bytes = b'',
+                                 **kwargs: Any) -> Schema_UnrecognizedParameter:
         """Make SCTP unrecognized parameter parameter.
 
         Args:
@@ -4132,9 +4134,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_param_preservative(self, code: 'Enum_Parameter', param: 'Optional[Data_CookiePreservativeParameter]' = None, *,
-                                 increment: 'int' = 0,
-                                 **kwargs: 'Any') -> 'Schema_CookiePreservativeParameter':
+    def _make_param_preservative(self, code: Enum_Parameter, param: Optional[Data_CookiePreservativeParameter] = None, *,
+                                 increment: int = 0,
+                                 **kwargs: Any) -> Schema_CookiePreservativeParameter:
         """Make SCTP cookie preservative parameter.
 
         Args:
@@ -4159,9 +4161,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             increment=self._make_uint(increment, bits=32, name=f'[Param {code}] increment'),
         )
 
-    def _make_param_hostname(self, code: 'Enum_Parameter', param: 'Optional[Data_HostNameAddressParameter]' = None, *,
-                             name: 'bytes' = b'\x00',
-                             **kwargs: 'Any') -> 'Schema_HostNameAddressParameter':
+    def _make_param_hostname(self, code: Enum_Parameter, param: Optional[Data_HostNameAddressParameter] = None, *,
+                             name: bytes = b'\x00',
+                             **kwargs: Any) -> Schema_HostNameAddressParameter:
         """Make SCTP host name address parameter.
 
         Args:
@@ -4195,9 +4197,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             name=name,
         )
 
-    def _make_param_addrtypes(self, code: 'Enum_Parameter', param: 'Optional[Data_SupportedAddressTypesParameter]' = None, *,
-                              types: 'Optional[list[Enum_Parameter | int]]' = None,
-                              **kwargs: 'Any') -> 'Schema_SupportedAddressTypesParameter':
+    def _make_param_addrtypes(self, code: Enum_Parameter, param: Optional[Data_SupportedAddressTypesParameter] = None, *,
+                              types: Optional[list[Enum_Parameter | int]] = None,
+                              **kwargs: Any) -> Schema_SupportedAddressTypesParameter:
         """Make SCTP supported address types parameter.
 
         Args:
@@ -4226,9 +4228,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             types=types_value,
         )
 
-    def _make_param_pad(self, code: 'Enum_Parameter', param: 'Optional[Data_PaddingParameter]' = None, *,
-                        data: 'bytes' = b'',
-                        **kwargs: 'Any') -> 'Schema_PaddingParameter':
+    def _make_param_pad(self, code: Enum_Parameter, param: Optional[Data_PaddingParameter] = None, *,
+                        data: bytes = b'',
+                        **kwargs: Any) -> Schema_PaddingParameter:
         """Make SCTP padding parameter.
 
         Args:
@@ -4253,9 +4255,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             data=data,
         )
 
-    def _make_param_extensions(self, code: 'Enum_Parameter', param: 'Optional[Data_SupportedExtensionsParameter]' = None, *,
-                               types: 'Optional[list[Enum_Chunk | int]]' = None,
-                               **kwargs: 'Any') -> 'Schema_SupportedExtensionsParameter':
+    def _make_param_extensions(self, code: Enum_Parameter, param: Optional[Data_SupportedExtensionsParameter] = None, *,
+                               types: Optional[list[Enum_Chunk | int]] = None,
+                               **kwargs: Any) -> Schema_SupportedExtensionsParameter:
         """Make SCTP supported extensions parameter.
 
         Args:
@@ -4286,8 +4288,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             types=types_value,
         )
 
-    def _make_param_forward_tsn_supported(self, code: 'Enum_Parameter', param: 'Optional[Data_ForwardTSNSupportedParameter]' = None,
-                                          **kwargs: 'Any') -> 'Schema_ForwardTSNSupportedParameter':
+    def _make_param_forward_tsn_supported(self, code: Enum_Parameter, param: Optional[Data_ForwardTSNSupportedParameter] = None,
+                                          **kwargs: Any) -> Schema_ForwardTSNSupportedParameter:
         """Make SCTP Forward-TSN-Supported parameter.
 
         Args:
@@ -4304,9 +4306,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    def _make_cause_donone(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnknownCause]' = None, /, *,
-                           value: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_UnknownCause':
+    def _make_cause_donone(self, code: Enum_CauseCode, cause: Optional[Data_UnknownCause] = None, /, *,
+                           value: bytes = b'',
+                           **kwargs: Any) -> Schema_UnknownCause:
         """Make SCTP error cause of an unsupported cause code.
 
         Args:
@@ -4333,10 +4335,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_invalid_stream(self, code: 'Enum_CauseCode', cause: 'Optional[Data_InvalidStreamIdentifierCause]' = None, /, *,
-                                   stream_id: 'int' = 0,
-                                   reserved: 'bytes' = b'\x00\x00',
-                                   **kwargs: 'Any') -> 'Schema_InvalidStreamIdentifierCause':
+    def _make_cause_invalid_stream(self, code: Enum_CauseCode, cause: Optional[Data_InvalidStreamIdentifierCause] = None, /, *,
+                                   stream_id: int = 0,
+                                   reserved: bytes = b'\x00\x00',
+                                   **kwargs: Any) -> Schema_InvalidStreamIdentifierCause:
         """Make SCTP invalid stream identifier error cause.
 
         Args:
@@ -4372,9 +4374,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             reserved=reserved,
         )
 
-    def _make_cause_missing_param(self, code: 'Enum_CauseCode', cause: 'Optional[Data_MissingMandatoryParameterCause]' = None, /, *,
-                                  types: 'Optional[list[Enum_Parameter | int]]' = None,
-                                  **kwargs: 'Any') -> 'Schema_MissingMandatoryParameterCause':
+    def _make_cause_missing_param(self, code: Enum_CauseCode, cause: Optional[Data_MissingMandatoryParameterCause] = None, /, *,
+                                  types: Optional[list[Enum_Parameter | int]] = None,
+                                  **kwargs: Any) -> Schema_MissingMandatoryParameterCause:
         """Make SCTP missing mandatory parameter error cause.
 
         Args:
@@ -4414,9 +4416,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             types=types_value,
         )
 
-    def _make_cause_stale_cookie(self, code: 'Enum_CauseCode', cause: 'Optional[Data_StaleCookieCause]' = None, /, *,
-                                 staleness: 'int' = 0,
-                                 **kwargs: 'Any') -> 'Schema_StaleCookieCause':
+    def _make_cause_stale_cookie(self, code: Enum_CauseCode, cause: Optional[Data_StaleCookieCause] = None, /, *,
+                                 staleness: int = 0,
+                                 **kwargs: Any) -> Schema_StaleCookieCause:
         """Make SCTP stale cookie error cause.
 
         Args:
@@ -4446,8 +4448,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             staleness=self._make_uint(staleness, bits=32, name=f'[Cause {code}] staleness'),
         )
 
-    def _make_cause_out_of_resource(self, code: 'Enum_CauseCode', cause: 'Optional[Data_OutOfResourceCause]' = None, /,
-                                    **kwargs: 'Any') -> 'Schema_OutOfResourceCause':
+    def _make_cause_out_of_resource(self, code: Enum_CauseCode, cause: Optional[Data_OutOfResourceCause] = None, /,
+                                    **kwargs: Any) -> Schema_OutOfResourceCause:
         """Make SCTP out of resource error cause.
 
         Args:
@@ -4469,9 +4471,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    def _make_cause_unresolvable_addr(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnresolvableAddressCause]' = None, /, *,
-                                      value: 'bytes' = b'',
-                                      **kwargs: 'Any') -> 'Schema_UnresolvableAddressCause':
+    def _make_cause_unresolvable_addr(self, code: Enum_CauseCode, cause: Optional[Data_UnresolvableAddressCause] = None, /, *,
+                                      value: bytes = b'',
+                                      **kwargs: Any) -> Schema_UnresolvableAddressCause:
         """Make SCTP unresolvable address error cause.
 
         Args:
@@ -4499,9 +4501,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_unrecognized_chunk(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnrecognizedChunkTypeCause]' = None, /, *,
-                                       value: 'bytes' = b'',
-                                       **kwargs: 'Any') -> 'Schema_UnrecognizedChunkTypeCause':
+    def _make_cause_unrecognized_chunk(self, code: Enum_CauseCode, cause: Optional[Data_UnrecognizedChunkTypeCause] = None, /, *,
+                                       value: bytes = b'',
+                                       **kwargs: Any) -> Schema_UnrecognizedChunkTypeCause:
         """Make SCTP unrecognized chunk type error cause.
 
         Args:
@@ -4529,8 +4531,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_invalid_param(self, code: 'Enum_CauseCode', cause: 'Optional[Data_InvalidMandatoryParameterCause]' = None, /,
-                                  **kwargs: 'Any') -> 'Schema_InvalidMandatoryParameterCause':
+    def _make_cause_invalid_param(self, code: Enum_CauseCode, cause: Optional[Data_InvalidMandatoryParameterCause] = None, /,
+                                  **kwargs: Any) -> Schema_InvalidMandatoryParameterCause:
         """Make SCTP invalid mandatory parameter error cause.
 
         Args:
@@ -4552,9 +4554,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    def _make_cause_unrecognized_params(self, code: 'Enum_CauseCode', cause: 'Optional[Data_UnrecognizedParametersCause]' = None, /, *,
-                                        value: 'bytes' = b'',
-                                        **kwargs: 'Any') -> 'Schema_UnrecognizedParametersCause':
+    def _make_cause_unrecognized_params(self, code: Enum_CauseCode, cause: Optional[Data_UnrecognizedParametersCause] = None, /, *,
+                                        value: bytes = b'',
+                                        **kwargs: Any) -> Schema_UnrecognizedParametersCause:
         """Make SCTP unrecognized parameters error cause.
 
         Args:
@@ -4582,9 +4584,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_no_user_data(self, code: 'Enum_CauseCode', cause: 'Optional[Data_NoUserDataCause]' = None, /, *,
-                                 tsn: 'int' = 0,
-                                 **kwargs: 'Any') -> 'Schema_NoUserDataCause':
+    def _make_cause_no_user_data(self, code: Enum_CauseCode, cause: Optional[Data_NoUserDataCause] = None, /, *,
+                                 tsn: int = 0,
+                                 **kwargs: Any) -> Schema_NoUserDataCause:
         """Make SCTP no user data error cause.
 
         Args:
@@ -4614,8 +4616,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             tsn=self._make_uint(tsn, bits=32, name=f'[Cause {code}] tsn'),
         )
 
-    def _make_cause_cookie_shutdown(self, code: 'Enum_CauseCode', cause: 'Optional[Data_CookieReceivedWhileShuttingDownCause]' = None, /,
-                                    **kwargs: 'Any') -> 'Schema_CookieReceivedWhileShuttingDownCause':
+    def _make_cause_cookie_shutdown(self, code: Enum_CauseCode, cause: Optional[Data_CookieReceivedWhileShuttingDownCause] = None, /,
+                                    **kwargs: Any) -> Schema_CookieReceivedWhileShuttingDownCause:
         """Make SCTP cookie received while shutting down error cause.
 
         Args:
@@ -4637,9 +4639,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             length=4,
         )
 
-    def _make_cause_restart_addr(self, code: 'Enum_CauseCode', cause: 'Optional[Data_RestartOfAnAssociationWithNewAddressesCause]' = None, /, *,
-                                 value: 'bytes' = b'',
-                                 **kwargs: 'Any') -> 'Schema_RestartOfAnAssociationWithNewAddressesCause':
+    def _make_cause_restart_addr(self, code: Enum_CauseCode, cause: Optional[Data_RestartOfAnAssociationWithNewAddressesCause] = None, /, *,
+                                 value: bytes = b'',
+                                 **kwargs: Any) -> Schema_RestartOfAnAssociationWithNewAddressesCause:
         """Make SCTP restart of an association with new addresses error cause.
 
         Args:
@@ -4667,10 +4669,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             value=value,
         )
 
-    def _make_cause_user_abort(self, code: 'Enum_CauseCode',
-                               cause: 'Optional[Data_UserInitiatedAbortCause]' = None, /, *,
-                               info: 'bytes' = b'',
-                               **kwargs: 'Any') -> 'Schema_UserInitiatedAbortCause':
+    def _make_cause_user_abort(self, code: Enum_CauseCode,
+                               cause: Optional[Data_UserInitiatedAbortCause] = None, /, *,
+                               info: bytes = b'',
+                               **kwargs: Any) -> Schema_UserInitiatedAbortCause:
         """Make SCTP user-initiated abort error cause.
 
         Args:
@@ -4697,9 +4699,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             info=info,
         )
 
-    def _make_cause_protocol_violation(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ProtocolViolationCause]' = None, /, *,
-                                       info: 'bytes' = b'',
-                                       **kwargs: 'Any') -> 'Schema_ProtocolViolationCause':
+    def _make_cause_protocol_violation(self, code: Enum_CauseCode, cause: Optional[Data_ProtocolViolationCause] = None, /, *,
+                                       info: bytes = b'',
+                                       **kwargs: Any) -> Schema_ProtocolViolationCause:
         """Make SCTP protocol violation error cause.
 
         Args:
@@ -4726,7 +4728,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             info=info,
         )
 
-    def _get_payload(self) -> 'bytes':
+    def _get_payload(self) -> bytes:
         """Get payload of the packet.
 
         SCTP has no payload field in its header schema -- user data travels
@@ -4743,8 +4745,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         """
         return self._payload
 
-    def _make_sctp_chunk(self, code: 'Enum_Chunk', chunk: 'Optional[Data_Chunk]' = None,
-                         **kwargs: 'Any') -> 'Schema_Chunk':
+    def _make_sctp_chunk(self, code: Enum_Chunk, chunk: Optional[Data_Chunk] = None,
+                         **kwargs: Any) -> Schema_Chunk:
         """Dispatch to the chunk constructor registered for ``code``.
 
         Args:
@@ -4786,7 +4788,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         chunk = self._fill_item(meth, chunk, positional=2)
         return _restore_padding(chunk, meth(code, chunk, **kwargs))
 
-    def _read_sctp_parameters(self, schemas: 'list[Schema_Parameter]') -> 'Parameters':
+    def _read_sctp_parameters(self, schemas: list[Schema_Parameter]) -> Parameters:
         """Read SCTP chunk parameter list.
 
         Args:
@@ -4818,7 +4820,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters.add(code, _keep_read(schema, meth(schema, parameters=parameters)))
         return parameters
 
-    def _make_sctp_parameters(self, parameters: 'list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes') -> 'list[Schema_Parameter | bytes]':  # pylint: disable=line-too-long
+    def _make_sctp_parameters(self, parameters: list[Schema_Parameter | tuple[Enum_Parameter | int, dict[str, Any]] | bytes] | Parameters | bytes) -> list[Schema_Parameter | bytes]:  # pylint: disable=line-too-long
         """Make chunk parameters for SCTP.
 
         Args:
@@ -4875,8 +4877,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameters_list.append(declared or self._make_sctp_parameter(code, parameter))
         return _last_item_only(parameters_list)
 
-    def _make_sctp_parameter(self, code: 'Enum_Parameter', parameter: 'Optional[Data_Parameter]' = None,
-                             **kwargs: 'Any') -> 'Schema_Parameter':
+    def _make_sctp_parameter(self, code: Enum_Parameter, parameter: Optional[Data_Parameter] = None,
+                             **kwargs: Any) -> Schema_Parameter:
         """Dispatch to the parameter constructor registered for ``code``.
 
         Args:
@@ -4914,7 +4916,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         parameter = self._fill_item(meth, parameter, positional=2)
         return _restore_padding(parameter, meth(code, parameter, **kwargs))
 
-    def _read_sctp_causes(self, schemas: 'list[Schema_ErrorCause]') -> 'Causes':
+    def _read_sctp_causes(self, schemas: list[Schema_ErrorCause]) -> Causes:
         """Read SCTP error cause list.
 
         Args:
@@ -4964,7 +4966,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             causes.add(code, _keep_read(schema, meth(schema, causes=causes)))
         return causes
 
-    def _make_sctp_causes(self, causes: 'list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes') -> 'list[Schema_ErrorCause | bytes]':  # pylint: disable=line-too-long
+    def _make_sctp_causes(self, causes: list[Schema_ErrorCause | tuple[Enum_CauseCode | int, dict[str, Any]] | bytes] | Causes | bytes) -> list[Schema_ErrorCause | bytes]:  # pylint: disable=line-too-long
         """Make error causes for SCTP.
 
         Args:
@@ -5021,8 +5023,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             causes_list.append(declared or self._make_sctp_cause(code, cause))
         return _last_item_only(causes_list)
 
-    def _make_sctp_cause(self, code: 'Enum_CauseCode', cause: 'Optional[Data_ErrorCause]' = None, /,
-                         **kwargs: 'Any') -> 'Schema_ErrorCause':
+    def _make_sctp_cause(self, code: Enum_CauseCode, cause: Optional[Data_ErrorCause] = None, /,
+                         **kwargs: Any) -> Schema_ErrorCause:
         """Dispatch to the error cause constructor registered for ``code``.
 
         Args:
@@ -5060,8 +5062,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         cause = self._fill_item(meth, cause, positional=2)
         return _restore_padding(cause, meth(code, cause, **kwargs))
 
-    def _make_nested_length(self, base: 'int', items: 'Sequence[Schema_Parameter | Schema_ErrorCause | bytes]',  # pylint: disable=line-too-long
-                            declared: 'Optional[int]' = None) -> 'int':
+    def _make_nested_length(self, base: int, items: Sequence[Schema_Parameter | Schema_ErrorCause | bytes],  # pylint: disable=line-too-long
+                            declared: Optional[int] = None) -> int:
         """Compute the length of a chunk carrying a nested parameter or error
         cause list.
 
@@ -5093,7 +5095,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             return declared if declared is not None and padded - 3 <= declared < padded else padded
         return padded - max(sizes[-1] - items[-1].length, 0)
 
-    def _make_param_types(self, types: 'Optional[list[Enum_Parameter | int]]') -> 'list[Enum_Parameter]':
+    def _make_param_types(self, types: Optional[list[Enum_Parameter | int]]) -> list[Enum_Parameter]:
         """Resolve a list of parameter types.
 
         Shared by :meth:`_make_param_addrtypes` and
@@ -5119,7 +5121,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         return [self._make_index(item, Enum_Parameter, bits=16, name='parameter type')
                 for item in types or []]
 
-    def _reread_chunk(self, octets: 'bytes') -> 'Optional[Data_Chunk]':
+    def _reread_chunk(self, octets: bytes) -> Optional[Data_Chunk]:
         """Read the octets of one chunk as a packet holding them alone reads them.
 
         Args:
@@ -5136,7 +5138,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         packet = type(self)(bytes(12) + octets)
         return next((chunk for _, chunk in packet.info.chunks.items(multi=True)), None)
 
-    def _reread_listed(self, chunk: 'Enum_Chunk | int', name: 'str', octets: 'bytes') -> 'Any':
+    def _reread_listed(self, chunk: Enum_Chunk | int, name: str, octets: bytes) -> Any:
         """Read the octets of one parameter or error cause as a chunk holding them alone reads them.
 
         Args:

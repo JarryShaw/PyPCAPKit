@@ -27,6 +27,8 @@ schema.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING
 
@@ -106,29 +108,29 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     #: from (:rfc:`2427#section-3`), against which a registrar checks one
     #: (:issue:`3777`). No enum names the NLPIDs, so its registrar takes a bare
     #: :class:`int` alone (:issue:`2511`).
-    __proto_bits__: 'ClassVar[int]' = 8
+    __proto_bits__: ClassVar[int] = 8
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Frame Relay Access Device"]':
+    def name(self) -> Literal["Frame Relay Access Device"]:
         """Name of current protocol."""
         return 'Frame Relay Access Device'
 
     @property
-    def alias(self) -> 'Literal["FRAD"]':
+    def alias(self) -> Literal["FRAD"]:
         """Acronym of corresponding protocol."""
         return 'FRAD'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.len
 
     @property
-    def protocol(self) -> 'int':  # type: ignore[override]
+    def protocol(self) -> int:  # type: ignore[override]
         """NLPID of next layer protocol."""
         return self._info.nlpid
 
@@ -137,11 +139,11 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["FRAD"]]':
+    def id(cls) -> tuple[Literal["FRAD"]]:
         """Index ID of the protocol."""
         return ('FRAD',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_FRAD':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_FRAD:  # pylint: disable=unused-argument
         """Read Frame Relay Access Device (FRAD) frame.
 
         Structure of a direct-NLPID ``FRAD`` frame, the common case:
@@ -228,18 +230,18 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
         return self._decode_next_layer(frad, _nlpid, length - _hdr_len)
 
     def make(self, *,
-             dlci: 'int' = 0,
-             cr: 'int' = 0,
-             fecn: 'int' = 0,
-             becn: 'int' = 0,
-             de: 'int' = 0,
-             control: 'int' = 0x03,
-             nlpid: 'int' = 0xCC,
-             pad: 'Optional[bool]' = None,
-             snap_oui: 'Optional[bytes]' = None,
-             snap_pid: 'Optional[int]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_FRAD':
+             dlci: int = 0,
+             cr: int = 0,
+             fecn: int = 0,
+             becn: int = 0,
+             de: int = 0,
+             control: int = 0x03,
+             nlpid: int = 0xCC,
+             pad: Optional[bool] = None,
+             snap_oui: Optional[bytes] = None,
+             snap_pid: Optional[int] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_FRAD:
         """Make (construct) packet data.
 
         Args:
@@ -339,7 +341,7 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
         )
 
     @classmethod
-    def register(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         r"""Register a new protocol class for an NLPID.
 
         Notes:
@@ -379,7 +381,7 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
         cls.__proto__[code] = entry
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -402,7 +404,7 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[10]':
+    def __length_hint__(self) -> Literal[10]:
         """Return an estimated length for the object.
 
         The longest form -- a SNAP-encapsulated header, 10 octets -- per the
@@ -418,8 +420,8 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     ##########################################################################
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -450,7 +452,7 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
             length = len(file_)
 
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
         empty = self._empty_next_layer(file_, length)
         if empty is not None:
             protocol = empty

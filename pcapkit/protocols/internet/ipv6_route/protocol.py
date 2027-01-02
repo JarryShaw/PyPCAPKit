@@ -24,6 +24,8 @@ Octets      Bits        Name                    Description
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet#Routing
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import functools
@@ -105,7 +107,7 @@ if TYPE_CHECKING:
 __all__ = ['IPv6_Route', 'SRHAuthStatus', 'SRHKey', 'SRHContext']
 
 
-def _common_prefix(octets: 'list[bytes]') -> 'bytes':
+def _common_prefix(octets: list[bytes]) -> bytes:
     """The leading octets every item of ``octets`` shares.
 
     Args:
@@ -123,7 +125,7 @@ def _common_prefix(octets: 'list[bytes]') -> 'bytes':
     return first
 
 
-def _rpl_last(route: 'Data_RPL', pad: 'int', padding: 'bytes') -> 'Optional[int]':
+def _rpl_last(route: Data_RPL, pad: int, padding: bytes) -> Optional[int]:
     """The item of ``route``, held without ``length``, that is ``Addresses[n]``.
 
     Args:
@@ -230,7 +232,7 @@ class SRHKey:
     ##########################################################################
 
     @property
-    def key(self) -> 'bytes':
+    def key(self) -> bytes:
         """Pre-shared key."""
         return self.__key__
 
@@ -238,7 +240,7 @@ class SRHKey:
     # Methods.
     ##########################################################################
 
-    def compute_hmac(self, text: 'bytes') -> 'bytes':
+    def compute_hmac(self, text: bytes) -> bytes:
         """Compute the HMAC of ``text`` (:rfc:`2104`), as :rfc:`8754#section-2.1.2.1` has it.
 
         Args:
@@ -254,7 +256,7 @@ class SRHKey:
     # Data models.
     ##########################################################################
 
-    def __init__(self, key_id: 'int', key: 'bytes', *, algorithm: 'str' = 'sha256') -> 'None':
+    def __init__(self, key_id: int, key: bytes, *, algorithm: str = 'sha256') -> None:
         if isinstance(key_id, bool) or not isinstance(key_id, int) or not 0 <= key_id <= 0xFFFFFFFF:
             raise ProtocolError(f'IPv6-Route: invalid HMAC Key ID: {key_id!r}')
         if not isinstance(key, (bytes, bytearray)):
@@ -274,7 +276,7 @@ class SRHKey:
         self.algorithm = algorithm
         self.__key__ = bytes(key)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the key, free of the key itself."""
         return f'<SRHKey key_id={self.key_id:#010x} algorithm={self.algorithm}>'
 
@@ -294,7 +296,7 @@ class SRHContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def keys(self) -> 'tuple[SRHKey, ...]':
+    def keys(self) -> tuple[SRHKey, ...]:
         """Registered keys."""
         return tuple(self.__keys__.values())
 
@@ -303,11 +305,11 @@ class SRHContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["IPv6_Route"]]':
+    def protocol(cls) -> tuple[Literal["IPv6_Route"]]:
         """Index ID of the protocol this context applies to."""
         return ('IPv6_Route',)
 
-    def register(self, key: 'SRHKey') -> 'None':
+    def register(self, key: SRHKey) -> None:
         """Add a key to the context.
 
         Args:
@@ -325,7 +327,7 @@ class SRHContext(ProtocolContext):
             raise ProtocolError(f'IPv6-Route: HMAC Key ID {key.key_id:#010x} already has a key')
         self.__keys__[key.key_id] = key
 
-    def match(self, key_id: 'int') -> 'Optional[SRHKey]':
+    def match(self, key_id: int) -> Optional[SRHKey]:
         """Find the key an HMAC Key ID names.
 
         Args:
@@ -341,12 +343,12 @@ class SRHContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *keys: 'SRHKey') -> 'None':
+    def __init__(self, *keys: SRHKey) -> None:
         self.__keys__ = {}  # type: dict[int, SRHKey]
         for key in keys:
             self.register(key)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, free of any key material."""
         return f'<SRHContext keys={len(self.__keys__)}>'
 
@@ -560,17 +562,17 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Routing Header for IPv6"]':
+    def name(self) -> Literal["Routing Header for IPv6"]:
         """Name of current protocol."""
         return 'Routing Header for IPv6'
 
     @property
-    def alias(self) -> 'Literal["IPv6-Route"]':
+    def alias(self) -> Literal["IPv6-Route"]:
         """Acronym of corresponding protocol."""
         return 'IPv6-Route'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol.
 
         The data model's ``length``, short of the octets
@@ -586,7 +588,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         return self._info.length - getattr(self, '_tail', 0)
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -598,7 +600,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         return self._next
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -610,7 +612,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         return super().protocol
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -625,8 +627,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, extension: 'bool' = False,  # pylint: disable=arguments-differ
-             **kwargs: 'Any') -> 'Data_IPv6_Route':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, extension: bool = False,  # pylint: disable=arguments-differ
+             **kwargs: Any) -> Data_IPv6_Route:  # pylint: disable=unused-argument
         """Read Routing Header for IPv6.
 
         Structure of IPv6-Route header [:rfc:`8200`][:rfc:`5095`]:
@@ -724,14 +726,14 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                                        packet=kwargs.get('packet'))
 
     def make(self, *,
-             dst: 'Optional[IPv6Address | str | int| bytes]' = None,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,
-             type: 'Enum_Routing | int' = Enum_Routing.Source_Route,
-             seg_left: 'int' = 0,
-             data: 'bytes | Data_IPv6_Route | Schema_RoutingType | dict[str, Any]' = b'\x00\x00\x00\x00',
-             hdr_ext_len: 'Optional[int]' = None,
-             payload: 'ProtocolBase | Schema | bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_IPv6_Route':
+             dst: Optional[IPv6Address | str | int| bytes] = None,
+             next: Enum_TransType | int = Enum_TransType.UDP,
+             type: Enum_Routing | int = Enum_Routing.Source_Route,
+             seg_left: int = 0,
+             data: bytes | Data_IPv6_Route | Schema_RoutingType | dict[str, Any] = b'\x00\x00\x00\x00',
+             hdr_ext_len: Optional[int] = None,
+             payload: ProtocolBase | Schema | bytes = b'',
+             **kwargs: Any) -> Schema_IPv6_Route:
         """Make (construct) packet data.
 
         Args:
@@ -872,7 +874,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
 
     @classmethod
-    def register_routing(cls, code: 'Enum_Routing', meth: 'str | tuple[TypeParser, TypeConstructor]') -> 'None':
+    def register_routing(cls, code: Enum_Routing, meth: str | tuple[TypeParser, TypeConstructor]) -> None:
         """Register a routing data parser.
 
         Args:
@@ -897,7 +899,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         cls.__routing__[code] = meth
 
     @classmethod
-    def register_srh_tlv(cls, code: 'Enum_SRHTLV', meth: 'str | tuple[TLVParser, TLVConstructor]') -> 'None':
+    def register_srh_tlv(cls, code: Enum_SRHTLV, meth: str | tuple[TLVParser, TLVConstructor]) -> None:
         """Register a Segment Routing Header TLV parser.
 
         Args:
@@ -924,7 +926,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         cls.__srh_tlv__[code] = meth
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IPv6_Route"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["IPv6_Route"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -934,7 +936,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         return ('IPv6_Route',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -957,15 +959,15 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
     }
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = ..., src_ip: 'Optional[IPv6Address]'= ...,
-                      dst_ip: 'Optional[IPv6Address]'= ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      extension: bool = ..., src_ip: Optional[IPv6Address]= ...,
+                      dst_ip: Optional[IPv6Address]= ..., **kwargs: Any) -> None: ...
 
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      extension: bool = False, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -996,7 +998,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # call super __post_init__
         super().__post_init__(file, length, extension=extension, **kwargs)  # type: ignore[arg-type]
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object.
 
         Eight octets: the four fixed ones and the type-specific data that
@@ -1010,7 +1012,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IPv6_Route') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IPv6_Route) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -1035,7 +1037,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         return {**super()._make_data(data), 'data': data}
 
     @staticmethod
-    def _make_hdr_ext_len(data_length: 'int') -> 'int':
+    def _make_hdr_ext_len(data_length: int) -> int:
         """Compute ``Hdr Ext Len`` for a type-specific data payload of ``data_length`` octets.
 
         Per :rfc:`8200#section-4.4`, ``Hdr Ext Len`` is the length of the
@@ -1064,7 +1066,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """
         return math.ceil(max(0, data_length - 4) / 8)
 
-    def _reread_route(self, octets: 'bytes', *, header: 'tuple[int, int, int, int]') -> 'Data_IPv6_Route':
+    def _reread_route(self, octets: bytes, *, header: tuple[int, int, int, int]) -> Data_IPv6_Route:
         """Read routing data as the header it closes reads it.
 
         Args:
@@ -1080,7 +1082,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """
         return type(self)(bytes(header) + octets, extension=True).info
 
-    def _read_data_type_none(self, schema: 'Schema_UnknownType', *, header: 'Schema_IPv6_Route') -> 'Data_UnknownType':
+    def _read_data_type_none(self, schema: Schema_UnknownType, *, header: Schema_IPv6_Route) -> Data_UnknownType:
         """Read IPv6-Route unknown type data.
 
         Structure of IPv6-Route unknown type data [:rfc:`8200`][:rfc:`5095`]:
@@ -1114,7 +1116,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return ipv6_route
 
-    def _read_data_type_src(self, schema: 'Schema_SourceRoute', *, header: 'Schema_IPv6_Route') -> 'Data_SourceRoute':
+    def _read_data_type_src(self, schema: Schema_SourceRoute, *, header: Schema_IPv6_Route) -> Data_SourceRoute:
         """Read IPv6-Route Source Route data.
 
         Structure of IPv6-Route Source Route data [:rfc:`5095`]:
@@ -1220,7 +1222,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             })
         return ipv6_route
 
-    def _read_data_type_2(self, schema: 'Schema_Type2', *, header: 'Schema_IPv6_Route') -> 'Data_Type2':
+    def _read_data_type_2(self, schema: Schema_Type2, *, header: Schema_IPv6_Route) -> Data_Type2:
         """Read IPv6-Route Type 2 data.
 
         Structure of IPv6-Route Type 2 data [:rfc:`6275`]:
@@ -1302,7 +1304,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             })
         return ipv6_route
 
-    def _read_data_type_rpl(self, schema: 'Schema_RPL', *, header: 'Schema_IPv6_Route') -> 'Data_RPL':
+    def _read_data_type_rpl(self, schema: Schema_RPL, *, header: Schema_IPv6_Route) -> Data_RPL:
         """Read IPv6-Route RPL Source data.
 
         Structure of IPv6-Route RPL Source data [:rfc:`6554`]:
@@ -1414,7 +1416,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return ipv6_route
 
-    def _read_data_type_srh(self, schema: 'Schema_SRH', *, header: 'Schema_IPv6_Route') -> 'Data_SRH':
+    def _read_data_type_srh(self, schema: Schema_SRH, *, header: Schema_IPv6_Route) -> Data_SRH:
         """Read IPv6-Route Segment Routing Header data.
 
         Structure of IPv6-Route Segment Routing Header data [:rfc:`8754`]:
@@ -1516,8 +1518,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return ipv6_route
 
-    def _read_data_type_crh(self, schema: 'Schema_CRH16 | Schema_CRH32', *,
-                            header: 'Schema_IPv6_Route') -> 'Data_CRH':
+    def _read_data_type_crh(self, schema: Schema_CRH16 | Schema_CRH32, *,
+                            header: Schema_IPv6_Route) -> Data_CRH:
         """Read IPv6-Route CRH-16 and CRH-32 data.
 
         Structure of IPv6-Route CRH-16 and CRH-32 data [:rfc:`9631`]:
@@ -1601,8 +1603,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return ipv6_route
 
-    def _read_srh_tlv_none(self, schema: 'Schema_UnknownTLV', *,
-                           tlvs: 'TLVs') -> 'Data_UnknownTLV':  # pylint: disable=unused-argument
+    def _read_srh_tlv_none(self, schema: Schema_UnknownTLV, *,
+                           tlvs: TLVs) -> Data_UnknownTLV:  # pylint: disable=unused-argument
         """Read IPv6-Route Segment Routing Header TLVs of no format of their own.
 
         Structure of IPv6-Route Segment Routing Header TLVs [:rfc:`8754`]:
@@ -1633,7 +1635,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return tlv
 
-    def _read_srh_tlv_pad(self, schema: 'Schema_PadTLV', *, tlvs: 'TLVs') -> 'Data_PadTLV':
+    def _read_srh_tlv_pad(self, schema: Schema_PadTLV, *, tlvs: TLVs) -> Data_PadTLV:
         """Read IPv6-Route Segment Routing Header padding TLVs.
 
         Structure of IPv6-Route Segment Routing Header padding TLVs
@@ -1712,8 +1714,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         )
         return tlv
 
-    def _read_srh_tlv_hmac(self, schema: 'Schema_HMACTLV', *,
-                           tlvs: 'TLVs') -> 'Data_HMACTLV':  # pylint: disable=unused-argument
+    def _read_srh_tlv_hmac(self, schema: Schema_HMACTLV, *,
+                           tlvs: TLVs) -> Data_HMACTLV:  # pylint: disable=unused-argument
         """Read IPv6-Route Segment Routing Header HMAC TLVs.
 
         Structure of IPv6-Route Segment Routing Header HMAC TLVs
@@ -1796,10 +1798,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             tlv.__update__(hmac_status=status)
         return tlv
 
-    def _make_data_type_none(self, type: 'Enum_Routing', route: 'Optional[Data_UnknownType]' = None, /, *,
-                             dst: 'Optional[IPv6Address]' = None,
-                             data: 'bytes' = b'\x00\x00\x00\x00',
-                             **kwargs: 'Any') -> 'Schema_UnknownType':
+    def _make_data_type_none(self, type: Enum_Routing, route: Optional[Data_UnknownType] = None, /, *,
+                             dst: Optional[IPv6Address] = None,
+                             data: bytes = b'\x00\x00\x00\x00',
+                             **kwargs: Any) -> Schema_UnknownType:
         """Make IPv6-Route unknown type data.
 
         Args:
@@ -1829,12 +1831,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             data=data,
         )
 
-    def _make_data_type_src(self, type: 'Enum_Routing', route: 'Optional[Data_SourceRoute]' = None, /, *,
-                            dst: 'Optional[IPv6Address]' = None,
-                            ip: 'Optional[list[IPv6Address | str | bytes | int]]' = None,
-                            reserved: 'bytes' = b'\x00\x00\x00\x00',
-                            padding: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_SourceRoute':
+    def _make_data_type_src(self, type: Enum_Routing, route: Optional[Data_SourceRoute] = None, /, *,
+                            dst: Optional[IPv6Address] = None,
+                            ip: Optional[list[IPv6Address | str | bytes | int]] = None,
+                            reserved: bytes = b'\x00\x00\x00\x00',
+                            padding: bytes = b'',
+                            **kwargs: Any) -> Schema_SourceRoute:
         """Make IPv6-Route Source Route data.
 
         Args:
@@ -1904,12 +1906,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             record_cut(schema, 'padding', len(padding))
         return schema
 
-    def _make_data_type_2(self, type: 'Enum_Routing', route: 'Optional[Data_Type2]' = None, /, *,
-                          dst: 'Optional[IPv6Address]' = None,
-                          ip: 'IPv6Address | str | bytes | int' = '::',
-                          reserved: 'bytes' = b'\x00\x00\x00\x00',
-                          padding: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_Type2':
+    def _make_data_type_2(self, type: Enum_Routing, route: Optional[Data_Type2] = None, /, *,
+                          dst: Optional[IPv6Address] = None,
+                          ip: IPv6Address | str | bytes | int = '::',
+                          reserved: bytes = b'\x00\x00\x00\x00',
+                          padding: bytes = b'',
+                          **kwargs: Any) -> Schema_Type2:
         """Make IPv6-Route Type 2 data.
 
         Args:
@@ -1975,12 +1977,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             record_cut(schema, 'ip', max(span - 8, 0))
         return schema
 
-    def _make_data_type_rpl(self, type: 'Enum_Routing', route: 'Optional[Data_RPL]' = None, /, *,
-                            dst: 'Optional[IPv6Address]' = None,
-                            ip: 'Optional[list[IPv6Address | str | bytes | int]]' = None,
-                            reserved: 'int' = 0,
-                            padding: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_RPL':
+    def _make_data_type_rpl(self, type: Enum_Routing, route: Optional[Data_RPL] = None, /, *,
+                            dst: Optional[IPv6Address] = None,
+                            ip: Optional[list[IPv6Address | str | bytes | int]] = None,
+                            reserved: int = 0,
+                            padding: bytes = b'',
+                            **kwargs: Any) -> Schema_RPL:
         """Make IPv6-Route RPL Source data.
 
         Args:
@@ -2129,15 +2131,15 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
     @_computes('last_entry')
     @keyword_aliases({'flags': {'oam': 'oam', 'unassigned': 'unassigned'}})
-    def _make_data_type_srh(self, type: 'Enum_Routing', route: 'Optional[Data_SRH]' = None, /, *,
-                            dst: 'Optional[IPv6Address]' = None,
-                            last_entry: 'Optional[int]' = None,
-                            oam: 'bool' = False,
-                            unassigned: 'int' = 0,
-                            tag: 'int' = 0,
-                            segments: 'Optional[list[IPv6Address | str | bytes | int]]' = None,
-                            tlvs: 'Optional[list[Schema_TLV | tuple[Enum_SRHTLV | int, dict[str, Any]] | bytes] | TLVs]' = None,  # pylint: disable=line-too-long
-                            **kwargs: 'Any') -> 'Schema_SRH':
+    def _make_data_type_srh(self, type: Enum_Routing, route: Optional[Data_SRH] = None, /, *,
+                            dst: Optional[IPv6Address] = None,
+                            last_entry: Optional[int] = None,
+                            oam: bool = False,
+                            unassigned: int = 0,
+                            tag: int = 0,
+                            segments: Optional[list[IPv6Address | str | bytes | int]] = None,
+                            tlvs: Optional[list[Schema_TLV | tuple[Enum_SRHTLV | int, dict[str, Any]] | bytes] | TLVs] = None,  # pylint: disable=line-too-long
+                            **kwargs: Any) -> Schema_SRH:
         """Make IPv6-Route Segment Routing Header data.
 
         Args:
@@ -2212,10 +2214,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             tlvs=self._make_srh_tlvs([] if tlvs is None else tlvs)[0],
         )
 
-    def _make_data_type_crh(self, type: 'Enum_Routing', route: 'Optional[Data_CRH]' = None, /, *,
-                            dst: 'Optional[IPv6Address]' = None,
-                            sids: 'Optional[list[int]]' = None,
-                            **kwargs: 'Any') -> 'Schema_CRH16 | Schema_CRH32':
+    def _make_data_type_crh(self, type: Enum_Routing, route: Optional[Data_CRH] = None, /, *,
+                            dst: Optional[IPv6Address] = None,
+                            sids: Optional[list[int]] = None,
+                            **kwargs: Any) -> Schema_CRH16 | Schema_CRH32:
         """Make IPv6-Route CRH-16 and CRH-32 data.
 
         Args:
@@ -2249,9 +2251,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             return Schema_CRH16(sids=sids_val)
         return Schema_CRH32(sids=sids_val)
 
-    def _make_srh_tlv_none(self, code: 'Enum_SRHTLV', tlv: 'Optional[Data_UnknownTLV]' = None, *,
-                           data: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_UnknownTLV':
+    def _make_srh_tlv_none(self, code: Enum_SRHTLV, tlv: Optional[Data_UnknownTLV] = None, *,
+                           data: bytes = b'',
+                           **kwargs: Any) -> Schema_UnknownTLV:
         """Make IPv6-Route Segment Routing Header TLVs of no format of their own.
 
         Args:
@@ -2281,10 +2283,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             data=bytes(data),
         )
 
-    def _make_srh_tlv_pad(self, code: 'Enum_SRHTLV', tlv: 'Optional[Data_PadTLV]' = None, *,
-                          length: 'Optional[int]' = None,
-                          padding: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_PadTLV':
+    def _make_srh_tlv_pad(self, code: Enum_SRHTLV, tlv: Optional[Data_PadTLV] = None, *,
+                          length: Optional[int] = None,
+                          padding: bytes = b'',
+                          **kwargs: Any) -> Schema_PadTLV:
         """Make IPv6-Route Segment Routing Header padding TLVs.
 
         Args:
@@ -2341,12 +2343,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             padding=bytes(padding),
         )
 
-    def _make_srh_tlv_hmac(self, code: 'Enum_SRHTLV', tlv: 'Optional[Data_HMACTLV]' = None, *,
-                           dst_disabled: 'bool' = False,
-                           reserved: 'int' = 0,
-                           key_id: 'int' = 0,
-                           hmac: 'bytes' = b'',  # pylint: disable=redefined-outer-name
-                           **kwargs: 'Any') -> 'Schema_HMACTLV':
+    def _make_srh_tlv_hmac(self, code: Enum_SRHTLV, tlv: Optional[Data_HMACTLV] = None, *,
+                           dst_disabled: bool = False,
+                           reserved: int = 0,
+                           key_id: int = 0,
+                           hmac: bytes = b'',  # pylint: disable=redefined-outer-name
+                           **kwargs: Any) -> Schema_HMACTLV:
         """Make IPv6-Route Segment Routing Header HMAC TLVs.
 
         Args:
@@ -2395,7 +2397,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             hmac=bytes(hmac),
         )
 
-    def _read_srh_tlvs(self, schema: 'Schema_SRH', *, header: 'Schema_IPv6_Route') -> 'TLVs':  # pylint: disable=unused-argument
+    def _read_srh_tlvs(self, schema: Schema_SRH, *, header: Schema_IPv6_Route) -> TLVs:  # pylint: disable=unused-argument
         """Read IPv6-Route Segment Routing Header TLVs.
 
         Args:
@@ -2465,7 +2467,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             offset += srh_tlv_length(tlv)
         return tlvs
 
-    def _make_srh_tlvs(self, tlvs: 'list[Schema_TLV | tuple[Enum_SRHTLV | int, dict[str, Any]] | bytes] | TLVs') -> 'tuple[list[Schema_TLV | bytes], int]':  # pylint: disable=line-too-long
+    def _make_srh_tlvs(self, tlvs: list[Schema_TLV | tuple[Enum_SRHTLV | int, dict[str, Any]] | bytes] | TLVs) -> tuple[list[Schema_TLV | bytes], int]:  # pylint: disable=line-too-long
         """Make IPv6-Route Segment Routing Header TLVs.
 
         Args:
@@ -2581,7 +2583,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         total_length += pad_len
         return tlvs_list, total_length
 
-    def _make_srh_pad_tlvs(self, offset: 'int') -> 'tuple[list[Schema_PadTLV], int]':
+    def _make_srh_pad_tlvs(self, offset: int) -> tuple[list[Schema_PadTLV], int]:
         """Make the padding TLVs needed to align a Segment Routing Header to 8 octets.
 
         Args:
@@ -2605,7 +2607,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             return [self._make_srh_tlv_pad(Enum_SRHTLV.Pad1_TLV)], pad_len  # type: ignore[arg-type]
         return [self._make_srh_tlv_pad(Enum_SRHTLV.PadN_TLV, length=pad_len)], pad_len  # type: ignore[arg-type]
 
-    def _reread_srh_tlv(self, octets: 'bytes') -> 'Optional[Data_TLV]':
+    def _reread_srh_tlv(self, octets: bytes) -> Optional[Data_TLV]:
         """Read the octets of one TLV as a Segment Routing Header holding them alone reads them.
 
         Args:
@@ -2624,7 +2626,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         header = type(self)(fixed + bytes(16) + area, extension=True)
         return next((tlv for _, tlv in cast('Data_SRH', header.info).tlvs.items(multi=True)), None)
 
-    def _verify_hmac(self, ip: 'IPv6') -> 'None':
+    def _verify_hmac(self, ip: IPv6) -> None:
         """Verify the HMAC TLVs of a Segment Routing Header over the IPv6 layer ``ip`` that carries it.
 
         ``ip`` calls this once parsed, for each Routing header it carries. Each
