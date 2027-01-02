@@ -2026,6 +2026,45 @@ class DependencyGateScanTests(DependencyGateScanCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
+    def test_a_def_with_a_default_or_forwarding_is_inlined(self) -> None:
+        """A ``def`` or ``lambda`` returning a ``getattr`` call inlines where a default, a keyword or a keyword-only
+        parameter fills what the call gives, and one whose one ``return`` forwards to such a callable, defined
+        before or after it, inlines too, so a call by ``mock`` gets ``mock.patch``; an argument it never reads is
+        kept (#4520)."""
+        probe = 'import builtins\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+        target = "(__name__ + '.N', 'yaml').start()"
+        wrapper = "def g(o):\n    return getattr(o, 'patch')\n\n\n"
+        refused = {
+            'a default': f"def g(o, d=None):\n    return getattr(o, 'patch')\n\n\ng(mock){target}",
+            'a default naming patch': f"def g(o, n='patch'):\n    return getattr(o, n)\n\n\ng(mock){target}",
+            'a keyword-only default': f"def g(o, *, d=None):\n    return getattr(o, 'patch')\n\n\ng(mock){target}",
+            'a keyword': f"def g(o, n):\n    return getattr(o, n)\n\n\ng(mock, n='patch'){target}",
+            'a lambda with a default': f"g = lambda o, d=None: getattr(o, 'patch')\ng(mock){target}",
+            'a forwarding def': f'{wrapper}def k(o):\n    return g(o)\n\n\nk(mock){target}',
+            'a forwarding def above it': f'def k(o):\n    return g(o)\n\n\n{wrapper}k(mock){target}',
+            'two forwarding defs': (f'{wrapper}def k(o):\n    return g(o)\n\n\ndef j(o):\n    return k(o)\n\n\n'
+                                    f'j(mock){target}'),
+            'a forwarding lambda': f'{wrapper}k = lambda o: g(o)\nk(mock){target}',
+            'a patch given to a default': ("def g(o, d=None):\n    return getattr(o, 'len')\n\n\n"
+                                           f'x = g(builtins, d=mock.patch{target})'),
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'a default': "def g(o, d=None):\n    return getattr(o, 'len')\n\n\nx = g(builtins)",
+            'a default naming len': "def g(o, n='len'):\n    return getattr(o, n)\n\n\nx = g(builtins)",
+            'a keyword': "def g(o, n):\n    return getattr(o, n)\n\n\nx = g(builtins, n='len')",
+            'a forwarding def': ("def g(o):\n    return getattr(o, 'len')\n\n\ndef k(o):\n    return g(o)\n\n\n"
+                                 'x = k(builtins)'),
+            'a def forwarding to itself': 'def k(o):\n    return k(o)\n\n\nx = k(builtins)',
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
     def test_a_setattr_through_a_rewritten_call_and_the_audit_rows_are_read(self) -> None:
         """A ``setattr`` of the module through a display item, ``functools.partial``, ``map``, a ``lambda`` called
         in place or a ``def`` returning it, a class's ``__setattr__`` given the module, a ``getattr`` off

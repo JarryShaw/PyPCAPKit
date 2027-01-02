@@ -4355,9 +4355,31 @@ class _Items(_Keeping):
         return item
 
 
+def _call_given(spec: 'ast.arguments',
+                call: 'ast.Call') -> 'Optional[tuple[dict[str, ast.expr], dict[str, ast.expr]]]':
+    """What ``call`` gives each parameter of ``spec``, by position or keyword, and the default of each it gives
+    none; :data:`None` where it gives any through ``*`` or ``**``, one ``spec`` does not take, or too few, or where
+    ``spec`` takes ``*`` or ``**`` (#4520)."""
+    positional = [arg.arg for arg in (*spec.posonlyargs, *spec.args)]
+    if (spec.vararg or spec.kwarg or len(call.args) > len(positional) or _starred_call(call)):
+        return None
+    given = dict(zip(positional, call.args))
+    named = {arg.arg for arg in (*spec.args, *spec.kwonlyargs)}
+    for keyword in call.keywords:
+        if keyword.arg not in named or keyword.arg in given:
+            return None
+        given[keyword.arg] = keyword.value  # type: ignore[index]
+    defaults = dict(zip(positional[len(positional) - len(spec.defaults):], spec.defaults))
+    defaults.update((arg.arg, default) for arg, default in zip(spec.kwonlyargs, spec.kw_defaults) if default)
+    missing = [name for name in (*positional, *(arg.arg for arg in spec.kwonlyargs)) if name not in given]
+    if any(name not in defaults for name in missing):
+        return None
+    return given, {name: defaults[name] for name in missing}
+
+
 class _Substituted(ast.NodeTransformer):
-    """A ``lambda``'s body with each of its parameters, by name, replaced by what a call in place gives it, the
-    names it replaces in :attr:`used`."""
+    """A ``lambda``'s body with each of its parameters, by name, replaced by what a call in place gives it or by
+    its default (:func:`_call_given`), the names it replaces in :attr:`used`."""
 
     def __init__(self, given: 'dict[str, ast.expr]') -> 'None':
         self.given = given
@@ -4386,10 +4408,14 @@ class _Getattrs(_Keeping):
             or isinstance(values[0], ast.Attribute) and values[0].attr == '__getattribute__'  # as called so (#4511)
             or isinstance(values[0], ast.Attribute) and _patch_method(
                 ast.Call(func=values[0], args=[], keywords=[]), self.patchers))}  # type: dict[str, ast.expr]
-        for statement in tree.body:
-            name, made = self.wrapper(statement)
-            if made is not None and len(bound.get(name, ())) == 1:
-                self.bound[name] = made
+        found = True
+        while found:  # a def forwarding to one defined below it too (#4520)
+            found = False
+            for statement in tree.body:
+                name, made = self.wrapper(statement)
+                if made is not None and len(bound.get(name, ())) == 1 and name not in self.bound:
+                    self.bound[name] = made
+                    found = True
         self.expanding = set()  # type: set[str]
         self.statics = _statics(bound)
         self.spaces = {name: values[0] for name, values in bound.items()
@@ -4397,9 +4423,10 @@ class _Getattrs(_Keeping):
 
     def wrapper(self, statement: 'ast.stmt') -> 'tuple[str, Optional[ast.Lambda]]':
         """The name ``statement`` binds and, where it binds that name to a ``lambda`` or a ``def`` whose whole body
-        returns ``getattr`` or a call of it, or ``setattr`` or ``delattr`` (#4239), that callable as a ``lambda``,
-        which :meth:`called` inlines; a statement :class:`_Keeping` kept in the body stays there, where the scan
-        reads it (#4516)."""
+        returns ``getattr`` or a call of it, or ``setattr`` or ``delattr`` (#4239), or another such callable, by a
+        name :attr:`bound` already holds, or a call of it (#4520), that callable as a ``lambda``, which
+        :meth:`called` inlines; a statement :class:`_Keeping` kept in the body stays there, where the scan reads it
+        (#4516)."""
         if isinstance(statement, ast.FunctionDef) and not statement.decorator_list:
             body = [part for part in statement.body if not getattr(part, 'kept', False)
                     and not (isinstance(part, ast.Expr) and isinstance(part.value, ast.Constant))]
@@ -4413,7 +4440,8 @@ class _Getattrs(_Keeping):
         value = getattr(made, 'body', None)  # type: Optional[ast.expr]
         returned = value.func if isinstance(value, ast.Call) else value
         if made is None or returned is None or not (self.held(returned, 'getattr') or _dotted(
-                made.body).rpartition('.')[2] in ('setattr', 'delattr')):
+                made.body).rpartition('.')[2] in ('setattr', 'delattr') or isinstance(returned, ast.Name)
+                and isinstance(self.bound.get(returned.id), ast.Lambda)):
             return name, None
         return name, copy.deepcopy(made)
 
@@ -4471,16 +4499,14 @@ class _Getattrs(_Keeping):
         read through, in place, is an attribute of is kept (:class:`_Keeping`), as are the items of ``map`` given an
         empty display, whose callable it calls on none (#4516)."""
         if isinstance(maker, ast.Lambda):
-            spec = maker.args
-            names = [arg.arg for arg in (*spec.posonlyargs, *spec.args)]
-            if (not (spec.vararg or spec.kwarg or spec.kwonlyargs or spec.defaults or node.keywords)
-                    and len(names) == len(node.args) and not any(isinstance(arg, ast.Starred) for arg in node.args)):
-                given = dict(zip(names, node.args))
-                substituted = _Substituted(given)
-                found = substituted.visit(copy.deepcopy(maker.body))
-                self.drop(arg for name, arg in given.items() if name not in substituted.used)
-                return found
-            return node
+            parameters = _call_given(maker.args, node)  # a default, a keyword or a keyword-only one too (#4520)
+            if parameters is None:
+                return node
+            given, defaulted = parameters
+            substituted = _Substituted({**given, **defaulted})
+            found = substituted.visit(copy.deepcopy(maker.body))
+            self.drop(arg for name, arg in given.items() if name not in substituted.used)
+            return found
         made = self.made(maker) if isinstance(maker, ast.Call) else ''
         owner = _owner(maker.func) if made and maker is node.func else []  # type: ignore[attr-defined]
         if made == 'partial':
