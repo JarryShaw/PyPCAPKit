@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP Finite State Machine Error Subcodes**,
 which is automatically generating :class:`pcapkit.const.bgp.fsm_error.FSMError`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

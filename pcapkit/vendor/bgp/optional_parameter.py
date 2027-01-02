@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP OPEN Optional Parameter Types**,
 which is automatically generating :class:`pcapkit.const.bgp.optional_parameter.OptionalParameter`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

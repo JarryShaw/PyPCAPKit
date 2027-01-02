@@ -11,6 +11,8 @@ The crawler reads :data:`DATA` rather than a URL: :rfc:`1163#section-4.5`
 defines Error Codes 1 to 6 alone, which BGP-3 keeps (:rfc:`1267#section-4.5`);
 the IANA registry :class:`~pcapkit.const.bgp.error_code.ErrorCode` is BGP-4's.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

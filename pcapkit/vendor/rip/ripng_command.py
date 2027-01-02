@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **RIPng Commands**,
 which is automatically generating :class:`pcapkit.const.rip.ripng_command.RIPngCommand`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

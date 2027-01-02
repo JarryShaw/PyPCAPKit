@@ -8,6 +8,11 @@ This module contains the vendor crawler for **ICMP Destination Unreachable
 Codes**, which is automatically generating
 :class:`pcapkit.const.icmp.destination_unreachable_code.DestinationUnreachableCode`.
 
+.. versionchanged:: 1.13.0
+
+   Subclasses :class:`~pcapkit.vendor.icmp.type.Type`, so the Unassigned fill
+   is generated after IANA's ranges rather than ahead of them (:issue:`3778`).
+
 """
 
 from pcapkit.vendor.icmp.type import Type

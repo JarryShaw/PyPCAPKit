@@ -37,8 +37,6 @@ It defines packet types 1 to 5 alone (Section A.2) and AuType 0 and 1 alone
 IANA registries. Its Authentication field is kept as captured: the cryptographic
 authentication of :rfc:`2328#appendix-D.3` is OSPFv2's.
 
-.. versionadded:: 1.8.1
-
 .. autoclass:: pcapkit.protocols.application.ospfv1.protocol.OSPFv1
    :no-members:
    :show-inheritance:

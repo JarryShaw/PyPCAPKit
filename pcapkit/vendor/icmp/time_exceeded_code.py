@@ -8,6 +8,11 @@ This module contains the vendor crawler for **ICMP Time Exceeded Codes**,
 which is automatically generating
 :class:`pcapkit.const.icmp.time_exceeded_code.TimeExceededCode`.
 
+.. versionchanged:: 1.13.0
+
+   Subclasses :class:`~pcapkit.vendor.icmp.type.Type`, so the Unassigned fill
+   is generated after IANA's ranges rather than ahead of them (:issue:`3778`).
+
 """
 
 from pcapkit.vendor.icmp.type import Type

@@ -11,6 +11,8 @@ The crawler reads :data:`DATA` rather than a URL: :rfc:`1105#section-3.1`
 defines Types 1 to 5; IANA's BGP registries are BGP-4's, whose Type 5 is
 ROUTE-REFRESH (:rfc:`2918`).
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

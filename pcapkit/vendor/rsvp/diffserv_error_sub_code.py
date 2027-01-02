@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 27 Diffserv Error
 which is automatically generating
 :class:`pcapkit.const.rsvp.diffserv_error_sub_code.DiffservErrorSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

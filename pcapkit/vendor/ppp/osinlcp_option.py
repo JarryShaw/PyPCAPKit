@@ -14,6 +14,8 @@ NBFCP, SDCP and TNCP inherit this one: where a registry lists no unassigned rang
 Unassigned, and where it lists no type 0, :meth:`OSINLCPOption.request` adds
 the Vendor-Specific option :rfc:`2153#section-2.1` gives every control protocol.
 
+.. versionadded:: 1.13.0
+
 """
 
 import csv

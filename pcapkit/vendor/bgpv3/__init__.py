@@ -15,6 +15,8 @@ include:
 
 .. [*] https://datatracker.ietf.org/doc/html/rfc1267#section-4.5
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.bgpv3.open_message_error import OpenMessageError as BGPv3_OpenMessageError

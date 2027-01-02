@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **RSVP Message Types**, which is
 automatically generating :class:`pcapkit.const.rsvp.message_type.MessageType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

@@ -30,8 +30,6 @@ which implements the extractor for PPP over Ethernet
 The Code tells the stages apart: a discovery packet carries tags and no next
 layer, and a session packet a PPP frame.
 
-.. versionadded:: 1.7.0
-
 .. autoclass:: pcapkit.protocols.link.pppoe.protocol.PPPoE
    :no-members:
    :show-inheritance:

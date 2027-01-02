@@ -12,6 +12,8 @@ these values. A value is the Type of a Configuration Option of the PPP
 Multiplexing Network Control Protocol (:rfc:`3153#section-2`), or type 0, the
 Vendor-Specific option :rfc:`2153#section-2.1` gives every control protocol.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

@@ -35,8 +35,6 @@ the Legacy Nak, MD5-Challenge and Expanded Types by its format
 octets past the Length are the trailer, which :rfc:`3748#section-4.1` ignores as
 padding.
 
-.. versionadded:: 1.12.0
-
 .. autoclass:: pcapkit.protocols.link.eap.protocol.EAP
    :no-members:
    :show-inheritance:

@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **RIP Commands**,
 which is automatically generating :class:`pcapkit.const.rip.command.Command`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

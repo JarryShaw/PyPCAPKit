@@ -69,8 +69,6 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
        click T "rsvp.html#pcapkit.protocols.application.rsvp.protocol.RSVP.__message__"
        click C "rsvp.html#pcapkit.protocols.application.rsvp.protocol.RSVP.__object__"
 
-.. versionadded:: 1.13.0
-
 .. autoclass:: pcapkit.protocols.application.rsvp.protocol.RSVP
    :no-members:
    :show-inheritance:

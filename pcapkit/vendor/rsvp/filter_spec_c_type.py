@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 10
 FILTER_SPEC**, which is automatically generating
 :class:`pcapkit.const.rsvp.filter_spec_c_type.FilterSpecCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

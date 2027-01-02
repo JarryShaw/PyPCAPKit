@@ -11,6 +11,8 @@ A value is the Type of a Configuration Option of the TRILL Network Control
 Protocol, which defines none but type 0, the Vendor-Specific option of
 :rfc:`2153#section-2.1` (:rfc:`6361#section-5`).
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption

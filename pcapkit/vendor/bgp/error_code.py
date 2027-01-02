@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP Error (Notification) Codes**,
 which is automatically generating :class:`pcapkit.const.bgp.error_code.ErrorCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

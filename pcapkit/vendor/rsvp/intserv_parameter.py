@@ -8,6 +8,8 @@ This module contains the vendor crawler for **Integrated Services Parameter
 Names**, which is automatically generating
 :class:`pcapkit.const.rsvp.intserv_parameter.IntServParameter`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.intserv_service import IntServService

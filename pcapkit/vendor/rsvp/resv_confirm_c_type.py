@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 15
 RESV_CONFIRM**, which is automatically generating
 :class:`pcapkit.const.rsvp.resv_confirm_c_type.ResvConfirmCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

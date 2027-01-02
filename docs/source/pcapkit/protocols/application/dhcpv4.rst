@@ -12,8 +12,6 @@ Dynamic Host Configuration Protocol (DHCP) messages [:rfc:`2131`], laid out as
 hold options too where the Option Overload option says so
 (:rfc:`2131#section-4.1`).
 
-.. versionadded:: 1.10.0
-
 .. autoclass:: pcapkit.protocols.application.dhcpv4.protocol.DHCPv4
    :no-members:
    :show-inheritance:

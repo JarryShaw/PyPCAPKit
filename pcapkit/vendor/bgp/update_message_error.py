@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP UPDATE Message Error Subcodes**,
 which is automatically generating :class:`pcapkit.const.bgp.update_message_error.UpdateMessageError`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

@@ -39,8 +39,6 @@ looked up by (NTCIP 2201 v01.15 section 2.2.4):
        AID -->|"0x41"| PORTS["t2.srcport and t2.dstport, then the<br/>upper layer PDU, at t2.dstport"]
        AID -->|"any other"| RAW["warned of, the octets<br/>after it kept Raw"]
 
-.. versionadded:: 1.13.0
-
 .. autoclass:: pcapkit.protocols.transport.t2.protocol.T2
    :no-members:
    :show-inheritance:

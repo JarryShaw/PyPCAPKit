@@ -13,6 +13,8 @@ with the class it belongs to, which the docstring of each crawler built from one
 repeats. Those crawlers inherit this one, and with it the fallback resolving a
 C-Type its registry does not list as ``Unassigned``.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

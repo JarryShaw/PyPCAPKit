@@ -25,8 +25,6 @@ EtherType ``0x888E`` carries it. The Packet Body of an EAPOL-EAP PDU is an
 :class:`~pcapkit.protocols.link.eap.protocol.EAP` packet, and that of any other
 Packet Type is kept as octets. The octets past the Packet Body are the trailer.
 
-.. versionadded:: 1.12.0
-
 .. autoclass:: pcapkit.protocols.link.eapol.protocol.EAPOL
    :no-members:
    :show-inheritance:

@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 14
 POLICY_DATA**, which is automatically generating
 :class:`pcapkit.const.rsvp.policy_data_c_type.PolicyDataCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

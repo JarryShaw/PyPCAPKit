@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **RIP Address Family Identifiers**,
 which is automatically generating :class:`pcapkit.const.rip.address_family.AddressFamily`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from typing import TYPE_CHECKING

@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 9
 FLOWSPEC**, which is automatically generating
 :class:`pcapkit.const.rsvp.flowspec_c_type.FlowspecCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

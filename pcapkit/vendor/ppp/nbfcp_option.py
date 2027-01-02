@@ -12,6 +12,8 @@ A value is the Type of a Configuration Option of the NBF Control Protocol
 :rfc:`2153`, which defines it as the Vendor-Specific option of every control
 protocol (:rfc:`2153#section-2.1`), so :meth:`NBFCPOption.request` names it so.
 
+.. versionadded:: 1.13.0
+
 """
 
 from typing import TYPE_CHECKING

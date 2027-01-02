@@ -83,8 +83,6 @@ member, and one from 16 on as an :class:`int`, as no registry names it. The data
 of a Format C or D entry, split by its S bit, is read as one :class:`int`, of 20
 and 30 bits, as :rfc:`9994#section-13.2.1` counts them.
 
-.. versionadded:: 1.13.0
-
 .. autoclass:: pcapkit.protocols.link.mpls.protocol.MPLS
    :no-members:
    :show-inheritance:

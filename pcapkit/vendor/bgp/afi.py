@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **Address Family Numbers**,
 which is automatically generating :class:`pcapkit.const.bgp.afi.AFI`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

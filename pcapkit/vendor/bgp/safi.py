@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **Subsequent Address Family Identifiers (SAFI)**,
 which is automatically generating :class:`pcapkit.const.bgp.safi.SAFI`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

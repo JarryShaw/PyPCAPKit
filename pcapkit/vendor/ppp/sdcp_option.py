@@ -10,6 +10,8 @@ which is automatically generating :class:`pcapkit.const.ppp.sdcp_option.SDCPOpti
 A value is the Type of a Configuration Option of the Serial Data Control Protocol
 (:rfc:`1963#section-4`).
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption

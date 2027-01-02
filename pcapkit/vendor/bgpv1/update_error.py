@@ -11,6 +11,8 @@ The crawler reads :data:`DATA` rather than a URL: :rfc:`1105#section-3.5`
 defines the subcodes 1 to 8 of an update error, a 16-bit field; IANA's BGP
 registries are BGP-4's.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

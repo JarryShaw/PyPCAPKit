@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 34 Reroute**, whi
 is automatically generating
 :class:`pcapkit.const.rsvp.reroute_sub_code.RerouteSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

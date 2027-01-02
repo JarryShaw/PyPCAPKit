@@ -55,8 +55,6 @@ Where the PDU comes from, and where its information field goes:
        SNAP -->|"any other: the OUI and the PID"| PID{"SNAP.__pid__"}
        PID -->|"no entry"| RAW
 
-.. versionadded:: 1.9.0
-
 .. autoclass:: pcapkit.protocols.link.llc.protocol.LLC
    :no-members:
    :show-inheritance:

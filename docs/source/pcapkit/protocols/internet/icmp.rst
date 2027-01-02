@@ -572,8 +572,6 @@ Header Schemas
 
 .. module:: pcapkit.protocols.internet.icmp.schema
 
-.. versionadded:: 1.13.0
-
 .. autoclass:: pcapkit.protocols.internet.icmp.schema.Extension
    :members:
    :show-inheritance:
@@ -702,8 +700,6 @@ Data Models
 -----------
 
 .. module:: pcapkit.protocols.internet.icmp.data
-
-.. versionadded:: 1.13.0
 
 .. autoclass:: pcapkit.protocols.internet.icmp.data.Extension
    :members:

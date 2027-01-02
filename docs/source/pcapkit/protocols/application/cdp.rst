@@ -27,8 +27,6 @@ networks, each with a one-octet mask. A malformed field is warned of and kept as
 octets, and refused on construction. Under :envvar:`PCAPKIT_CHECKSUM_VERIFY`, a packet
 the capture cut reports its checksum truncated rather than wrong.
 
-.. versionadded:: 1.13.0
-
 .. autoclass:: pcapkit.protocols.application.cdp.protocol.CDP
    :no-members:
    :show-inheritance:

@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 39 VCAT Call
 Management**, which is automatically generating
 :class:`pcapkit.const.rsvp.vcat_call_management_sub_code.VCATCallManagementSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

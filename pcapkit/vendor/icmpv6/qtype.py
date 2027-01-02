@@ -10,6 +10,8 @@ which is automatically generating :class:`pcapkit.const.icmpv6.qtype.Qtype`.
 The registry lists values up to 255 only, but a Qtype is two octets: a value
 past its listing resolves as ``Unassigned`` too.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

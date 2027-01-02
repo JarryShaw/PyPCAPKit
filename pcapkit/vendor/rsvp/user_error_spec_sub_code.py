@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 33 User Error Spe
 which is automatically generating
 :class:`pcapkit.const.rsvp.user_error_spec_sub_code.UserErrorSpecSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

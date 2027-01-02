@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **RIP Authentication Types**,
 which is automatically generating :class:`pcapkit.const.rip.authentication.Authentication`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

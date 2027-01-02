@@ -82,8 +82,6 @@ message's AVPs, is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
    The parsed message appears under ``l2tp``, as an L2TPv2 one does: see
    :attr:`~pcapkit.protocols.link.l2tp.protocol.L2TP.info_name`.
 
-.. versionadded:: 1.12.0
-
 .. autoclass:: pcapkit.protocols.link.l2tpv3.protocol.L2TPv3
    :no-members:
    :show-inheritance:

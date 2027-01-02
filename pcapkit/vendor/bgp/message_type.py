@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP Message Types**,
 which is automatically generating :class:`pcapkit.const.bgp.message_type.MessageType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Class Types or C-Types - 7
 SCOPE**, which is automatically generating
 :class:`pcapkit.const.rsvp.scope_c_type.ScopeCType`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.session_c_type import SessionCType

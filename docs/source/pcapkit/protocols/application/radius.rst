@@ -41,8 +41,6 @@ with its Tag octet ``0`` (:rfc:`2868#section-3.1`).
 A capture cut inside an attribute keeps the attributes before it, and that
 attribute's octets as ``remainder``, so the packet rebuilds as captured.
 
-.. versionadded:: 1.12.0
-
 .. autoclass:: pcapkit.protocols.application.radius.protocol.RADIUS
    :no-members:
    :show-inheritance:

@@ -13,8 +13,6 @@ Its :attr:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage.alias`
 names the version read, as ``NTPv4``. Its sites under :envvar:`PCAPKIT_MIMIC` are in
 the family's :ref:`Mimic Mode <mimic-mode-ntp>` table.
 
-.. versionadded:: 1.11.0
-
 .. autoclass:: pcapkit.protocols.application.ntp_message.protocol.NTPMessage
    :no-members:
    :show-inheritance:

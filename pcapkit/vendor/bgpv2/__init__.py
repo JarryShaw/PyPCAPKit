@@ -27,6 +27,8 @@ include:
 .. [*] https://datatracker.ietf.org/doc/html/rfc1163#section-4.5
 .. [*] https://datatracker.ietf.org/doc/html/rfc1163#section-4.5
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.bgpv2.error_code import ErrorCode as BGPv2_ErrorCode

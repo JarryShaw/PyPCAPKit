@@ -74,8 +74,6 @@ The checksum, the FCS-16 of :rfc:`1662` Appendix C over the packet
    The parsed packet appears under ``l2tp``, as an L2TPv2 or L2TPv3 one does: see
    :attr:`~pcapkit.protocols.link.l2tp.protocol.L2TP.info_name`.
 
-.. versionadded:: 1.12.0
-
 .. autoclass:: pcapkit.protocols.link.l2f.protocol.L2F
    :no-members:
    :show-inheritance:

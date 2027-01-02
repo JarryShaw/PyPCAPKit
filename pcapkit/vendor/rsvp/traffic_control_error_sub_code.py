@@ -8,6 +8,8 @@ This module contains the vendor crawler for **RSVP Sub-Codes - 21 Traffic Contro
 Error**, which is automatically generating
 :class:`pcapkit.const.rsvp.traffic_control_error_sub_code.TrafficControlErrorSubCode`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.rsvp.admission_control_failure_sub_code import AdmissionControlFailureSubCode

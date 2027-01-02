@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **BGP Path Attributes**,
 which is automatically generating :class:`pcapkit.const.bgp.path_attribute.PathAttribute`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor

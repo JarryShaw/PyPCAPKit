@@ -12,6 +12,8 @@ The crawler reads :data:`DATA` rather than a URL: the segment types are fixed by
 for them. A value is the one octet of the type of an AS_PATH or AS4_PATH
 segment.
 
+.. versionadded:: 1.13.0
+
 """
 
 import collections

@@ -7,6 +7,8 @@
 This module contains the vendor crawler for **ICMPv6 P-Field Values**,
 which is automatically generating :class:`pcapkit.const.icmpv6.p_field.PField`.
 
+.. versionadded:: 1.13.0
+
 """
 
 from pcapkit.vendor.default import Vendor
