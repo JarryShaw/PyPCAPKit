@@ -67,8 +67,8 @@ jobs:
   # to main included, runs everything. `light` is `true` on a docs-only diff
   # alone, which leaves pcapkit/, util/ and tests/ as on the base branch; its
   # docs/source/conf.py compile waits for the push run. A test-only diff runs
-  # every leg in full, the owner's ruling on #4495, as `Compile the util
-  # scripts` compiles tests/ too.
+  # every leg in full, the owner's ruling on #4495, as `Compile the modules
+  # outside pcapkit` compiles tests/ too.
   changes:
     name: Classify changed files
     runs-on: ubuntu-latest
@@ -186,10 +186,12 @@ jobs:
       # `%2C`: the runner splits a command's properties on `,`, so the KTLO
       # title would stop at "(KTLO" (actions/runner `ActionCommand.TryParseV2`
       # in src/Runner.Common/ActionCommand.cs, at 5f0b3ddcc).
-      # #4293: PYTHONWARNINGS, on the compile's command alone so the import runs
-      # without it, fails the compile on a SyntaxWarning: an invalid escape from
-      # 3.12, a `return` in `finally` from 3.14. -f compiles a module whose .pyc
-      # is fresh, which would otherwise warn of nothing.
+      # #4501: util/compile_modules.py compiles and annotates, here and twice in
+      # the step below (#1967). #4293: it sets PYTHONWARNINGS on the compile
+      # alone, so the import runs without it, and a SyntaxWarning fails the
+      # compile: an invalid escape from 3.12, a `return` in `finally` from 3.14.
+      # -f compiles a module whose .pyc is fresh, which would otherwise warn of
+      # nothing.
       - name: Verify package
         id: verify
         if: ${{ steps.install.outcome == 'success' }}
@@ -199,14 +201,7 @@ jobs:
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
         run: |
-          log="$RUNNER_TEMP/compileall.log"
-          if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f pcapkit > "$log" 2>&1; then
-            cat "$log"
-            count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
-            first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
-            echo "::${ANNOTATION_LEVEL} title=pcapkit does not compile on ${LEG//,/%2C}::$count modules fail to compile, the first at ${first:-an unreported place}; see this step's log."
-            exit 1
-          fi
+          python util/compile_modules.py --title 'pcapkit does not compile' pcapkit
           if ! python -c 'import pcapkit; print(pcapkit.__version__)'; then
             echo "::${ANNOTATION_LEVEL} title=pcapkit does not import on ${LEG//,/%2C}::See the traceback in this step's log."
             exit 1
@@ -216,7 +211,7 @@ jobs:
       # the SyntaxWarnings it raises (#4294), as a leg's Python may run a floor
       # script and the test readers parse any script there (#4306). Their
       # tests' `ast.parse(..., feature_version=(3, 8))` is best-effort on a newer
-      # interpreter, so the 3.8 leg is the grammar check. The list is every
+      # interpreter, so the 3.8 leg is the grammar check. git lists every
       # tracked util/*.py, as tests/project/test_compat_util_floor_2206.py pins.
       # It needs the leg's interpreter, not the install, so it still runs where
       # #3699's floor check skips the install: the floor scripts run on this leg
@@ -224,12 +219,11 @@ jobs:
       # #4495: then every other module git tracks, outside pcapkit/ and util/:
       # tests/, examples/, docs/ and typings/. The floor's leg runs only the ALL
       # tier (#1958), so it never compiled the LATEST-tier modules that held
-      # 3.12's f-strings. git lists them, too many to name, NUL-separated so no
-      # path comes back quoted; an empty list fails, as compileall would take it
-      # for sys.path. A util/ failure stops the step first, with its one
-      # annotation.
-      - name: Compile the util scripts
-        id: compile-util
+      # 3.12's f-strings. git lists them too; an empty list fails, as compileall
+      # would take it for sys.path. A util/ failure stops the step first, with
+      # its one annotation.
+      - name: Compile the modules outside pcapkit
+        id: compile-outside
         if: ${{ steps.python.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         timeout-minutes: ${{ matrix.ktlo && 1 || 10 }}
@@ -237,44 +231,9 @@ jobs:
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
         run: |
-          log="$RUNNER_TEMP/compileall-util.log"
-          if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f \
-              util/_actions.py util/apt_packages.py util/benchmark_tables.py util/bump_version.py \
-              util/cap_file_size.py \
-              util/changelog_md.py util/check_suite_report.py util/ci_timing.py \
-              util/classify_changes.py util/codeql_report.py util/conda-build.py \
-              util/conda_vendor.py util/coverage_report.py util/discussion_report.py \
-              util/index_listed.py util/installed_package.py util/issue_pr_kinds.py util/leg_summary.py \
-              util/member_sections.py util/milestone.py util/pages_versions.py \
-              util/pip_install.py util/project_status.py util/pyshark_encap_map.py \
-              util/pytest_shards.py util/python_floor.py util/python_versions.py \
-              util/regenerate_samples.py util/release_conda.py util/release_published.py \
-              util/release_reset_build.py util/release_status.py util/release_tags.py \
-              util/release_tiers.py util/release_upload.py util/run_unittest_leg.py \
-              util/shipped_names.py util/stable_branch.py util/superseded.py \
-              util/sync_develop.py util/update_python_versions.py util/vendor_code_changed.py \
-              util/vendor_test_gate.py util/verdict_covers_checkout.py util/wheel_rename.py \
-              util/wontfix_ledger.py > "$log" 2>&1; then
-            cat "$log"
-            count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
-            first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
-            echo "::${ANNOTATION_LEVEL} title=util/ does not compile on ${LEG//,/%2C}::$count scripts fail to compile, the first at ${first:-an unreported place}; see this step's log."
-            exit 1
-          fi
-          modules="$RUNNER_TEMP/compileall-others.txt"
-          git ls-files -z -- '*.py' ':!pcapkit/' ':!util/' | tr '\0' '\n' > "$modules"
-          if [ ! -s "$modules" ]; then
-            echo "::${ANNOTATION_LEVEL} title=modules outside pcapkit/ and util/ do not compile on ${LEG//,/%2C}::git lists no module outside pcapkit/ and util/ to compile."
-            exit 1
-          fi
-          log="$RUNNER_TEMP/compileall-others.log"
-          if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f -i "$modules" > "$log" 2>&1; then
-            cat "$log"
-            count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
-            first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
-            echo "::${ANNOTATION_LEVEL} title=modules outside pcapkit/ and util/ do not compile on ${LEG//,/%2C}::$count modules fail to compile, the first at ${first:-an unreported place}; see this step's log."
-            exit 1
-          fi
+          python util/compile_modules.py --title 'util/ does not compile' --noun scripts --git 'util/*.py'
+          python util/compile_modules.py --title 'modules outside pcapkit/ and util/ do not compile' \
+            --git '*.py' ':!pcapkit/' ':!util/'
 
       # #1672: the KTLO leg's report -- the same step ends every KTLO matrix
       # job; see unit-tests.yml's `test` job for how it works.

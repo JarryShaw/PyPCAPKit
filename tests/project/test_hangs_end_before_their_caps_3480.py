@@ -47,7 +47,7 @@ WINDOWS = ('experimental.yml', 'windows')
 #: 146785337665 and, with ``tests/`` compiled too, 164787024251 of run 53212700232, #4495);
 #: #3699's floor check, which reads one file, the checks' 1.
 COMPAT_JOB_CAP = 10
-COMPAT_CAPS = {'python': 2, 'floor': 1, 'install': 2, 'verify': 1, 'compile-util': 1}
+COMPAT_CAPS = {'python': 2, 'floor': 1, 'install': 2, 'verify': 1, 'compile-outside': 1}
 #: The most minutes a KTLO leg spent outside those steps, rounded up: 0.73 (job 146785337665).
 COMPAT_OUTSIDE = 1
 #: ``test-ktlo``'s caps on setup-python and the install, under the job's 45 with the tests'

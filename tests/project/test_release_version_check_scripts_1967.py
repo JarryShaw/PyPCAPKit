@@ -828,7 +828,7 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         """Each imports only :file:`util/` and the standard library, and parses at its :file:`util/` floor.
 
         ``feature_version`` is best-effort on a newer interpreter, so for a script
-        held to 3.8 the compat legs' ``Compile the util scripts``, 3.8's
+        held to 3.8 the compat legs' ``Compile the modules outside pcapkit``, 3.8's
         included, is the authoritative check (#2206).
 
         """
