@@ -101,7 +101,6 @@ jobs:
       PCAPKIT_DEV_RELEASE: ${{ steps.get_version.outputs.PCAPKIT_DEV_RELEASE }}
       PCAPKIT_CONDA_LABEL: ${{ steps.get_version.outputs.PCAPKIT_CONDA_LABEL }}
       PYTHON_LATEST: ${{ steps.python-versions.outputs.latest }}
-      PYTHON_PYPI: ${{ steps.python-versions.outputs.pypi }}
       PYTHON_PYPI_KTLO: ${{ steps.python-versions.outputs.pypi-ktlo }}
       PYTHON_CONDA_SUPPORTED: ${{ steps.python-versions.outputs.conda-supported }}
       PYTHON_CONDA_KTLO: ${{ steps.python-versions.outputs.conda-ktlo }}

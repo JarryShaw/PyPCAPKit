@@ -1088,9 +1088,6 @@ CLAIMS = {
     'docs/source/contributing/conventions/test-coverage.rst': (
         Claim(r"the ``test`` job's Python (\d+\.\d+) cell", lambda f: (f['latest'],)),
     ),
-    'docs/source/contributing/releasing.rst': (
-        Claim(r'the sdist kept only on the (\d+\.\d+) leg', lambda f: (f['latest'],)),
-    ),
 }  # type: dict[str, tuple[Claim, ...]]
 
 #: ``"Programming Language :: Python :: 3.N",``, one line per supported version.

@@ -80,7 +80,6 @@ UTIL_FLOOR_SCRIPTS = {
     'util/codeql_report.py': "ubuntu-latest's image python3, in codeql-analysis.yml's discussion",
     'util/compile_modules.py': "every compat leg's interpreter, in Verify package and the compile after it (#4501)",
     'util/discussion_report.py': "ubuntu-latest's image python3, in every discussion job",
-    'util/index_listed.py': "the pypi leg's python3 after its setup-python, in create-release.yml (#3893)",
     'util/issue_pr_kinds.py': "ubuntu-latest's image python3, in cron-issue-pr-kinds.yml",
     'util/leg_summary.py': "the image's /usr/bin/python3 on each leg, and conda-test's python3",
     'util/milestone.py': "ubuntu-latest's image python3, in milestone.yml",
@@ -95,12 +94,11 @@ UTIL_FLOOR_SCRIPTS = {
     'util/release_status.py': "ubuntu-latest's image python3, in create-release.yml's release_status",
     'util/release_tags.py': "the image's python3 before any setup-python, in create-release.yml's github, pypi, "
                             'conda-build and conda',
-    'util/release_upload.py': "the pypi leg's python3 after its setup-python, in create-release.yml (#1640)",
+    'util/release_upload.py': "ubuntu-latest's image python3, in create-release.yml's conda (#1640)",
     'util/stable_branch.py': "ubuntu-latest's image python3, in stable-branch.yml",
     'util/sync_develop.py': "ubuntu-latest's image python3, in sync-develop.yml, and imported by stable_branch.py",
     'util/update_python_versions.py': "ubuntu-latest's image python3, for `publish` in cron-python-versions.yml's pr",
     'util/verdict_covers_checkout.py': "ubuntu-latest's image python3, in cron-head.yml's verdict",
-    'util/wheel_rename.py': "the pypi leg's python, in create-release.yml's Build Package",
 }
 #: The non-standard-library modules a floor script may import, each with the reason.
 FLOOR_THIRD_PARTY = {

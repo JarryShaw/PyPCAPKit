@@ -79,12 +79,13 @@ INDEXES = {
 
 
 def pypi_source(path: 'str') -> 'str':
-    """The snippet counting the supported wheels, and the sdist, in the PyPI reply at ``path``.
+    """The snippet counting the expected wheels, and the sdist, in the PyPI reply at ``path``.
 
     A wheel's tag is its name's third ``-`` field; ``PCAPKIT_PYPI_WHEELS``
-    lists the supported ones, so a KTLO wheel neither completes the release
-    nor, missing, leaves it incomplete (#1633). It reads ``urls``: the
-    endpoint's ``releases`` was empty on every request checked.
+    lists the expected ones: ``py3``, the one wheel (#4517), or for a version
+    released before it the supported tier's, so a KTLO wheel neither completed
+    that release nor, missing, left it incomplete (#1633). It reads ``urls``:
+    the endpoint's ``releases`` was empty on every request checked.
 
     """
     return '\n'.join((
@@ -269,7 +270,7 @@ def released_subdirs() -> 'bytes':
 
 
 def pypi(path: 'str') -> 'int':
-    """``PCAPKIT_PYPI_COMPLETE``: one wheel per supported leg, plus the sdist."""
+    """``PCAPKIT_PYPI_COMPLETE``: a wheel for each tag ``PCAPKIT_PYPI_WHEELS`` lists, plus the sdist."""
     expected = len(words(var('PCAPKIT_PYPI_WHEELS'))) + 1
     return check('pypi', expected, PYPI_URL.encode() + var('PCAPKIT_VERSION') + b'/json', path, pypi_source)
 

@@ -6,6 +6,9 @@ Create Release's ``pypi`` job does, installs each into a venv of its own, and ru
 
     python util/installed_package.py "$RUNNER_TEMP/wheel/bin/python" "$RUNNER_TEMP/sdist/bin/python"
 
+Create Release's ``pypi`` runs it on the wheel alone, its step "Smoke-test the
+wheel", before publishing it (#4517).
+
 Unit Tests' other jobs import the checkout, so none sees what the wheel, the
 sdist, or pip's install from either leaves out. Each interpreter here runs
 :data:`PROBE` under ``-I``, from a fresh temporary directory, so neither the

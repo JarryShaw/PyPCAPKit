@@ -37,8 +37,7 @@ concurrency:
 #                             ``action-gh-release``'s ``tag_name`` creates
 #   tag    -> conda-tag       a commit pushed to ``main``, and the ``conda-*`` tag
 #   pypi   -> pypi            PyPI and TestPyPI; trusted publishing matches its
-#                             OIDC claim against this name, so ``pypi-ktlo``,
-#                             its KTLO legs (#3691), names it too
+#                             OIDC claim against this name
 #   conda  -> anaconda        anaconda.org/jarryshaw
 #
 # That one approval gates the release because ``tag``, ``pypi`` and ``conda``
@@ -242,9 +241,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # #1660: `latest` for this job and ``conda-build``, the ``pypi`` and
-      # ``conda-test`` matrices, from this run's commit, and the tags the
-      # completeness checks count until the version is tagged.
+      # #1660: `latest` for this job, ``pypi`` and ``conda-build``, the
+      # ``pypi-ktlo`` and ``conda-test`` matrices, from this run's commit, and
+      # the tags the completeness checks count until the version is tagged.
       - name: Read the Python versions
         id: python-versions
         run: python3 util/python_versions.py --github-output
@@ -305,10 +304,11 @@ jobs:
           PCAPKIT_CONDA_BUILDS: ${{ steps.python-versions.outputs.conda-builds }}
         run: python3 util/release_tiers.py
 
-      # PyPI evidence: a wheel per supported-tier leg (``PCAPKIT_PYPI_WHEELS``;
-      # #1633 -- a KTLO wheel neither completes the release nor, failing, leaves
-      # it incomplete) plus the sdist the ``latest`` leg keeps. A 200 alone
-      # proves only that *some* file landed. It reads ``urls``: this endpoint's
+      # PyPI evidence: a wheel for each tag ``PCAPKIT_PYPI_WHEELS`` names plus the
+      # sdist. That is the one ``py3`` wheel (#4517), or for an older tag one per
+      # supported-tier leg (#1633 -- a KTLO wheel neither completed the release
+      # nor, failing, left it incomplete). A 200 alone proves only that *some*
+      # file landed. It reads ``urls``: this endpoint's
       # ``releases`` was empty on every request checked, and the versionless
       # ``/pypi/pypcapkit/json`` is ~950KB to this one's ~15KB. Fastly caches it
       # (900s max-age), but staleness can only undercount -- PyPI never removes
@@ -356,9 +356,8 @@ jobs:
       PCAPKIT_CONDA_LABEL: ${{ steps.get_version.outputs.PCAPKIT_CONDA_LABEL }}
       PCAPKIT_RELEASED_AT: ${{ steps.owner.outputs.PCAPKIT_RELEASED_AT }}
       PCAPKIT_RELEASED_ELSEWHERE: ${{ steps.owner.outputs.PCAPKIT_RELEASED_ELSEWHERE }}
-      # #1660: from .github/python-versions.toml, for ``pypi`` and ``conda``.
+      # #1660: from .github/python-versions.toml, for ``pypi`` and ``conda-build``.
       PYTHON_LATEST: ${{ steps.python-versions.outputs.latest }}
-      PYTHON_PYPI: ${{ steps.python-versions.outputs.pypi }}
       # #3691: ``pypi-ktlo``'s matrix.
       PYTHON_PYPI_KTLO: ${{ steps.python-versions.outputs.pypi-ktlo }}
       # #3133, #3689: ``conda-test``'s Python axis, and ``conda-test-ktlo``'s.
@@ -620,8 +619,12 @@ jobs:
           PCAPKIT_RUN_SHA: ${{ github.sha }}
         run: python3 util/release_reset_build.py
 
+  # #4517: one ``py3-none-any`` wheel and the sdist, built once on ``latest``,
+  # as JarryShaw/lorem builds them. The wheel is pure Python, so every
+  # interpreter ``requires-python`` admits installs the same file, and
+  # ``pypi-ktlo`` installs it on each KTLO version.
   pypi:
-    name: PyPI distribution for Python ${{ matrix.python-version }}
+    name: PyPI distribution
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The environment's name matters: PyPI's trusted-publishing claim is matched
@@ -641,24 +644,7 @@ jobs:
       (needs.github.result == 'success' || needs.github.result == 'skipped') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_RELEASED_ELSEWHERE != 'true') &&
       (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_PYPI_COMPLETE == 'false') }}
-    # #1672: the level of util/index_listed.py's annotations, a warning on a
-    # KTLO leg, which must not show red, and an error on a supported one.
-    env:
-      ANNOTATION_LEVEL: ${{ matrix.ktlo && 'warning' || 'error' }}
-    strategy:
-      ## one leg failing must not cancel its siblings: each leg still has its own
-      ## wheel to attach to the GitHub Release, and a cancelled leg never does
-      fail-fast: false
-      # #1660: from .github/python-versions.toml through ``version_check``:
-      # the supported tier, whose wheels ``version_check`` counts. #3691: the
-      # KTLO legs are ``pypi-ktlo``'s, since a leg that never gets a runner
-      # bypasses every step's guard and would set ``needs.pypi.result``.
-      matrix: ${{ fromJSON(needs.version_check.outputs.PYTHON_PYPI) }}
-    # ``&pypi-steps``: ``pypi-ktlo`` runs these same steps, by YAML alias.
-    # #1672: each step after setup-python waits on the ``outcome`` of the one it
-    # needs, so a KTLO leg stops at its first failure, which step-level
-    # ``continue-on-error`` keeps a warning, and "KTLO summary" warns per failed step.
-    steps: &pypi-steps
+    steps:
       # #1634: this run's commit, not ``ref: v<version>``, which is whatever
       # ``main`` has become by approval; the next step checks the tag names it.
       - name: Checkout code
@@ -675,55 +661,45 @@ jobs:
         run: python3 util/release_tags.py check
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        id: setup
-        continue-on-error: ${{ matrix.ktlo == true }}
         with:
-          python-version: ${{ matrix.python-version }}
-
-      # #3699: a wheel built and smoke-tested below the tree's floor proves
-      # nothing, and its isolated build can fail on a ``build-system.requires``
-      # pin that has left that Python behind. Every later step waits on the
-      # install, so the leg stops here and succeeds.
-      - name: Check the tree's Python floor
-        id: floor
-        if: ${{ steps.setup.outcome == 'success' }}
-        continue-on-error: ${{ matrix.ktlo == true }}
-        env:
-          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
-        run: python util/python_floor.py
+          python-version: ${{ needs.version_check.outputs.PYTHON_LATEST }}
 
       - name: Install and Setup
-        id: install
-        if: ${{ steps.setup.outcome == 'success' && steps.floor.outputs.below != 'true' }}
-        continue-on-error: ${{ matrix.ktlo == true }}
         run: |
           set -x
 
-          python -m pip install -U pip setuptools wheel
-          python -m pip install -U build
+          python -m pip install -U pip build
 
       - name: Build Package
-        id: build
-        if: ${{ steps.install.outcome == 'success' }}
-        continue-on-error: ${{ matrix.ktlo == true }}
-        env:
-          PCAPKIT_VERSION: ${{ needs.version_check.outputs.PCAPKIT_VERSION }}
         run: |
           python -m build
 
-          python util/wheel_rename.py dist/*.whl
-
-      - name: No Source Distribution for Python ${{ matrix.python-version }}
-        id: no_sdist
-        if: ${{ matrix.python-version != needs.version_check.outputs.PYTHON_LATEST && steps.build.outcome == 'success' }}
-        continue-on-error: ${{ matrix.ktlo == true }}
+      # #4517: the two files the release ships, before anything uploads them.
+      - name: Check the distributions
+        shell: bash
         run: |
-          rm dist/*.tar.gz
+          set -euo pipefail
+
+          files=(dist/*)
+          wheels=(dist/*.whl)
+          sdists=(dist/*.tar.gz)
+          printf '%s\n' "${files[@]}"
+          if [ "${#files[@]}" -ne 2 ] || [ ! -f "${wheels[0]}" ] || [ ! -f "${sdists[0]}" ] \
+              || [[ "${wheels[0]}" != *-py3-none-any.whl ]]; then
+            echo "::error title=Unexpected distributions (#4517)::dist/ holds ${files[*]}, not one py3-none-any wheel and one source distribution."
+            exit 1
+          fi
+
+      # #4517: the wheel as pip installs it, in a venv of its own, checked as
+      # Unit Tests' ``installed-package`` checks it (#3921), before it is
+      # published.
+      - name: Smoke-test the wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel"
+          "$RUNNER_TEMP/wheel/bin/python" -m pip install dist/*.whl
+          python util/installed_package.py "$RUNNER_TEMP/wheel/bin/python"
 
       - name: Publish to PyPI
-        id: publish
-        if: ${{ steps.build.outcome == 'success' && steps.no_sdist.outcome != 'failure' }}
-        continue-on-error: ${{ matrix.ktlo == true }}
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           skip-existing: true
@@ -734,11 +710,10 @@ jobs:
       ## 1.5.0b2 Python 3.12 leg *after* PyPI had already accepted the upload,
       ## which skipped the GitHub Release step below and lost that wheel.
       ## #3938: a stalled upload fails this step at its cap, where the job's
-      ## would cancel the leg before "Upload package to GitHub Release". The
+      ## would cancel it before "Upload package to GitHub Release". The
       ## cap is 10 times the slowest upload, 9 s (job 136923694222), rounded
       ## up to a whole minute.
       - name: Publish package to TestPyPI
-        if: ${{ steps.publish.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 2
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
@@ -757,9 +732,6 @@ jobs:
       # replaces one a 502 left "with a state of starter". A missing release
       # fails; the action makes one on main.
       - name: Upload package to GitHub Release
-        id: upload
-        if: ${{ steps.publish.outcome == 'success' }}
-        continue-on-error: ${{ matrix.ktlo == true }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -772,21 +744,149 @@ jobs:
       # GitHub upload, so that an unread index cannot hold it back. #3938: the
       # cap sits a minute past the script's DEADLINE, a backstop that fails the
       # step rather than cancelling the job.
-      - name: Check PyPI lists this leg's files
-        id: listed
-        if: ${{ steps.publish.outcome == 'success' }}
-        continue-on-error: ${{ matrix.ktlo == true }}
+      - name: Check PyPI lists the files
         timeout-minutes: 4
         env:
           PCAPKIT_INDEX_URL: https://pypi.org/simple/
           PCAPKIT_FILES: dist/*
+          ANNOTATION_LEVEL: error
         run: python3 util/index_listed.py
 
-      # #1633: this KTLO leg's outcome despite ``continue-on-error``, for
-      # ``release_status``. ``steps.*.outcome`` covers every step with an ``id``:
-      # all that can fail here but the TestPyPI upload, never a failure, and
-      # #1634's tag check, which fails every leg alike. #3699: a leg below the
-      # tree's floor built and published nothing, so it records ``skipped``.
+      # #4517: the wheel this job built, for ``pypi-ktlo`` to install, last so
+      # that it holds no publish back. Named by attempt (#3970).
+      - name: Upload the wheel for the KTLO legs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-wheel-${{ github.run_attempt }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  # #3691: ``pypi``'s KTLO legs (#1633), apart as ``conda-test-ktlo``'s are
+  # (#3689), so only ``release_status`` reads this job's result. #4517: each
+  # installs and imports the wheel ``pypi`` published, as JarryShaw/lorem's
+  # KTLO legs do, and publishes nothing, so it needs ``pypi`` and no
+  # ``environment:``. ``!cancelled()``, as ``conda-test`` has, since the
+  # implicit ``success()`` reads the whole chain, which a skipped ``github``
+  # or ``vendor_update`` is in while ``pypi`` succeeds (#1632).
+  pypi-ktlo:
+    name: PyPI wheel on Python ${{ matrix.python-version }} (KTLO)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    needs: [ pypi, version_check ]
+    if: ${{ !cancelled() && needs.pypi.result == 'success' }}
+    # #1633: each leg's own outcome, under a name only that leg sets -- matrix
+    # job outputs are combined across legs -- since step-level
+    # ``continue-on-error`` keeps a failed step from ``needs.pypi-ktlo.result``.
+    outputs:
+      ktlo_310: ${{ steps.ktlo.outputs.ktlo_310 }}
+      ktlo_pypy310: ${{ steps.ktlo.outputs.ktlo_pypy310 }}
+      ktlo_pypy311: ${{ steps.ktlo.outputs.ktlo_pypy311 }}
+    strategy:
+      fail-fast: false
+      # The KTLO tier, without the versions needing an older runner; each leg
+      # needs its own ``ktlo_*`` output above (test_python_matrix_tiers_1633.py).
+      matrix: ${{ fromJSON(needs.version_check.outputs.PYTHON_PYPI_KTLO) }}
+    # #1672: each step after setup-python waits on the ``outcome`` of the one it
+    # needs, so a leg stops at its first failure, which step-level
+    # ``continue-on-error`` keeps a warning, and "KTLO summary" warns per failed step.
+    steps:
+      - name: Checkout code
+        id: checkout
+        continue-on-error: ${{ matrix.ktlo == true }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: setup
+        continue-on-error: ${{ matrix.ktlo == true }}
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      # #3699: pip refuses the wheel below the tree's floor, which is its
+      # ``Requires-Python``. Every later step waits on the download, so the leg
+      # stops here and succeeds.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.checkout.outcome == 'success' && steps.setup.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+        run: python util/python_floor.py
+
+      # By pattern, every attempt's wheel the run holds (#3970).
+      - name: Download the wheel
+        id: download
+        if: ${{ steps.floor.outcome == 'success' && steps.floor.outputs.below != 'true' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: pypi-wheel-*
+          path: ${{ runner.temp }}/wheels
+
+      # The highest attempt's up to this run's, as ``conda-test`` picks its
+      # package. download-artifact writes a lone match into `path` itself, and
+      # each of several into `path/<name>`.
+      - name: Pick the latest attempt's wheel
+        id: pick
+        if: ${{ steps.download.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/wheels"
+          attempt=0
+          for part in "$RUNNER_TEMP"/wheels/pypi-wheel-*/; do
+            n=${part%/}
+            n=${n##*/pypi-wheel-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              dir=${part%/}
+            fi
+          done
+          echo "Installing from $dir"
+          mkdir -p "$RUNNER_TEMP/wheel"
+          cp "$dir"/*.whl "$RUNNER_TEMP/wheel/"
+
+      - name: Install the wheel
+        id: install
+        if: ${{ steps.pick.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install "$RUNNER_TEMP"/wheel/*.whl
+
+      # From outside the checkout, under ``-I``, at the version being released.
+      - name: Import the wheel
+        id: verify
+        if: ${{ steps.install.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        env:
+          PCAPKIT_VERSION: ${{ needs.version_check.outputs.PCAPKIT_VERSION }}
+        run: |
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/python" -I - "$PCAPKIT_VERSION" <<'EOF'
+          import os
+          import sys
+          import pcapkit
+          print(f'pcapkit {pcapkit.__version__} from {pcapkit.__file__}')
+          if os.path.realpath(pcapkit.__file__).startswith(os.path.realpath(os.environ['GITHUB_WORKSPACE']) + os.sep):
+              sys.exit('pcapkit was imported from the checkout, not the wheel')
+          if pcapkit.__version__ != sys.argv[1]:
+              sys.exit(f'pcapkit {pcapkit.__version__} is installed, not {sys.argv[1]}')
+          EOF
+
+      # #1633: this leg's outcome despite ``continue-on-error``, for
+      # ``release_status``. ``steps.*.outcome`` covers every step with an ``id``.
+      # #3699: a leg below the tree's floor installed nothing, so it records
+      # ``skipped``.
       - name: Record this KTLO leg's outcome
         id: ktlo
         if: ${{ !cancelled() && matrix.ktlo == true }}
@@ -819,44 +919,6 @@ jobs:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: /usr/bin/python3 util/leg_summary.py ktlo
-
-  # #3691: ``pypi``'s KTLO legs (#1633), apart as ``conda-test-ktlo``'s are
-  # (#3689), so only ``release_status`` reads this job's result. Its
-  # environment, permissions, ``needs:`` and ``if:`` are ``pypi``'s: the same
-  # target, credential and trusted-publisher claim (test_release_gates.py).
-  pypi-ktlo:
-    name: PyPI distribution for Python ${{ matrix.python-version }} (KTLO)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: pypi
-    permissions:
-      contents: write
-      # IMPORTANT: this permission is mandatory for trusted publishing
-      id-token: write
-    needs: [ github, unit-tests, version_check ]
-    if: >-
-      ${{ !cancelled() && needs.version_check.result == 'success' &&
-      needs.unit-tests.result == 'success' &&
-      needs.version_check.outputs.PCAPKIT_DEV_RELEASE != 'true' &&
-      (needs.github.result == 'success' || needs.github.result == 'skipped') &&
-      (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_RELEASED_ELSEWHERE != 'true') &&
-      (startsWith(github.ref_name, 'v') || needs.version_check.outputs.PCAPKIT_PYPI_COMPLETE == 'false') }}
-    # ``pypi``'s, for the same steps.
-    env:
-      ANNOTATION_LEVEL: ${{ matrix.ktlo && 'warning' || 'error' }}
-    # #1633: each leg's own outcome, under a name only that leg sets -- matrix
-    # job outputs are combined across legs -- since step-level
-    # ``continue-on-error`` keeps a failed step from ``needs.pypi-ktlo.result``.
-    outputs:
-      ktlo_310: ${{ steps.ktlo.outputs.ktlo_310 }}
-      ktlo_pypy310: ${{ steps.ktlo.outputs.ktlo_pypy310 }}
-      ktlo_pypy311: ${{ steps.ktlo.outputs.ktlo_pypy311 }}
-    strategy:
-      fail-fast: false
-      # The KTLO tier, without the versions needing an older runner; each leg
-      # needs its own ``ktlo_*`` output above (test_python_matrix_tiers_1633.py).
-      matrix: ${{ fromJSON(needs.version_check.outputs.PYTHON_PYPI_KTLO) }}
-    steps: *pypi-steps
 
   # #3133: one ``noarch: python`` package for every platform and Python,
   # carrying the core functionality alone; an optional feature is pip-installed

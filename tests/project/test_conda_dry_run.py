@@ -108,7 +108,7 @@ PUBLISHING = re.compile(r'softprops/action-gh-release@|pypa/gh-action-pypi-publi
                         r'util/release_(?:upload|reset_build)\.py|\bgit\s+(?:push|tag)\b|\bgh\s|'
                         + _workflows.READ.pattern)
 #: Create Release's jobs and steps the scan must find, as ``job`` or ``job: step``.
-PUBLISHERS = ('vendor_update', 'github', 'tag', 'pypi', 'pypi-ktlo', 'conda', "github: Mint the release App's token",
+PUBLISHERS = ('vendor_update', 'github', 'tag', 'pypi', 'conda', "github: Mint the release App's token",
               'github: Create Release', 'tag: Load maintenance deploy key', 'tag: Create Tag',
               'tag: Reset Build Number', 'pypi: Publish to PyPI', 'pypi: Publish package to TestPyPI',
               'pypi: Upload package to GitHub Release', 'conda: Upload conda packages to Anaconda',

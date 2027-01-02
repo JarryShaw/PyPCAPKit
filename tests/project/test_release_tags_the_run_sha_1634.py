@@ -119,8 +119,7 @@ UPLOAD_STEP = 'Upload package to GitHub Release'
 UPLOAD_ENV = {
     job: {'GH_TOKEN': '${{ secrets.GITHUB_TOKEN }}', 'PCAPKIT_RELEASE_TAG': f'v{VERSION_OUTPUT}',
           'PCAPKIT_ASSETS': assets}
-    for job, assets in (('pypi', 'dist/*'), ('pypi-ktlo', 'dist/*'),
-                        ('conda', '${{ steps.conda_package.outputs.packages }}'))
+    for job, assets in (('pypi', 'dist/*'), ('conda', '${{ steps.conda_package.outputs.packages }}'))
 }
 
 #: ``tag``'s two scripts, in the order the job runs them.
@@ -137,7 +136,6 @@ RUN_SHA_STEPS = {
     'github': [CHECK_STEP, EXPLAIN_STEP],
     'tag': list(TAG_STEPS),
     'pypi': [CHECK_STEP],
-    'pypi-ktlo': [CHECK_STEP],
     'conda-build': [CHECK_STEP],
     'conda': [CHECK_STEP],
     'release_status': [REPORT_STEP],
@@ -559,8 +557,6 @@ class TestPublishersCheckTheirTags(WorkflowMixin, unittest.TestCase):
     EXPECTED_TAGS = {
         'github': f'v{VERSION_OUTPUT}',
         'pypi': f'v{VERSION_OUTPUT}',
-        # #3691: ``pypi``'s KTLO legs.
-        'pypi-ktlo': f'v{VERSION_OUTPUT}',
         'conda': f'v{VERSION_OUTPUT} conda-{VERSION_OUTPUT}+0',
     }
 
@@ -586,7 +582,7 @@ class TestPublishersCheckTheirTags(WorkflowMixin, unittest.TestCase):
 
     def test_the_builders_check_before_anything_else(self) -> None:
         """Straight after the checkout, so nothing is built, let alone uploaded, first."""
-        for job in ('pypi', 'pypi-ktlo', 'conda'):
+        for job in ('pypi', 'conda'):
             with self.subTest(job=job):
                 self.assertTrue(self.steps[job][0].get('uses', '').startswith('actions/checkout@'))
                 self.assertEqual(self.index(job, CHECK_STEP), 1)
@@ -1156,6 +1152,12 @@ FIRST_TIERS = ROOT / 'tests' / 'project' / 'python_versions_fixtures' / 'python-
 READER = ROOT / 'util' / 'python_versions.py'
 #: What :data:`READER` imports from beside it (#2047).
 HELPER = ROOT / 'util' / '_actions.py'
+#: :data:`READER`'s one wheel tag (#4517), and the tag per supported CPython and
+#: PyPy version that every reader before it counted.
+ONE_WHEEL = "    'pypi-wheels': lambda data: WHEEL_TAG,\n"
+PER_PYTHON = ("    'pypi-wheels': lambda data: ' '.join("
+              "('pp' if v.startswith('pypy') else 'cp') + ''.join(map(str, key(v)))"
+              " for impl in INSTALLED for v in on_latest(data, impl, 'supported', 'pypi')),\n")
 #: A ``curl`` answering 200 with ``$REPLY`` as the body it writes to ``-o``.
 FAKE_CURL = '#!/bin/sh\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && cp "$REPLY" "$2"; shift; done\nprintf 200\n'
 
@@ -1166,9 +1168,10 @@ class TestTheCountsAreOfTheReleasedTiers(ScratchRepository):
 
     ``pre`` is tagged before the tier file existed, ``added`` adds it as #1677
     did, and ``grown`` merges the first weekly proposal, pypy3.12; the run is on
-    ``grown``. Guards against counting ``grown``'s tiers for a version tagged
-    earlier, which reads the finished release as incomplete, runs the gate and
-    ``pypi``, and fails the tag check above on every run.
+    ``grown``. Both carry a reader counting a wheel per supported Python, as
+    every tag before #4517 does. Guards against counting ``grown``'s tiers for
+    a version tagged earlier, which reads the finished release as incomplete,
+    runs the gate and ``pypi``, and fails the tag check above on every run.
 
     """
 
@@ -1190,7 +1193,9 @@ class TestTheCountsAreOfTheReleasedTiers(ScratchRepository):
         tiers.parent.mkdir()
         (self.seed / 'util').mkdir()
         shutil.copyfile(FIRST_TIERS, tiers)
-        shutil.copyfile(READER, self.seed / 'util' / 'python_versions.py')
+        reader = READER.read_text(encoding='utf-8')
+        self.assertEqual(reader.count(ONE_WHEEL), 1)
+        (self.seed / 'util' / 'python_versions.py').write_text(reader.replace(ONE_WHEEL, PER_PYTHON), encoding='utf-8')
         # #2047: the reader imports the helper from beside it.
         shutil.copyfile(HELPER, self.seed / 'util' / '_actions.py')
         self.added = self.commit(self.VERSION, '0', 'the tier file')
@@ -1202,18 +1207,28 @@ class TestTheCountsAreOfTheReleasedTiers(ScratchRepository):
         self.values[self.grown] = self.read(tiers)
         self.push(self.grown, 'refs/heads/main')
 
-    @staticmethod
-    def read(tiers: 'pathlib.Path') -> 'dict[str, str]':
-        """``pypi-wheels`` and ``conda-builds`` as "Read the Python versions" writes them for ``tiers``."""
+    def read(self, tiers: 'pathlib.Path') -> 'dict[str, str]':
+        """``pypi-wheels`` and ``conda-builds`` as the seed's "Read the Python versions" writes them for ``tiers``."""
         names = ('pypi-wheels', 'conda-builds')
-        printed = subprocess.run([sys.executable, '-B', str(READER), '--file', str(tiers), *names], capture_output=True,
+        reader = self.seed / 'util' / 'python_versions.py'
+        printed = subprocess.run([sys.executable, '-B', str(reader), '--file', str(tiers), *names], capture_output=True,
                                  text=True, check=True, timeout=scale_timeout(60)).stdout
         return dict(zip(names, printed.splitlines()))
 
-    def released(self, exists: 'bool') -> 'tuple[subprocess.CompletedProcess[str], dict[str, str]]':
-        """The step, handed what this run's "Read the Python versions" and ``check_tag`` output."""
+    def one_wheel(self) -> 'str':
+        """#4517: a commit on ``grown`` carrying :data:`READER` itself, pushed as ``main``."""
+        shutil.copyfile(READER, self.seed / 'util' / 'python_versions.py')
+        one = self.commit(self.VERSION, '0', 'one py3 wheel')
+        self.values[one] = self.read(self.seed / '.github' / 'python-versions.toml')
+        self.push(one, 'refs/heads/main')
+        return one
+
+    def released(self, exists: 'bool',
+                 at: 'Optional[str]' = None) -> 'tuple[subprocess.CompletedProcess[str], dict[str, str]]':
+        """The step, handed what the run's "Read the Python versions" and ``check_tag`` output, the run
+        on ``at`` or else ``grown``."""
         self.output.write_text('', encoding='utf-8')
-        run = self.values[self.grown]
+        run = self.values[at or self.grown]
         result = self.run_steps('version_check', (RELEASED_STEP,), {
             'PCAPKIT_TAG': f'v{self.VERSION}', 'PCAPKIT_TAG_EXISTS': str(exists).lower(),
             'PCAPKIT_PYPI_WHEELS': run['pypi-wheels'], 'PCAPKIT_CONDA_BUILDS': run['conda-builds']})
@@ -1327,6 +1342,28 @@ class TestTheCountsAreOfTheReleasedTiers(ScratchRepository):
         self.assertEqual(self.complete(step, run['pypi-wheels'], '', pypi), 'false')
         step = 'Check Anaconda publish completeness'
         self.assertEqual(self.complete(step, '', written['conda-builds'], conda), 'true')
+
+    def test_the_one_wheel_reader_counts_py3(self) -> None:
+        """#4517: :data:`READER` counts the one ``py3`` wheel however the tiers grow."""
+        one = self.one_wheel()
+        self.assertEqual(self.values[one], {'pypi-wheels': 'py3', 'conda-builds': 'py'})
+        self.push(one, f'refs/tags/v{self.VERSION}')
+        self.checkout(one)
+        self.assertEqual(self.released(exists=True, at=one)[1], self.values[one])
+
+    def test_a_tag_before_the_one_wheel_counts_a_wheel_per_python(self) -> None:
+        """#4517: a run counting the one wheel reads a version tagged before it, and released a wheel per
+        Python, as complete."""
+        self.push(self.added, f'refs/tags/v{self.VERSION}')
+        one = self.one_wheel()
+        self.checkout(one)
+        _, written = self.released(exists=True, at=one)
+        self.assertEqual(written, self.values[self.added])
+        files = [f'pypcapkit-{self.VERSION}-{tag}-none-any.whl' for tag in written['pypi-wheels'].split()]
+        pypi = {'urls': [{'filename': name} for name in files + [f'pypcapkit-{self.VERSION}.tar.gz']]}
+        step = 'Check PyPI publish completeness'
+        self.assertEqual(self.complete(step, written['pypi-wheels'], '', pypi), 'true')
+        self.assertEqual(self.complete(step, self.values[one]['pypi-wheels'], '', pypi), 'false')
 
 
 class TestTheCountsAreOfTheReleasedPlatforms(ScratchRepository):
@@ -1634,7 +1671,7 @@ class TestTheUploadScript(WorkflowMixin, unittest.TestCase):
                 self.assertEqual(self.on_release(), [f'{self.CONDA}\tuploaded'])
 
     def test_only_the_files_the_release_lacks_go_up(self) -> None:
-        """``pypi``'s own ``dist/*``: the 3.15 leg's sdist, after its wheel landed."""
+        """``pypi``'s own ``dist/*``, re-run after only its wheel landed."""
         self.build(self.WHEEL, self.SDIST)
         self.published(self.WHEEL)
         result = self.upload('pypi')

@@ -424,23 +424,29 @@ class TestTheCondaTestsCheckFirst(unittest.TestCase):
                 self.assertFalse(evaluate_condition(floor['if'], failed))
 
 
-class TestThePyPILegsCheckFirst(unittest.TestCase):
-    """``pypi`` and ``pypi-ktlo`` check the floor before installing ``build``, and skip the rest of a leg below it."""
+class TestThePyPIKTLOLegsCheckFirst(unittest.TestCase):
+    """``pypi-ktlo`` checks the floor before fetching ``pypi``'s wheel, and skips the rest of a leg below it.
+
+    #4517: ``pypi`` builds on ``latest`` alone, which no floor passes.
+
+    """
 
     #: The steps a KTLO leg runs whatever came before, to report its outcome.
     BOOKKEEPING = ("Record this KTLO leg's outcome", 'KTLO summary')
+    #: The steps that fetch, install and import the wheel.
+    INSTALL = ('Download the wheel', "Pick the latest attempt's wheel", 'Install the wheel', 'Import the wheel')
 
     def setUp(self) -> None:
-        self.jobs = {job_id: steps('create-release.yml', job_id) for job_id in ('pypi', 'pypi-ktlo')}
+        self.steps = steps('create-release.yml', 'pypi-ktlo')
 
-    def walk(self, job_steps: 'list[dict[str, Any]]', below: 'str', ktlo: 'bool') -> 'dict[str, bool]':
-        """Which steps after setup-python would run, by name, as each earlier one succeeds or skips."""
-        context: 'dict[str, Any]' = {'matrix': {'python-version': '3.10', 'ktlo': ktlo},
-                                     'needs': {'version_check': {'outputs': {'PYTHON_LATEST': '3.14'}}},
-                                     'steps': {'setup': {'outcome': 'success'}}, STATUS: {'cancelled': False}}
+    def walk(self, below: 'str') -> 'dict[str, bool]':
+        """Which steps after setup-python would run on a KTLO leg, by name, as each earlier one succeeds or skips."""
+        context: 'dict[str, Any]' = {'matrix': {'python-version': '3.10', 'ktlo': True},
+                                     'steps': {'checkout': {'outcome': 'success'}, 'setup': {'outcome': 'success'}},
+                                     STATUS: {'cancelled': False}}
         ran = {}
-        ids = [step.get('id') for step in job_steps]
-        for step in job_steps[ids.index('setup') + 1:]:
+        ids = [step.get('id') for step in self.steps]
+        for step in self.steps[ids.index('setup') + 1:]:
             runs = evaluate_condition(step['if'], context)
             ran[step['name']] = runs
             if step.get('id'):
@@ -449,62 +455,54 @@ class TestThePyPILegsCheckFirst(unittest.TestCase):
                 context['steps']['floor']['outputs']['below'] = below
         return ran
 
-    def test_the_step_runs_after_setup_python_and_before_the_install(self) -> None:
-        for job_id, job_steps in self.jobs.items():
-            with self.subTest(job=job_id):
-                ids = [step.get('id') for step in job_steps]
-                self.assertEqual(ids.count('floor'), 1)
-                floor, install = job_steps[ids.index('floor')], job_steps[ids.index('install')]
-                self.assertEqual(ids.index('floor') + 1, ids.index('install'))
-                self.assertEqual(ids.index('setup') + 1, ids.index('floor'))
-                self.assertIn('pip install -U build', install['run'])
-                self.assertEqual(floor['name'], STEP)
-                self.assertEqual(floor['run'], RUN)
-                summary = next(step for step in job_steps if step.get('name') == 'KTLO summary')
-                self.assertEqual(floor['env']['LEG'], summary['env']['LEG'])
-                self.assertEqual(floor.get('continue-on-error'), install.get('continue-on-error'))
+    def test_the_step_runs_after_setup_python_and_before_the_download(self) -> None:
+        ids = [step.get('id') for step in self.steps]
+        self.assertEqual(ids.count('floor'), 1)
+        floor, download = self.steps[ids.index('floor')], self.steps[ids.index('download')]
+        self.assertEqual(ids.index('setup') + 1, ids.index('floor'))
+        self.assertEqual(ids.index('floor') + 1, ids.index('download'))
+        self.assertTrue(download['uses'].startswith('actions/download-artifact@'))
+        self.assertEqual(floor['name'], STEP)
+        self.assertEqual(floor['run'], RUN)
+        summary = next(step for step in self.steps if step.get('name') == 'KTLO summary')
+        self.assertEqual(floor['env']['LEG'], summary['env']['LEG'])
+        self.assertEqual(floor.get('continue-on-error'), download.get('continue-on-error'))
+        self.assertNotIn(STEP, [step.get('name') for step in steps('create-release.yml', 'pypi')])
 
-    def test_below_the_floor_the_leg_builds_and_publishes_nothing(self) -> None:
-        for job_id, job_steps in self.jobs.items():
-            for ktlo in (False, True):
-                with self.subTest(job=job_id, ktlo=ktlo):
-                    ran = self.walk(job_steps, 'true', ktlo)
-                    for name in self.BOOKKEEPING:
-                        self.assertIs(ran.pop(name), ktlo)
-                    self.assertIn('Publish to PyPI', ran)
-                    self.assertEqual([name for name, runs in ran.items() if runs and name != STEP], [])
-                    self.assertIs(ran.get(STEP), True)
+    def test_below_the_floor_the_leg_installs_nothing(self) -> None:
+        ran = self.walk('true')
+        for name in self.BOOKKEEPING:
+            self.assertIs(ran.pop(name), True)
+        for name in self.INSTALL:
+            self.assertIn(name, ran)
+        self.assertEqual([name for name, runs in ran.items() if runs and name != STEP], [])
+        self.assertIs(ran.get(STEP), True)
 
     def test_at_or_above_it_the_leg_runs_as_before(self) -> None:
-        for job_id, job_steps in self.jobs.items():
-            for below in ('false', ''):
-                with self.subTest(job=job_id, below=below):
-                    ran = self.walk(job_steps, below, False)
-                    for name in ('Install and Setup', 'Build Package', 'Publish to PyPI',
-                                 'Upload package to GitHub Release', 'Check PyPI lists this leg\'s files'):
-                        self.assertTrue(ran[name], name)
+        for below in ('false', ''):
+            with self.subTest(below=below):
+                ran = self.walk(below)
+                for name in self.INSTALL:
+                    self.assertTrue(ran[name], name)
 
     def test_a_leg_below_the_floor_records_skipped(self) -> None:
-        # #3699: ``release_status`` reads ``success`` as built and published, which a skipped leg was not.
-        cases = (('true', 'success success success skipped skipped skipped skipped skipped skipped', 'skipped'),
+        # #3699: ``release_status`` reads ``success`` as installed and imported, which a skipped leg was not.
+        cases = (('true', 'success success success skipped skipped skipped skipped', 'skipped'),
                  ('true', 'success success failure', 'failure'),
-                 ('false', 'success success success success success', 'success'),
-                 ('false', 'success success success failure skipped', 'failure'),
+                 ('false', 'success success success success success success success', 'success'),
+                 ('false', 'success success success success success failure skipped', 'failure'),
                  ('', 'success success failure', 'failure'),
                  ('', 'success success', 'success'))
-        for job_id, job_steps in self.jobs.items():
-            record = next(step for step in job_steps if step.get('id') == 'ktlo')
-            with self.subTest(job=job_id):
-                self.assertEqual(record['env'].get('BELOW'), '${{ steps.floor.outputs.below }}')
-            for below, outcomes, expected in cases:
-                with self.subTest(job=job_id, below=below, outcomes=outcomes), \
-                        tempfile.TemporaryDirectory() as tmp:
-                    output = pathlib.Path(tmp, 'output')
-                    output.write_text('', encoding='utf-8')
-                    env = {'LEG': '3.10', 'OUTCOMES': outcomes, 'GITHUB_OUTPUT': str(output), 'BELOW': below}
-                    result = bash(record['run'], env)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(output.read_text(encoding='utf-8'), f'ktlo_310={expected}\n')
+        record = next(step for step in self.steps if step.get('id') == 'ktlo')
+        self.assertEqual(record['env'].get('BELOW'), '${{ steps.floor.outputs.below }}')
+        for below, outcomes, expected in cases:
+            with self.subTest(below=below, outcomes=outcomes), tempfile.TemporaryDirectory() as tmp:
+                output = pathlib.Path(tmp, 'output')
+                output.write_text('', encoding='utf-8')
+                env = {'LEG': '3.10', 'OUTCOMES': outcomes, 'GITHUB_OUTPUT': str(output), 'BELOW': below}
+                result = bash(record['run'], env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output.read_text(encoding='utf-8'), f'ktlo_310={expected}\n')
 
     def test_release_status_states_a_skipped_leg_as_skipped(self) -> None:
         command = script_command(release_status()['run'])
@@ -525,7 +523,7 @@ class TestThePyPILegsCheckFirst(unittest.TestCase):
         notice = next(line for line in result.stdout.splitlines()
                       if line.startswith('::notice title=KTLO legs (non-blocking)::'))
         self.assertIn('pypi 3.10=skipped pypy3.10=success pypy3.11=success.', notice)
-        self.assertIn("a skipped one was below the tree's requires-python floor and built nothing (#3699)", notice)
+        self.assertIn("a skipped one was below the tree's requires-python floor and installed nothing (#3699)", notice)
         self.assertIn('a failure one failed but blocks nothing', notice)
         self.assertNotIn('built and published but', notice)
         self.assertNotRegex(result.stdout, r'(?m)^::(warning|error)')

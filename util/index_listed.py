@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Fail where a package index does not list each of a leg's files by its own name (#3893).
+"""Fail where a package index does not list each of a release's files by its own name (#3893).
 
-The step "Check PyPI lists this leg's files" of each ``pypi`` and ``pypi-ktlo``
-leg in :file:`.github/workflows/create-release.yml` runs, from the checkout's
-root::
+The step "Check PyPI lists the files" of the ``pypi`` job in
+:file:`.github/workflows/create-release.yml` runs, from the checkout's root::
 
     python3 util/index_listed.py
 

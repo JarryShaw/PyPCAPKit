@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""#3893: :file:`util/index_listed.py` fails a ``pypi`` leg whose file PyPI does not list.
+"""#3893: :file:`util/index_listed.py` fails ``pypi`` where PyPI does not list a file it uploaded.
 
 * :class:`TestTheCheck` runs :func:`~util.index_listed.main` over a stand-in
   index, its ``fetch`` replaced and its waits skipped: a file listed, one listed
@@ -8,11 +8,10 @@
   past the check's deadline (#3938), which a stalled read's thread outlives
   without holding the exit.
 * :class:`TestFetch` reads the page, and a failure, through :mod:`urllib`.
-* :class:`TestTheStep` holds the ``pypi`` steps of
-  :file:`.github/workflows/create-release.yml`, which ``pypi-ktlo`` shares, to a
-  check after the uploads, capped inside each job's cap beside the TestPyPI
-  upload's own (#3938). Its annotation level is
-  :mod:`tests.project.test_ktlo_legs_stay_green_1672`'s.
+* :class:`TestTheStep` holds the ``pypi`` job of
+  :file:`.github/workflows/create-release.yml` to a check after the uploads,
+  at ``error``, capped inside the job's cap beside the TestPyPI upload's own
+  (#3938).
 
 """
 
@@ -49,8 +48,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 URL = 'https://pypi.org/simple/pypcapkit/'
 WHEEL = 'pypcapkit-1.12.1-cp314-none-any.whl'
 SDIST = 'pypcapkit-1.12.1.tar.gz'
-CHECK = "Check PyPI lists this leg's files"
-#: Minutes each ``pypi`` job keeps beside the check's and the TestPyPI upload's caps for its other steps: the
+CHECK = 'Check PyPI lists the files'
+#: Minutes the ``pypi`` job keeps beside the check's and the TestPyPI upload's caps for its other steps: the
 #: slowest leg of every Create Release run took 7.2 (job 152017814666), rounded up.
 REST = 8
 #: Seconds the slowest TestPyPI upload of the Create Release runs took (job 136923694222); the step's cap is 10
@@ -130,7 +129,7 @@ class TestTheCheck(unittest.TestCase):
         self.assertEqual(printed.splitlines(), [f'{WHEEL} is on pypi.org', f'{SDIST} is on pypi.org'])
 
     def test_a_file_never_listed_fails_after_every_read(self) -> None:
-        # #3720's shape: PyPI holds this wheel's bytes as another leg's, so it never lists this one.
+        # #3720's shape: PyPI held a retagged wheel's bytes as another tag's, so it never listed that one.
         listing = (200, page('pypcapkit-1.12.1-cp315-none-any.whl', SDIST))
         status, printed, urls, waits = self.check(*[listing] * index_listed.ATTEMPTS)
         self.assertEqual((status, urls, waits), (1, [URL] * index_listed.ATTEMPTS, index_listed.ATTEMPTS - 1))
@@ -332,7 +331,7 @@ class TestFetch(unittest.TestCase):
 
 
 class TestTheStep(unittest.TestCase):
-    """The check in the ``pypi`` steps: after the GitHub upload, blocking on a supported leg alone."""
+    """The check in ``pypi``: after the GitHub upload, blocking at ``error``."""
 
     def setUp(self) -> None:
         if not _workflows.WORKFLOWS.is_dir():
@@ -351,20 +350,21 @@ class TestTheStep(unittest.TestCase):
         self.assertEqual(self.names.index(check['name']), self.names.index(upload['name']) + 1)
         self.assertEqual(check['run'], 'python3 util/index_listed.py')
         self.assertEqual(check['env'], {'PCAPKIT_INDEX_URL': 'https://pypi.org/simple/',
-                                        'PCAPKIT_FILES': upload['env']['PCAPKIT_ASSETS']})
-        self.assertEqual(check['if'], f"${{{{ steps.{publish['id']}.outcome == 'success' }}}}")
-        self.assertEqual(check['continue-on-error'], '${{ matrix.ktlo == true }}')
-        self.assertEqual(_workflows.steps('create-release.yml', 'pypi-ktlo'), self.steps)
+                                        'PCAPKIT_FILES': upload['env']['PCAPKIT_ASSETS'], 'ANNOTATION_LEVEL': 'error'})
+        # #4517: one job with no KTLO leg, so no step is masked or waits on another's outcome.
+        for step in (publish, upload, check):
+            with self.subTest(step=step['name']):
+                self.assertNotIn('if', step)
+                self.assertNotIn('continue-on-error', step)
+        self.assertNotIn('strategy', _workflows.job('create-release.yml', 'pypi'))
 
-    def test_the_check_ends_inside_its_cap_and_each_jobs(self) -> None:
+    def test_the_check_ends_inside_its_cap_and_the_jobs(self) -> None:
         # #3938: the script's deadline a minute inside the check's cap, which fails the step and not the job.
         cap = self.step(CHECK)['timeout-minutes']
         upload = self.step('Publish package to TestPyPI')['timeout-minutes']
         self.assertGreaterEqual(cap * 60 - index_listed.DEADLINE, 60)
-        for job in ('pypi', 'pypi-ktlo'):
-            with self.subTest(job=job):
-                minutes = _workflows.job('create-release.yml', job)['timeout-minutes']
-                self.assertGreaterEqual(minutes - cap - upload, REST)
+        minutes = _workflows.job('create-release.yml', 'pypi')['timeout-minutes']
+        self.assertGreaterEqual(minutes - cap - upload, REST)
 
     def test_a_stalled_testpypi_upload_fails_before_the_github_upload(self) -> None:
         # #3938: a job past its cap is cancelled, which continue-on-error does not contain; a step past its own fails.

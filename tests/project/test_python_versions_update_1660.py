@@ -439,15 +439,13 @@ class TestTheTiers(unittest.TestCase):
         _, plan, texts = plan_for(self, snapshot())
         self.assertEqual(changes(plan), {'pypy3.12': (None, {'tier': 'supported'})})
         self.assertEqual(plan['latest'], ['3.15', '3.15'])
-        # The tier file, and SECURITY.md, which names each blocking PyPy version (#3048);
-        # releasing.rst counts no wheels (#1811), so a new PyPy leaves it alone.
+        # The tier file, and SECURITY.md, which names each blocking PyPy version (#3048).
         self.assertEqual(sorted(texts), ['.github/python-versions.toml', 'SECURITY.md'])
         self.assertEqual(plan['required'], {'remove': [], 'add': []})
-        # #1958: a supported PyPy gets a `test` and an `integration` leg too; #2899: `test`'s
-        # a leg per part, each its own check run.
-        self.assertEqual(plan['added'], ['PyPI distribution for Python pypy3.12', 'Integration Python pypy3.12',
-                                         'Python pypy3.12 (part 1)', 'Python pypy3.12 (part 2)',
-                                         'Python pypy3.12 (part 3)'])
+        # #1958: a supported PyPy gets a `test` and an `integration` leg; #2899: `test`'s
+        # a leg per part, each its own check run; #4517: no wheel of its own.
+        self.assertEqual(plan['added'], ['Integration Python pypy3.12', 'Python pypy3.12 (part 1)',
+                                         'Python pypy3.12 (part 2)', 'Python pypy3.12 (part 3)'])
 
     def test_as_of_the_file_nothing_changes(self) -> None:
         """Before PyPy 8.0.0, the sources gave the tier file exactly as #1677 wrote it."""
@@ -462,9 +460,11 @@ class TestTheTiers(unittest.TestCase):
         self.assertEqual(changes(plan), {'3.11': ({'tier': 'supported'}, {'tier': 'ktlo'})})
         self.assertEqual(plan['required'], {'remove': ['Compat Python 3.11'], 'add': []})
         for old in ('Python 3.11', 'Integration Python 3.11', 'Compat Python 3.11',
-                    'PyPCAP/PyPCAPFile parity Python 3.11', 'PyPI distribution for Python 3.11'):
+                    'PyPCAP/PyPCAPFile parity Python 3.11'):
             with self.subTest(leg=old):
                 self.assertIn([old, f'{old} (KTLO)'], plan['renamed'])
+        # #4517: ``pypi`` builds on ``latest`` alone, so a KTLO version gains a leg installing its wheel.
+        self.assertEqual(plan['added'], ['PyPI wheel on Python 3.11 (KTLO)'])
         self.assertTrue(any('ktlo_311' in text for text in notes(plan, 'manual')), plan['notes'])
 
     def test_end_of_life_with_no_build_left_is_dropped(self) -> None:
@@ -607,8 +607,7 @@ class TestTheTiers(unittest.TestCase):
         _, plan, _ = plan_for(self, sources)
         self.assertEqual(changes(plan), {'pypy3.11': ({'tier': 'supported'}, {'tier': 'ktlo'}),
                                          'pypy3.12': (None, {'tier': 'supported'})})
-        self.assertIn(['PyPI distribution for Python pypy3.11', 'PyPI distribution for Python pypy3.11 (KTLO)'],
-                      plan['renamed'])
+        self.assertIn('PyPI wheel on Python pypy3.11 (KTLO)', plan['added'])
         self.assertEqual(len(notes(plan, 'held')), 1)
 
     def test_pypy_releases_are_ordered_as_numbers(self) -> None:

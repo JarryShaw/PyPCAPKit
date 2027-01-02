@@ -521,8 +521,9 @@ skipping it. ``unit-tests`` then depends on that job with
 ``needs: [ version_check ]`` and an ``if:`` that
 calls no status-check function, so a skipped dependency skips it too -- and
 every job past it is gated the same way: ``github`` needs ``[ unit-tests,
-version_check ]``, ``tag``, ``pypi`` and ``pypi-ktlo`` need ``[ github, unit-tests,
-version_check ]``, ``conda-build`` needs ``[ tag, github, unit-tests,
+version_check ]``, ``tag`` and ``pypi`` need ``[ github, unit-tests,
+version_check ]``, ``pypi-ktlo`` needs ``[ pypi, version_check ]``
+(:issue:`4517`), ``conda-build`` needs ``[ tag, github, unit-tests,
 version_check ]``, ``conda-test`` and ``conda-test-ktlo`` need ``[ conda-build,
 version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
 ``conda-build`` and ``conda-test`` (:issue:`3133`), but not ``conda-test-ktlo``
@@ -536,8 +537,8 @@ version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
            Flowchart: when Vendor Update completes with a conclusion other than success,
            or with vendor-update skipped, version_check's if is false, and each job that
            needs a skipped one skips in turn: unit-tests after version_check, github
-           after unit-tests, tag, pypi, pypi-ktlo and conda-build after github,
-           conda-build after tag as well, conda-test and conda-test-ktlo after
+           after unit-tests, tag, pypi and conda-build after github, pypi-ktlo
+           after pypi, conda-build after tag as well, conda-test and conda-test-ktlo after
            conda-build, and conda after conda-test.
        }
 
@@ -558,7 +559,7 @@ version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
        UTX -->|needs| GH
        GH -->|needs| TAGJ
        GH -->|needs| PY
-       GH -->|needs| PYK
+       PY -->|needs| PYK
        GH -->|needs| CB
        TAGJ -->|needs| CB
        CB -->|needs| CT
@@ -569,10 +570,10 @@ version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
        class UTX,VC,GH,TAGJ,PY,PYK,CB,CT,CTK,CD skipped
 
 This is a transitive reduction, as in :doc:`releasing`: ``version_check`` and
-``unit-tests`` are also direct ``needs:`` of ``tag``, ``pypi``, ``pypi-ktlo``,
-``conda-build`` and ``conda``, but ``github`` depends on both and so already
-implies those edges, as ``conda-test`` does ``conda``'s on ``conda-build``, ``tag`` and
-``github``.
+``unit-tests`` are also direct ``needs:`` of ``tag``, ``pypi``,
+``conda-build`` and ``conda``, and ``version_check`` of ``pypi-ktlo``, but
+``github`` depends on both and so already implies those edges, as ``conda-test``
+does ``conda``'s on ``conda-build``, ``tag`` and ``github``.
 
 No job of the chain fails, so there is no red X to notice: ``workflow_run`` Create
 Release runs `36511610205
@@ -1252,10 +1253,10 @@ by YAML alias (`Reusing workflow configurations
 and keeps its legs' check names, ``Python 3.10 (KTLO)`` and so on.
 So are the conda KTLO legs of ``create-release.yml``, ``cron-conda.yml`` and
 ``conda-dry-run.yml``
-(see ``conda-test`` below), and ``create-release.yml``'s ``pypi`` ones,
-``pypi-ktlo``'s, which only ``release_status`` reads (:issue:`3691`). It shares
-``pypi``'s steps, gates and ``pypi`` environment, which PyPI's trusted publishing
-matches, and warns where it did not pass beside a ``pypi`` that ran. In
+(see ``conda-test`` below), and ``create-release.yml``'s ``pypi-ktlo``, which
+only ``release_status`` reads (:issue:`3691`). It installs and imports the one
+wheel ``pypi`` built on ``latest``, publishes nothing, and warns where it did not
+pass beside a ``pypi`` that succeeded (:issue:`4517`). In
 ``python-compatibility.yml`` a KTLO leg shares its job with supported legs.
 Every job holding KTLO legs works the same way:
 
@@ -1264,9 +1265,7 @@ Every job holding KTLO legs works the same way:
   ``test-ktlo``), unless it is masked on every leg, as the timings uploads are.
   Its ``outcome`` is then ``failure`` but its ``conclusion`` ``success``, so the job, its check run
   and ``required-checks`` read ``success``. A step that needs an earlier one's work
-  waits on that step's ``outcome``: a leg that cannot install stops there, and a
-  ``pypi`` leg stops at its first failure but for its PyPI listing check, which
-  waits on the PyPI upload alone.
+  waits on that step's ``outcome``, so a leg that cannot install stops there.
 * The last step but the job summary's (see `CI Reports`_), ``KTLO summary``,
   runs on KTLO legs only and reports each failed ``outcome`` as a warning and a
   job-summary line, through
@@ -1287,9 +1286,8 @@ Every job holding KTLO legs works the same way:
     KTLO twins and ``test-latest-tier``), ``python-compatibility.yml``'s
     ``compatibility`` and ``experimental.yml``'s ``experimental``, on the leg's
     interpreter;
-  * ``create-release.yml``'s ``pypi`` and ``pypi-ktlo``, ahead of ``pip install
-    build``, as a wheel built below the floor proves nothing and its isolated build
-    can fail on a ``build-system.requires`` pin past that Python;
+  * ``create-release.yml``'s ``pypi-ktlo``, ahead of downloading the wheel, which
+    pip would refuse below its ``Requires-Python``;
   * the ``conda-test`` jobs of ``create-release.yml``, ``cron-conda.yml`` and
     ``conda-dry-run.yml`` (and so their KTLO twins), whose install creates the leg's
     interpreter, on the base environment's, with ``--python-version`` naming the
@@ -1355,8 +1353,6 @@ Every job holding KTLO legs works the same way:
 Errors remain on a failed KTLO step, though none changes a conclusion: the
 runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
 out`` for one past its cap, and an action's own.
-And :issue:`1634`'s tag check still blocks the ``pypi-ktlo`` legs: it fails
-every leg alike, and masked, the leg would go on to publish.
 
 ``conda-test``, in ``create-release.yml``, ``cron-conda.yml`` and ``conda-dry-run.yml``
 (:issue:`3133`), installs the noarch package ``conda-build`` built on linux-64,
@@ -2329,7 +2325,8 @@ imports from the same path there, and ``py.typed`` is in it. A module that fails
 one importing an extra the venv lacks does, passes only where the same interpreter,
 importing the tree, fails it with the same error, and its file is in the install. It
 runs once, on ``latest``, skipped on a docs-only or test-only diff, neither of which
-reaches the installed package.
+reaches the installed package. Create Release's ``pypi`` runs the same script on the
+wheel it built, in ``Smoke-test the wheel``, before publishing it (:issue:`4517`).
 
 File Size Caps (:issue:`1969`)
 -------------------------------------------------------------------------------
@@ -2380,7 +2377,7 @@ to a script. Each script's docstring says what it does; each has tests under
    * - :file:`util/leg_summary.py`
      - ``KTLO summary`` in ``unit-tests.yml``'s ``test``, ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), ``python-compatibility.yml``'s
-       ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test``, and
+       ``compatibility``, ``create-release.yml``'s ``pypi-ktlo`` and ``conda-test``, and
        the ``conda-test`` of ``cron-conda.yml`` and ``conda-dry-run.yml`` (and so
        their KTLO twins), as ``leg_summary.py ktlo``;
        ``Experimental summary`` in ``experimental.yml``'s ``experimental``,
@@ -2452,19 +2449,19 @@ to a script. Each script's docstring says what it does; each has tests under
      - ❌
    * - :file:`util/release_tags.py`
      - ``Check the release tags name this run's commit`` in ``create-release.yml``'s
-       ``github``, ``pypi`` (and so ``pypi-ktlo``), ``conda-build`` and ``conda``,
+       ``github``, ``pypi``, ``conda-build`` and ``conda``,
        as ``release_tags.py check``,
        and ``Check which commit the version's tag names`` in its ``version_check``, as
        ``release_tags.py owner`` (:issue:`1634`,
        :issue:`1748`).
      - ❌
    * - :file:`util/release_upload.py`
-     - ``Upload package to GitHub Release`` in ``create-release.yml``'s ``pypi`` (and
-       so ``pypi-ktlo``) and ``conda`` (:issue:`1640`).
+     - ``Upload package to GitHub Release`` in ``create-release.yml``'s ``pypi``
+       and ``conda`` (:issue:`1640`).
      - ❌
    * - :file:`util/index_listed.py`
-     - ``Check PyPI lists this leg's files`` in ``create-release.yml``'s ``pypi``
-       (and so ``pypi-ktlo``), at the job's ``ANNOTATION_LEVEL`` (:issue:`3893`).
+     - ``Check PyPI lists the files`` in ``create-release.yml``'s ``pypi``, at
+       ``error`` (:issue:`3893`).
      - ❌
    * - :file:`util/release_status.py`
      - ``Report why this run did or did not release anything`` in
@@ -2537,7 +2534,7 @@ tree. The release scripts run as ``python3``, from a checkout of the whole tree,
 standard library only: :file:`util/release_tags.py` on the image's
 own, since ``github`` and ``conda`` have no setup-python and ``pypi`` and
 ``conda-build`` run the check before theirs, and :file:`util/release_upload.py`
-on ``pypi``'s leg's, after it, and on the image's in ``conda``.
+on ``pypi``'s, after it, and on the image's in ``conda``.
 :file:`util/release_reset_build.py` runs on the image's own too, as ``tag`` has no
 setup-python. :file:`util/release_conda.py` runs ``leg`` and ``downloaded`` on the
 image's ``python3``, in ``conda`` and ``conda-dist``, which have no setup-python,
@@ -3086,7 +3083,7 @@ pin the file does not list, on an exemption with no comment, and on a
 classifier, doc or comment that no longer matches the file -- a tier range,
 the coverage leg's version. Its tests, and the other tests that
 read the file, skip on the KTLO interpreters, which have no ``tomllib``. Some
-edits it names rather than makes: a new ``pypi`` KTLO leg needs its own
+edits it names rather than makes: a new ``pypi-ktlo`` leg needs its own
 ``ktlo_*`` output for ``release_status``, and a pre-release leg needs
 non-blocking mechanics no workflow has, so the script refuses one.
 
@@ -3292,7 +3289,7 @@ These jobs of ``create-release.yml`` declare a deployment ``environment:``, and
 
 * ``github`` -- ``environment: github-release``
 * ``tag`` -- ``environment: conda-tag``
-* ``pypi`` and ``pypi-ktlo`` -- ``environment: pypi``
+* ``pypi`` -- ``environment: pypi``
 * ``conda`` -- ``environment: anaconda``
 
 The ``pr`` jobs of ``cron-python-versions.yml``, ``cron-issue-pr-kinds.yml``,

@@ -31,8 +31,8 @@
         <mxCell id="n_PY" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" value="pypi -- build + publish&lt;br&gt;OIDC trusted&lt;br&gt;publishing" vertex="1">
           <mxGeometry height="74" width="205" x="300" y="700" as="geometry" />
         </mxCell>
-        <mxCell id="n_PYK" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" value="pypi-ktlo --&lt;br&gt;pypi&#39;s steps on&lt;br&gt;each KTLO Python" vertex="1">
-          <mxGeometry height="74" width="165" x="522" y="700" as="geometry" />
+        <mxCell id="n_PYK" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" value="pypi-ktlo --&lt;br&gt;installs pypi&#39;s&lt;br&gt;wheel on each&lt;br&gt;KTLO Python" vertex="1">
+          <mxGeometry height="93" width="165" x="522" y="850" as="geometry" />
         </mxCell>
         <mxCell id="n_CB" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F2020;strokeColor=#CCCCCC;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;" value="conda-build -- one&lt;br&gt;noarch package&lt;br&gt;its own evidence,&lt;br&gt;an artifact" vertex="1">
           <mxGeometry height="93" width="175" x="170" y="850" as="geometry" />
@@ -93,12 +93,11 @@
             <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_gh_pyk" edge="1" parent="1" source="n_GH" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_PYK" value="">
+        <mxCell id="e_py_pyk" edge="1" parent="1" source="n_PY" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#D3D3D3;labelBackgroundColor=#585858;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="n_PYK" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
             <Array as="points">
-              <mxPoint x="422" y="680" />
-              <mxPoint x="604.5" y="680" />
+              <mxPoint x="604.5" y="737" />
             </Array>
           </mxGeometry>
         </mxCell>
