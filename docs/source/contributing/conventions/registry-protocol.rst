@@ -93,7 +93,10 @@ sent in. The :class:`~pcapkit.const.reg.apptype.apptype.AppType` transports inhe
 
 The check is the *range*, not everything ``_missing_`` decides. A value inside the range
 that matches neither a member nor an unassigned range -- ``CauseCode(0)``, say -- still
-fails to resolve through ``get``, and ``register`` may still mint it.
+fails to resolve through ``get``, and ``register`` may still mint it. Nor is a composite
+that ``get`` builds on a flag registry a registration, ``SYN|FIN`` on
+:class:`~pcapkit.const.tcp.flags.Flags` say, so ``register`` may still mint its value
+(:issue:`4502`).
 
 Easy to get wrong:
 
