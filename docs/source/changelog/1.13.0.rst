@@ -22,10 +22,10 @@ right after IPv6, to a UDP datagram's ``trailer``, and to SCTP's, OSPFv3's and I
 checksums; to the ICMP error messages' data models and ``code``, the Mobility Header's
 CGA Parameters and their Public Key, IPv6-Route's SRH and CRH, Shim6, PPP's control
 protocol frames and short BAP Link-Type and Phone-Delta options, a DHCPv4 option of a
-fixed size at another Length, a VLAN tag's Length/Type, where ``LENGTH_MAX`` lives,
-LLC's and 802.11 HT Control's enumerations, OSPF's Instance ID and AuType 3; and to
-where the application protocols' Mimic Mode tables live and how ``read_compressed_name``
-reads a name.
+fixed size at another Length, a VLAN tag's Length/Type and the ``vid`` and ``dei`` it
+is built with, where ``LENGTH_MAX`` lives, LLC's and 802.11 HT Control's enumerations,
+OSPF's Instance ID and AuType 3; and to where the application protocols' Mimic Mode
+tables live and how ``read_compressed_name`` reads a name.
 
 :mod:`pcapkit.const`
 --------------------
@@ -215,6 +215,15 @@ Fixed
   :class:`~pcapkit.corekit.fields.collections.ListField`, which refused such an item,
   and in an untyped list such a value. :func:`~pcapkit.corekit.schema.octets.as_octets`
   reads them.
+* a flag registry's :meth:`~pcapkit.corekit.enum.EnumRegistry.register` and
+  :meth:`~pcapkit.corekit.enum.EnumRegistry.register_alias` answer for a value
+  :meth:`~pcapkit.corekit.enum.EnumLookup.get` has built a composite of, as
+  :class:`~pcapkit.const.tcp.flags.Flags`'s ``SYN|FIN`` for ``0x3``, as they do for one
+  it has not (:issue:`4502`, :pr:`4506`): ``register`` mints it, where it was refused
+  as already registered, and ``register_alias`` refuses it as a value no member
+  carries, where the name became an alias of the composite. A composite ``get`` built
+  before a mint of one of its bits takes the new member's name on the next lookup,
+  where it kept the name it was built with.
 
 :mod:`pcapkit.dumpkit`
 ----------------------
@@ -915,6 +924,18 @@ Changed
   (:issue:`4439`, :pr:`4453`). ``make()`` takes ``trailer`` and refuses a length that is
   not that of its ``payload``. To migrate, read the ``LLC`` layer and ``trailer`` of
   such a tag where its ``Raw`` payload was read.
+* **a breaking change to** the ``vid`` and ``dei`` a VLAN tag's ``make()`` takes, or
+  its ``tci`` gives (:issue:`4496`, :pr:`4499`). A ``vid`` or ``dei`` that is not an
+  :class:`int` its field can carry, of 12 bits and one, and a :class:`bool` ``vid``
+  raise :exc:`~pcapkit.utilities.exceptions.ProtocolError` naming the tag, as
+  ``C-Tag: invalid VID: 5000``, where 1.12.x raised the TCI field's
+  :exc:`~pcapkit.utilities.exceptions.FieldValueError`, a bare :exc:`ValueError` or a
+  :exc:`TypeError`, as for :data:`None`, and wrote as an :class:`int` a :class:`bool`
+  ``vid``, a ``vid`` or ``dei`` that is integer-like and formats as one, and a ``dei``
+  that only formats as one. ``dei`` still takes a :class:`bool`. To migrate, give
+  ``vid`` and ``dei`` as an :class:`int`, not a :class:`bool` for ``vid``, and catch
+  ``ProtocolError``, or :exc:`ValueError`, where ``FieldValueError`` or ``TypeError``
+  was caught.
 * **a breaking change to** where ``LENGTH_MAX`` lives: it moves from
   ``pcapkit.protocols.link.ethernet.const`` to
   :data:`pcapkit.corekit.const.ethernet_frame.LENGTH_MAX`, which VLAN reads as well,
