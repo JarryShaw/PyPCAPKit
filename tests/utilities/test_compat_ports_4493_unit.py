@@ -293,13 +293,14 @@ class PortTests(_PortCases, unittest.TestCase):
 
     def test_int_enum_port_sets_3_11s_str_and_format_in_its_source(self) -> None:
         """3.11+'s ``EnumType`` sets the port's ``__format__`` itself, so only the 3.10 branch's source shows it."""
-        tree = ast.parse((ROOT / 'pcapkit' / 'utilities' / 'compat.py').read_text(encoding='utf-8'))
-        bodies = [node.body for gate in tree.body
-                  if isinstance(gate, ast.If) and ast.unparse(gate.test) == 'sys.version_info >= (3, 11)'
-                  for node in gate.orelse if isinstance(node, ast.ClassDef) and node.name == 'IntEnum']
+        source = (ROOT / 'pcapkit' / 'utilities' / 'compat.py').read_text(encoding='utf-8')
+        bodies = [node.body for gate in ast.parse(source).body
+                  if isinstance(gate, ast.If)
+                  and ast.get_source_segment(source, gate.test) == 'sys.version_info < (3, 11)'
+                  for node in gate.body if isinstance(node, ast.ClassDef) and node.name == 'IntEnum']
         self.assertEqual(len(bodies), 1)
-        assigned = {target.id: ast.unparse(stmt.value) for stmt in bodies[0] if isinstance(stmt, ast.Assign)
-                    for target in stmt.targets if isinstance(target, ast.Name)}
+        assigned = {target.id: ast.get_source_segment(source, stmt.value) for stmt in bodies[0]
+                    if isinstance(stmt, ast.Assign) for target in stmt.targets if isinstance(target, ast.Name)}
         self.assertEqual(assigned, {'__str__': 'int.__repr__', '__format__': 'int.__format__'})
 
     def test_localcontext_port_refuses_none_and_a_signal_list(self) -> None:

@@ -58,12 +58,16 @@ class CompatTests(unittest.TestCase):
         self.assertLess(started.index('pcapkit.utilities.compat'), started.index('aenum'))
 
     def test_only_the_3_14_and_3_11_gates_remain(self) -> None:
-        """GitHub issue #3699: the ``sys.version_info`` gates are #4277's and #4402's at 3.14, and #4493's at 3.11."""
+        """GitHub issue #3699: the ``sys.version_info`` gates are #4277's and #4402's at 3.14, and #4493's at 3.11.
+
+        Each reads ``< (3, N)``, the port first, as #4493's review laid them out.
+
+        """
         text = (pathlib.Path(__file__).resolve().parents[2] / 'pcapkit' / 'utilities' / 'compat.py').read_text(
             encoding='utf-8')
         self.assertEqual(text.count('version_info'), 7)
-        self.assertEqual(text.count('if sys.version_info >= (3, 14):'), 2)
-        self.assertEqual(text.count('if sys.version_info >= (3, 11):'), 5)
+        self.assertEqual(text.count('if sys.version_info < (3, 14):'), 2)
+        self.assertEqual(text.count('if sys.version_info < (3, 11):'), 5)
 
 
 if __name__ == '__main__':

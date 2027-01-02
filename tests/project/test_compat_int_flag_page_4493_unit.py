@@ -2,9 +2,9 @@
 """#4493: ``compat.rst`` lists the ``IntFlag`` port's differences as its docstring does.
 
 The page is :file:`docs/source/pcapkit/utilities/compat.rst`. The port is aenum's
-``IntFlag`` on 3.10, and both texts list the ways it differs from 3.11's. The
-docstring is read from the source, as on 3.11+ ``compat`` binds the standard
-library's class instead.
+``IntFlag`` on 3.10, and both texts list ways it differs from 3.11's, not
+necessarily every one. The docstring is read from the source, as on 3.11+
+``compat`` binds the standard library's class instead.
 
 """
 

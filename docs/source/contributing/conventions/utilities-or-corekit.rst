@@ -45,12 +45,16 @@ it, and applied to the other probes on :issue:`1709`.
 or ``hasattr`` call naming its attribute in a string literal, where the receiver is a
 builtin class or a module the file binds with an ``import`` statement, or where the
 attribute is one the test lists with the interpreter version that added it, unless the
-test exempts the call. Code needing :class:`~pcapkit.utilities.compat.StrEnum`,
-:class:`~pcapkit.utilities.compat.IntEnum`, :class:`~pcapkit.utilities.compat.IntFlag`,
+test exempts the call. Each gate is one block per name, in ascending version order:
+``if sys.version_info < (3, N):`` with the port first and the standard-library object
+under ``else``, and its reason in a comment above the ``if``, as ruled in review of
+the Python 3.10 ports for :issue:`4493`. Code needing
+:class:`~pcapkit.utilities.compat.StrEnum`, :class:`~pcapkit.utilities.compat.IntEnum`,
+:class:`~pcapkit.utilities.compat.IntFlag`,
 :func:`~pcapkit.utilities.compat.localcontext` or
 :func:`~pcapkit.utilities.compat.add_note` imports it from ``compat``, which gives
-3.11's behaviour on 3.10 as well, bar the differences its page lists for ``IntFlag``
-(:issue:`4493`). A helper that must behave the same
+3.11's behaviour on 3.10 as well, except that ``IntFlag`` differs in ways that
+include those its page lists (:issue:`4493`). A helper that must behave the same
 on every platform is neither a compatibility implementation nor a re-export, so it
 gets its own module: :func:`~pcapkit.utilities.datetime.fromtimestamp` is in
 :mod:`pcapkit.utilities.datetime`, ruled in review of the timestamp fix for

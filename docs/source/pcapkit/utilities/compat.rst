@@ -3,15 +3,51 @@ Version Compatibility
 
 .. module:: pcapkit.utilities.compat
 
-:mod:`pcapkit.utilities.compat` exports :func:`scoped_set`, which
-backports to Python 3.11 to 3.13 the context-manager token
-:meth:`ContextVar.set <contextvars.ContextVar.set>` returns from 3.14
-(:issue:`4277`), :data:`THREAD_INHERIT_CONTEXT` (:issue:`4402`), and the Python 3.11
-names below, with stand-ins for 3.10 (:issue:`4493`). On PyPy, importing it
-works around |aenum|_ failing to import because its ``aenum._common`` binds no
-``NoneType``, by binding the name there and importing |aenum|_ again
-(:issue:`1958`). :mod:`pcapkit.utilities.exceptions` imports it first, so the
-workaround runs before any module imports |aenum|_.
+:mod:`pcapkit.utilities.compat` supplies each name below on an interpreter older
+than the version given, and on a newer one exports the standard-library object
+in the last column:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Name
+     - Below
+     - Supplied By
+     - On Newer Interpreters
+   * - ``StrEnum``
+     - Python 3.11
+     - a port of 3.11's class
+     - :class:`enum.StrEnum`
+   * - ``IntEnum``
+     - Python 3.11
+     - a subclass whose :func:`str` gives the value
+     - :class:`enum.IntEnum`
+   * - ``IntFlag``
+     - Python 3.11
+     - a subclass of ``aenum.IntFlag``
+     - :class:`enum.IntFlag`
+   * - ``localcontext``
+     - Python 3.11
+     - a port that takes 3.11's keyword attributes
+     - :func:`decimal.localcontext`
+   * - ``add_note``
+     - Python 3.11
+     - a function that appends to ``__notes__``
+     - :meth:`BaseException.add_note`
+   * - ``scoped_set``
+     - Python 3.14
+     - a backport
+     - :meth:`ContextVar.set <contextvars.ContextVar.set>`
+   * - ``THREAD_INHERIT_CONTEXT``
+     - Python 3.14
+     - :data:`False`
+     - ``bool(sys.flags.thread_inherit_context)``
+
+On PyPy, importing :mod:`pcapkit.utilities.compat` works around |aenum|_ failing
+to import because its ``aenum._common`` binds no ``NoneType``, by binding the name
+there and importing |aenum|_ again (:issue:`1958`).
+:mod:`pcapkit.utilities.exceptions` imports it first, so the workaround runs
+before any module imports |aenum|_.
 
 .. versionremoved:: 1.13.0
 
@@ -31,40 +67,10 @@ workaround runs before any module imports |aenum|_.
    :exc:`ModuleNotFoundError`, :class:`collections.abc.Collection` and
    :func:`functools.cached_property` (:issue:`4254`).
 
-.. function:: scoped_set(var, value)
-
-   Set the :class:`~contextvars.ContextVar` ``var`` to ``value`` for one ``with``
-   block, and reset it on leaving the block, an exception included::
-
-      with scoped_set(frame_depth, depth):
-          ...
-
-   The set happens at the call, and the block's ``as`` target is the
-   :class:`~contextvars.Token` it returns. From Python 3.14 this is
-   :meth:`ContextVar.set <contextvars.ContextVar.set>` itself, whose token is its
-   own context manager; below it, a backport that behaves the same. A
-   :mod:`pcapkit` module scopes a set through it rather than a ``try`` /
-   ``finally`` that resets the token, unless the set is conditional
-   (:issue:`4277`).
-
-   .. versionadded:: 1.13.0
-
-.. data:: THREAD_INHERIT_CONTEXT
-   :type: bool
-
-   Whether a new :class:`threading.Thread` starts in a copy of its starter's
-   :class:`~contextvars.Context`: ``sys.flags.thread_inherit_context`` from Python
-   3.14, set by ``-X thread_inherit_context`` and on by default on a free-threaded
-   build, and :data:`False` below it, where a thread starts in an empty one
-   (:issue:`4402`).
-
-   .. versionadded:: 1.13.0
-
 .. class:: StrEnum
 
-   :class:`enum.StrEnum` from Python 3.11, and a port of it below. A member is its
-   :class:`str` value, which :func:`str` and :func:`format` give, and
-   :class:`enum.auto` gives the member's lower-cased name.
+   A member is its :class:`str` value, which :func:`str` and :func:`format` give,
+   and :class:`enum.auto` gives the member's lower-cased name.
 
    .. versionchanged:: 1.13.0
 
@@ -73,20 +79,18 @@ workaround runs before any module imports |aenum|_.
 
 .. class:: IntEnum
 
-   :class:`enum.IntEnum` from Python 3.11, and below it a subclass whose :func:`str`
-   gives a member's :class:`int` value, as 3.11's does, where 3.10's gives
-   ``'Class.NAME'``.
+   :func:`str` gives a member's :class:`int` value, as Python 3.11's does, where
+   3.10's :class:`enum.IntEnum` gives ``'Class.NAME'``.
 
    .. versionadded:: 1.13.0
 
 .. class:: IntFlag
 
-   :class:`enum.IntFlag` from Python 3.11, and |aenum|_'s below it, which names a
-   composite value and gives its :func:`repr` as 3.11's does, as ``'A|C'`` and
-   ``<Bits.A|C: 5>``, where 3.10's :class:`enum.IntFlag` gives :data:`None` and the
-   members in reverse, bar a case below. For a class ``C``, with HTTP/2's ``HEADERS``
-   flags (bits 0, 2, 3 and 5) where a bullet names them, |aenum|_'s differs from 3.11's
-   in ways that include these:
+   Below Python 3.11, |aenum|_'s class names a composite value and gives its
+   :func:`repr` as 3.11's does, as ``'A|C'`` and ``<Bits.A|C: 5>``, where 3.10's
+   :class:`enum.IntFlag` gives :data:`None` and the members in reverse, bar a case
+   below. For a class ``C``, with HTTP/2's ``HEADERS`` flags (bits 0, 2, 3 and 5)
+   where a bullet names them, it differs from 3.11's in ways that include these:
 
    * A negative value from ``-64`` to ``-1``, 64 being the power of two above ``C``'s
      highest bit, keeps only its members' bits, and so does ``~`` of a value from 0 to
@@ -128,10 +132,9 @@ workaround runs before any module imports |aenum|_.
 
 .. function:: localcontext(ctx=None, **kwargs)
 
-   :func:`decimal.localcontext` from Python 3.11, and below it a port taking 3.11's
-   keyword attributes: ``prec``, ``rounding``, ``Emin``, ``Emax``, ``capitals``,
-   ``clamp``, and ``flags`` and ``traps`` as a dict of every signal. Each is set on
-   the copy at the call, so an unknown or invalid one raises there.
+   Below Python 3.11, the port takes 3.11's keyword attributes: ``prec``,
+   ``rounding``, ``Emin``, ``Emax``, ``capitals``, ``clamp``, and ``flags`` and
+   ``traps`` as a dict of every signal.
 
    .. versionchanged:: 1.13.0
 
@@ -142,8 +145,32 @@ workaround runs before any module imports |aenum|_.
 
 .. function:: add_note(exc, note)
 
-   :meth:`BaseException.add_note` from Python 3.11, called as ``add_note(exc, note)``,
-   and below it a port that appends ``note`` to ``exc.__notes__``, creating the list
-   if missing. Python 3.10 prints no notes with a traceback.
+   Below Python 3.11, it appends ``note`` to ``exc.__notes__``, creating the list if
+   missing, and Python 3.10 prints no notes with a traceback.
+
+   .. versionadded:: 1.13.0
+
+.. function:: scoped_set(var, value)
+
+   Set the :class:`~contextvars.ContextVar` ``var`` to ``value`` for one ``with``
+   block, and reset it on leaving the block, an exception included::
+
+      with scoped_set(frame_depth, depth):
+          ...
+
+   The set happens at the call, and the block's ``as`` target is the
+   :class:`~contextvars.Token` it returns, which from Python 3.14 is its own context
+   manager. A :mod:`pcapkit` module scopes a set through it rather than a ``try`` /
+   ``finally`` that resets the token, unless the set is conditional (:issue:`4277`).
+
+   .. versionadded:: 1.13.0
+
+.. data:: THREAD_INHERIT_CONTEXT
+   :type: bool
+
+   Whether a new :class:`threading.Thread` starts in a copy of its starter's
+   :class:`~contextvars.Context`, as ``-X thread_inherit_context`` sets from Python
+   3.14, on by default on a free-threaded build. Below 3.14, a thread starts in an
+   empty one (:issue:`4402`).
 
    .. versionadded:: 1.13.0

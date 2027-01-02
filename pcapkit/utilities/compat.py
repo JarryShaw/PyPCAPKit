@@ -15,38 +15,25 @@ __all__ = ['scoped_set', 'THREAD_INHERIT_CONTEXT', 'StrEnum', 'IntEnum', 'IntFla
 
 _T = TypeVar('_T')
 
-if sys.version_info >= (3, 14):
-    # NOTE: From 3.14 the token a set returns is its own context manager, so the set
-    # itself is the helper, adding no frame where a layer is built (#4277).
-    scoped_set = contextvars.ContextVar.set
-else:
-    class scoped_set(Generic[_T]):  # pylint: disable=invalid-name
-        """A 3.14 token for 3.11 to 3.13: set at the call, reset on leaving the block (:issue:`4277`)."""
+# PyPy 8.0 binds ``NoneType`` in ``builtins``, so aenum 3.1.17's ``_common``,
+# which binds its own only on a ``NameError``, binds none, and importing aenum
+# fails with ``AttributeError: module 'aenum._common' has no attribute
+# 'NoneType'`` (#1958). ``aenum._common`` stays in ``sys.modules``, so binding the
+# name there and importing again completes it. This module is imported before
+# any pcapkit module that imports aenum.
+if sys.implementation.name == 'pypy':
+    try:
+        import aenum  # pylint: disable=unused-import
+    except AttributeError:
+        sys.modules['aenum._common'].NoneType = type(None)  # type: ignore[attr-defined]
+        import aenum  # pylint: disable=unused-import
 
-        __slots__ = ('_var', '_token')
-
-        def __init__(self, var: 'contextvars.ContextVar[_T]', value: '_T') -> 'None':
-            self._var = var
-            self._token = var.set(value)
-
-        def __enter__(self) -> 'contextvars.Token[_T]':
-            return self._token
-
-        def __exit__(self, exc_type: 'type[BaseException] | None', exc_value: 'BaseException | None',
-                     traceback: 'TracebackType | None') -> 'None':
-            self._var.reset(self._token)
-
-
-if sys.version_info >= (3, 14):
-    # NOTE: From 3.14, ``-X thread_inherit_context``, on by default on a free-threaded build, starts a
-    # new thread in a copy of its starter's context; below it, a thread starts in an empty one (#4402).
-    THREAD_INHERIT_CONTEXT = bool(sys.flags.thread_inherit_context)  # novermin
-else:
-    THREAD_INHERIT_CONTEXT = False
-
-if sys.version_info >= (3, 11):
-    from enum import StrEnum  # novermin
-else:
+# Vermin cannot see that the ``else`` branch of a version guard never runs on the
+# older interpreter, so each such line it would flag carries ``# novermin``, per
+# line rather than ``lax`` mode, which would also hide an unguarded use.
+#
+# 3.10's ``enum`` has no ``StrEnum`` (#4493).
+if sys.version_info < (3, 11):
     class StrEnum(str, enum.Enum):
         """:class:`enum.StrEnum` for 3.10 (:issue:`4493`).
 
@@ -94,10 +81,12 @@ else:
             Return the lower-cased version of the member name.
             """
             return name.lower()
-
-if sys.version_info >= (3, 11):
-    from enum import IntEnum
 else:
+    from enum import StrEnum  # novermin
+
+# 3.10's ``enum.IntEnum`` gives a member's ``str()`` as ``'Class.NAME'``, where
+# 3.11's gives its value (#4493).
+if sys.version_info < (3, 11):
     class IntEnum(enum.IntEnum):
         """:class:`enum.IntEnum` as 3.11 has it, for 3.10 (:issue:`4493`).
 
@@ -112,100 +101,12 @@ else:
         # ``int.__str__`` is ``object.__str__``, which reads ``__repr__``.
         __str__ = int.__repr__
         __format__ = int.__format__
-
-if sys.version_info >= (3, 11):
-    from decimal import localcontext
 else:
-    # The keywords 3.11's ``decimal.localcontext`` takes, each an attribute of the copy.
-    _CONTEXT_ATTRIBUTES = frozenset({'prec', 'Emin', 'Emax', 'capitals', 'clamp', 'rounding', 'flags', 'traps'})
+    from enum import IntEnum
 
-    def localcontext(ctx: 'decimal.Context | None' = None,
-                     **kwargs: 'Any') -> 'AbstractContextManager[decimal.Context]':
-        """:func:`decimal.localcontext` for 3.10, taking 3.11's keyword attributes (:issue:`4493`).
-
-        Args:
-            ctx: Context the block runs in a copy of; the current one if :data:`None`.
-            **kwargs: Attributes set on the copy: ``prec``, ``rounding``, ``Emin``,
-                ``Emax``, ``capitals``, ``clamp``, and ``flags`` and ``traps`` as a
-                dict of every signal.
-
-        Returns:
-            The context manager :func:`decimal.localcontext` returns for that copy.
-
-        Raises:
-            TypeError: If a keyword names no attribute. An invalid value raises
-                here too, as setting it on a :class:`decimal.Context` does.
-
-        .. versionchanged:: 1.13.0
-
-           Copies the context and sets the keyword attributes at the call rather
-           than on entering the block, so the block runs in the context as it was
-           at the call, and an unknown or invalid attribute raises there, an
-           unknown one as :exc:`TypeError` rather than :exc:`AttributeError`
-           (:issue:`4493`).
-
-        """
-        # NOTE: CPython 3.11.15's ``Lib/_pydecimal.py``, which PyPy's ``decimal`` is, with
-        # the copy made here: the C ``localcontext`` also keeps an attribute given as
-        # ``None`` and takes a signal list, but the pure-Python one refuses both.
-        if ctx is None:
-            ctx = decimal.getcontext()
-        local = ctx.copy()
-        for key, value in kwargs.items():
-            if key not in _CONTEXT_ATTRIBUTES:
-                raise TypeError(f"'{key}' is an invalid keyword argument for this function")
-            setattr(local, key, value)
-        return decimal.localcontext(local)
-
-if sys.version_info >= (3, 11):
-    add_note = BaseException.add_note  # novermin
-else:
-    def add_note(exc: 'BaseException', note: 'str') -> 'None':
-        """:meth:`BaseException.add_note` for 3.10, called as ``add_note(exc, note)`` (:issue:`4493`).
-
-        Args:
-            exc: Exception to annotate.
-            note: Note appended to ``exc.__notes__``, which is created if missing.
-
-        Raises:
-            TypeError: If ``note`` is not a :class:`str`, or ``exc.__notes__`` is not a
-                :class:`list`.
-
-        Note:
-            3.10's :mod:`traceback` prints no ``__notes__``, so a note is kept on
-            the exception but is not shown when it is printed.
-
-        .. versionadded:: 1.13.0
-
-        """
-        if not isinstance(note, str):
-            raise TypeError(f"note must be a str, not '{type(note).__name__}'")
-        try:
-            notes = exc.__notes__
-        except AttributeError:
-            notes = exc.__notes__ = []
-        if not isinstance(notes, list):
-            raise TypeError('Cannot add note: __notes__ is not a list')
-        notes.append(note)
-
-
-# PyPy 8.0 binds ``NoneType`` in ``builtins``, so aenum 3.1.17's ``_common``,
-# which binds its own only on a ``NameError``, binds none, and importing aenum
-# fails with ``AttributeError: module 'aenum._common' has no attribute
-# 'NoneType'`` (#1958). ``aenum._common`` stays in ``sys.modules``, so binding the
-# name there and importing again completes it. This module is imported before
-# any pcapkit module that imports aenum.
-if sys.implementation.name == 'pypy':
-    try:
-        import aenum  # pylint: disable=unused-import
-    except AttributeError:
-        sys.modules['aenum._common'].NoneType = type(None)  # type: ignore[attr-defined]
-        import aenum  # pylint: disable=unused-import
-
-if sys.version_info >= (3, 11):
-    from enum import IntFlag
-else:
-    # NOTE: after the PyPy fix above, without which a PyPy 3.10 cannot import aenum.
+# 3.10's ``enum.IntFlag`` names no composite and gives its members in reverse, so
+# below 3.11 it is aenum's, which a PyPy 3.10 imports only after the fix above (#4493).
+if sys.version_info < (3, 11):
     import aenum
 
     class IntFlag(aenum.IntFlag):
@@ -261,3 +162,111 @@ else:
         .. versionadded:: 1.13.0
 
         """
+else:
+    from enum import IntFlag
+
+# 3.10's ``decimal.localcontext`` takes no keyword attributes (#4493).
+if sys.version_info < (3, 11):
+    # The keywords 3.11's ``decimal.localcontext`` takes, each an attribute of the copy.
+    _CONTEXT_ATTRIBUTES = frozenset({'prec', 'Emin', 'Emax', 'capitals', 'clamp', 'rounding', 'flags', 'traps'})
+
+    def localcontext(ctx: 'decimal.Context | None' = None,
+                     **kwargs: 'Any') -> 'AbstractContextManager[decimal.Context]':
+        """:func:`decimal.localcontext` for 3.10, taking 3.11's keyword attributes (:issue:`4493`).
+
+        Args:
+            ctx: Context the block runs in a copy of; the current one if :data:`None`.
+            **kwargs: Attributes set on the copy: ``prec``, ``rounding``, ``Emin``,
+                ``Emax``, ``capitals``, ``clamp``, and ``flags`` and ``traps`` as a
+                dict of every signal.
+
+        Returns:
+            The context manager :func:`decimal.localcontext` returns for that copy.
+
+        Raises:
+            TypeError: If a keyword names no attribute. An invalid value raises
+                here too, as setting it on a :class:`decimal.Context` does.
+
+        .. versionchanged:: 1.13.0
+
+           Copies the context and sets the keyword attributes at the call rather
+           than on entering the block, so the block runs in the context as it was
+           at the call, and an unknown or invalid attribute raises there, an
+           unknown one as :exc:`TypeError` rather than :exc:`AttributeError`
+           (:issue:`4493`).
+
+        """
+        # NOTE: CPython 3.11.15's ``Lib/_pydecimal.py``, which PyPy's ``decimal`` is, with
+        # the copy made here: the C ``localcontext`` also keeps an attribute given as
+        # ``None`` and takes a signal list, but the pure-Python one refuses both.
+        if ctx is None:
+            ctx = decimal.getcontext()
+        local = ctx.copy()
+        for key, value in kwargs.items():
+            if key not in _CONTEXT_ATTRIBUTES:
+                raise TypeError(f"'{key}' is an invalid keyword argument for this function")
+            setattr(local, key, value)
+        return decimal.localcontext(local)
+else:
+    from decimal import localcontext
+
+# 3.10's ``BaseException`` has no ``add_note`` (#4493).
+if sys.version_info < (3, 11):
+    def add_note(exc: 'BaseException', note: 'str') -> 'None':
+        """:meth:`BaseException.add_note` for 3.10, called as ``add_note(exc, note)`` (:issue:`4493`).
+
+        Args:
+            exc: Exception to annotate.
+            note: Note appended to ``exc.__notes__``, which is created if missing.
+
+        Raises:
+            TypeError: If ``note`` is not a :class:`str`, or ``exc.__notes__`` is not a
+                :class:`list`.
+
+        Note:
+            3.10's :mod:`traceback` prints no ``__notes__``, so a note is kept on
+            the exception but is not shown when it is printed.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if not isinstance(note, str):
+            raise TypeError(f"note must be a str, not '{type(note).__name__}'")
+        try:
+            notes = exc.__notes__
+        except AttributeError:
+            notes = exc.__notes__ = []
+        if not isinstance(notes, list):
+            raise TypeError('Cannot add note: __notes__ is not a list')
+        notes.append(note)
+else:
+    add_note = BaseException.add_note  # novermin
+
+# From 3.14 the token a set returns is its own context manager, so the set itself
+# is the helper, adding no frame where a layer is built (#4277).
+if sys.version_info < (3, 14):
+    class scoped_set(Generic[_T]):  # pylint: disable=invalid-name
+        """A 3.14 token for 3.11 to 3.13: set at the call, reset on leaving the block (:issue:`4277`)."""
+
+        __slots__ = ('_var', '_token')
+
+        def __init__(self, var: 'contextvars.ContextVar[_T]', value: '_T') -> 'None':
+            self._var = var
+            self._token = var.set(value)
+
+        def __enter__(self) -> 'contextvars.Token[_T]':
+            return self._token
+
+        def __exit__(self, exc_type: 'type[BaseException] | None', exc_value: 'BaseException | None',
+                     traceback: 'TracebackType | None') -> 'None':
+            self._var.reset(self._token)
+else:
+    scoped_set = contextvars.ContextVar.set
+
+# From 3.14, ``-X thread_inherit_context``, on by default on a free-threaded build,
+# starts a new thread in a copy of its starter's context; below it, a thread
+# starts in an empty one (#4402).
+if sys.version_info < (3, 14):
+    THREAD_INHERIT_CONTEXT = False
+else:
+    THREAD_INHERIT_CONTEXT = bool(sys.flags.thread_inherit_context)  # novermin
