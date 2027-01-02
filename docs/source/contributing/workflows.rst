@@ -2060,8 +2060,8 @@ read it as requiring nothing:
   below, by ``in`` or ``not in`` with a constant key, or bound to a name; given to any
   call, ``isinstance`` or ``len`` too, returned, yielded or unpacked in an assignment, it
   refuses (:issue:`4325`, :issue:`4333`, :issue:`4334`, :issue:`4337`), though not in a
-  ``def`` whose name nothing run as the module is imported reads, a body that does not
-  run then (:issue:`4252`). A reader refuses
+  ``def`` whose name nothing run as the module is imported reads (:issue:`4252`). A
+  reader refuses
   where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
   chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
