@@ -224,6 +224,36 @@ class Cipher(EnumRegistry, IntEnum):
     #: Alias of :attr:`Cipher.ENCR_MAGMA_MGM_MAC_KTREE`.
     MAGMA_MGM_MAC_KTREE = 35
 
+    #: ENCR_ARIA_CBC [draft-hong-ipsecme-aria-esp-00]
+    ENCR_ARIA_CBC = 36
+
+    #: Alias of :attr:`Cipher.ENCR_ARIA_CBC`.
+    ARIA_CBC = 36
+
+    #: ENCR_ARIA_CTR [draft-hong-ipsecme-aria-esp-00]
+    ENCR_ARIA_CTR = 37
+
+    #: Alias of :attr:`Cipher.ENCR_ARIA_CTR`.
+    ARIA_CTR = 37
+
+    #: ENCR_ARIA_GCM_8 [draft-hong-ipsecme-aria-esp-00]
+    ENCR_ARIA_GCM_8 = 38
+
+    #: Alias of :attr:`Cipher.ENCR_ARIA_GCM_8`.
+    ARIA_GCM_8 = 38
+
+    #: ENCR_ARIA_GCM_12 [draft-hong-ipsecme-aria-esp-00]
+    ENCR_ARIA_GCM_12 = 39
+
+    #: Alias of :attr:`Cipher.ENCR_ARIA_GCM_12`.
+    ARIA_GCM_12 = 39
+
+    #: ENCR_ARIA_GCM_16 [draft-hong-ipsecme-aria-esp-00]
+    ENCR_ARIA_GCM_16 = 40
+
+    #: Alias of :attr:`Cipher.ENCR_ARIA_GCM_16`.
+    ARIA_GCM_16 = 40
+
     @classmethod
     def _validate_value(cls, value: 'Any') -> 'None':
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
@@ -256,7 +286,7 @@ class Cipher(EnumRegistry, IntEnum):
         """
         if not (isinstance(value, int) and 0 <= value <= 65535):
             raise ValueError('%r is not a valid %s' % (value, cls.__name__))
-        if 36 <= value <= 1023:
+        if 41 <= value <= 1023:
             #: Unassigned
             return cls._unregistered_member(value, 'Unassigned')
         if 1024 <= value <= 65535:
