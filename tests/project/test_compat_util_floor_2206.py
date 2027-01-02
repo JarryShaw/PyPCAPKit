@@ -49,7 +49,7 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv, scale_timeout
+from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import job
 from tests.project.test_python_matrix_tiers_1633 import legs
 from tests.project.test_release_gates import evaluate_condition
@@ -164,6 +164,13 @@ def git(tree: 'pathlib.Path', *args: 'str') -> 'None':
     subprocess.run(['git', *args], cwd=tree, capture_output=True, check=True)  # nosec
 
 
+def repository(tree: 'pathlib.Path', *paths: 'str') -> 'None':
+    """Make ``tree`` a git repository tracking ``paths``, its automatic maintenance off (#3863)."""
+    git(tree, 'init', '-q')
+    disable_git_maintenance(tree)
+    git(tree, 'add', '--', *paths)
+
+
 class TestEveryLegCompilesTheUtilScripts(unittest.TestCase):
     """Each leg's compile, the 3.8 leg's covering what the util/ tests can only best-effort check."""
 
@@ -234,8 +241,7 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
         for name in OTHER_MODULES:
             (self.tree / name).parent.mkdir(parents=True, exist_ok=True)
             (self.tree / name).write_text('PROBE = 1\n', encoding='utf-8')
-        git(self.tree, 'init', '-q')
-        git(self.tree, 'add', '--', 'util', *OTHER_MODULES)
+        repository(self.tree, 'util', *OTHER_MODULES)
 
     def test_the_tree_compiles_quietly(self) -> None:
         result = run_step(self.tree, self.tmp)

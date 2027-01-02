@@ -3,11 +3,13 @@
 
 Workflow commands, ``$GITHUB_OUTPUT`` and ``$GITHUB_STEP_SUMMARY`` writes, the
 run that copies a command's output to the log and to a file, and a variable
-read as bytes on Windows too (#2120), written once here instead of in each
-script. A script that the steps run as ``python util/<script>.py`` has
-:file:`util/` first on :data:`sys.path`, so it imports this module as
-``_actions``; imported as ``util.<script>``, or loaded by path, from the
-repository root, it imports ``util._actions``.
+read as bytes on Windows too (#2120), written here rather than in each script;
+:file:`util/compile_modules.py` alone repeats the escaping and the writes it
+needs, as it has to report this module's own compile failure (#4501). A script
+that the steps run as ``python util/<script>.py`` has :file:`util/` first on
+:data:`sys.path`, so it imports this module as ``_actions``; imported as
+``util.<script>``, or loaded by path, from the repository root, it imports
+``util._actions``.
 
 The scripts run on the image's ``/usr/bin/python3``, or on a leg's own
 interpreter, which may be an end-of-life KTLO one, GraalPy or a free-threaded

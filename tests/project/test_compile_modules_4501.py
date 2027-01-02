@@ -27,7 +27,7 @@ from unittest import mock
 
 from tests._support import scale_timeout
 from tests._workflows import job
-from tests.project.test_compat_util_floor_2206 import run_step
+from tests.project.test_compat_util_floor_2206 import repository, run_step
 from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR, UTIL_FLOOR_SCRIPTS
 
 if TYPE_CHECKING:
@@ -145,11 +145,14 @@ class TestTheScript(unittest.TestCase):
         else:
             self.assertEqual((result.returncode, result.stdout), (0, ''))
 
+    def repository(self) -> None:
+        """Make the scratch directory a git repository tracking ``pkg/good.py`` alone."""
+        repository(self.tmp, 'pkg/good.py')
+
     @unittest.skipIf(shutil.which('git') is None, 'needs git')
     def test_git_lists_the_files_and_an_empty_list_fails(self) -> None:
         """An untracked module is never compiled, and nothing listed fails rather than compile :data:`sys.path`."""
-        subprocess.run(['git', 'init', '-q'], cwd=self.tmp, capture_output=True, check=True)  # nosec
-        subprocess.run(['git', 'add', 'pkg/good.py'], cwd=self.tmp, capture_output=True, check=True)  # nosec
+        self.repository()
         result = run(self.tmp, '--title', 'pkg does not compile', '--git', 'pkg/*.py')
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
         result = run(self.tmp, '--title', 'pkg does not compile', '--git', 'nothing/*.py', ':!pkg/')
@@ -207,8 +210,7 @@ class TestAUtilScriptThatDoesNotCompile(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp)
         self.tree = self.tmp / 'tree'
         shutil.copytree(ROOT / 'util', self.tree / 'util', ignore=shutil.ignore_patterns('__pycache__'))
-        for args in (('init', '-q'), ('add', '--', 'util')):
-            subprocess.run(['git', *args], cwd=self.tree, capture_output=True, check=True)  # nosec
+        repository(self.tree, 'util')
 
     def plant(self, name: 'str') -> 'int':
         """Append a syntax error to ``util/name``; the line it is reported at."""
@@ -250,7 +252,7 @@ class TestEveryLegRunsIt(unittest.TestCase):
         self.assertIn('util/compile_modules.py', UTIL_FLOOR_SCRIPTS)
         ast.parse(SCRIPT.read_text(encoding='utf-8'), filename=str(SCRIPT), feature_version=UTIL_FLOOR)
 
-    def test_it_needs_only_util_and_the_standard_library(self) -> None:
+    def test_it_needs_only_the_standard_library(self) -> None:
         tree = ast.parse(SCRIPT.read_text(encoding='utf-8'))
         imported = {alias.name.partition('.')[0] for node in ast.walk(tree) if isinstance(node, ast.Import)
                     for alias in node.names}
