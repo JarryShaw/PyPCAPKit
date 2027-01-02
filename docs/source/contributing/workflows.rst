@@ -1120,7 +1120,7 @@ of ``python_versions.py``'s ``compatibility-supported`` output, its supported le
 alone, under their required names. Each leg runs only its ``Skip on a docs-only diff``
 notice and the job summary's steps, since the diff leaves ``pcapkit/``, ``util/`` and
 ``tests/`` as on the base branch. A test-only diff runs every leg in full, by the
-owner's ruling on :issue:`4495`, as ``Compile the util scripts`` compiles
+owner's ruling on :issue:`4495`, as ``Compile the modules outside pcapkit`` compiles
 :file:`tests/` too (see `Workflow Scripts (#1967)`_). The ``changes`` job there writes
 ``light``, which is ``true`` on a docs-only diff alone, and ``compatibility``'s ``if:``
 opens with ``!cancelled()``, so a failed ``changes`` runs every leg in full.
@@ -1302,7 +1302,7 @@ Every job holding KTLO legs works the same way:
     posts nothing.
 
   Where the script cannot read the floor or the leg's version, it warns, sets
-  ``below=false`` and the install runs as before. ``Compile the util scripts`` waits on
+  ``below=false`` and the install runs as before. ``Compile the modules outside pcapkit`` waits on
   setup-python rather than the install, so it still runs where the floor skips
   that. :file:`tests/project/test_python_floor_3699.py` pins the
   verdict, the fail-open cases and the steps.
@@ -1334,8 +1334,8 @@ Every job holding KTLO legs works the same way:
   rest 0.37 (job 146783065690).
   ``python-compatibility.yml``'s ``compatibility`` job is capped at 10 minutes, where
   GitHub's default is 360, and a KTLO leg's setup-python, ``Check the tree's Python
-  floor`` (:issue:`3699`), install, ``Verify package`` and ``Compile the util
-  scripts`` at 2, 1, 2, 1 and 1, which leave the rest 3.
+  floor`` (:issue:`3699`), install, ``Verify package`` and ``Compile the modules
+  outside pcapkit`` at 2, 1, 2, 1 and 1, which leave the rest 3.
   All but the floor check took at most 0.20, 0.18, 0.05 and 0.05 minutes (jobs 143962616236,
   143964192637, 146785337665 and, with :file:`tests/` compiled too, 164787024251 of run
   53212700232), and the rest 0.73 of the slowest leg's 1.05 (job 146785337665). A
@@ -2533,6 +2533,15 @@ to a script. Each script's docstring says what it does; each has tests under
        ``python3`` (:issue:`1634`).
        ``Create Tag`` before it stays inline.
      - ❌
+   * - :file:`util/compile_modules.py`
+     - ``Verify package``, for :mod:`pcapkit`, and ``Compile the modules outside
+       pcapkit``, for :file:`util/` and then the other modules, in
+       ``python-compatibility.yml``'s ``compatibility``, on the leg's interpreter, at
+       the job's ``ANNOTATION_LEVEL`` (:issue:`4501`). The import check stays inline.
+       It imports nothing of :file:`util/`, :file:`util/_actions.py` included, and
+       repeats that helper's escaping, as it has to annotate a :file:`util/` script
+       that does not compile, the helper among them.
+     - ❌
 
 The summaries run on the image's ``/usr/bin/python3`` rather than the leg's
 interpreter, which may have failed to set up or be too broken to run anything, so
@@ -2603,14 +2612,17 @@ each with its reason; that module derives them from the workflows and fails on a
 step that runs a :file:`util/` script on a Python it cannot place
 (:issue:`4295`), and parses every script at 3.8's syntax with
 ``ast.parse(..., feature_version=...)``. That is best-effort on a newer
-interpreter, so the authoritative check is ``Compile the util scripts`` in
+interpreter, so the authoritative check is ``Compile the modules outside pcapkit`` in
 ``python-compatibility.yml``'s ``compatibility`` job: on every leg, once
-setup-python succeeded, whether or not the install ran (:issue:`3699`), it runs
-``python -m compileall -q -f`` over every :file:`util/` script, at the job's
-``ANNOTATION_LEVEL``, beside ``Verify package``'s compile of :mod:`pcapkit`
-(:issue:`2206`), and :file:`tests/project/test_compat_util_floor_2206.py` fails
-when the step's list and the :file:`util/` scripts git tracks differ. Both compiles run with
-``PYTHONWARNINGS=error::SyntaxWarning`` on their command line alone, so a
+setup-python succeeded, whether or not the install ran (:issue:`3699`), it compiles
+every :file:`util/` script git tracks, at the job's ``ANNOTATION_LEVEL``, beside
+``Verify package``'s compile of :mod:`pcapkit` (:issue:`2206`). Each compile, and its
+one annotation counting the failures and naming the first, is
+:file:`util/compile_modules.py`'s (:issue:`4501`), which
+:file:`tests/project/test_compile_modules_4501.py` pins; an error in that script
+itself fails each step running it with Python's traceback alone. It runs
+``python -m compileall -q -f`` with
+``PYTHONWARNINGS=error::SyntaxWarning`` in that command's environment alone, so a
 ``SyntaxWarning`` fails the compile while ``import pcapkit`` and pip run without it
 (:issue:`4293`): an invalid escape does from CPython 3.12, and a ``return`` in
 ``finally`` from 3.14. ``-f`` compiles a module whose :file:`.pyc` is fresh, which
@@ -2624,7 +2636,8 @@ floor's leg runs the ``ALL`` tier alone (see `Test Tiers`_), so a ``LATEST``-tie
 module holding newer grammar, such as 3.12's backslash inside an f-string's
 expression, reached ``latest``'s parser alone, and neither
 ``ast.parse(..., feature_version=...)`` nor vermin flags that one. The list is git's,
-and an empty one fails, as ``compileall -i`` would compile :data:`sys.path` instead.
+and an empty one fails, as ``compileall -i`` would compile :data:`sys.path` instead; a
+failed ``git`` fails the step with its status and no annotation.
 A :file:`util/` failure stops the step first. A test-only pull request runs it too,
 by the owner's ruling on :issue:`4495` (see `Light Pull Requests (#2243)`_). Every
 leg compiles them, those below the tree's floor included, so a module the oldest

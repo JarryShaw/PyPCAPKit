@@ -78,6 +78,7 @@ UTIL_FLOOR_SCRIPTS = {
     'util/check_suite_report.py': "ubuntu-latest's image python3, in the discussion jobs",
     'util/classify_changes.py': "ubuntu-latest's image python3, in each changes job",
     'util/codeql_report.py': "ubuntu-latest's image python3, in codeql-analysis.yml's discussion",
+    'util/compile_modules.py': "every compat leg's interpreter, in Verify package and the compile after it (#4501)",
     'util/discussion_report.py': "ubuntu-latest's image python3, in every discussion job",
     'util/index_listed.py': "the pypi leg's python3 after its setup-python, in create-release.yml (#3893)",
     'util/issue_pr_kinds.py': "ubuntu-latest's image python3, in cron-issue-pr-kinds.yml",
@@ -432,7 +433,7 @@ class UtilFloorTests(unittest.TestCase):
     the standard library, other floor scripts and what :data:`FLOOR_THIRD_PARTY` allows it.
 
     ``feature_version`` is best-effort on a newer interpreter (#2206): it rejects ``match`` but reads PEP 614's
-    decorators and PEP 701's f-strings. So ``Compile the util scripts`` on every compat leg, 3.8's included,
+    decorators and PEP 701's f-strings. So ``Compile the modules outside pcapkit`` on every compat leg, 3.8's included,
     is the authoritative check of every script (#4309), as :file:`tests/project/test_compat_util_floor_2206.py`
     pins.
 

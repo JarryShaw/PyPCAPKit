@@ -6,8 +6,8 @@ The project tests that hold a :file:`util/` script to 3.8 parse it with
 best-effort: on 3.14 it accepts parenthesized context managers, relaxed
 decorators, ``a[*b]`` and quotes reused inside an f-string, none of which 3.8
 compiles. The owner ruled for a real 3.8 compile beside ``Verify package``'s
-``compileall`` of :mod:`pcapkit`. Pinned here, of the step ``Compile the util
-scripts`` in :file:`.github/workflows/python-compatibility.yml`'s
+``compileall`` of :mod:`pcapkit`. Pinned here, of the step ``Compile the modules
+outside pcapkit`` in :file:`.github/workflows/python-compatibility.yml`'s
 ``compatibility`` job:
 
 * it runs on every leg, the floor's among them, once setup-python succeeded,
@@ -17,8 +17,7 @@ scripts`` in :file:`.github/workflows/python-compatibility.yml`'s
 * it compiles every :file:`util/` script git tracks (#4309), so 3.8's parser holds
   those outside
   :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR_SCRIPTS` to its
-  grammar too (#4306), and adding a script or dropping one fails here until the
-  step's list follows;
+  grammar too (#4306);
 * a script that does not compile fails it with one annotation at
   ``ANNOTATION_LEVEL`` counting the failures and naming the first;
 * it then compiles every module git tracks outside :file:`pcapkit/`, which ``Verify
@@ -26,15 +25,15 @@ scripts`` in :file:`.github/workflows/python-compatibility.yml`'s
   floor's leg runs the ``ALL`` tier alone (#1958), with the same annotation naming
   them; an empty list fails rather than compile :data:`sys.path`, and a
   :file:`util/` failure stops the step first;
-* it and ``Verify package`` run their ``compileall`` with ``-f`` and
-  ``PYTHONWARNINGS=error::SyntaxWarning``, which no step's or job's ``env`` sets, so
-  a ``SyntaxWarning`` fails the compile and nothing else (#4293): an invalid escape
-  from CPython 3.12, a ``return`` in ``finally`` from 3.14. ``-f`` compiles a script
-  whose ``.pyc`` is fresh, which would otherwise pass unread.
+* both steps compile through :file:`util/compile_modules.py` (#4501), which runs
+  ``compileall`` with ``-f`` and ``PYTHONWARNINGS=error::SyntaxWarning``, which no
+  step's or job's ``env`` sets, so a ``SyntaxWarning`` fails the compile and nothing
+  else (#4293): an invalid escape from CPython 3.12, a ``return`` in ``finally`` from
+  3.14. ``-f`` compiles a script whose ``.pyc`` is fresh, which would otherwise pass
+  unread.
 
-The list stays inline in the step, as plain commands do (see
-:file:`docs/source/contributing/workflows.rst`, "Workflow Scripts"), and this
-module is what keeps it in step with the tests.
+git lists both sets, so a script added or dropped is compiled or not with no edit
+to the step; :file:`tests/project/test_compile_modules_4501.py` pins the script.
 
 """
 
@@ -42,7 +41,6 @@ from __future__ import annotations
 
 import os
 import pathlib
-import re
 import shlex
 import shutil
 import subprocess
@@ -67,37 +65,37 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 UTIL = ROOT / 'util'
 WORKFLOW = 'python-compatibility.yml'
 JOB = 'compatibility'
-STEP = 'Compile the util scripts'
+STEP = 'Compile the modules outside pcapkit'
 #: The floor as the matrix spells the leg's version.
 FLOOR_VERSION = '.'.join(map(str, UTIL_FLOOR))
-#: A :file:`util/` script named in a step's ``run:``.
-UTIL_SCRIPT = re.compile(r'\butil/[\w-]+\.py\b')
 #: The floor's leg, as the step's annotations name it.
 LEG = f'Python {FLOOR_VERSION} (KTLO, non-blocking)'
-#: How both steps start their compile (#4293).
-COMPILE = 'if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f '
+#: The script both steps compile through (#4501).
+SCRIPT = 'util/compile_modules.py'
+#: How the script runs each compile (#4293), as the stubs below log it.
+COMPILE = 'error::SyntaxWarning|-m compileall -q -f -i -'
 #: Each warning #4293 names: the lines a script gains, the line of those it is
 #: reported at, and the first CPython raising it.
 SYNTAX_WARNINGS = {
     'an invalid escape': ("PROBE = '\\d'\n", 1, (3, 12)),
     'a return in finally': ('def probe():\n    try:\n        pass\n    finally:\n        return\n', 5, (3, 14)),
 }
-#: ``git`` in a copy of the tree, which is no checkout: it prints what a test wrote to
-#: ``$RUNNER_TEMP/listed``, NUL-separated as ``git ls-files -z`` prints it.
-GIT_STUB = '#!/bin/sh\ncat "$RUNNER_TEMP/listed"\n'
-#: ``python`` compiling nothing: it appends each call's ``PYTHONWARNINGS`` and arguments
-#: to ``$RUNNER_TEMP/python-calls``, and the list each ``-i`` names to ``$RUNNER_TEMP/python-listed``.
+#: ``python`` running the script on this interpreter, with itself as the script's ``sys.executable``,
+#: and compiling nothing: each compile's ``PYTHONWARNINGS`` and arguments go to ``$RUNNER_TEMP/python-calls``,
+#: and the files it reads, then ``--``, to ``$RUNNER_TEMP/python-listed``.
 PYTHON_STUB = '''\
 #!/bin/sh
-printf '%s|%s\\n' "${PYTHONWARNINGS-}" "$*" >> "$RUNNER_TEMP/python-calls"
-while [ $# -gt 0 ]; do
-  [ "$1" != -i ] || cat "$2" >> "$RUNNER_TEMP/python-listed"
+if [ "$1" = util/compile_modules.py ]; then
+  stub=$0
   shift
-done
+  exec {python} -B -c 'import runpy, sys; sys.executable = sys.argv.pop(1); sys.argv[0] = "util/compile_modules.py"; \\
+runpy.run_path(sys.argv[0], run_name="__main__")' "$stub" "$@"
+fi
+printf '%s|%s\\n' "${PYTHONWARNINGS-}" "$*" >> "$RUNNER_TEMP/python-calls"
+cat >> "$RUNNER_TEMP/python-listed"
+echo -- >> "$RUNNER_TEMP/python-listed"
 exit 0
-'''
-#: How the step compiles the other modules git lists (#4495).
-COMPILE_OTHERS = COMPILE + '-i '
+'''.replace('{python}', shlex.quote(sys.executable))
 #: The other modules a copy of the tree holds, each ``PROBE = 1``, as its ``git`` lists them.
 OTHER_MODULES = ('examples/probe.py', 'tests/__init__.py', 'tests/protocols/test_probe_unit.py')
 #: The annotation's title for the other modules, without the leg.
@@ -132,21 +130,16 @@ def step(name: 'str' = STEP) -> 'dict[str, Any]':
     return found[0]
 
 
-def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path', script: 'str | None' = None, python: 'str | None' = None,
-             git: 'str | None' = GIT_STUB) -> 'subprocess.CompletedProcess[str]':
-    """The step's ``run:``, or ``script``, in ``cwd``, as the runner's bash runs it, with no ``PYTHONWARNINGS``
-    but the script's own. ``python`` is a stub in place of this interpreter, and ``git`` one in place of
-    :data:`GIT_STUB`, or :data:`None` for the real ``git``."""
+def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path', script: 'str | None' = None,
+             python: 'str | None' = None) -> 'subprocess.CompletedProcess[str]':
+    """The step's ``run:``, or ``script``, in ``cwd``, as the runner's bash runs it, with no ``PYTHONWARNINGS``.
+    ``python`` is a stub in place of this interpreter."""
     bindir = tmp / 'bin'
     bindir.mkdir(exist_ok=True)
     # A launcher: a symlink to a venv's interpreter loses the venv's packages, which Verify package's import needs.
-    stubs = {'python': python or f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n', 'git': git}
-    for name, text in stubs.items():
-        if text is None:
-            (bindir / name).unlink(missing_ok=True)
-            continue
-        (bindir / name).write_text(text, encoding='utf-8')
-        (bindir / name).chmod(0o755)
+    (bindir / 'python').write_text(python or f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n',
+                                   encoding='utf-8')
+    (bindir / 'python').chmod(0o755)
     env = {key: value for key, value in os.environ.items() if key != 'PYTHONWARNINGS'}
     env.update(PATH=f'{bindir}{os.pathsep}{os.environ["PATH"]}', RUNNER_TEMP=str(tmp),
                ANNOTATION_LEVEL='warning', LEG=LEG)
@@ -166,28 +159,30 @@ def module_annotation(first: 'str', line: 'int', count: 'int' = 1) -> 'str':
             f'the first at File "{first}", line {line}; see this step\'s log.')
 
 
+def git(tree: 'pathlib.Path', *args: 'str') -> 'None':
+    """Run ``git args`` in ``tree``, quietly."""
+    subprocess.run(['git', *args], cwd=tree, capture_output=True, check=True)  # nosec
+
+
 class TestEveryLegCompilesTheUtilScripts(unittest.TestCase):
     """Each leg's compile, the 3.8 leg's covering what the util/ tests can only best-effort check."""
 
-    def test_it_compiles_every_tracked_util_script(self) -> None:
-        """#4309: the floor scripts and the others alike."""
-        compiled = UTIL_SCRIPT.findall(step()['run'])
-        self.assertEqual(compiled, sorted(set(compiled)), 'the list is sorted, each script once')
-        self.assertLess(set(UTIL_FLOOR_SCRIPTS), set(compiled), 'every floor script, and the others')
-        self.assertIn('util/conda-build.py', compiled, 'a hyphenated name is read')
-        self.assertEqual(compiled, tracked_util_scripts())
-
-    def test_it_compiles_every_other_tracked_module(self) -> None:
-        """#4495: the step's own ``git`` and ``compileall`` lines, in this checkout, hand ``python`` every module
-        outside :file:`pcapkit/` and :file:`util/`, as :func:`tracked_other_modules` finds them, once each."""
+    def test_it_compiles_every_tracked_util_script_then_every_other_module(self) -> None:
+        """#4309, #4495: the step's own two calls, in this checkout, hand ``compileall`` every :file:`util/`
+        script, the floor scripts and the others alike, then every module outside :file:`pcapkit/` and
+        :file:`util/`, as :func:`tracked_other_modules` finds them, once each."""
         tmp = pathlib.Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp)
-        result = run_step(ROOT, tmp, python=PYTHON_STUB, git=None)
+        result = run_step(ROOT, tmp, python=PYTHON_STUB)
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
-        calls = (tmp / 'python-calls').read_text(encoding='utf-8').splitlines()
-        self.assertEqual(len(calls), 2, 'the util/ compile, then the other one')
-        self.assertTrue(calls[1].startswith('error::SyntaxWarning|-m compileall -q -f -i '), calls[1])
-        listed = (tmp / 'python-listed').read_text(encoding='utf-8').splitlines()
+        self.assertEqual((tmp / 'python-calls').read_text(encoding='utf-8').splitlines(), [COMPILE, COMPILE])
+        scripts, others, rest = (tmp / 'python-listed').read_text(encoding='utf-8').split('--\n')
+        self.assertEqual(rest, '')
+        self.assertEqual(scripts.splitlines(), tracked_util_scripts())
+        self.assertLess(set(UTIL_FLOOR_SCRIPTS), set(scripts.splitlines()), 'every floor script, and the others')
+        self.assertIn('util/conda-build.py', scripts.splitlines(), 'a hyphenated name is listed')
+        self.assertIn(SCRIPT, scripts.splitlines(), 'the script compiles itself')
+        listed = others.splitlines()
         self.assertEqual(listed, tracked_other_modules())
         for name in ('tests/protocols/transport/test_value_rules_transport_4323_unit.py', 'docs/source/conf.py',
                      'typings/mypy_field_keywords.py'):
@@ -209,28 +204,27 @@ class TestEveryLegCompilesTheUtilScripts(unittest.TestCase):
 
     def test_it_is_masked_and_reported_as_verify_package_is(self) -> None:
         verify = step('Verify package')
-        compile_util = step()
-        self.assertIn('id', compile_util, 'KTLO summary reads only steps with an id')
+        compile_step = step()
+        self.assertIn('id', compile_step, 'KTLO summary reads only steps with an id')
         for key in ('continue-on-error', 'shell', 'env'):
             with self.subTest(key=key):
-                self.assertEqual(compile_util.get(key), verify.get(key))
+                self.assertEqual(compile_step.get(key), verify.get(key))
 
-    def test_both_steps_treat_a_syntax_warning_as_an_error_in_the_compile_alone(self) -> None:
-        """#4293: on the ``compileall`` command line, so ``import pcapkit`` and pip run without it; the
-        compile step's two, of :file:`util/` and of the other modules (#4495), each carry it."""
-        for name, compiles in (('Verify package', 1), (STEP, 2)):
+    def test_no_step_or_job_sets_pythonwarnings(self) -> None:
+        """#4293: the script sets it on ``compileall``'s environment alone, so ``import pcapkit`` and pip run
+        without it; :data:`PYTHON_STUB` records it on each compile."""
+        for name in ('Verify package', STEP):
             spec = step(name)
             with self.subTest(step=name):
-                self.assertEqual(spec['run'].count('PYTHONWARNINGS'), compiles)
-                self.assertEqual(spec['run'].count(COMPILE), compiles)
+                self.assertNotIn('PYTHONWARNINGS', spec['run'])
                 self.assertNotIn('PYTHONWARNINGS', spec.get('env') or {})
-        self.assertEqual(step()['run'].count(COMPILE_OTHERS), 1)
         self.assertNotIn('PYTHONWARNINGS', job(WORKFLOW, JOB).get('env') or {})
 
 
+@unittest.skipIf(shutil.which('git') is None, 'the step lists its modules with git')
 class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
-    """The step's script, run against a copy of :file:`util/` beside :data:`OTHER_MODULES`, and ``Verify
-    package``'s against a copy of :mod:`pcapkit`."""
+    """The step's script, run in a git repository holding a copy of :file:`util/` beside
+    :data:`OTHER_MODULES`, and ``Verify package``'s against a copy of :mod:`pcapkit`."""
 
     def setUp(self) -> None:
         self.tmp = pathlib.Path(tempfile.mkdtemp())
@@ -240,11 +234,8 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
         for name in OTHER_MODULES:
             (self.tree / name).parent.mkdir(parents=True, exist_ok=True)
             (self.tree / name).write_text('PROBE = 1\n', encoding='utf-8')
-        self.listed(*OTHER_MODULES)
-
-    def listed(self, *names: 'str') -> None:
-        """Have the tree's ``git`` list ``names``, as :data:`GIT_STUB` prints them."""
-        (self.tmp / 'listed').write_bytes(b''.join(name.encode('utf-8') + b'\0' for name in names))
+        git(self.tree, 'init', '-q')
+        git(self.tree, 'add', '--', 'util', *OTHER_MODULES)
 
     def test_the_tree_compiles_quietly(self) -> None:
         result = run_step(self.tree, self.tmp)
@@ -261,16 +252,16 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
         self.assertNotIn('test_untracked.py', result.stdout)
 
     def test_another_module_raising_a_syntax_warning_fails_it_from_the_cpython_raising_it(self) -> None:
-        """#4293, #4495: with one annotation from that CPython on, and quietly before it, as for a script."""
+        """#4293, #4495: with one annotation from that CPython on, and quietly before it, as for a script. A
+        plain compile leaves the ``.pyc`` fresh first, so only ``-f`` compiles the module again."""
         if sys.implementation.name != 'cpython':
             self.skipTest("Python Compatibility's legs are CPython")
-        quiet = step()['run'].replace('PYTHONWARNINGS=error::SyntaxWarning ', '')
         target = self.tree / OTHER_MODULES[1]
         for warning, (code, line, since) in SYNTAX_WARNINGS.items():
             with self.subTest(warning=warning):
                 target.write_text('PROBE = 1\n' + code, encoding='utf-8')
-                result = run_step(self.tree, self.tmp, quiet)
-                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
+                self.assertEqual(run_step(self.tree, self.tmp, f'python -m compileall -q {OTHER_MODULES[1]}')
+                                 .returncode, 0)
                 result = run_step(self.tree, self.tmp)
                 if sys.version_info >= since:
                     annotations = [entry for entry in result.stdout.splitlines() if entry.startswith('::')]
@@ -281,14 +272,14 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
 
     def test_an_empty_list_fails_rather_than_compile_sys_path(self) -> None:
         """#4495: ``compileall -i`` of an empty list compiles :data:`sys.path`, so it never runs."""
-        self.listed()
+        git(self.tree, 'rm', '-q', '--cached', '--', *OTHER_MODULES)
         result = run_step(self.tree, self.tmp, python=PYTHON_STUB)
         self.assertEqual((result.returncode, result.stderr), (1, ''))
         self.assertEqual(result.stdout.splitlines(), [
-            f'::warning title={OTHERS} {LEG.replace(",", "%2C")}::git lists no module outside pcapkit/ and util/ to '
-            'compile.'])
+            f'::warning title={OTHERS} {LEG.replace(",", "%2C")}::git lists no modules matching *.py :!pcapkit/ '
+            ':!util/ to compile.'])
         calls = (self.tmp / 'python-calls').read_text(encoding='utf-8').splitlines()
-        self.assertEqual(len(calls), 1, 'the util/ compile alone')
+        self.assertEqual(calls, [COMPILE], 'the util/ compile alone')
 
     def test_a_util_failure_stops_the_step_before_the_other_modules(self) -> None:
         """#4495: with the :file:`util/` annotation alone."""
@@ -302,30 +293,17 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
         annotations = [line for line in result.stdout.splitlines() if line.startswith('::')]
         self.assertEqual(annotations, [annotation('util/release_tags.py', lines + 1)])
 
-    def test_a_syntax_error_fails_with_one_annotation(self) -> None:
-        target = self.tree / 'util' / 'release_tags.py'
-        lines = target.read_text(encoding='utf-8').count('\n')
-        with target.open('a', encoding='utf-8') as file:
-            file.write('def (:\n')
-        result = run_step(self.tree, self.tmp)
-        self.assertEqual(result.returncode, 1)
-        annotations = [line for line in result.stdout.splitlines() if line.startswith('::')]
-        self.assertEqual(annotations, [annotation('util/release_tags.py', lines + 1)])
-
     def test_a_syntax_warning_fails_it_from_the_cpython_raising_it(self) -> None:
-        """#4293: with one annotation from that CPython on, and quietly before it. A run without
-        ``PYTHONWARNINGS`` leaves the ``.pyc`` fresh first, so only ``-f`` compiles the script again."""
+        """#4293: with one annotation from that CPython on, and quietly before it. A plain compile leaves the
+        ``.pyc`` fresh first, so only ``-f`` compiles the script again."""
         if sys.implementation.name != 'cpython':
             self.skipTest("Python Compatibility's legs are CPython")
-        quiet = step()['run'].replace('PYTHONWARNINGS=error::SyntaxWarning ', '')
-        self.assertNotIn('PYTHONWARNINGS', quiet)
         target = self.tree / 'util' / 'release_tags.py'
         text = target.read_text(encoding='utf-8')
         for warning, (code, line, since) in SYNTAX_WARNINGS.items():
             with self.subTest(warning=warning):
                 target.write_text(text + code, encoding='utf-8')
-                result = run_step(self.tree, self.tmp, quiet)
-                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
+                self.assertEqual(run_step(self.tree, self.tmp, 'python -m compileall -q util').returncode, 0)
                 result = run_step(self.tree, self.tmp)
                 if sys.version_info >= since:
                     annotations = [entry for entry in result.stdout.splitlines() if entry.startswith('::')]
@@ -356,20 +334,17 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
 
     def test_verify_package_fails_on_a_syntax_warning_from_the_python_raising_it(self) -> None:
         """#4293: in a module of a copy of :mod:`pcapkit`, from the CPython raising it, with one annotation, and
-        quietly without ``PYTHONWARNINGS``. The import prints the version, so stderr alone is quiet."""
+        quietly in a plain compile. The import prints the version, so stderr alone is quiet."""
         if sys.implementation.name != 'cpython':
             self.skipTest("Python Compatibility's legs are CPython")
         shutil.copytree(ROOT / 'pcapkit', self.tree / 'pcapkit', ignore=shutil.ignore_patterns('__pycache__'))
         target = self.tree / 'pcapkit' / 'utilities' / 'warnings.py'
         text = target.read_text(encoding='utf-8')
         length, verify = text.count('\n'), step('Verify package')['run']
-        quiet = verify.replace('PYTHONWARNINGS=error::SyntaxWarning ', '')
-        self.assertNotIn('PYTHONWARNINGS', quiet)
         for warning, (code, line, since) in SYNTAX_WARNINGS.items():
             with self.subTest(warning=warning):
                 target.write_text(text + code, encoding='utf-8')
-                result = run_step(self.tree, self.tmp, quiet)
-                self.assertEqual((result.returncode, result.stderr), (0, ''))
+                self.assertEqual(run_step(self.tree, self.tmp, 'python -m compileall -q pcapkit').returncode, 0)
                 result = run_step(self.tree, self.tmp, verify)
                 if sys.version_info >= since:
                     annotations = [entry for entry in result.stdout.splitlines() if entry.startswith('::')]

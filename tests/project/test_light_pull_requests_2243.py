@@ -285,7 +285,7 @@ class TestCompatibility(unittest.TestCase):
                     self.assertIn('Verify package', ran)
 
     def test_a_test_only_diff_compiles_the_tests_on_every_leg(self) -> None:
-        """#4495: every leg, the KTLO ones included, runs ``Compile the util scripts``, which a docs-only
+        """#4495: every leg, the KTLO ones included, runs ``Compile the modules outside pcapkit``, which a docs-only
         diff's legs skip."""
         found = matrix_legs(COMPAT, 'compatibility', {'light': light(CLASSES['tests'])})
         self.assertEqual(found, legs(matrix(COMPAT, 'compatibility')))
@@ -293,10 +293,10 @@ class TestCompatibility(unittest.TestCase):
             with self.subTest(leg=leg['python-version']):
                 ran = run_steps(leg, light(CLASSES['tests']))
                 self.assertNotIn(LIGHT_STEPS[0], ran)
-                self.assertIn('Compile the util scripts', ran)
+                self.assertIn('Compile the modules outside pcapkit', ran)
         for leg in matrix_legs(COMPAT, 'compatibility', {'light': light(CLASSES['docs'])}):
             with self.subTest(diff='docs', leg=leg['python-version']):
-                self.assertNotIn('Compile the util scripts', run_steps(leg, light(CLASSES['docs'])))
+                self.assertNotIn('Compile the modules outside pcapkit', run_steps(leg, light(CLASSES['docs'])))
 
     def test_a_failed_classification_runs_every_leg_in_full(self) -> None:
         """``!cancelled()`` replaces the implicit ``success()``: a failed ``changes`` skips nothing."""

@@ -46,6 +46,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -543,16 +544,19 @@ if sys.argv[1:3] == ['install', '-e']:
     sys.exit(int(os.environ['PIP_STATUS']))
 sys.exit('unexpected pip ' + ' '.join(sys.argv[1:]))
 '''
-#: ``python`` for ``Verify package``: compileall and the import, each scripted by env, and
-#: each call's ``PYTHONWARNINGS`` and arguments appended to ``$RUNNER_TEMP/python-calls``.
+#: ``python`` for ``Verify package``: util/compile_modules.py run by this interpreter, with the
+#: stub as its ``sys.executable`` (#4501), then compileall and the import, each scripted by env,
+#: and each call's ``PYTHONWARNINGS`` and arguments appended to ``$RUNNER_TEMP/python-calls``.
 VERIFY_STUB = '''\
 printf '%s|%s\\n' "${PYTHONWARNINGS-}" "$*" >> "$RUNNER_TEMP/python-calls"
 case "$1" in
-  -m) printf '%s\\n' "$COMPILE_OUTPUT"; exit "$COMPILE_STATUS" ;;
+  util/compile_modules.py) exec {python} -B -c 'import runpy, sys; sys.executable = sys.argv.pop(1); \\
+sys.argv[0] = "util/compile_modules.py"; runpy.run_path(sys.argv[0], run_name="__main__")' "$0" "${@:2}" ;;
+  -m) cat > /dev/null; printf '%s\\n' "$COMPILE_OUTPUT"; exit "$COMPILE_STATUS" ;;
   -c) [ "$IMPORT_STATUS" != 0 ] || echo 1.5.0; exit "$IMPORT_STATUS" ;;
 esac
 exit 99
-'''
+'''.replace('{python}', shlex.quote(sys.executable))
 #: The head of ``python -m compileall -q pcapkit``'s output on CPython 3.7.16.
 COMPILE_37 = '''\
 *** Error compiling 'pcapkit/const/ftp/command.py'...
@@ -736,7 +740,7 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
                 if step.get('name') in ('KTLO summary', 'Experimental summary', 'Name the job summary',
                                         'Upload the job summary'):
                     continue
-                if step.get('name') == 'Compile the util scripts':
+                if step.get('name') == 'Compile the modules outside pcapkit':
                     # #3699: it needs the leg's interpreter alone, so it runs where the floor skips the
                     # install; tests/project/test_compat_util_floor_2206.py pins its condition.
                     self.assertIn("steps.python.outcome == 'success'", condition)
@@ -801,7 +805,8 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
                                {'COMPILE_OUTPUT': '', 'COMPILE_STATUS': '0', 'IMPORT_STATUS': '0'})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.tmp / 'python-calls').read_text(encoding='utf-8').splitlines(), [
-            'error::SyntaxWarning|-m compileall -q -f pcapkit',
+            '|util/compile_modules.py --title pcapkit does not compile pcapkit',
+            'error::SyntaxWarning|-m compileall -q -f -i -',
             '|-c import pcapkit; print(pcapkit.__version__)',
         ])
 

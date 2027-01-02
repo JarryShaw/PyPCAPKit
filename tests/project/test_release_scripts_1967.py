@@ -444,7 +444,7 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         """The steps run them on the image's ``python3``, or on a KTLO leg's.
 
         ``feature_version`` is best-effort on a newer interpreter, so the compat
-        legs' ``Compile the util scripts``, 3.8's included, is the
+        legs' ``Compile the modules outside pcapkit``, 3.8's included, is the
         authoritative check (#2206).
 
         """
