@@ -4296,21 +4296,27 @@ def _spaced(node: 'ast.AST', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]
 
 
 def _item(node: 'ast.Subscript') -> 'Optional[ast.expr]':
-    """The item of a list or tuple display holding no ``*`` that the load ``node`` takes by a constant index;
-    :data:`None` for any other subscript."""
+    """The item of a list or tuple display holding no ``*`` that the load ``node`` takes by a non-negative integer
+    constant, as ``[getattr][0]`` does; :data:`None` for any other subscript, as ``(len, getattr)[-1]`` is."""
     index = node.slice.value if isinstance(node.slice, ast.Index) else node.slice  # type: ignore[attr-defined]
     if (isinstance(node.ctx, ast.Load) and _displayed(node.value) and isinstance(index, ast.Constant)
-            and type(index.value) is int
-            and -len(node.value.elts) <= index.value < len(node.value.elts)):  # type: ignore[attr-defined]
+            and isinstance(index.value, int) and not isinstance(index.value, bool)
+            and 0 <= index.value < len(node.value.elts)):  # type: ignore[attr-defined]
         return node.value.elts[index.value]  # type: ignore[attr-defined]
     return None
 
 
+def _owner(node: 'ast.AST') -> 'list[ast.expr]':
+    """What ``node`` is an attribute of, as a list; empty where it is no attribute."""
+    return [node.value] if isinstance(node, ast.Attribute) else []
+
+
 class _Keeping(ast.NodeTransformer):
     """A rewrite that keeps what it drops: each expression a rewritten node no longer holds, a literal aside, as
-    the other items of a display an item is read as, or an argument an inlined ``lambda`` never reads, stands as a
-    statement of its own just ahead of the statement it sat in, so the scan still reads it, a patch through it too
-    (#4511)."""
+    the other items of a display an item is read as, an argument an inlined ``lambda`` never reads, or what a call
+    it reads as another is an attribute of, stands as a statement of its own just ahead of the statement it sat in,
+    so the scan still reads it, a patch through it too (#4511). Each such statement is marked ``kept``, so that
+    :meth:`_Getattrs.wrapper` still reads a ``def`` it sits in as the one ``return`` it was (#4516)."""
 
     def __init__(self) -> 'None':
         self.dropped = []  # type: list[ast.expr]
@@ -4326,6 +4332,8 @@ class _Keeping(ast.NodeTransformer):
         try:
             found = super().visit(node)
             kept = [ast.copy_location(ast.Expr(value=value), node) for value in self.dropped]
+            for part in kept:
+                part.kept = True  # type: ignore[attr-defined]
         finally:
             self.dropped = outer
         if not kept:
@@ -4338,6 +4346,7 @@ class _Items(_Keeping):
     from, so that a name bound to one, as ``g = [getattr][0]``, is bound to it (#4511)."""
 
     def visit_Subscript(self, node: 'ast.Subscript') -> 'ast.AST':  # noqa: N802
+        """The :func:`_item` ``node`` takes, the other items kept; ``node`` itself where it takes none."""
         self.generic_visit(node)
         item = _item(node)
         if item is None:
@@ -4389,10 +4398,11 @@ class _Getattrs(_Keeping):
     def wrapper(self, statement: 'ast.stmt') -> 'tuple[str, Optional[ast.Lambda]]':
         """The name ``statement`` binds and, where it binds that name to a ``lambda`` or a ``def`` whose whole body
         returns ``getattr`` or a call of it, or ``setattr`` or ``delattr`` (#4239), that callable as a ``lambda``,
-        which :meth:`called` inlines."""
+        which :meth:`called` inlines; a statement :class:`_Keeping` kept in the body stays there, where the scan
+        reads it (#4516)."""
         if isinstance(statement, ast.FunctionDef) and not statement.decorator_list:
-            body = [part for part in statement.body
-                    if not (isinstance(part, ast.Expr) and isinstance(part.value, ast.Constant))]
+            body = [part for part in statement.body if not getattr(part, 'kept', False)
+                    and not (isinstance(part, ast.Expr) and isinstance(part.value, ast.Constant))]
             name, made = statement.name, ast.Lambda(args=statement.args, body=body[0].value) if (
                 len(body) == 1 and isinstance(body[0], ast.Return) and body[0].value is not None) else None
         elif (isinstance(statement, ast.Assign) and len(statement.targets) == 1
@@ -4457,7 +4467,9 @@ class _Getattrs(_Keeping):
         return ast.fix_missing_locations(ast.copy_location(found, node))
 
     def called(self, node: 'ast.Call', maker: 'ast.AST') -> 'ast.expr':
-        """What ``node``, calling ``maker``, calls, rewritten; ``node`` itself where nothing is."""
+        """What ``node``, calling ``maker``, calls, rewritten; ``node`` itself where nothing is. What the callable
+        read through, in place, is an attribute of is kept (:class:`_Keeping`), as are the items of ``map`` given an
+        empty display, whose callable it calls on none (#4516)."""
         if isinstance(maker, ast.Lambda):
             spec = maker.args
             names = [arg.arg for arg in (*spec.posonlyargs, *spec.args)]
@@ -4470,14 +4482,18 @@ class _Getattrs(_Keeping):
                 return found
             return node
         made = self.made(maker) if isinstance(maker, ast.Call) else ''
+        owner = _owner(maker.func) if made and maker is node.func else []  # type: ignore[attr-defined]
         if made == 'partial':
+            self.drop(owner)
             return ast.Call(func=maker.args[0], args=[*maker.args[1:], *node.args],  # type: ignore[attr-defined]
                             keywords=[*maker.keywords, *node.keywords])  # type: ignore[attr-defined]
         if made == 'attrgetter' and len(node.args) == 1 and not node.keywords:
+            self.drop(owner)
             return _attrgot(node.args[0], maker.args[0]) if len(maker.args) == 1 else ast.Tuple(  # type: ignore
                 elts=[_attrgot(copy.deepcopy(node.args[0]), name) for name in maker.args],  # type: ignore
                 ctx=ast.Load())
         if made == 'methodcaller' and len(node.args) == 1 and not node.keywords:
+            self.drop(owner)
             spelt = _spelt(maker.args[0], _RAISES)  # type: ignore[attr-defined]
             method = ast.Attribute(value=node.args[0], attr=spelt, ctx=ast.Load()) if (
                 spelt is not None and spelt.isidentifier()) else _getattr([node.args[0], maker.args[0]])  # type: ignore
@@ -4485,6 +4501,7 @@ class _Getattrs(_Keeping):
         reduced = [*node.args, *(keyword.value for keyword in node.keywords if keyword.arg == 'initial')]
         if (self.held(node.func, 'reduce') and len(reduced) in (2, 3) and self.held(reduced[0], 'getattr')
                 and all(keyword.arg == 'initial' for keyword in node.keywords)):  # initial= too (#4239)
+            self.drop([*_owner(node.func), *_owner(reduced[0])])
             names = reduced[1]
             if _displayed(names) and (len(reduced) == 3 or names.elts):  # type: ignore[attr-defined]
                 found = reduced[2] if len(reduced) == 3 else names.elts[0]  # type: ignore[attr-defined]
@@ -4495,20 +4512,25 @@ class _Getattrs(_Keeping):
         if (self.held(node.func, 'map') and isinstance(node.func, (ast.Name, ast.Attribute)) and len(node.args) > 1
                 and all(_displayed(items) for items in node.args[1:]) and not node.keywords
                 and len({len(items.elts) for items in node.args[1:]}) == 1):  # type: ignore[attr-defined]
+            self.drop([*_owner(node.func), *(() if node.args[1].elts else node.args[:1])])  # type: ignore
             return ast.Tuple(elts=[ast.Call(func=copy.deepcopy(node.args[0]), args=list(items), keywords=[])
                                    for items in zip(*(items.elts for items in node.args[1:]))],  # type: ignore
                              ctx=ast.Load())
         if (isinstance(node.func, ast.Attribute) and node.func.attr == '__getattribute__' and len(node.args) in (1, 2)
                 and not node.keywords and not any(isinstance(arg, ast.Starred) for arg in node.args)):
+            if len(node.args) == 2:
+                self.drop([node.func.value])
             return _getattr([node.func.value, node.args[0]] if len(node.args) == 1 else list(node.args))
         if ((_dotted(node.func).rpartition('.')[2] in _STATIC or _dotted(node.func) in self.statics)
                 and len(node.args) in (2, 3) and not node.keywords
                 and not any(isinstance(arg, ast.Starred) for arg in node.args)):
+            self.drop(_owner(node.func))
             return _getattr(list(node.args))  # inspect.getattr_static, as getattr (#4239)
         if self.held(node.func, 'getattr'):
             spelt = _spelt(node.args[1], _RAISES) if len(node.args) > 1 else None
             if not (isinstance(node.func, ast.Name) and node.func.id == 'getattr') or (
                     spelt is not None and spelt.isidentifier() and not isinstance(node.args[1], ast.Constant)):
+                self.drop(_owner(node.func))
                 return _getattr(node.args, node.keywords)
         return node
 
@@ -4608,7 +4630,7 @@ def _getattrs(tree: 'ast.Module') -> 'ast.Module':
     cannot spell; ``operator.attrgetter``, as a ``getattr`` of each part of a dotted name in turn, a tuple of those
     for several; ``operator.methodcaller``, as the method ``getattr`` gets, called; and ``__getattribute__``, by a
     name bound once to it too. A ``getattr`` given a name it spells reads as one given that constant. A name is bound
-    to what an item of a list or tuple display by a constant index holds, as ``g = [getattr][0]`` binds ``g`` to
+    to what an :func:`_item` of a list or tuple display holds, as ``g = [getattr][0]`` binds ``g`` to
     ``getattr``, so a call by it is rewritten as a call by that name is (#4511). It is read once per tree, as
     :func:`_bindings_of` is, since no reader changes one: each rewrite works on a copy."""
     if not any(isinstance(node, ast.Name) and node.id in _REWRITTEN or isinstance(node, ast.Attribute)

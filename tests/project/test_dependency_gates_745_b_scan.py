@@ -1957,6 +1957,75 @@ class DependencyGateScanTests(DependencyGateScanCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
+    def test_a_def_keeping_a_dropped_item_is_still_inlined(self) -> None:
+        """A module-level ``def`` whose one ``return`` reads an item of a display, as the name ``getattr`` gets or
+        its default, or the ``getattr`` it calls, still reads as that ``return`` once the other items are kept in
+        its body, so a call of it by ``mock`` gets ``mock.patch``; a patch held by such an item is read where it
+        is kept (#4516)."""
+        probe = 'import builtins\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+        target = "(__name__ + '.N', 'yaml').start()"
+        refused = {
+            'the name an item': f"def g(o):\n    return getattr(o, [len, 'patch'][1])\n\n\ng(mock){target}",
+            'the name an item built in pieces': ("def g(o):\n    return getattr(o, [len, 'pa' + 'tch'][1])\n\n\n"
+                                                 f'g(mock){target}'),
+            'the default an item': ("def g(o):\n    return getattr(o, 'patch', [len, None][1])\n\n\n"
+                                    f'g(mock){target}'),
+            'getattr an item': f"def g(o, n):\n    return [len, getattr][1](o, n)\n\n\ng(mock, 'patch'){target}",
+            'a patch the other item': ("def g(o):\n    return getattr(o, "
+                                       f"[mock.patch{target}, 'len'][1])\n\n\nx = g(builtins)"),
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'the name an item': "def g(o):\n    return getattr(o, [len, 'len'][1])\n\n\nx = g(builtins)",
+            'the default an item': "def g(o):\n    return getattr(o, 'len', [len, None][1])\n\n\nx = g(builtins)",
+            'getattr an item': "def g(o, n):\n    return [len, getattr][1](o, n)\n\n\nx = g(builtins, 'len')",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_what_a_rewritten_call_is_an_attribute_of_is_kept(self) -> None:
+        """A call read as ``getattr``, through ``functools.partial``, ``reduce`` or ``map``, ``operator.attrgetter``
+        or ``methodcaller``, or ``__getattribute__`` given two arguments, keeps what its callable is an attribute
+        of, and ``map`` given an empty display keeps the callable it calls on none, so a patch there is read
+        (#4516)."""
+        probe = ('import builtins\nimport functools\nimport operator\nfrom unittest import mock\n'
+                 'from importlib.util import find_spec\n')
+        patched = "mock.patch(__name__ + '.N', 'yaml').start()"
+        refused = {
+            'map over an empty list': f'x = map({patched}, [])',
+            'getattr': f"x = {patched}.getattr(builtins, 'len')",
+            '__getattribute__ given two': f"x = {patched}.__getattribute__(builtins, 'len')",
+            'partial': f"x = {patched}.partial(getattr, builtins)('len')",
+            'attrgetter': f"x = {patched}.attrgetter('len')(builtins)",
+            'methodcaller': f"x = {patched}.methodcaller('mro')(type)",
+            'reduce': f"x = {patched}.reduce(getattr, ['len'], builtins)",
+            'the getattr reduce is given': f"x = functools.reduce({patched}.getattr, ['len'], builtins)",
+            'map': f'x = {patched}.map(len, [[1]])',
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'map over an empty list': 'x = map(len, [])',
+            'getattr': "x = builtins.getattr(builtins, 'len')",
+            '__getattribute__ given two': "x = object.__getattribute__(builtins, 'len')",
+            '__getattribute__ off a call': "x = type(builtins).__getattribute__(builtins, 'len')",
+            'partial': "x = functools.partial(getattr, builtins)('len')",
+            'attrgetter': "x = operator.attrgetter('len')(builtins)",
+            'methodcaller': "x = operator.methodcaller('mro')(type)",
+            'reduce': "x = functools.reduce(getattr, ['len'], builtins)",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
     def test_a_setattr_through_a_rewritten_call_and_the_audit_rows_are_read(self) -> None:
         """A ``setattr`` of the module through a display item, ``functools.partial``, ``map``, a ``lambda`` called
         in place or a ``def`` returning it, a class's ``__setattr__`` given the module, a ``getattr`` off
