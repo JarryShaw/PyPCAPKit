@@ -4306,33 +4306,69 @@ def _item(node: 'ast.Subscript') -> 'Optional[ast.expr]':
     return None
 
 
-class _Items(ast.NodeTransformer):
+class _Keeping(ast.NodeTransformer):
+    """A rewrite that keeps what it drops: each expression a rewritten node no longer holds, a literal aside, as
+    the other items of a display an item is read as, or an argument an inlined ``lambda`` never reads, stands as a
+    statement of its own just ahead of the statement it sat in, so the scan still reads it, a patch through it too
+    (#4511)."""
+
+    def __init__(self) -> 'None':
+        self.dropped = []  # type: list[ast.expr]
+
+    def drop(self, nodes: 'Iterable[ast.expr]') -> 'None':
+        """Keep ``nodes``, already rewritten, as statements ahead of the one being rewritten."""
+        self.dropped.extend(node for node in nodes if not _literal(node))
+
+    def visit(self, node: 'ast.AST') -> 'Any':
+        if not isinstance(node, ast.stmt):
+            return super().visit(node)
+        outer, self.dropped = self.dropped, []
+        try:
+            found = super().visit(node)
+            kept = [ast.copy_location(ast.Expr(value=value), node) for value in self.dropped]
+        finally:
+            self.dropped = outer
+        if not kept:
+            return found
+        return [*kept, *(() if found is None else found if isinstance(found, list) else (found,))]
+
+
+class _Items(_Keeping):
     """A tree with each :func:`_item` of a display read as that item, which :func:`_getattrs` reads its aliases
     from, so that a name bound to one, as ``g = [getattr][0]``, is bound to it (#4511)."""
 
     def visit_Subscript(self, node: 'ast.Subscript') -> 'ast.AST':  # noqa: N802
         self.generic_visit(node)
         item = _item(node)
-        return node if item is None else item
+        if item is None:
+            return node
+        self.drop(other for other in node.value.elts if other is not item)  # type: ignore[attr-defined]
+        return item
 
 
 class _Substituted(ast.NodeTransformer):
-    """A ``lambda``'s body with each of its parameters, by name, replaced by what a call in place gives it."""
+    """A ``lambda``'s body with each of its parameters, by name, replaced by what a call in place gives it, the
+    names it replaces in :attr:`used`."""
 
     def __init__(self, given: 'dict[str, ast.expr]') -> 'None':
         self.given = given
+        self.used = set()  # type: set[str]
 
     def visit_Name(self, node: 'ast.Name') -> 'ast.AST':  # noqa: N802
-        return copy.deepcopy(self.given[node.id]) if node.id in self.given else node
+        if node.id not in self.given:
+            return node
+        self.used.add(node.id)
+        return copy.deepcopy(self.given[node.id])
 
     def visit_Lambda(self, node: 'ast.Lambda') -> 'ast.AST':  # noqa: N802
         return node  # its own parameters may shadow them
 
 
-class _Getattrs(ast.NodeTransformer):
+class _Getattrs(_Keeping):
     """What :func:`_getattrs` rewrites a tree with."""
 
     def __init__(self, tree: 'ast.Module') -> 'None':
+        super().__init__()
         self.aliases = _call_aliases(tree, frozenset({*_GETATTRS, 'patch'}))
         self.patchers = {name: held & {'patch'} for name, held in self.aliases.items() if 'patch' in held}
         bound = _bindings_of(tree)
@@ -4385,8 +4421,11 @@ class _Getattrs(ast.NodeTransformer):
     def visit_Subscript(self, node: 'ast.Subscript') -> 'ast.AST':  # noqa: N802
         self.generic_visit(node)
         item = _item(node)
-        if item is not None or not isinstance(node.ctx, ast.Load):
-            return node if item is None else item
+        if item is not None:
+            self.drop(other for other in node.value.elts if other is not item)  # type: ignore[attr-defined]
+            return item
+        if not isinstance(node.ctx, ast.Load):
+            return node
         index = node.slice.value if isinstance(node.slice, ast.Index) else node.slice  # type: ignore[attr-defined]
         spelt = _spelt(index, _RAISES)
         space = node.value
@@ -4425,7 +4464,10 @@ class _Getattrs(ast.NodeTransformer):
             if (not (spec.vararg or spec.kwarg or spec.kwonlyargs or spec.defaults or node.keywords)
                     and len(names) == len(node.args) and not any(isinstance(arg, ast.Starred) for arg in node.args)):
                 given = dict(zip(names, node.args))
-                return _Substituted(given).visit(copy.deepcopy(maker.body))
+                substituted = _Substituted(given)
+                found = substituted.visit(copy.deepcopy(maker.body))
+                self.drop(arg for name, arg in given.items() if name not in substituted.used)
+                return found
             return node
         made = self.made(maker) if isinstance(maker, ast.Call) else ''
         if made == 'partial':

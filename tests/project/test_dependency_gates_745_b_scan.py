@@ -1920,6 +1920,43 @@ class DependencyGateScanTests(DependencyGateScanCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
+    def test_an_inlined_call_or_item_keeps_what_it_drops(self) -> None:
+        """A ``lambda`` or ``def`` inlined where it is called drops the arguments its body never reads, and an item
+        of a display read as that item drops the other items, so each such expression, a literal aside, is kept
+        for the scan to read: a patch, ``patch.object`` or ``sys.modules`` write given to a ``lambda`` returning a
+        ``getattr`` call, held by a name, as a list or tuple item or after another item, or in a display
+        whose other item is read, patches its name (#4511)."""
+        probe = 'import builtins\nimport sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+        getter = "lambda a: getattr(builtins, 'len')"
+        patched = "mock.patch(__name__ + '.N', 'yaml').start()"
+        refused = {
+            'a lambda': f'g = {getter}\nx = g({patched})',
+            'a lambda as a list item': f'g = [{getter}][0]\nx = g({patched})',
+            'a lambda as a tuple item': f'g = ({getter},)[0]\nx = g({patched})',
+            'a lambda in a nested list': f'g = [[{getter}]][0][0]\nx = g({patched})',
+            'a lambda after another item': f'g = [len, {getter}][1]\nx = g({patched})',
+            'a def returning a list item': ("def g(a):\n    return [getattr(builtins, 'len')][0]\n\n\n"
+                                            f'x = g({patched})'),
+            'a patch.object argument': (f'g = [{getter}][0]\n'
+                                        "x = g(mock.patch.object(sys.modules[__name__], 'N', 'yaml').start())"),
+            'a sys.modules.__setitem__ argument': (f'g = [{getter}][0]\n'
+                                                   "x = g(sys.modules.__setitem__('zz', sys.modules[__name__]))\n"
+                                                   "mock.patch('zz.N', 'yaml').start()"),
+            'a display item dropped': f'x = [{patched}, 1][1]',
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'a literal argument': f'g = {getter}\nx = g(1)',
+            'a literal item dropped': f"g = [1, {getter}][1]\nx = g('a')",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
     def test_a_setattr_through_a_rewritten_call_and_the_audit_rows_are_read(self) -> None:
         """A ``setattr`` of the module through a display item, ``functools.partial``, ``map``, a ``lambda`` called
         in place or a ``def`` returning it, a class's ``__setattr__`` given the module, a ``getattr`` off
