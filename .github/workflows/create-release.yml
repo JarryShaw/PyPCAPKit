@@ -1151,6 +1151,9 @@ jobs:
   # (#1738): ``conda`` does not need this job, so not even a leg that never
   # starts holds the upload back. No job-level ``continue-on-error``: GitHub
   # does not document the result ``release_status`` warns on under it.
+  # #4492: it skips while the KTLO tier holds no CPython, rather than expand
+  # a matrix with no leg, and ``release_status`` then reads the skip as no
+  # leg to warn of.
   conda-test-ktlo:
     name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
     runs-on: ${{ matrix.os }}
@@ -1158,7 +1161,7 @@ jobs:
     permissions:
       contents: read
     needs: [ conda-build, version_check ]
-    if: ${{ !cancelled() && needs.conda-build.result == 'success' }}
+    if: ${{ !cancelled() && needs.conda-build.result == 'success' && join(fromJSON(needs.version_check.outputs.PYTHON_CONDA_KTLO)) != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1343,6 +1346,9 @@ jobs:
           PCAPKIT_CONDA_BUILD_JOB: ${{ needs.conda-build.result }}
           PCAPKIT_CONDA_TEST_JOB: ${{ needs.conda-test.result }}
           PCAPKIT_CONDA_KTLO_JOB: ${{ needs.conda-test-ktlo.result }}
+          # #4492: the list ``conda-test-ktlo``'s matrix and ``if:`` read, so a
+          # skip for an empty KTLO tier is not warned of.
+          PCAPKIT_CONDA_KTLO: ${{ needs.version_check.outputs.PYTHON_CONDA_KTLO }}
           PCAPKIT_CONDA_JOB: ${{ needs.conda.result }}
           PCAPKIT_VERSION: ${{ needs.version_check.outputs.PCAPKIT_VERSION }}
           PCAPKIT_TAG_EXISTS: ${{ needs.version_check.outputs.PCAPKIT_TAG_EXISTS }}

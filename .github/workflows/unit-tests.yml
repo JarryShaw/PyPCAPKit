@@ -1459,9 +1459,11 @@ jobs:
 
   # `pypcap-parity`'s KTLO legs, apart for the reasons on `test-ktlo` (#1738).
   # Same apt set and cache key; `pypcap-parity`'s supported leg saves it.
+  # #4492: it skips while the KTLO tier holds no version it can run, rather
+  # than expand a matrix with no leg, and runs again once one joins.
   pypcap-parity-ktlo:
     name: PyPCAP/PyPCAPFile parity Python ${{ matrix.python-version }} (KTLO)
-    if: ${{ inputs.gate-only != true && needs.changes.outputs.code != 'false' && needs.changes.outputs.test-only != 'true' }}
+    if: ${{ inputs.gate-only != true && needs.changes.outputs.code != 'false' && needs.changes.outputs.test-only != 'true' && join(fromJSON(needs.python-versions.outputs.pypcap-parity-ktlo).python-version) != '' }}
     needs: [changes, python-versions]
     runs-on: ubuntu-latest
     timeout-minutes: 45

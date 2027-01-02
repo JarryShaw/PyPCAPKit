@@ -33,7 +33,8 @@ an outcome (#1633), since step-level ``continue-on-error`` keeps a failed step
 from its result, and a warning each KTLO job's result where it should have run
 and did not pass, since no upload needs it: ``pypi-ktlo``'s unless it skipped
 with ``pypi`` (#3691), and ``conda-test-ktlo``'s where ``conda-build``
-succeeded (#3689).
+succeeded (#3689), unless it skipped because the KTLO tier gave it no leg
+(#4492).
 
 It prints its annotations unescaped, as a shell step's ``echo`` writes them. A
 variable the step's ``env:`` names that is unset, which Actions never leaves
@@ -48,6 +49,7 @@ the image's ``python3``: standard library only, and Python 3.8's syntax.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from typing import TYPE_CHECKING
@@ -212,6 +214,20 @@ def report_dev_release() -> 'None':
         'PCAPKIT_DEV_RELEASE gate skipped every publisher deliberately: this run correctly released nothing.')
 
 
+def no_conda_ktlo_leg() -> 'bool':
+    """#4492: whether ``PCAPKIT_CONDA_KTLO``, the list ``conda-test-ktlo``'s matrix reads, is empty.
+
+    Its job-level ``if:`` then skips it, so that skip is no leg's. Anything but a
+    JSON list, unset included, reads as not empty, so a skip stays a warning.
+
+    """
+    try:
+        legs = json.loads(os.environ.get('PCAPKIT_CONDA_KTLO', ''))
+    except ValueError:
+        return False
+    return isinstance(legs, list) and not legs
+
+
 def jobs() -> 'str':
     """``github=... tag=... pypi=... conda-build=... conda-test=... conda=...``, each job's result."""
     return (f"github={var('PCAPKIT_GITHUB_JOB')} tag={var('PCAPKIT_TAG_JOB')} pypi={var('PCAPKIT_PYPI_JOB')} "
@@ -240,7 +256,8 @@ def report() -> 'int':
             'failed outside its steps, was cancelled or never got a runner. End-of-life Python, which no upload '
             "waits on (#1633, #3691); no result changes this run's verdict.")
 
-    if var('PCAPKIT_CONDA_BUILD_JOB') == 'success' and var('PCAPKIT_CONDA_KTLO_JOB') != 'success':
+    if var('PCAPKIT_CONDA_BUILD_JOB') == 'success' and var('PCAPKIT_CONDA_KTLO_JOB') != 'success' \
+            and not (var('PCAPKIT_CONDA_KTLO_JOB') == 'skipped' and no_conda_ktlo_leg()):
         say('warning', 'Conda KTLO install legs did not pass',
             f"conda-test-ktlo concluded '{var('PCAPKIT_CONDA_KTLO_JOB')}', so a leg failed outside its steps, was "
             'cancelled or never got a runner. End-of-life Python, which conda does not wait on (#1633, #3689); no '

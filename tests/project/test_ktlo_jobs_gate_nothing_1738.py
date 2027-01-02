@@ -41,6 +41,8 @@ WORKFLOW = ROOT / '.github' / 'workflows' / 'unit-tests.yml'
 NAME = 'unit-tests.yml'
 #: Each gating job and the job holding its KTLO legs.
 TWINS = {'test': 'test-ktlo', 'integration': 'integration-ktlo', 'pypcap-parity': 'pypcap-parity-ktlo'}
+#: #4492: the one twin holding CPython's KTLO legs alone, which skips while its list is empty.
+SKIPS_WHEN_EMPTY = {'pypcap-parity-ktlo'}
 #: Each gating job's check-name prefix, which its KTLO twin's legs share.
 PREFIX = {'test': 'Python', 'integration': 'Integration Python', 'pypcap-parity': 'PyPCAP/PyPCAPFile parity Python'}
 #: The KTLO versions each twin runs; ``pypcap-parity`` runs on ``ubuntu-latest`` and below 3.12 only, and
@@ -171,7 +173,9 @@ class TestTheKTLOJobsKeepTheirMechanics(unittest.TestCase):
                 # #2243: and skips a test-only pull request, which `test` and
                 # `integration` run on `latest` alone and `pypcap-parity` skips.
                 skip = " && needs.changes.outputs.test-only != 'true'"
-                self.assertEqual(spec['if'], gate['if'].replace(skip, '').replace(' }}', f'{skip} }}}}'))
+                empty = (f" && join(fromJSON(needs.python-versions.outputs.{twin}).python-version) != ''"
+                         if twin in SKIPS_WHEN_EMPTY else '')
+                self.assertEqual(spec['if'], gate['if'].replace(skip, '').replace(' }}', f'{skip}{empty} }}}}'))
                 self.assertEqual((spec['runs-on'], spec['timeout-minutes']), (gate['runs-on'], gate['timeout-minutes']))
                 self.assertEqual(spec['env']['ANNOTATION_LEVEL'], gate['env']['ANNOTATION_LEVEL'])
                 self.assertTrue(all(leg.get('ktlo') is True for leg in matrix_legs(twin)))

@@ -617,6 +617,8 @@ STATUS = 'status()'
 #: ``!=``, turning ``a != b`` into a negation followed by a stray ``=``.
 #: Property paths are tokenised whole, dots and hyphens included, since
 #: ``needs.unit-tests.result`` is one lookup and not an arithmetic expression.
+#: A property of a call's value, as ``fromJSON(...).python-version``, is a
+#: ``member`` token of its own (#4492).
 #: A number is a non-negative integer only, which is what a step's ``timeout-minutes``
 #: needs (#1660), so ``1.5`` or ``-1`` still raises.
 _EXPR_TOKEN = re.compile(
@@ -625,6 +627,7 @@ _EXPR_TOKEN = re.compile(
         | (?P<string>'(?:[^']|'')*')
         | (?P<number>\d+)
         | (?P<name>[A-Za-z_][A-Za-z0-9_.-]*)
+        | (?P<member>\.[A-Za-z_][A-Za-z0-9_-]*)
     """,
     re.VERBOSE,
 )
@@ -652,6 +655,8 @@ _FUNCTIONS = {
     'fromjson': 1,
     # Any odd count from three: `case(pred1, val1, ..., default)` (#3987).
     'case': 3,
+    # One or two: `join(array, optionalSeparator)` (#4492).
+    'join': 1,
 }
 
 
@@ -778,7 +783,12 @@ class _Parser:
             if lowered == 'null':
                 return ('lit', NULL)
             if self._accept('('):
-                return ('call', lowered, self._arguments(text))
+                node = ('call', lowered, self._arguments(text))
+                # #4492: a property of the call's value, as `fromJSON(...).python-version`.
+                while self._peek() is not None and self._peek()[0] == 'member':  # type: ignore[index]
+                    node = ('member', node, self.tokens[self.index][1][1:])
+                    self.index += 1
+                return node
             return ('path', text)
 
         raise UnsupportedExpression(f'unexpected {text!r} where a term was expected')
@@ -804,7 +814,10 @@ class _Parser:
                 f'`{name}()` is outside the subset this module implements; see '
                 f'the module docstring'
             )
-        if lowered == 'case':
+        if lowered == 'join':
+            if len(arguments) not in (1, 2):
+                raise UnsupportedExpression(f'`{name}()` takes 1 or 2 arguments, called with {len(arguments)}')
+        elif lowered == 'case':
             if len(arguments) < 3 or len(arguments) % 2 == 0:
                 raise UnsupportedExpression(
                     f'`{name}()` takes an odd count of three or more arguments, called with '
@@ -954,6 +967,11 @@ def _call(name: 'str', arguments: 'list[object]', context: 'dict[str, object]') 
         return bool(status[name])
     if name == 'fromjson':
         return json.loads(_as_string(arguments[0]))
+    if name == 'join':
+        # Each item cast to a string, between the separator, `,` by default; a
+        # string is returned as it is.
+        items, separator = arguments[0], _as_string(arguments[1]) if len(arguments) > 1 else ','
+        return separator.join(map(_as_string, items)) if isinstance(items, list) else _as_string(items)
     if name == 'startswith':
         # `startsWith` is case-insensitive and casts both operands, same as `==`.
         return _as_string(arguments[0]).casefold().startswith(_as_string(arguments[1]).casefold())
@@ -979,6 +997,9 @@ def _evaluate(node: 'tuple', context: 'dict[str, object]') -> 'object':
         return node[1]
     if kind == 'path':
         return _lookup(node[1], context)
+    if kind == 'member':
+        value = _evaluate(node[1], context)
+        return value[node[2]] if isinstance(value, dict) and node[2] in value else NULL
     if kind == 'not':
         return not _truthy(_evaluate(node[1], context))
     if kind == 'and':
@@ -1074,6 +1095,13 @@ ARTIFACT_PREDECESSORS = {
 #: skipped gate admitted here would publish untested.
 STRICT_PREDECESSORS = ('version_check', 'unit-tests')
 
+#: #4492: a KTLO tier holding a CPython, as ``conda-test-ktlo``'s matrix and ``if:``
+#: read it; any non-empty list, since only whether it is empty decides a row.
+CONDA_KTLO = '["3.10"]'
+#: The clause by which ``conda-test-ktlo`` skips while that list is empty, reading it
+#: from ``{job}``'s outputs, the ones its matrix reads.
+CONDA_KTLO_SKIP = "join(fromJSON(needs.{job}.outputs.PYTHON_CONDA_KTLO)) != ''"
+
 #: ``github.actor_id`` of a person, and ``vars.RELEASE_APP_BOT_ID``, the release
 #: App's bot (#1634). Made up: only whether the two are equal matters.
 HUMAN_ACTOR_ID = '1000001'
@@ -1103,7 +1131,8 @@ def release_context(version_check: 'str' = 'success',
                     vendor_updated: 'object' = 'true',
                     dev_release: 'str' = 'false',
                     conda_build: 'str' = 'success',
-                    conda_test: 'str' = 'success') -> 'dict[str, object]':
+                    conda_test: 'str' = 'success',
+                    conda_ktlo: 'object' = CONDA_KTLO) -> 'dict[str, object]':
     """The ``needs``/``github``/status context one scenario row stands for.
 
     Every default is a value that, on its own, lets a gate run, so a row
@@ -1166,6 +1195,7 @@ def release_context(version_check: 'str' = 'success',
         outputs['PCAPKIT_VERSION'] = '1.5.0'
         outputs['PCAPKIT_PRERELEASE'] = 'false'
         outputs['PCAPKIT_CONDA_LABEL'] = 'main'
+        outputs['PYTHON_CONDA_KTLO'] = conda_ktlo
 
     return {
         'needs': {
@@ -1729,7 +1759,8 @@ def conda_context(unit_tests: 'str' = 'skipped',
                   mode: 'Optional[str]' = None,
                   publishes: 'object' = None,
                   bump: 'object' = None,
-                  release: 'object' = None) -> 'dict[str, object]':
+                  release: 'object' = None,
+                  conda_ktlo: 'object' = CONDA_KTLO) -> 'dict[str, object]':
     """The ``needs``/``github``/status context one row of :data:`CONDA_ROWS` stands for.
 
     **The defaults are run 38325136710**, the broken run in #1632: a
@@ -1824,6 +1855,8 @@ def conda_context(unit_tests: 'str' = 'skipped',
                 'PCAPKIT_CONDA_LABEL': 'dev',
                 'PCAPKIT_BUILD': '3',
             }},
+            # #4492: what ``conda-test-ktlo`` reads, a tier holding a version unless a row says not.
+            'python-versions': {'outputs': {'conda-ktlo': conda_ktlo}},
         }
 
     return {
@@ -4084,6 +4117,38 @@ class TestReleaseStatusScriptExecutesCorrectly(WorkflowMixin, unittest.TestCase)
                     lines)
                 self.assertTrue(lines[1].startswith('::notice title=Release complete::'), lines)
 
+    def test_a_ktlo_install_job_skipped_for_an_empty_tier_is_not_warned_of(self) -> None:
+        """#4492: ``conda-test-ktlo`` skips by its own ``if:`` while ``PCAPKIT_CONDA_KTLO`` is empty.
+
+        That skip alone passes: skipped beside a tier holding a version, or with the
+        list unset, is a leg that never got a runner (#3689), and an empty tier
+        excuses no other result of it.
+
+        """
+        for ktlo, legs, warned in (('skipped', '[]', False), ('skipped', ' [ ] ', False),
+                                   ('skipped', CONDA_KTLO, True), ('skipped', '', True), ('skipped', 'null', True),
+                                   ('failure', '[]', True), ('cancelled', '[]', True), ('', '[]', True),
+                                   ('success', '[]', False), ('success', CONDA_KTLO, False)):
+            with self.subTest(ktlo=ktlo, legs=legs):
+                result = self._run({'PCAPKIT_CONDA_KTLO_JOB': ktlo, 'PCAPKIT_CONDA_KTLO': legs})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual('Conda KTLO install legs did not pass' in result.stdout, warned, result.stdout)
+                self.assertTrue(result.stdout.splitlines()[-1].startswith('::notice title=Release complete::'),
+                                result.stdout)
+
+    def test_an_empty_ktlo_tier_excuses_no_other_job(self) -> None:
+        """#4492: only ``conda-test-ktlo``'s skip is read against the tier; every other job's skip is as before."""
+        for overrides, warning in (
+                ({'PCAPKIT_CONDA_TEST_JOB': 'skipped', 'PCAPKIT_CONDA_JOB': 'skipped'},
+                 'Conda install legs did not pass'),
+                ({'PCAPKIT_PYPI_KTLO_JOB': 'skipped'}, 'PyPI KTLO legs did not pass'),
+        ):
+            with self.subTest(overrides=overrides):
+                result = self._run(dict(overrides, PCAPKIT_CONDA_KTLO_JOB='skipped', PCAPKIT_CONDA_KTLO='[]'))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(warning, result.stdout)
+                self.assertNotIn('Conda KTLO install legs did not pass', result.stdout)
+
     def test_no_ktlo_warning_without_a_conda_build(self) -> None:
         """#3689: ``conda-test-ktlo`` skips behind a build that did not succeed, which is not its own result."""
         for build in ('failure', 'cancelled', 'skipped'):
@@ -4734,10 +4799,22 @@ class TestCondaBumpIsTaggedAndUploaded(CondaWorkflowMixin, unittest.TestCase):
         self.assertTrue(job_runs(self.jobs, 'conda-test', context))  # type: ignore[arg-type]
 
     def test_conda_test_ktlo_holds_nothing_back(self) -> None:
-        """#3691: gated as ``conda-test`` is, needed by nothing ``conda-dist`` needs, and read by the report."""
-        for read in (declared_if, declared_needs):
-            with self.subTest(read=read.__name__):
-                self.assertEqual(read(self.jobs[CONDA_KTLO_JOB]), read(self.jobs['conda-test']))
+        """#3691: gated as ``conda-test`` is, needed by nothing ``conda-dist`` needs, and read by the report.
+
+        #4492: its ``if:`` adds only the skip while the KTLO tier is empty.
+
+        """
+        self.assertEqual(declared_needs(self.jobs[CONDA_KTLO_JOB]), declared_needs(self.jobs['conda-test']))
+        self.assertEqual(declared_if(self.jobs[CONDA_KTLO_JOB]),
+                         declared_if(self.jobs['conda-test'])[:-len(' }}')]
+                         + f" && {CONDA_KTLO_SKIP.format(job='conda-update')} }}}}")
+        for legs, runs in ((CONDA_KTLO, True), ('[]', False)):
+            with self.subTest(legs=legs):
+                context = conda_context(event_name='workflow_dispatch', unit_tests='success', verdict='skipped',
+                                        verified=NULL, files_changed='false', pushed=NULL, conda_tag='skipped',
+                                        conda_ktlo=legs)
+                self.assertIs(job_runs(self.jobs, CONDA_KTLO_JOB, context), runs)  # type: ignore[arg-type]
+                self.assertTrue(job_runs(self.jobs, 'conda-test', context))  # type: ignore[arg-type]
         self.assertIn('conda-test', needs_closure(self.jobs, 'conda-dist'))
         self.assertNotIn(CONDA_KTLO_JOB, needs_closure(self.jobs, 'conda-dist'))
         self.assertIn(CONDA_KTLO_JOB, declared_needs(self.jobs[CONDA_REPORTER]))
