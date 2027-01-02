@@ -2055,11 +2055,13 @@ read it as requiring nothing:
   module, and for a value or a copy by any bindings, an unpacked assignment or ``:=``
   among them (:issue:`4251`); any other use refuses, as an argument, a return value, a
   container's item or a ``with`` item. ``sys.modules`` itself, by any spelling the scan
-  reads, as ``getattr(sys, 'modules')`` or ``vars(sys).get('modules')``, is read only by
-  ``in``, or by an item, ``get``, ``__getitem__``, ``__contains__`` or ``pop`` keyed by
-  what the scan spells, or bound to a name; given to any call, ``isinstance`` or
-  ``len`` too, or unpacked in an assignment, it refuses (:issue:`4325`, :issue:`4333`,
-  :issue:`4334`, :issue:`4337`). A reader refuses
+  reads, as ``getattr(sys, 'modules')`` or ``vars(sys).get('modules')``, is read by an
+  item load or ``pop`` by any key, by ``get``, ``__getitem__`` or ``__contains__`` as
+  below, by ``in`` or ``not in`` with a constant key, or bound to a name; given to any
+  call, ``isinstance`` or ``len`` too, returned, yielded or unpacked in an assignment, it
+  refuses (:issue:`4325`, :issue:`4333`, :issue:`4334`, :issue:`4337`), though not in a
+  ``def`` whose name nothing run as the module is imported reads, a body that does not
+  run then (:issue:`4252`). A reader refuses
   where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
   chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
@@ -2187,9 +2189,13 @@ read it as requiring nothing:
   ``class`` attribute, by a name bound otherwise too or passed on, given through ``*``,
   or ``__builtins__`` by a key not spelt, patches any name (:issue:`4237`), in a module
   that never spells ``patch`` too. A name bound to an item of a list or tuple display
-  reads as bound to that item, and an inlined ``lambda`` or ``def`` and an item read so
-  keep what they drop, an argument the body never reads or the other items, a literal
-  aside, as a statement ahead of the one it sat in (:issue:`4511`).
+  holding no ``*``, taken by a non-negative integer constant, reads as bound to that
+  item; in ``(len, getattr)[-1]``, ``[*[], getattr][0]`` or ``[getattr][i]`` it stays an
+  element. An inlined ``lambda`` or ``def`` and an item read so keep what they drop, an
+  argument the body never reads or the other items, a literal aside, as a statement
+  ahead of the one it sat in (:issue:`4511`), as a call read as ``getattr`` keeps what
+  its callable is an attribute of, and ``map`` over an empty display its callable; a
+  ``def`` holding such a statement still reads as its one ``return`` (:issue:`4516`).
   ``inspect.getattr_static`` and ``reduce`` given ``initial=`` read as ``getattr``; a
   ``getattr`` of a getter, a ``:=`` binding one, an item keyed by one's name, as
   ``globals()['getattr']``, and a patcher held but by a name bound to it, a
