@@ -1,17 +1,14 @@
 # -*- coding: utf-8 -*-
-"""#2062: the setuptools floor is one that ships ``pcapkit/py.typed``.
+"""#2062: the wheel ships ``pcapkit/py.typed``, whatever setuptools defaults to.
 
-Nothing declares ``py.typed``: :file:`MANIFEST.in` includes ``*.py`` alone, and
-:file:`pyproject.toml` has no ``package-data`` entry for ``pcapkit``. setuptools
-69.0.0 is the first release that packages it regardless (pypa/setuptools#3136,
-in that release's ``NEWS.rst``), measured: a wheel built with 68.2.2 leaves it
-out, and one built with 69.0.0 has it. Pinned here:
+setuptools packages ``py.typed`` unasked only from 69.0.0 (pypa/setuptools#3136),
+measured: a wheel built with 68.2.2 leaves it out. So :file:`pyproject.toml` lists
+it in ``[tool.setuptools.package-data]``, as JarryShaw/lorem does (#4518). Pinned
+here:
 
-* ``[build-system] requires`` floors setuptools at 69.0.0 or later;
-* every setuptools pin in :file:`conda/pypcapkit/meta.yaml` matches that floor.
-
-These read the declarations, not a built wheel: they catch the floor being
-lowered, not a later setuptools release dropping the behaviour.
+* ``package-data`` lists ``py.typed`` for ``pcapkit``, and the file exists;
+* ``[build-system] requires`` holds one setuptools floor, and every setuptools pin
+  in :file:`conda/pypcapkit/meta.yaml` matches it.
 
 """
 
@@ -31,9 +28,6 @@ __tier__ = 'LATEST'
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-#: The first setuptools that packages ``py.typed`` without being told to (#2062).
-FIRST_WITH_PY_TYPED = (69, 0, 0)
-
 #: A ``setuptools>=X.Y.Z`` requirement, as either file spells it.
 FLOOR = re.compile(r'^\s*(?:-\s*)?setuptools\s*>=\s*(\d+)\.(\d+)\.(\d+)\s*$')
 
@@ -45,24 +39,25 @@ def floors(lines: 'list[str]') -> 'list[tuple[int, int, int]]':
 
 
 class SetuptoolsFloorTests(unittest.TestCase):
-    """The build floor packages ``py.typed``, and conda agrees with it."""
+    """The wheel lists ``py.typed``, and conda agrees with the build floor."""
 
     def setUp(self) -> None:
         if tomllib is None:  # pragma: no cover
             self.skipTest('tomllib needs Python 3.11')
-        pyproject = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
-        requires = pyproject['build-system']['requires']
+        self.pyproject = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
+        requires = self.pyproject['build-system']['requires']
         self.assertEqual([text for text in requires if text.startswith('setuptools')],
                          [text for text in requires if FLOOR.match(text)],
                          'every setuptools requirement should be a plain ">=" floor')
         self.floors = floors(requires)
 
-    def test_build_floor_ships_py_typed(self) -> None:
-        self.assertEqual(len(self.floors), 1, self.floors)
-        self.assertGreaterEqual(self.floors[0], FIRST_WITH_PY_TYPED,
-                                'setuptools older than 69.0.0 builds wheels without pcapkit/py.typed')
+    def test_package_data_lists_py_typed(self) -> None:
+        package_data = self.pyproject['tool']['setuptools']['package-data']
+        self.assertIn('py.typed', package_data.get('pcapkit', []),
+                      'pcapkit/py.typed ships only by a setuptools default')
 
     def test_conda_pins_match_the_build_floor(self) -> None:
+        self.assertEqual(len(self.floors), 1, self.floors)
         lines = (ROOT / 'conda' / 'pypcapkit' / 'meta.yaml').read_text(encoding='utf-8').splitlines()
         pins = floors(lines)
         self.assertTrue(pins, 'the conda recipe pins no setuptools floor')

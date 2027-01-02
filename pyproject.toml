@@ -2,13 +2,11 @@
 requires = [
     # The floor is the first release past every advisory (#4243):
     # GHSA-cx63-2mw6-8hw5 below 70.0.0, GHSA-5rjg-fvgr-3xxf below 78.1.1,
-    # GHSA-h35f-9h28-mq5c below 83.0.0 and GHSA-xmj3-9gf7-h52w below 84.1.0. It is
-    # also at least 69.0.0, the first release that ships ``pcapkit/py.typed``
-    # unasked (pypa/setuptools#3136, in its NEWS.rst): nothing here declares the
-    # file, so an older build leaves it out and type checkers read the package as
-    # untyped (#2062). And above 62.3.0, the floor for ``package-data`` globs that
-    # read ``**`` as any depth, which the ``pcapkit._extern`` entry below needs
-    # (#1814) -- 61.0.0 and 62.2.0 read it as ``*``, measured.
+    # GHSA-h35f-9h28-mq5c below 83.0.0 and GHSA-xmj3-9gf7-h52w below 84.1.0. It
+    # also reads the SPDX ``license`` and the ``license-files`` below (PEP 639). And
+    # above 62.3.0, the floor for ``package-data`` globs that read ``**`` as any
+    # depth, which the ``pcapkit._extern`` entry below needs (#1814) -- 61.0.0 and
+    # 62.2.0 read it as ``*``, measured.
     "setuptools>=84.1.0",
 ]
 build-backend = "setuptools.build_meta"
@@ -27,11 +25,13 @@ authors = [
 maintainers = [
     { name="Jarry Shaw" },
 ]
-license = { text="BSD 3-Clause License" }
+license = "BSD-3-Clause"
+license-files = [ "LICENSE" ]
 # 3.11 is the floor (#3699): DictDumper 1.1, which ``dependencies`` below
-# requires, imports ``typing.Self`` at run time and declares ``>=3.11`` itself. No
-# upper bound: there is no Python 4 for one to exclude, and a cap here is copied
-# into the metadata of every project that depends on this one.
+# requires, imports ``typing.Self`` at run time and declares ``>=3.11`` itself. A
+# source build needs 3.10, as setuptools 84 does. No upper bound: there is no
+# Python 4 for one to exclude, and a cap here is copied into the metadata of every
+# project that depends on this one.
 #
 # CI sorts versions into tiers (#1633), declared in .github/python-versions.toml
 # (#1660), which a tier change edits. **3.11 through 3.15** are supported and
@@ -52,7 +52,7 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "Intended Audience :: System Administrators",
     "Intended Audience :: Telecommunications Industry",
-    "License :: OSI Approved :: BSD License",
+    "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     # The supported tier only (#1633): a version classifier is a claim of
@@ -382,6 +382,8 @@ exclude = [
 # bytecode ``pip install --target`` compiles stays out, as from any other wheel.
 [tool.setuptools.package-data]
 "pcapkit._extern" = [ "**/*" ]
+# setuptools ships ``py.typed`` by default; listed so the wheel does not rest on that (#2062).
+pcapkit = [ "py.typed" ]
 
 [tool.setuptools.exclude-package-data]
 "pcapkit._extern" = [ "*.pyc" ]
