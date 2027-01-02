@@ -1510,8 +1510,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         Args:
             frame: Frame data model.
-            excl_dep: Exclusive dependency flag.
             sid_dep: Dependency stream identifier.
+            excl_dep: Exclusive dependency flag.
             weight: Priority weight value.
             **kwargs: Arbitrary keyword arguments.
 

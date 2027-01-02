@@ -28,9 +28,8 @@ MIMIC_RULES = RuleSet(
     Rule('fmipv4_code', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # The reserved bits of an FMIPv4 message, which each engine sums as they are rather than as 0.
     Rule('fmipv4_checksum', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
-    # Each engine's verdict on a bit of :data:`RESERVED_BITS` set, at the site
-    # ``'reserved'``, for the name of the data model holding it, as
-    # :func:`~pcapkit.utilities.conformance.engine_verdict` reads it: Wireshark
+    # A bit of ``RESERVED_BITS`` set, at the site ``'reserved'``, by the name of
+    # the data model holding it: Wireshark
     # reads the field silently in the errors and Extended Echo messages
     # ``dissect_icmp`` reads the second word of (:file:`dissectors/packet-icmp.c`),
     # dpkt in the errors ``ICMP`` reads it of (:file:`dpkt/icmp.py`), and Scapy

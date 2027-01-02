@@ -252,6 +252,11 @@ def register_tcp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
        Refuses an :class:`int` outside the port's ``0`` to ``65535``
        (:issue:`3777`).
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_AppType, TCP, number=True)
     if isinstance(code, Enum_AppType):
@@ -292,6 +297,11 @@ def register_tcp_option(code: 'TCP_Option', meth: 'str | tuple[TCP_OptionParser,
             is a name with no matching ``_read_mode_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, TCP_Option, TCP)
     _check_meth(meth, TCP)
@@ -330,6 +340,11 @@ def register_tcp_mp_option(code: 'TCP_MPTCPOption', meth: 'str | tuple[TCP_MPOpt
             is a name with no matching ``_read_mptcp_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, TCP_MPTCPOption, TCP)
     _check_meth(meth, TCP)
@@ -367,6 +382,11 @@ def register_udp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
 
        Refuses an :class:`int` outside the port's ``0`` to ``65535``
        (:issue:`3777`).
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, Enum_AppType, UDP, number=True)
@@ -526,6 +546,11 @@ def register_sctp(code: 'int | SCTP_PayloadProtocolIdentifier',
        Refuses an :class:`int` outside the 32-bit PPID's ``0`` to ``4294967295``
        (:issue:`3777`).
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_PayloadProtocolIdentifier, SCTP, number=True)
 
@@ -565,6 +590,11 @@ def register_sctp_chunk(code: 'SCTP_Chunk', meth: 'str | tuple[SCTP_ChunkParser,
             nor a pair of two callables.
 
     .. versionadded:: 1.6.0
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, SCTP_Chunk, SCTP)
@@ -607,6 +637,11 @@ def register_sctp_parameter(code: 'SCTP_Parameter',
 
     .. versionadded:: 1.6.0
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, SCTP_Parameter, SCTP)
     _check_meth(meth, SCTP)
@@ -646,6 +681,11 @@ def register_sctp_cause(code: 'SCTP_CauseCode', meth: 'str | tuple[SCTP_CausePar
             nor a pair of two callables.
 
     .. versionadded:: 1.6.0
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, SCTP_CauseCode, SCTP)
@@ -688,6 +728,11 @@ def register_dccp(code: 'int | Enum_AppType',
        Refuses an :class:`int` outside the port's ``0`` to ``65535``
        (:issue:`3777`).
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_AppType, DCCP, number=True)
     if isinstance(code, Enum_AppType):
@@ -729,6 +774,11 @@ def register_dccp_option(code: 'DCCP_Option', meth: 'str | tuple[DCCP_OptionPars
             nor a pair of two callables.
 
     .. versionadded:: 1.6.0
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, DCCP_Option, DCCP)

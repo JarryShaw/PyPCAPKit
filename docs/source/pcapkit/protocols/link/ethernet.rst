@@ -31,8 +31,8 @@ Protocol [*]_, whose structure is:
 The Length/Type field is an EtherType from ``0x0600`` up. Up to ``0x05DC`` it is
 the length of an IEEE 802.2 :class:`~pcapkit.protocols.link.llc.protocol.LLC`
 PDU, and the octets past it are kept as ``ethernet.trailer``
-(:ieee:`802.3-2022` §3.2.6). Those past the pad that brings the PDU to 46 octets
-(§3.2.8), such as a captured FCS, warn as a
+(:ieee:`802.3-2022` clause 3.2.6). Those past the pad that brings the PDU to 46 octets
+(clause 3.2.8), such as a captured FCS, warn as a
 :class:`~pcapkit.utilities.warnings.TrailerWarning`. Where a sender counts the
 pad in the length, it is handed through LLC and SNAP to the layer they carry,
 which reads its zero octets past its own length as pad, as an EtherType's

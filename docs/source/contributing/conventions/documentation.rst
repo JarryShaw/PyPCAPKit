@@ -44,8 +44,8 @@ Tests*.
 .. note::
 
    A heading must also describe its section; check that on any rewrite. *One Approval,
-   Whole Release* became *The Release Pipeline* because the section opens on a Mermaid
-   flowchart, and the approval prose it was named for sat well below it.
+   Whole Release* became *The Release Pipeline* because the section opens on the
+   pipeline's flowchart, and the approval prose it was named for sat well below it.
 
 **A module docstring's** ``=`` **title underline runs six past the title.** The title
 is measured as written, inline markup included, as the crawler templates under
@@ -138,8 +138,6 @@ does well:
    an embed missing its ``:alt:``, its export or its pair, and an export nothing
    embeds.
 
-The diagrams in the tree follow the same rule.
-
 **Every diagram is vertical**, of either kind, because a horizontal one renders too
 small to read. Ruled by the owner in session and recorded on :issue:`2787`. Vertical
 means the flow runs top to bottom, as the owner ruled on :issue:`3721`. Where a
@@ -199,7 +197,7 @@ its prose, so the listing excludes it:
    :file:`tests/project/test_docs_dictdumper_inventory_unit.py` pins is left to that
    test (JarryShaw/DictDumper#319, :issue:`4013`).
 *  **Edge labels follow no rule.** The exemplars quote some and leave others bare, such
-   as ``|workflow_run: completed|`` and ``|metaclass|``, which Mermaid accepts; match the
+   as ``|metaclass|`` and ``|no|``, which Mermaid accepts; match the
    graph being edited.
 *  **Inside a quoted label**, ``<br/>`` breaks the line and a literal ``<`` or ``>`` is
    ``&lt;`` or ``&gt;``. A flowchart label is plain text, so an underscore is written as
@@ -363,8 +361,8 @@ cross-reference target that resolves to nothing. Settled on :issue:`719`; the ch
 **takes the bare name.** The module directive supplies the prefix, so
 ``.. data:: pcapkit.x._T`` under ``.. module:: pcapkit.x`` registers
 ``pcapkit.x.pcapkit.x._T``, which no reference resolves to exactly. An object in
-another module takes a ``:module:`` option, as the ``LINKTYPE`` entry on
-:doc:`/pcapkit/protocols/link/index` does. :issue:`1775` found long-form directives
+another module takes a ``:module:`` option, as the ``BufferID`` entry on
+:doc:`/pcapkit/foundation/reassembly/ip/ip` does. :issue:`1775` found long-form directives
 that left TypeVar references ambiguous;
 :file:`tests/project/test_docs_ambiguous_xrefs_1775_unit.py` fails on the next one.
 

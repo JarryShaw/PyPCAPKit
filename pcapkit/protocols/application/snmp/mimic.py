@@ -2,8 +2,9 @@
 """Mimic Mode Tables for SNMP
 ================================
 
-:envvar:`PCAPKIT_MIMIC`'s :class:`~pcapkit.utilities.conformance.RuleSet`
-tables for SNMP, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads.
+:envvar:`PCAPKIT_MIMIC`'s verdict table for the SNMP family, from which each
+member builds its :class:`~pcapkit.utilities.conformance.RuleSet`, and the engine
+fact its sites turn on.
 
 .. versionadded:: 1.13.0
 

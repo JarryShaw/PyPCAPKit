@@ -307,6 +307,12 @@ class FieldMeta(abc.ABCMeta, Generic[_T]):
     They take a value rule as ``rule``, kept as :attr:`FieldBase.rule`
     (:issue:`4323`).
 
+    Raises:
+        ValueError: If a field is given an ``on_cut`` other than ``'keep'`` or
+            ``'refuse'``.
+        TypeError: If a field is given a ``rule`` that is no
+            :func:`~pcapkit.corekit.schema.value_rules.must_be_zero` rule.
+
     .. versionchanged:: 1.13.0
 
        Fields take the keywords of a cut policy, and a value rule.

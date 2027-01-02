@@ -166,7 +166,7 @@ re-creates a missing one from its file.
    sequenceDiagram
        accTitle: The Recurring Loops
        accDescr {
-           Sequence diagram: the scheduler ticks four loops at once. The decision watch,
+           Sequence diagram: the scheduler ticks the loops at once. The decision watch,
            every 3 minutes, reads past the watermark and every open decision item, gets
            back rulings, questions or nothing, makes a gated reconciliation and label
            swap, and dispatches what a ruling unblocks. The board sweep, every 13
@@ -561,7 +561,7 @@ The steps that the graphs compress:
    extra, and a ``/docs`` one bumps only the requirements file, which fails
    :file:`tests/project/test_docs_typehints_pin_1856_unit.py` on its own, the root one
    is reviewed. The ``/docs`` one is labelled ``duplicate`` and its CI cancelled, and
-   Dependabot closes it once the root one merges, as with :pr:`2931` and :pr:`2932`.
+   Dependabot closes it once the root one merges.
 
 The Decision Loop
 -----------------
@@ -664,7 +664,8 @@ After every merge the sweep runs, in order:
    ``main``. Its conflict is resolved by a merge pushed to ``sync/main``, which
    survives until ``main`` moves, and the owner merges it with a merge commit, never a
    squash, which would leave ``main`` out of ``develop``'s history and every later
-   sync conflicting (:pr:`3075`, :issue:`3390`, :issue:`3470`, :doc:`workflows`).
+   sync conflicting (:issue:`3390`, :issue:`3470`, :doc:`workflows`; no issue holds the
+   ruling in :pr:`3075`).
 #. **The changelog fold**: the merged pull request's entry, or each issue's for a
    pair, is written into the release's central changelog pull request
    (:ref:`release-lines`).
@@ -998,7 +999,7 @@ Post-Merge Sweep Runner
 *  **Input**: a scratch tree of the new head of the branch the merge landed on (usually
    ``develop``).
 *  Regenerates the sample captures if the tree lacks them, then runs a fixed list of
-   latest-tier modules -- the RFC-constants, protocol-package, public-API, dead-helper,
+   modules -- the RFC-constants, protocol-package, public-API, dead-helper,
    member-order, doc-claims, const-export and shared-context-variable guards, the
    schema and short-read round trips, and the dispatch registry and reachability
    checks -- each in its own process with a time limit and the file-size cap.

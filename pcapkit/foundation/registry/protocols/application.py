@@ -378,6 +378,11 @@ def register_http_frame(code: 'HTTP_Frame', meth: 'str | tuple[HTTP_FrameParser,
             is a name with no matching ``_read_http_*`` method, or neither a name
             nor a pair of two callables.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, HTTP_Frame, HTTPv2)
     _check_meth(meth, HTTPv2)
@@ -532,6 +537,11 @@ def register_tls_extension(code: 'TLS_ExtensionType',
        Takes ``schema``. The parser is handed the ``extension_data`` unpacked
        by that schema, and the constructor returns one, rather than octets
        (:issue:`2833`).
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, TLS_ExtensionType, SSL)  # type: ignore[type-abstract]

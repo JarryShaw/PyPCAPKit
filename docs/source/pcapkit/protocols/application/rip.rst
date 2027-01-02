@@ -214,7 +214,7 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
      - ``wireshark``
      - as unset, departing from ``dissect_rip``, which knows no such header and
        reads an entry every 20 octets from octet 4, so marks malformed nearly
-       every message with one, as the ``_wireshark_flags`` row has it
+       every message with one, as the last row has it
        (:file:`dissectors/packet-rip.c`), which :mod:`pcapkit` does not follow,
        as entries read from octet 4 are each misread
    * -

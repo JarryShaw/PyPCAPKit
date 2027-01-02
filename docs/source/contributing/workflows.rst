@@ -574,12 +574,15 @@ This is a transitive reduction, as in :doc:`releasing`: ``version_check`` and
 implies those edges, as ``conda-test`` does ``conda``'s on ``conda-build``, ``tag`` and
 ``github``.
 
-The whole run then reports **skipped**, not failed, so there is no red X to notice:
-``workflow_run`` Create Release runs `36511610205
+No job of the chain fails, so there is no red X to notice: ``workflow_run`` Create
+Release runs `36511610205
 <https://github.com/JarryShaw/PyPCAPKit/actions/runs/36511610205>`__ and
 `36510774776
 <https://github.com/JarryShaw/PyPCAPKit/actions/runs/36510774776>`__ on ``main``
-concluded ``skipped`` with every job skipped.
+skipped every job. ``release_status`` runs regardless, on ``!cancelled()``, and says
+why nothing was released: a notice where the trigger had nothing to do, a warning where
+Vendor Update concluded neither ``success`` nor ``skipped``
+(:file:`util/release_status.py`).
 
 This differs from the ``PCAPKIT_TAG_EXISTS`` skip under "Precautions" on
 :doc:`releasing`, where a later run skips on the tag an earlier one created: this one
@@ -1004,8 +1007,8 @@ stays required on both paths.
 
 The ``changes`` job ("Classify changed files") of ``unit-tests.yml``,
 ``experimental.yml`` and ``python-compatibility.yml`` runs
-:file:`util/classify_changes.py` in its ``Classify the diff`` step, on the workflow's
-own ``pull_request`` run alone. It writes these outputs:
+:file:`util/classify_changes.py` in its ``Classify the diff`` step, which reads the
+diff on the workflow's own ``pull_request`` run alone. It writes these outputs:
 
 * ``code: false`` -- **docs-only**: every changed file is under ``docs/`` or ends in
   ``.md``, outside ``.github/``, ``pcapkit/``, ``tests/``, ``util/`` and
@@ -1150,7 +1153,7 @@ Each was found by grepping every workflow file for its name:
      - Emitted by
      - Where
    * - ``Lint``
-     - job ``lint``, required since :issue:`1967`
+     - job ``lint``, required by :issue:`1967`
      - ``lint.yml``
    * - ``Required checks passed``
      - job ``required-checks``
@@ -1444,7 +1447,9 @@ required context. They run in a workflow of their own, rather than as legs of ``
 the owner's ruling on :issue:`1732` that nothing waits on them. **That
 workflow reports separately and holds up nothing**: a job cannot ``needs:`` one in
 another workflow, nothing calls it, and no ``workflow_run`` names it but CI
-Reports', which posts its finished runs (see `CI Reports`_), so the Unit
+Reports', which posts its finished runs (see `CI Reports`_), and Experimental
+Re-run's, which re-runs a push run's jobs that got no runner (*A leg that gets no
+runner*, below), so the Unit
 Tests run completes without it, and with it ``Required checks passed``,
 ``unittest-ordering`` and the workflows that wait on Unit Tests completing
 (``coverage-comment.yml``, ``deploy-pages.yml``, ``cron-vendor.yml`` and
@@ -1560,7 +1565,7 @@ it "is terminated and fails" (`Actions limits
 ``junit-experimental-<version>-part-<part>`` and
 ``resource-monitor-<version>-part-<part>``.
 
-GraalPy's leg still loses its runner 18-30 minutes into its tests, with ``The runner
+GraalPy's leg can lose its runner 18-30 minutes into its tests, with ``The runner
 has received a shutdown signal`` (:issue:`1740`),
 so each experimental leg samples its runner while the tests run. ``Start the resource
 monitor`` writes ``free -m``, ``df -h`` of ``/`` and the workspace's volume,
@@ -1875,7 +1880,7 @@ build holds it back nowhere.
 Test Tiers
 ----------
 
-Every test module runs in one of two *test tiers* (:issue:`1958`):
+Every test module runs in one *test tier* (:issue:`1958`):
 ``ALL``, which runs on every
 leg, and ``LATEST``, which runs on ``latest`` alone. They are orthogonal to the unit
 and fixture-dependent tiers, which decide what a module may read and so which job

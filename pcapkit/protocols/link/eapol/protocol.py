@@ -149,6 +149,15 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
         Returns:
             Parsed packet data.
 
+        Warns:
+            TrailerWarning: For octets past the Packet Body Length, but zero pad within
+                ``padded_to``.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the Packet Body Length, as
+           :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4323`).
+
         """
         schema = self.__header__
 

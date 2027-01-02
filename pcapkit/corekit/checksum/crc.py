@@ -5,10 +5,10 @@
 .. module:: pcapkit.corekit.checksum.crc
 
 :mod:`pcapkit.corekit.checksum.crc` contains the cyclic redundancy checks the
-protocols compute and verify: the CRC-16 of the CALIPSO option, which HOPOPT and
-IPv6-Opts share (:rfc:`5570#section-5.1.7`), the 16-bit FCS of :rfc:`1662`
-Appendix C, and the functions that compute and verify the option's Checksum
-field with it; and the CRC32c of SCTP (:rfc:`9260#section-6.8`), with those
+protocols compute and verify: the CRC-16, the 16-bit FCS of :rfc:`1662`
+Appendix C, which L2F and the CALIPSO option of HOPOPT and IPv6-Opts use
+(:rfc:`5570#section-5.1.7`), with the functions that compute and verify that
+option's Checksum field; and the CRC32c of SCTP (:rfc:`9260#section-6.8`), with those
 of its Checksum field. It imports nothing from :mod:`pcapkit.protocols`, which
 builds on it (:issue:`2580`).
 
@@ -171,6 +171,8 @@ def crc32c(data: 'bytes') -> 'int':
         The complement of the CRC run from ``0xFFFFFFFF`` over ``data``.
 
     .. versionadded:: 1.13.0
+
+       Moved here from ``SCTP.crc32c`` (:issue:`3949`).
 
     """
     crc = 0xFFFFFFFF

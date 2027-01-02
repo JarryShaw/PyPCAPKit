@@ -324,7 +324,8 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
 
            A new ``protocol`` adds a
            :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` member,
-           which keys its entry (:issue:`4464`).
+           which keys its entry (:issue:`4464`). A call that raises leaves the
+           engine reading its base's map (:issue:`3867`).
 
         """
         cls._register_adapter('__reassembly__', 'reassembly', protocol, adapter, ReassemblyName)
@@ -419,7 +420,7 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         Returns:
             The extraction's ``layer``, ``protocol`` and ``context`` keywords,
             only those set, so an ``analyze`` taking no keywords, as a custom
-            ``__protocol_type__``'s may, is called as before when the extraction
+            ``__protocol_type__``'s may, is called without them when the extraction
             sets none; :data:`None` unless this engine is the extraction's, since a
             third-party one runs this one's ``run`` for the global header alone
             (:meth:`Extractor.record_header
@@ -501,7 +502,8 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
 
            A new ``protocol`` adds a
            :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName` member,
-           which keys its entry (:issue:`4464`).
+           which keys its entry (:issue:`4464`). A call that raises leaves the
+           engine reading its base's map (:issue:`3867`).
 
         """
         cls._register_adapter('__traceflow__', 'flow tracing', protocol, adapter, TraceFlowName)

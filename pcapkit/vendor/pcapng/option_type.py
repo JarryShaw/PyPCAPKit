@@ -353,7 +353,8 @@ class OptionType(Vendor):
             text: Context from :attr:`~OptionType.LINK`.
 
         Returns:
-            Rows (``tr``) from registry table (``table``).
+            Each registry table's rows (``tr``), header dropped, keyed by the
+            table's ``id``.
 
         """
         soup = bs4.BeautifulSoup(text, 'html5lib')

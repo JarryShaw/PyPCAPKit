@@ -85,7 +85,7 @@ def _split_wireshark(alias: 'str', trailer: 'bytes') -> 'Split':  # pylint: disa
 def _scapy_reads_mac(alias: 'str', trailer: 'bytes') -> 'bool':  # pylint: disable=unused-argument
     """Whether Scapy reads a MAC in the octets after the header, as
     ``NTPHeader.guess_payload_class`` does where its digest is 16, 20, 32, 48 or 64
-    octets or more than 20 octets remain; it keeps 20 octets or fewer as a raw
+    octets or more than 20 octets remain; it keeps any other of 20 octets or fewer as a raw
     payload."""
     return len(trailer) - 4 in NTP_SCAPY_DIGESTS or len(trailer) > NTP_SCAPY_MAC
 

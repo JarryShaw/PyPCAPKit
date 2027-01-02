@@ -18,7 +18,8 @@ __all__ = ['MIMIC_RULES']
 #: cipher other than the ``HIP_CIPHER`` suite's (``'cipher'``), and an ID list past
 #: :data:`~pcapkit.protocols.internet.hip.const.ID_LIST_LIMIT` (``'id_list'``), neither of which
 #: Wireshark's ``dissect_hip_tlv`` (:file:`dissectors/packet-hip.c`) checks; ``'id_list_kept'`` lays such
-#: a list out (:ref:`mimic-mode-hip`).
+#: a list out, and ``'parameter_length'`` reads a parameter whose Length disagrees with its fields
+#: (:ref:`mimic-mode-hip`).
 MIMIC_RULES = RuleSet(
     Rule('cipher', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     Rule('id_list', MimicEngine.WIRESHARK, Verdict.ACCEPT),

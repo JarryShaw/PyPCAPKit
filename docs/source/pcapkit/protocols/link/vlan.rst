@@ -29,7 +29,7 @@ Octets      Bits        Name                    Description
   0           0   ``c_tag.tci.pcp``         Priority Code Point
   0           3   ``c_tag.tci.dei``         Drop Eligible Indicator
   0           4   ``c_tag.tci.vid``         VLAN Identifier
-  2          16   ``c_tag.type``            Protocol (Internet Layer)
+  2          16   ``c_tag.type``            Length/Type
 ======= ========= ====================== =============================
 
 The two tags differ only in the tag protocol identifier (TPID) that selects
@@ -91,8 +91,6 @@ Header Schemas
 
    ``pcapkit.protocols.schema.link.vlan``, with no alias: the module moved here
    (:issue:`2534`).
-
-Both tags share these, since their layouts are identical.
 
 .. autoclass:: pcapkit.protocols.link.vlan.schema.VLAN
    :members:
@@ -162,7 +160,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :meth:`VLAN._import_next_layer
        <pcapkit.protocols.link.vlan.protocol.VLAN._import_next_layer>`
      - unset
-     - it is a length, as Ethernet's is (:ieee:`802.3-2022` §3.2.6): the
+     - it is a length, as Ethernet's is (:ieee:`802.3-2022` clause 3.2.6): the
        payload it bounds is read as
        :class:`~pcapkit.protocols.link.llc.protocol.LLC`, handed the pad as an
        EtherType's payload is, and the octets past it are kept as the

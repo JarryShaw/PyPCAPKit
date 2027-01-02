@@ -35,7 +35,7 @@ SNMPV3_MIMIC = {
 }  # type: dict[str, dict[MimicEngine, Verdict]]
 
 #: Each site's verdicts, ``{site: {engine: verdict}}``, which
-#: :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3` reads as
+#: :data:`MIMIC_RULES` holds as a
 #: :class:`~pcapkit.utilities.conformance.RuleSet`: those of
 #: :data:`SNMPV3_MIMIC`, and the PDU's of
 #: :data:`~pcapkit.protocols.application.snmp.mimic.SNMP_MIMIC` but Scapy's,

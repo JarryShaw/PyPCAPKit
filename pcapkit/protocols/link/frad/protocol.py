@@ -70,8 +70,7 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     Every other NLPID (Q.933 signalling, ISO CLNP/ES-IS/IS-IS, FRF.9/FRF.12
     compression and fragmentation, PPP-in-Frame-Relay, and a SNAP header
     whose OUI and PID nothing registers) is kept as
-    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, exactly as every ``arphrd_type``
-    this module's docstring lists already was before this class existed.
+    :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
     A frame whose Q.922 address is not the 2-octet form is refused:
     :meth:`read` raises :exc:`~pcapkit.utilities.exceptions.ProtocolError`.
     It becomes :class:`~pcapkit.protocols.misc.raw.protocol.Raw` only behind a caller

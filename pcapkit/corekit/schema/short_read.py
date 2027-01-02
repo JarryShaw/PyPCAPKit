@@ -114,8 +114,7 @@ class Cut(tuple):
     A schema and the packet of its fields after the cut hold the one record,
     as ``__short_read__``, and its protocol's info its ``(field, count)`` pair,
     which a rebuild reads back as a record of its own parse's cause. It reads
-    and compares as that pair, so a protocol reading the pair keeps working
-    until it moves onto :func:`cut_at`.
+    and compares as that pair.
 
     Its ``dropped``, set once :meth:`Schema.unpack
     <pcapkit.protocols.schema.Schema.unpack>` is done, is the octets the fields
@@ -132,6 +131,10 @@ class Cut(tuple):
     zeros the cut left reads none (:issue:`2880`); :meth:`Schema.unpack
     <pcapkit.protocols.schema.Schema.unpack>` sets it there and clears it once
     done.
+
+    Raises:
+        ValueError: If ``cause`` is not ``'capture'``, ``'declared'`` or
+            ``'framing'``.
 
     .. versionadded:: 1.13.0
 

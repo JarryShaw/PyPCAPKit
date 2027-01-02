@@ -123,7 +123,7 @@ concurrency:
 # release is complete. A ``v*`` push still meets the #1634 check. The
 # ``vendor_update`` job is the issue's other half.
 #
-# Owner ruling, 2026-10-30: ``__version__`` carries a PEP 440 dev-release
+# By the owner's ruling, ``__version__`` carries a PEP 440 dev-release
 # suffix (``X.Y.Z.devN``) while a version is still under active development, a
 # work-in-progress signal with no gate of its own -- and the
 # ``workflow_run`` trigger above means a scheduled Vendor Update can reach this
@@ -257,16 +257,10 @@ jobs:
         run: |
           python -m pip install -U pip setuptools wheel packaging
 
-      # Owner ruling, 2026-10-30: during active development on a not-yet-released
-      # version, ``__version__`` carries a PEP 440 dev-release suffix
-      # (``X.Y.Z.devN``) as a work-in-progress signal. ``PCAPKIT_DEV_RELEASE`` is
-      # ``is_devrelease``, not ``is_prerelease`` -- the latter is also ``true``
-      # for a deliberately-tagged alpha/beta/rc (e.g. ``1.5.0b14``, a real
-      # release), and gating on it would silently block one. ``github``, ``tag``,
-      # ``pypi`` and ``conda`` all read this below so that a scheduled Vendor
-      # Update bumping a dev version never tags or publishes it on the strength
-      # of ``github-release``'s one reviewer alone, who can miss a stray
-      # ``.devN`` in an otherwise-unrelated approval; see
+      # ``PCAPKIT_DEV_RELEASE`` is ``is_devrelease``, not ``is_prerelease``, which
+      # a deliberately tagged alpha/beta/rc such as ``1.5.0b14`` sets too, so
+      # gating on it would silently block one; every publisher below reads it.
+      # See the dev-release note in the header and
       # docs/source/contributing/releasing.rst.
       - name: Get Version
         id: get_version
@@ -301,7 +295,7 @@ jobs:
       # built for it, and counting it would read a finished release as
       # incomplete and fail #1634's tag check on every run until the next
       # release. A tag older than the file counts the tiers the file was added
-      # with, which #1677 copied unchanged from the workflows of the time.
+      # with (#1677).
       - name: Read the released Python versions
         id: released
         env:

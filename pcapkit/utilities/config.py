@@ -491,8 +491,9 @@ ZERO_PAD_BUDGET_RATIO = read_limit('ZERO_PAD_BUDGET_RATIO', 0x10, risk=(
 #:
 #: .. versionchanged:: 1.13.0
 #:
-#:    Shim6's checksum is verified too (:issue:`3982`), and SCTP's and OSPFv3's
-#:    (:issue:`3949`, :issue:`3950`).
+#:    Shim6's, RSVP's and CDP's checksums are verified too (:issue:`3982`,
+#:    :issue:`2985`, :issue:`3546`), and SCTP's and OSPFv3's (:issue:`3949`,
+#:    :issue:`3950`).
 CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 
 #: bool: Whether construction computes a checksum the caller leaves out, for
@@ -552,8 +553,8 @@ def _read_mimic() -> 'Optional[MimicEngine]':
     return None if value is None else MimicEngine(value)
 
 
-#: Optional[MimicEngine]: The engine whose behaviour each site where it departs
-#: from an RFC that :mod:`pcapkit` honours follows instead, on read and on build,
+#: Optional[MimicEngine]: The engine whose behaviour a site follows where it
+#: departs from an RFC :mod:`pcapkit` honours, on read and on build,
 #: :envvar:`PCAPKIT_MIMIC`.
 #:
 #: :data:`None` by default, so each site follows its RFC (:issue:`3230`);

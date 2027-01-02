@@ -110,9 +110,11 @@ class ConditionalField(FieldBase[_TC]):
 
     .. versionchanged:: 1.13.0
 
-       The cut policy it is given is handed to the field it yields; given none,
-       it reports its field's, so a schema reads one policy at either level
-       (:issue:`3890`).
+       The cut policy and value rule it is given are handed to the field it
+       yields; given none, it reports its field's, so a schema reads one policy
+       at either level (:issue:`3890`, :issue:`4323`). A field it wraps in
+       another :class:`ConditionalField` is absent wherever either condition
+       fails (:issue:`4400`).
 
     """
 

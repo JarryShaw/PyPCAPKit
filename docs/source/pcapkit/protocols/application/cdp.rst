@@ -162,8 +162,8 @@ one, whatever will carry it, and read back on PPP as unset.
        Ethernet, its 802.1Q tags, ``LLC``, ``GRE``, ``SLL`` and ``SLL2`` read
        through it (:file:`dpkt/ethernet.py`, :file:`dpkt/llc.py`,
        :file:`dpkt/gre.py`, :file:`dpkt/sll.py`, :file:`dpkt/sll2.py`); a PID
-       under an OUI SNAP does not read as an EtherType as unset, as
-       :ref:`mimic-mode-snap` gives the reason
+       under an OUI SNAP does not read as an EtherType and so reads as unset, for
+       the reason :ref:`mimic-mode-snap` gives
    * -
      - ``scapy``
      - as unset, as Scapy binds ``CDPv2_HDR`` to no EtherType, under

@@ -329,6 +329,7 @@ def trace(protocol: 'TraceFlowName | str | type[ProtocolBase]', *, fout: 'str' =
        :class:`str` is read as the member it equals (:issue:`4456`). ``protocol``
        takes a :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`
        member, and a :class:`str` is read as the member it names (:issue:`4464`).
+       ``format`` takes ``'jsonl'``, ``'toml'`` and ``'yaml'`` (:issue:`4472`).
 
     """
     if isinstance(protocol, type) and issubclass(protocol, ProtocolBase):

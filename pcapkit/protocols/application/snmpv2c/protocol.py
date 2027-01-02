@@ -133,6 +133,9 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
 
     """
 
+    #: :data:`~pcapkit.protocols.application.snmpv2c.mimic.MIMIC_RULES`, as
+    #: :attr:`SNMP._mimic <pcapkit.protocols.application.snmp.protocol.SNMP._mimic>`
+    #: describes.
     _mimic = MIMIC_RULES
 
     ##########################################################################

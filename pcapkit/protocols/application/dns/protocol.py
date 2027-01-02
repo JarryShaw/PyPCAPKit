@@ -864,6 +864,12 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Returns:
             The entry's octets.
 
+        Raises:
+            ProtocolError: If the entry is not a mapping, or its name, type or
+                class is malformed.
+            UnexpectedKeyword: If its ``name`` is a :obj:`dict` holding a key
+                that is no field of its data model (:issue:`3600`).
+
         """
         if not isinstance(entry, collections.abc.Mapping):
             raise ProtocolError(f'{self.alias}: invalid question entry: {entry!r}')

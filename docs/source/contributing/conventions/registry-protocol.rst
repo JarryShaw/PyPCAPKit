@@ -142,8 +142,8 @@ Easy to get wrong:
    :class:`~pcapkit.protocols.protocol.ProtocolName`,
    :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyName` and
    :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`. Each registration
-   under a new name adds a member, and each folds case only where its registry did
-   before: all but dump formats do.
+   under a new name adds a member, and each folds case where its registry's lookup
+   does: all but dump formats.
 
 Failed-Lookup Exceptions
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -349,7 +349,7 @@ branched on ``isinstance(key, int)`` and fell through to the *name* path for any
 else. ``get(None)`` therefore raised a quiet
 :exc:`~pcapkit.utilities.exceptions.EnumKeyError` on those two and a loud
 :exc:`~pcapkit.utilities.exceptions.EnumValueError` on the other
-locally-defined helpers in those two modules, and no prose
+locally-defined helpers, and no prose
 anywhere said so. Re-implementing the dispatch is how an override acquires a
 divergence nobody wrote down; delegating to it is how it does not.
 
@@ -618,7 +618,7 @@ That leaves the classes with something to decide:
        :class:`~pcapkit.protocols.application.ap.protocol.Criticality`,
        :class:`~pcapkit.protocols.application.nbap.protocol.DDMode`,
        :class:`~pcapkit.protocols.application.nbap.protocol.MessageDiscriminator`, and the
-       ``PDUKind`` of :class:`~pcapkit.protocols.application.ap.protocol.PDUKind`,
+       ``PDUKind`` enumerations :class:`~pcapkit.protocols.application.ap.protocol.PDUKind`,
        :class:`~pcapkit.protocols.application.nbap.protocol.PDUKind` and
        :class:`~pcapkit.protocols.application.f1ap.protocol.PDUKind`. **All but** the
        ``PDUKind`` enumerations carry numeric codes, so the criterion is vacuous on them
@@ -696,8 +696,7 @@ wider than a case fix:
   disagreement above would make these two case-insensitive. Nothing looks them up by
   string, though: the crawler translates the CSV's lower-case letters to the upper-case
   member names at generation time. Both classes inherit
-  :class:`~pcapkit.corekit.enum.EnumLookup`, since :issue:`930` completed phase 2's
-  re-parenting, so a ``get`` exists on each, case-sensitive like the base's own. Whether
+  :class:`~pcapkit.corekit.enum.EnumLookup` (:issue:`930`), so a ``get`` exists on each, case-sensitive like the base's own. Whether
   to fold case to match :class:`~pcapkit.const.reg.apptype.apptype.TransportProtocol`'s
   own override is a design question for whoever writes the first string-keyed caller, not
   one this audit settles.
@@ -739,7 +738,9 @@ Each is recorded here with its basis, or the lack of one:
   way to name a malformed line's label. No comparison rule backs them:
   :rfc:`9850#section-2` makes only the hexadecimal fields case-insensitive, and the rows
   above find none for either label set.
-* :func:`~pcapkit.toolkit.scapy.tcp_traceflow` upper-cases a Scapy packet's name to look
+* :func:`~pcapkit.toolkit.scapy.ip_traceflow`, :func:`~pcapkit.toolkit.scapy.tcp_traceflow`,
+  :func:`~pcapkit.toolkit.scapy.udp_traceflow` and :func:`~pcapkit.toolkit.scapy.sctp_traceflow`
+  upper-case a Scapy packet's name to look
   up :class:`~pcapkit.const.reg.linktype.LinkType` by member name when the packet carries
   no link type, so ``'Ethernet'`` resolves to ``LinkType.ETHERNET``. A Scapy layer name
   has no registrar behind it, so there is nothing to cite.
@@ -763,9 +764,8 @@ than changing them.
       <FEATCode [base]>
 
    The example above is :class:`~pcapkit.const.ftp.command.FEATCode`'s shape, and it
-   resolves exactly as shown -- but since
-   :issue:`903` that class overrides
-   ``get`` too, so the output is only the base's because its override delegates an
+   resolves exactly as shown -- but that class overrides ``get`` too
+   (:issue:`903`), so the output is only the base's because its override delegates an
    exact name-or-value hit straight through. Measure the base on a registry that does
    **not** override ``get`` at all. **These** do --
    :class:`~pcapkit.const.ftp.command.Command`,
@@ -1093,7 +1093,7 @@ abstract ``index_member()`` rather than overriding ``__index__``, as one overrid
   :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`, dispatched under LinkType 228 and 229,
   EtherType 0x0800 and 0x86DD, and TransType 4 and 41, and
   :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`, under EtherType 0x8137 and TransType 111,
-  keep the TransType value they returned in 1.5.x, so no shipped value changes.
+  keep the TransType value they shipped with, so no shipped value changes.
   :class:`~pcapkit.protocols.link.loopback.protocol.Loopback`, at LinkType 0 and 108, returns
   ``LinkType.NULL``, 0, and :class:`~pcapkit.protocols.application.http.protocol.HTTP`, at TCP and
   UDP ports 80 and 8080, returns ``TCP.http``, 80.

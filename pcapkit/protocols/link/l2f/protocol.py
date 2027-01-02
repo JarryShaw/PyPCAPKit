@@ -272,6 +272,12 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
                 :func:`~pcapkit.utilities.conformance.nonconforming`.
             ChecksumWarning: If the checksum is verified and wrong, unless a
                 payload is being rebuilt.
+            TrailerWarning: For octets past the Len.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the Len, as
+           :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4323`).
 
         """
         schema = self.__header__

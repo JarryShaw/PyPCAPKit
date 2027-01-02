@@ -24,7 +24,7 @@ extractor for the Multiprotocol Label Switching (MPLS) label stack [*]_ of
 Ethernet, and each layer dispatching on an EtherType as it does, hands it the
 payload of EtherType ``0x8847`` and ``0x8848`` (:rfc:`3032#section-5`,
 :rfc:`5332#section-4`), and PPP that of protocol ``0x0281`` and ``0x0283``
-(:rfc:`3032#section-4.3`), though :rfc:`5332#section-5` now sends every labelled
+(:rfc:`3032#section-4.3`), though :rfc:`5332#section-5` sends every labelled
 packet on ``0x0281``. A pcap or PCAP-NG capture of LinkType ``219`` holds it as
 its link layer, IPv4 and IPv6 hand it the payload of protocol ``137``
 (:rfc:`4023#section-3`, :rfc:`5332#section-7`), and UDP that of a datagram to

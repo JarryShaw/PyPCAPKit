@@ -45,7 +45,7 @@ class RegistryName(enum.StrEnum):
 
     A member shows as the :class:`str` it equals, under :func:`repr` as under
     :class:`str`, so that a message or a :func:`repr` naming the key reads as the
-    plain key would. A member pickles as its name, and one added
+    plain key would. A member pickles as the key it equals, and one added
     where it was registered is added again where it is loaded.
 
     .. versionadded:: 1.13.0
@@ -56,8 +56,8 @@ class RegistryName(enum.StrEnum):
         return repr(self._value_)
 
     def __reduce_ex__(self, protocol: 'Any') -> 'tuple[Any, tuple[str]]':
-        # NOTE: by name rather than by value, which a process that never registered it
-        # cannot read.
+        # NOTE: through ``extend`` rather than the class's own lookup, which a process
+        # that never registered the key cannot answer.
         return type(self).extend, (self._value_,)
 
     @classmethod

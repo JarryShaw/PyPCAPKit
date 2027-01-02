@@ -46,8 +46,9 @@ def _wireshark_undissected(option: 'Schema', mismatch: 'LengthMismatch') -> 'boo
 
 #: Each site's verdicts, by engine, on an option value or a code its RFC refuses
 #: or is silent on (:ref:`mimic-mode-mh`). Wireshark's :file:`packet-mip6.c`
-#: reads each silently, and Scapy's :file:`scapy/layers/inet6.py` the MH-LLA
-#: Option-Code and the CGA Parameters.
+#: reads each such value silently, and Scapy's :file:`scapy/layers/inet6.py` the
+#: MH-LLA Option-Code and the CGA Parameters; the ``option_length`` and
+#: ``ani_suboption_length`` sites follow their comments.
 MIMIC_RULES = RuleSet(
     Rule('lla_code', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     Rule('cga_collision_count', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),

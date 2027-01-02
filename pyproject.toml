@@ -90,8 +90,9 @@ pcapkit-vendor = "pcapkit.vendor.__main__:main"
 [project.optional-dependencies]
 # for CLI display
 cli = [ "emoji" ]
-# for ESP payload decryption and HIP signature verification, c.f.
-# pcapkit.protocols.internet.esp.protocol and pcapkit.protocols.internet.hip.protocol
+# for ESP payload decryption and AH ICV and HIP signature verification, c.f.
+# pcapkit.protocols.internet.esp.protocol, pcapkit.protocols.internet.ah.protocol and
+# pcapkit.protocols.internet.hip.protocol
 #
 # Uncapped on PyPy too: on PyPy 8.1.1 no wheel matches ``pypy312_pp81``, and
 # 51.0.1's sdist builds with Rust and imports (#3461). ``all`` below repeats the
@@ -182,7 +183,7 @@ PCAP_CT = [
 # test and degrades to the default engine with a warning. That guard exists
 # precisely because a bare ``import pcapfile`` succeeds on 3.12+, so an
 # import-only check would be satisfied and let the ``ModuleNotFoundError`` escape
-# from ``__init__`` instead. Upstream master has fixed it but has not released.
+# from ``__init__`` instead.
 PyPCAPFile = [ "pypcapfile; python_version < '3.12'" ]
 # for developers -- installs pcapkit.vendor's crawlers, run via
 # `pcapkit-vendor` to regenerate pcapkit.const. Includes ``pycrate`` so the
@@ -229,8 +230,8 @@ all = [
 # tools. This extra is what a workflow installs *alongside* ``all`` --
 # ``.[all,dev]`` -- to see those engines too, for that purpose
 # only. ``.github/workflows/lint.yml``'s own comment traces pylint's
-# ``import-error`` messages, from ``pypcap``/``pcap-ct`` (via ``PyPCAP`` and
-# ``PCAP_CT`` above, both absent on the Python it lints) and from
+# ``import-error`` messages, from ``pypcap`` and ``pcap-ct`` being in no extra
+# it installs, and from
 # ``pypcapfile`` being excluded there by the same marker this extra repeats
 # below; this is the extra that keeps those from growing in number,
 # and it is not a place to add ``pypcap``/``pcap-ct`` just to silence a

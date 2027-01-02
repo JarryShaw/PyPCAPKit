@@ -439,6 +439,7 @@ def _mimic_bgp_notification(reader: 'BGPv4', code: 'int', subcode: 'int',
     """What Wireshark does with the Data of a NOTIFICATION message.
 
     Args:
+        reader: The BGP-4 reader, handed on to :func:`_mimic_bgp_items`.
         code: Error Code.
         subcode: Error Subcode.
         data: Data.
@@ -463,6 +464,7 @@ def _mimic_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'byt
     """What Wireshark does with an attribute value.
 
     Args:
+        reader: The BGP-4 reader, whose context gives an AS_PATH's width.
         code: Attribute Type Code.
         data: Value.
         rest: The octets after it, to the end of the message.
@@ -500,6 +502,7 @@ def _scapy_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'byt
     """What Scapy 2.8.0 does with an attribute value.
 
     Args:
+        reader: The BGP-4 reader, whose context gives an AS_PATH's width.
         code: Attribute Type Code.
         data: Value.
         rest: The octets after it, which Scapy does not read.
@@ -568,6 +571,7 @@ def _mimic_bgp_items(reader: 'BGPv4', data: 'bytes', head: 'int') -> 'Verdict':
     """What Wireshark does with capabilities it reads to the end of a message other than an OPEN.
 
     Args:
+        reader: The BGP-4 reader, whose registered parser reads each capability.
         data: Their octets.
         head: Octets ahead of each value: two, or three where an action
             follows the Capability Length.
@@ -607,10 +611,11 @@ def _mimic_bgp_update(reader: 'BGPv4', data: 'bytes') -> 'Verdict':
     """What Wireshark does with the octets past the header of a BGP-2 or BGP-3 UPDATE.
 
     BGP-2 and BGP-3 ask it, as ``dissect_bgp_update`` reads their UPDATE as
-    BGP-4's: the Total Path Attributes Length as a Withdrawn Routes Length, and
+    BGP-4's: the Total Path Attribute Length as a Withdrawn Routes Length, and
     the path attributes as the Withdrawn Routes.
 
     Args:
+        reader: The BGP-4 reader, handed on to :func:`_mimic_bgp_path`.
         data: The octets past the header.
 
     Returns:
@@ -640,6 +645,7 @@ def _mimic_bgp_path(reader: 'BGPv4', data: 'bytes', size: 'int') -> 'Verdict':
     reads them from in a BGP-2 or BGP-3 UPDATE.
 
     Args:
+        reader: The BGP-4 reader, handed on to :func:`_mimic_bgp_attribute`.
         data: The octets from the path attributes to the end of the message.
         size: Their Total Path Attribute Length, which ``data`` holds.
 

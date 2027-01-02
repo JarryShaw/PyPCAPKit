@@ -112,6 +112,11 @@ def register_ethertype(code: 'EtherType', protocol: 'ModuleDescriptor[ProtocolBa
             is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_EtherType, Link)  # type: ignore[type-abstract]
 
@@ -157,6 +162,11 @@ def register_loopback(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | T
        Refuses an :class:`int` outside the 32-bit address family's ``0`` to
        ``4294967295`` (:issue:`3777`).
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, None, Loopback)
 
@@ -190,6 +200,11 @@ def register_arphrd(code: 'Enum_ARPHRD', protocol: 'ModuleDescriptor[ProtocolBas
             member, e.g. a member of another enum, or ``protocol``
             is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, Enum_ARPHRD, LinuxSLL)  # type: ignore[type-abstract]
@@ -257,6 +272,11 @@ def register_eapol(code: 'Enum_EAPOL_PacketType',
 
     .. versionadded:: 1.12.0
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_EAPOL_PacketType, EAPOL)
 
@@ -292,6 +312,11 @@ def register_frad(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[
 
        Refuses an :class:`int` outside the 8-bit NLPID's ``0`` to ``255``
        (:issue:`3777`).
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, None, FRAD)
@@ -450,6 +475,11 @@ def register_lsap(code: 'Enum_LSAP', protocol: 'ModuleDescriptor[ProtocolBase] |
 
     .. versionadded:: 1.9.0
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_LSAP, LLC)
     if not isinstance(paired, bool):
@@ -525,6 +555,11 @@ def register_netlink(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Ty
        Refuses an :class:`int` outside the 16-bit ``nlmsg_type``'s ``0`` to
        ``65535`` (:issue:`3777`).
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, None, Netlink)
 
@@ -557,6 +592,11 @@ def register_ppp(code: 'Enum_PPP_Protocol', protocol: 'ModuleDescriptor[Protocol
             :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, Enum_PPP_Protocol, PPP)
@@ -602,6 +642,11 @@ def register_ppp_control(code: 'Enum_PPP_Protocol',
 
     .. versionadded:: 1.7.0
 
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
+
     """
     _check_code(code, Enum_PPP_Protocol, PPP)
     _check_meth(meth, PPP)
@@ -640,6 +685,11 @@ def register_radiotap(code: 'Enum_LinkType', protocol: 'ModuleDescriptor[Protoco
             member, e.g. a member of another enum, or ``protocol``
             is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, Enum_LinkType, Radiotap)
@@ -688,6 +738,11 @@ def register_radiotap_field(code: 'Radiotap_FieldType',
             nor a pair of two callables.
 
     .. versionadded:: 1.6.0
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the registries it writes as it found them when a call raises
+       (:issue:`3867`).
 
     """
     _check_code(code, Radiotap_FieldType, Radiotap)

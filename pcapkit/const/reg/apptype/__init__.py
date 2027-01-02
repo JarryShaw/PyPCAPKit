@@ -15,6 +15,8 @@ include:
 
    * - :class:`AppType <pcapkit.const.reg.apptype.apptype.AppType>`
      - Application Layer Protocol Numbers (base registry, no members) [*]_
+   * - :class:`TransportProtocol <pcapkit.const.reg.apptype.apptype.TransportProtocol>`
+     - Transport layer protocols
    * - :class:`TCP <pcapkit.const.reg.apptype.tcp.TCP>`
      - Application Layer Protocol Numbers (TCP)
    * - :class:`UDP <pcapkit.const.reg.apptype.udp.UDP>`

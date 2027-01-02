@@ -55,6 +55,12 @@ class PCAPNGIO(DumperBase):
 
     .. versionadded:: 1.7.0
 
+    .. versionchanged:: 1.13.0
+
+       Takes a block's ``name`` by keyword only and writes it with
+       :meth:`write_block`, as DictDumper 1.x does, where ``_append_value``
+       wrote it (:issue:`3699`, :issue:`4472`).
+
     """
     if TYPE_CHECKING:
         #: Section context of the output, holding the interfaces written so far.
@@ -186,6 +192,11 @@ class PCAPNGIO(DumperBase):
             packed by :meth:`PCAPNG.pack
             <pcapkit.protocols.misc.pcapng.protocol.PCAPNG.pack>` alone,
             without dissecting the frame again.
+
+        .. versionadded:: 1.13.0
+
+           Takes over ``_append_value``, with ``name`` keyword-only
+           (:issue:`3699`).
 
         """
         if isinstance(value, P_PCAPNG):

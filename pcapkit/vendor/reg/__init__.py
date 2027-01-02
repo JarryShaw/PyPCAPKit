@@ -10,13 +10,13 @@ implementations. Available enumerations include:
 
 .. list-table::
 
-   * - :class:`LINKTYPE <pcapkit.vendor.reg.linktype.LinkType>`
+   * - :class:`LinkType <pcapkit.vendor.reg.linktype.LinkType>`
      - Link-Layer Header Type Values [*]_
-   * - :class:`ETHERTYPE <pcapkit.vendor.reg.ethertype.EtherType>`
+   * - :class:`EtherType <pcapkit.vendor.reg.ethertype.EtherType>`
      - Ethertype IEEE 802 Numbers [*]_
-   * - :class:`TRANSTYPE <pcapkit.vendor.reg.transtype.TransType>`
+   * - :class:`TransType <pcapkit.vendor.reg.transtype.TransType>`
      - Transport Layer Protocol Numbers [*]_
-   * - :class:`APPTYPE <pcapkit.vendor.reg.apptype.apptype.AppType>`
+   * - :class:`AppType <pcapkit.vendor.reg.apptype.apptype.AppType>`
      - Application Layer Protocol Numbers (Service Name and Transport Protocol Port Number Registry) [*]_
 
 The application layer registry is a package rather than a single crawler: IANA

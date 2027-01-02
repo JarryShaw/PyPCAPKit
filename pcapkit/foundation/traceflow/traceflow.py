@@ -223,6 +223,12 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
     #: :class:`~pcapkit.dumpkit.common.DumpFormat` member. Each value pairs the dumper,
     #: as a module descriptor or a :class:`dictdumper.dumper.Dumper` subclass, with
     #: the file extension of its format.
+    #:
+    #: .. versionchanged:: 1.13.0
+    #:
+    #:    Keyed by :class:`~pcapkit.dumpkit.common.DumpFormat` member, where it was
+    #:    keyed by :class:`str` (:issue:`4456`), and holds ``jsonl``, ``toml`` and
+    #:    ``yaml`` (:issue:`4472`).
     __output__ = collections.defaultdict(
         lambda: (ModuleDescriptor('pcapkit.dumpkit', 'NotImplementedIO'), None),
         {

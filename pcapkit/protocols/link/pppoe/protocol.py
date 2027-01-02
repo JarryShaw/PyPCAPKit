@@ -133,11 +133,20 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
                 zero are the short read's (:issue:`2880`), as are tags falling
                 short of the Length where the capture cuts them.
 
+        Warns:
+            TrailerWarning: For octets past the LENGTH, but zero pad within
+                ``padded_to``.
+
         .. versionchanged:: 1.12.1
 
            A discovery packet the capture cuts is refused where a tag runs past
            its Length, as when nothing is cut, rather than read with a warning
            (:issue:`3800`).
+
+        .. versionchanged:: 1.13.0
+
+           Warns of octets past the LENGTH, as
+           :class:`~pcapkit.utilities.warnings.TrailerWarning` (:issue:`4323`).
 
         """
         schema = self.__header__

@@ -16,7 +16,7 @@ HTTP - Hypertext Transfer Protocol
 
 :mod:`pcapkit.protocols.application.http.protocol` contains
 :class:`~pcapkit.protocols.application.http.protocol.HTTP`,
-which is a base class for Hypertext Transfer
+which is a base class for the Hypertext Transfer
 Protocol (HTTP) [*]_ family, e.g.
 :class:`HTTP/1.* <pcapkit.protocols.application.httpv1.protocol.HTTPv1>`
 and :class:`HTTP/2 <pcapkit.protocols.application.httpv2.protocol.HTTPv2>`,

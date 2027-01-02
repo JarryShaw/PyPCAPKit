@@ -9,13 +9,14 @@ The reassembly and flow tracing adapters return the data their
 :mod:`pcapkit.foundation` counterpart consumes, or :data:`None` if the frame
 cannot be used for it. The TCP adapters here and in
 :mod:`pcapkit.toolkit.pcapng` read the segment with
-:func:`~pcapkit.toolkit.pcap.tcp_segment`, the UDP flow tracing ones the
+:func:`~pcapkit.toolkit.pcap.tcp_segment`, the IPv4 reassembly ones the datagram
+with :func:`~pcapkit.toolkit.pcap._ipv4_datagram`, the UDP flow tracing ones the
 datagram with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, the SCTP ones the packet with
 :func:`~pcapkit.toolkit.pcap._sctp_fragments`, the UDP FRAG ones the fragment with
 :func:`~pcapkit.toolkit.pcap._udp_fragment`, and the SCTP flow tracing ones the
-association's packet with :func:`~pcapkit.toolkit.pcap._sctp_flow`. The TLS adapters of every engine
-keep the TCP ones' records of a TLS stream with
+association's packet with :func:`~pcapkit.toolkit.pcap._sctp_flow`. The TLS
+adapters of every engine keep the TCP ones' records of a TLS stream with
 :func:`~pcapkit.toolkit.pcap._tls_segment`, and the SCTP adapters of every engine
 stop reading a packet's chunks where :func:`~pcapkit.toolkit.pcap._sctp_stops` says.
 

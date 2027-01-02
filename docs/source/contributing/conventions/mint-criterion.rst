@@ -6,8 +6,8 @@ Minting an Unrecognised Value
 A registry under :mod:`pcapkit.const` resolves a value with no member through a
 ``_missing_`` override. Only
 :class:`~pcapkit.const.ipv6.extension_header.ExtensionHeader` and
-:class:`~pcapkit.const.pcapng.tls_key_label.TLSKeyLabel` have none anywhere in their
-MRO, so they carry no declared-but-unassigned range. The rest define their own, except
+:class:`~pcapkit.const.pcapng.tls_key_label.TLSKeyLabel` define none and inherit none
+from a :mod:`pcapkit` base, so they carry no declared-but-unassigned range. The rest define their own, except
 the transport subclasses of :class:`~pcapkit.const.reg.apptype.apptype.AppType`, which
 inherit :meth:`AppType._missing_ <pcapkit.const.reg.apptype.apptype.AppType._missing_>`.
 Which of these behaviours a range gets is a **design decision, not a style
@@ -62,7 +62,8 @@ Measured against the tree, by class:
   :class:`~pcapkit.const.icmp.interface_information_subtype.InterfaceInformationSubtype`,
   the Mobility Header flag registries, such as
   :class:`~pcapkit.const.mh.binding_ack_flag.BindingACKFlag`, and the radiotap flag
-  registries, such as :class:`~pcapkit.const.radiotap.flags.Flags`. They
+  registries, such as :class:`~pcapkit.const.radiotap.flags.Flags`, and
+  :class:`~pcapkit.const.l2f.close_reason.CloseReason`. They
   range-check and hand back to ``super()._missing_``, which for an ``aenum.IntFlag``
   reaches ``_create_pseudo_member_`` and ends in
   ``cls._value2member_map_.setdefault(value, pseudo_member)``.
@@ -70,13 +71,20 @@ Measured against the tree, by class:
   :class:`~pcapkit.const.ipv6.extension_header.ExtensionHeader` and
   :class:`~pcapkit.const.pcapng.tls_key_label.TLSKeyLabel`;
   :class:`~pcapkit.const.icmp.card_option_type.CARDOptionType`,
-  :class:`~pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType` and
-  :class:`~pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`,
-  whose values without a row reach ``super()._missing_`` and so raise; and
+  :class:`~pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType`,
+  :class:`~pcapkit.const.icmp.extended_information_subtype.ExtendedInformationSubtype`
+  and the TCP and UDP :class:`~pcapkit.const.tcp.exid.ExID` and
+  :class:`~pcapkit.const.udp.exid.ExID`, whose values without a row reach
+  ``super()._missing_`` and so raise; and
+  :class:`~pcapkit.const.dccp.ack_vector_state.AckVectorState`,
   :class:`~pcapkit.const.hip.transport.Transport`,
   :class:`~pcapkit.const.icmp.interface_role.InterfaceRole`,
-  :class:`~pcapkit.const.ieee802_11.type.Type` and
-  :class:`~pcapkit.const.ieee802_11.management_subtype.ManagementSubtype`, which raise
+  :class:`~pcapkit.const.icmpv6.p_field.PField`,
+  :class:`~pcapkit.const.ieee802_11.type.Type`,
+  :class:`~pcapkit.const.ieee802_11.management_subtype.ManagementSubtype`,
+  :class:`~pcapkit.const.mqtt.packet_type.PacketType`,
+  :class:`~pcapkit.const.ntp.leap_indicator.LeapIndicator` and
+  :class:`~pcapkit.const.ntp.mode.Mode`, which raise
   from their own range checks: each declared range is exactly its member set, so the
   ``super()._missing_`` line after the check is unreachable.
 

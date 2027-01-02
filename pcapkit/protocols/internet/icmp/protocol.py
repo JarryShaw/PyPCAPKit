@@ -242,6 +242,8 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
     #: ``_read_obj_none`` / ``_make_obj_none`` when they do not exist; any other
     #: value is a ``(parser, constructor)`` pair of callables. An object is
     #: decoded only in the messages its specification appends it to.
+    #:
+    #: .. versionadded:: 1.13.0
     __object__ = collections.defaultdict(
         lambda: 'none',
         {
@@ -264,6 +266,8 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
     #: :data:`~pcapkit.protocols.internet.icmp.const.FMIPV6_CODES` holds the
     #: reserved octets as well, see :meth:`_read_mobility`; ICMPv6 alone
     #: defines the methods of the latter.
+    #:
+    #: .. versionadded:: 1.13.0
     __mobility__ = collections.defaultdict(
         lambda: 'none',
         {
@@ -286,6 +290,8 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
     #: ``_make_card_none``; any other value is a ``(parser, constructor)`` pair
     #: of callables. An option is decoded only on a member :rfc:`4065` allocates
     #: its type for.
+    #:
+    #: .. versionadded:: 1.13.0
     __card_option__ = collections.defaultdict(
         lambda: 'none',
         {
@@ -300,6 +306,8 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
     #: names the methods ``_read_cxtp_${name}`` and ``_make_cxtp_${name}``,
     #: falling back to ``_read_cxtp_none`` / ``_make_cxtp_none``; any other
     #: value is a ``(parser, constructor)`` pair of callables.
+    #:
+    #: .. versionadded:: 1.13.0
     __cxtp_message__ = collections.defaultdict(
         lambda: 'none',
         {
@@ -313,6 +321,8 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
     #: ``_read_fmipv4_${name}`` and ``_make_fmipv4_${name}``, falling back to
     #: ``_read_fmipv4_none`` / ``_make_fmipv4_none``; any other value is a
     #: ``(parser, constructor)`` pair of callables.
+    #:
+    #: .. versionadded:: 1.13.0
     __fmipv4_option__ = collections.defaultdict(
         lambda: 'none',
         {

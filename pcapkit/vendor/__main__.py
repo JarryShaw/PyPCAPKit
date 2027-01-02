@@ -92,10 +92,7 @@ def _snapshot_and_restore(vendor: 'Type[Vendor]') -> 'Iterator[None]':
     ``_dest_path`` failure, this one is **not** swallowed: it happens before
     ``vendor()`` is ever called, so it propagates straight out of this
     function and fails the target outright, with the previous file
-    untouched because nothing was ever attempted. So: a path that cannot be
-    named lets the target proceed unprotected; a path that can be named but
-    not backed up stops the target before it starts. Both leave the
-    previous file exactly as it was, for different reasons.
+    untouched because nothing was ever attempted.
 
     A symlinked destination is handled differently by the write and by the
     restore: ``open(const_file, 'w')`` writes *through* a symlink,

@@ -3880,6 +3880,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolWarning: On a parse or a rebuild, once for each such count
                 or key.
 
+        .. versionchanged:: 1.13.0
+
+           Warns on a parse and a rebuild of a Public Key that is not one DER
+           SEQUENCE or not shaped as a ``SubjectPublicKeyInfo``, and refuses it on a
+           construction (:issue:`4153`, :issue:`4156`).
+
         """
         for param in schema.parameters:
             if param.collision_count not in (0, 1, 2) and not field_cut(param, 'collision_count'):

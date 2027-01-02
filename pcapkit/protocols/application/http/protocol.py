@@ -199,6 +199,10 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
        A stream that cannot seek is read once to pick the member, which parses
        those octets, rather than raising :exc:`OSError` (:issue:`4072`).
 
+       :obj:`bytes` given a negative ``length`` pick the member from all their
+       octets, as a stream holding them does, rather than from all but the last
+       ``-length`` (:issue:`4076`).
+
     """
 
     if TYPE_CHECKING:
@@ -311,6 +315,11 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         Returns:
             Parsed packet data. When the payload opens with the HTTP/2
             connection preface, its 24 octets are recorded as ``preface``.
+
+        Raises:
+            ProtocolError: If ``version`` is neither ``1`` nor ``2``, if that
+                version's parser refuses the payload, or, with no ``version``,
+                as :meth:`_guess_version` raises.
 
         """
         if length is None:

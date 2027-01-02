@@ -45,8 +45,7 @@ Algorithm
    first octet after the header, while the RDOS counts from the header.
 
 Each original datagram is a buffer, keyed by the addresses, the ports and the FRAG
-Identification. A fragment's data are held at its offset, counted from the first octet
-after the original header, as the class's note explains; the terminal fragment sets
+Identification. A fragment's data are held at its offset; the terminal fragment sets
 where the datagram ends. Once the data held fill it, the datagram is reported
 :attr:`~pcapkit.foundation.reassembly.data.Completion.COMPLETE`, behind a rebuilt
 header whose Length is the RDOS and whose checksum is zero.

@@ -76,7 +76,8 @@ class DumpOptions(Info):
     .. versionchanged:: 1.13.0
 
        ``format`` is a :class:`~pcapkit.dumpkit.common.DumpFormat` member, and a
-       :class:`str` is read as the member it equals (:issue:`4456`).
+       :class:`str` is read as the member it equals (:issue:`4456`). It takes
+       ``'jsonl'``, ``'toml'`` and ``'yaml'`` (:issue:`4472`).
 
     """
 
@@ -195,7 +196,8 @@ class TraceFlowOptions(Info):
        :class:`str` is read as the member it equals (:issue:`4456`). ``protocols``
        takes :class:`~pcapkit.foundation.traceflow.traceflow.TraceFlowName`
        members, and a :class:`str` is read as the member it names; one naming none
-       stays a :class:`str`, lower-cased (:issue:`4464`).
+       stays a :class:`str`, lower-cased (:issue:`4464`). ``format`` takes
+       ``'jsonl'``, ``'toml'`` and ``'yaml'`` (:issue:`4472`).
 
     """
 
