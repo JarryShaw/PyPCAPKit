@@ -243,6 +243,8 @@ class PortTests(_PortCases, unittest.TestCase):
         self.assertEqual(int(C(-1)), 45)
         self.assertEqual(int(C(-64)), 0)
         self.assertEqual((int(C(-65)), int(~C(0x40))), (63, 63))
+        # C(-128) is 128 and C(-131) 125, not from 0 to 63, so ``~`` of them is 3.11's.
+        self.assertEqual((int(~C(-128)), int(~C(-131))), (127, 2))
         self.assertIs(C(0) in value, False)
         self.assertIs(1 in value, True)
         self.assertIs(2 in value, False)

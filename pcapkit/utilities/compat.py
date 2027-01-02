@@ -216,12 +216,12 @@ else:
         :class:`enum.IntFlag` gives :data:`None` and the members in reverse,
         bar a case below. For a class ``C``, with HTTP/2's ``HEADERS`` flags
         (bits 0, 2, 3 and 5) where a bullet names them, it differs from 3.11's
-        in these ways:
+        in ways that include these:
 
         * A negative value from ``-64`` to ``-1``, 64 being the power of two
           above ``C``'s highest bit, keeps only its members' bits, and so does
-          ``~`` of a value below 64: ``~C.END_STREAM`` is 44 and ``C(-1)`` is
-          45, where 3.11's are 62 and 63.
+          ``~`` of a value from 0 to 63: ``~C.END_STREAM`` is 44 and ``C(-1)``
+          is 45, where 3.11's are 62 and 63.
         * ``C(0) in value`` is :data:`False`, where 3.11's is :data:`True`. An
           :class:`int`, such as another class's :class:`int` member, ``in`` a
           value gives a :class:`bool`, where 3.11's raises :exc:`TypeError`.
