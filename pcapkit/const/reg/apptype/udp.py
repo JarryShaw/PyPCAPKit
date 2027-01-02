@@ -103,6 +103,8 @@ class UDP(AppType):
          - [TCP] bq Cromo protocol; [UDP] bq Cromo protocol
        * - ``breas``
          - [TCP] Breas; [UDP] Breas
+       * - ``clipbridge``
+         - [UDP] ClipBridge clipboard peer discovery
        * - ``clique``
          - [UDP] Clique Link-Local Multicast Chat Room
        * - ``collabio``
