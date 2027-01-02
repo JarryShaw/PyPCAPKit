@@ -4,8 +4,9 @@
 With 3.10 past end-of-life and 3.15.0 released, the owner's ruling on #1633 split
 the matrices:
 
-* **Supported** -- 3.11 to 3.15, in every matrix (unit tests, compatibility,
-  PyPI), blocking. The conda jobs build one noarch package on ``latest`` (#3133).
+* **Supported** -- 3.11 to 3.15, in every matrix (unit tests, compatibility),
+  blocking. The conda jobs build one noarch package on ``latest`` (#3133), and
+  ``pypi`` one ``py3-none-any`` wheel (#4517).
 * **KTLO** -- end-of-life versions, built and tested where the checked-out
   tree's floor admits them (3.10 wherever it ran, plus 3.8 and 3.9 in the test
   matrices), never blocking: not CI, not
@@ -18,8 +19,8 @@ that ``required-checks`` or ``release_status`` aggregates through one
 ``needs.<job>.result`` must keep the leg's failure inside its steps (GitHub
 documents step-level ``continue-on-error``, not what that result reads under a
 job-level one); a compatibility leg must never carry a required context's name;
-and PyPI's completeness evidence must not count a KTLO wheel, or one failed KTLO
-leg would leave every later release run retrying it. The release-side checks
+and PyPI's completeness evidence must count the one wheel alone, so no failed
+KTLO leg leaves every later release run retrying it. The release-side checks
 execute the workflow's own shell, stubbing only ``curl``. The last class reads
 the prose that states the tiers back against the matrices. Every KTLO leg
 concludes ``success``, Compat's included, and reports a failed step as a warning
@@ -113,8 +114,7 @@ MATRICES = (
     ('unit-tests.yml', 'integration', TESTED_SUPPORTED),
     ('unit-tests.yml', 'pypcap-parity', tuple(v for v in PARITY if v in SUPPORTED)),
     ('python-compatibility.yml', 'compatibility', SUPPORTED),
-    ('create-release.yml', 'pypi', SUPPORTED + tier('pypy', 'supported')),
-    # #3691: its KTLO legs, apart, so none blocks.
+    # #3691: ``pypi``'s KTLO legs, apart, so none blocks; #4517: ``pypi`` builds on ``latest`` alone.
     ('create-release.yml', 'pypi-ktlo', ()),
     # #3133: the noarch package installed on each platform, CPython's tiers alone.
     ('create-release.yml', 'conda-test', SUPPORTED),
@@ -127,7 +127,7 @@ MATRICES = (
 #: ``conda`` and ``conda-dist`` read ``conda-test``'s (#3133), and ``release_status``
 #: and Conda Update's report each KTLO job's (#3689, #3691).
 AGGREGATED = (('unit-tests.yml', 'test'), ('unit-tests.yml', 'integration'),
-              ('unit-tests.yml', 'pypcap-parity'), ('create-release.yml', 'pypi'),
+              ('unit-tests.yml', 'pypcap-parity'),
               ('create-release.yml', 'pypi-ktlo'), ('create-release.yml', 'conda-test'),
               ('create-release.yml', 'conda-test-ktlo'), ('cron-conda.yml', 'conda-test'),
               ('cron-conda.yml', 'conda-test-ktlo'))
@@ -427,17 +427,16 @@ class TestNoKTLOLegCanFailTheRelease(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').split())['PCAPKIT_PYPI_COMPLETE']
 
-    def test_pypi_completeness_counts_the_supported_tier_only(self) -> None:
-        tags = {leg['python-version']: versions_script().wheel_tag(leg['python-version'])
-                for job_id in ('pypi', 'pypi-ktlo') for leg in legs('create-release.yml', job_id)}
-        supported = [f'pypcapkit-1.5.0-{tags[v]}-none-any.whl' for v in SUPPORTED + tier('pypy', 'supported')]
-        ktlo = [f'pypcapkit-1.5.0-{tags[v]}-none-any.whl' for v in KTLO_ON_LATEST + tier('pypy', 'ktlo')]
-        self.assertTrue(supported and ktlo)
+    def test_pypi_completeness_counts_the_one_wheel_and_the_sdist(self) -> None:
+        """#4517: the ``py3-none-any`` wheel ``pypi`` builds on ``latest``; a per-Python wheel counts for nothing."""
+        wheel = ['pypcapkit-1.5.0-py3-none-any.whl']
+        per_python = [f'pypcapkit-1.5.0-{tag}-none-any.whl' for tag in ('cp311', 'cp315', 'pp312', 'cp310')]
         sdist = ['pypcapkit-1.5.0.tar.gz']
-        self.assertEqual(self.pypi_complete(supported + sdist), 'true')
-        self.assertEqual(self.pypi_complete(supported + ktlo + sdist), 'true')
-        self.assertEqual(self.pypi_complete(supported[1:] + ktlo + sdist), 'false')
-        self.assertEqual(self.pypi_complete(supported), 'false')
+        self.assertEqual(self.pypi_complete(wheel + sdist), 'true')
+        self.assertEqual(self.pypi_complete(wheel + per_python + sdist), 'true')
+        self.assertEqual(self.pypi_complete(per_python + sdist), 'false')
+        self.assertEqual(self.pypi_complete(wheel), 'false')
+        self.assertEqual(self.pypi_complete(sdist), 'false')
 
     def test_each_ktlo_leg_records_its_outcome_for_release_status(self) -> None:
         """#1633: per leg, as a job output; #3691: of ``pypi-ktlo``, whose result ``release_status`` reads apart."""

@@ -42,10 +42,11 @@ actions/runner-images' READMEs at 2c421200c.
     No other output holds an experimental version.
 ``pypcap-parity``
     The supported versions below 3.12.
-``pypi``, ``pypi-ktlo``
-    CPython, then PyPy, on ``ubuntu-latest``: the supported tier, and the KTLO
-    one as legs carrying ``ktlo: true``, for Create Release's jobs of the same
-    names, the second of which nothing gating needs (#3691).
+``pypi-ktlo``
+    CPython's KTLO tier, then PyPy's, on ``ubuntu-latest``, as legs carrying
+    ``ktlo: true``, for Create Release's job of the same name, which nothing
+    gating needs (#3691) and which installs the one wheel ``pypi`` builds on
+    ``latest`` (#4517).
 ``conda-supported``, ``conda-ktlo``
     The CPython versions the ``conda-test`` and ``conda-test-ktlo`` of
     create-release.yml, cron-conda.yml and conda-dry-run.yml install the noarch
@@ -55,8 +56,8 @@ actions/runner-images' READMEs at 2c421200c.
     What ``engine-tests`` installs on ``ubuntu-latest``, one version per line,
     as ``actions/setup-python`` reads a list.
 ``pypi-wheels``, ``conda-builds``
-    The supported tier's wheel tags, and :data:`CONDA_BUILD`, which Create
-    Release's completeness checks count.
+    :data:`WHEEL_TAG` and :data:`CONDA_BUILD`, which Create Release's
+    completeness checks count.
 
 Each matrix has the shape of the one its job spelled out by hand at the commit
 ``tests/project/test_python_versions_1660.py`` pins -- a ``python-version`` axis,
@@ -113,8 +114,11 @@ GRAALPY_PARTS = (1, 2)
 TIERS = ('supported', 'ktlo', 'pre-release', 'experimental')
 #: The images a version may name as its ``runner``.
 RUNNER = re.compile(r'ubuntu-\d{2}\.04')
-#: Wheel tag prefix per implementation, as util/wheel_rename.py writes it.
-WHEEL_PREFIX = {'cpython': 'cp', 'pypy': 'pp'}
+#: The implementations Create Release's ``pypi-ktlo`` installs the wheel on, in this order.
+INSTALLED = ('cpython', 'pypy')
+#: The tag of the one pure-Python wheel, ``py3-none-any``, which Create Release
+#: builds on ``latest`` (#4517), as its ``python tag`` field reads.
+WHEEL_TAG = 'py3'
 #: The build tag of the one conda package, ``noarch: python``, whose build string is ``py_<number>`` (#3133).
 CONDA_BUILD = 'py'
 #: PyPCAP's and PyPCAPFile's ``python_version < '3.12'`` markers in pyproject.toml:
@@ -355,26 +359,10 @@ def parity_ktlo_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
     return legs_matrix([{'python-version': version, 'ktlo': True} for version in ktlo])
 
 
-def pypi_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
-    """create-release.yml's ``pypi``: one wheel per supported CPython and PyPy version.
-
-    Its KTLO legs are ``pypi-ktlo``'s (#3691).
-
-    """
-    return {'python-version': [v for impl in WHEEL_PREFIX for v in on_latest(data, impl, 'supported', 'pypi')],
-            'include': []}
-
-
 def pypi_ktlo_matrix(data: 'dict[str, Any]') -> 'dict[str, Any]':
     """create-release.yml's ``pypi-ktlo``: each KTLO CPython and PyPy version ``ubuntu-latest`` can run (#3691)."""
     return legs_matrix([{'python-version': v, 'ktlo': True}
-                        for impl in WHEEL_PREFIX for v in on_latest(data, impl, 'ktlo', 'pypi')])
-
-
-def wheel_tag(version: 'str') -> 'str':
-    """``'3.11'`` as ``'cp311'``, ``'pypy3.11'`` as ``'pp311'``."""
-    impl = 'pypy' if version.startswith('pypy') else 'cpython'
-    return WHEEL_PREFIX[impl] + ''.join(map(str, key(version)))
+                        for impl in INSTALLED for v in on_latest(data, impl, 'ktlo', 'pypi-ktlo')])
 
 
 #: Each output's builder.
@@ -391,13 +379,12 @@ OUTPUTS = {
     'compatibility-supported': lambda data: supported_only(tiered(data)),
     'pypcap-parity': parity_matrix,
     'pypcap-parity-ktlo': parity_ktlo_matrix,
-    'pypi': pypi_matrix,
     'pypi-ktlo': pypi_ktlo_matrix,
     'conda-supported': lambda data: tier(data, 'cpython', 'supported'),
     'conda-ktlo': lambda data: tier(data, 'cpython', 'ktlo'),
     'engine-supported': lambda data: '\n'.join(on_latest(data, 'cpython', 'supported', 'engine-tests')),
     'engine-ktlo': lambda data: '\n'.join(on_latest(data, 'cpython', 'ktlo', 'engine-tests')),
-    'pypi-wheels': lambda data: ' '.join(map(wheel_tag, pypi_matrix(data)['python-version'])),
+    'pypi-wheels': lambda data: WHEEL_TAG,
     'conda-builds': lambda data: CONDA_BUILD,
 }  # type: dict[str, Callable[[dict[str, Any]], Any]]
 

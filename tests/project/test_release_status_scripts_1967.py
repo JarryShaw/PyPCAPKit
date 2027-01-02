@@ -88,13 +88,13 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     ktlo_pypy310="${PCAPKIT_PYPI_KTLO_PYPY310:-}"
     ktlo_pypy311="${PCAPKIT_PYPI_KTLO_PYPY311:-}"
     if [ -n "${ktlo_310}${ktlo_pypy310}${ktlo_pypy311}" ]; then
-      echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run} pypy3.11=${ktlo_pypy311:-not run}. End-of-life Python, never blocking (#1633): a success leg built and published, a failure one failed but blocks nothing, and a skipped one was below the tree's requires-python floor and built nothing (#3699); no result changes this run's verdict."
+      echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run} pypy3.11=${ktlo_pypy311:-not run}. End-of-life Python, never blocking (#1633): a success leg installed and imported the wheel pypi published (#4517), a failure one failed but blocks nothing, and a skipped one was below the tree's requires-python floor and installed nothing (#3699); no result changes this run's verdict."
     fi
 
-    # #3691: nothing gating needs pypi-ktlo, which has pypi's if:, so a leg
-    # that failed outside its steps or never started is only reported here.
+    # #3691: nothing gating needs pypi-ktlo, which needs pypi (#4517), so a
+    # leg that failed outside its steps or never started is only reported here.
     if [ "$PCAPKIT_PYPI_KTLO_JOB" != "success" ] \
-       && ! { [ "$PCAPKIT_PYPI_KTLO_JOB" = "skipped" ] && [ "$PCAPKIT_PYPI_JOB" = "skipped" ]; }; then
+       && ! { [ "$PCAPKIT_PYPI_KTLO_JOB" = "skipped" ] && [ "$PCAPKIT_PYPI_JOB" != "success" ]; }; then
       echo "::warning title=PyPI KTLO legs did not pass::pypi-ktlo concluded '${PCAPKIT_PYPI_KTLO_JOB}' with pypi '${PCAPKIT_PYPI_JOB}', so a leg failed outside its steps, was cancelled or never got a runner. End-of-life Python, which no upload waits on (#1633, #3691); no result changes this run's verdict."
     fi
 
@@ -445,9 +445,10 @@ STATUS_CASES = (
     ('the conda build result unset', {'PCAPKIT_CONDA_BUILD_JOB': UNSET}),
     ('the ktlo install result unset', {'PCAPKIT_CONDA_KTLO_JOB': UNSET}),
     ('the install result unset', {'PCAPKIT_CONDA_TEST_JOB': UNSET}),
-    # #3691: pypi-ktlo, which no upload needs, and pypi share an if:.
+    # #3691: pypi-ktlo, which no upload needs, needs pypi (#4517).
     ('a pypi ktlo leg never got a runner', {'PCAPKIT_PYPI_KTLO_JOB': 'cancelled'}),
     ('pypi ktlo skipped beside a pypi that ran', {'PCAPKIT_PYPI_KTLO_JOB': 'skipped'}),
+    ('pypi ktlo skipped behind a pypi that failed', {'PCAPKIT_PYPI_KTLO_JOB': 'skipped', 'PCAPKIT_PYPI_JOB': 'failure'}),
     ('pypi ktlo failed with pypi done', {'PCAPKIT_PYPI_JOB': 'skipped', 'PCAPKIT_PYPI_COMPLETE': 'true',
                                          'PCAPKIT_PYPI_KTLO_JOB': 'failure'}),
     ('pypi ktlo with no result', {'PCAPKIT_PYPI_KTLO_JOB': '', 'PCAPKIT_PYPI_JOB': 'failure'}),

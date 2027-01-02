@@ -546,13 +546,12 @@ a version whose tag names another commit (`One Commit per Release`_):
 * ``tag`` checks whether ``conda-<version>+0``, the tag *it* creates, already
   exists.
 * ``pypi`` compares PyPI's file count for the version against the expected one
-  -- a wheel per supported leg plus the sdist kept only on the 3.15 leg; the
-  :ref:`KTLO <ktlo-tier>` legs' wheels (:issue:`1633`), ``pypi-ktlo``'s
-  (:issue:`3691`), are not counted. This job is
+  -- the one ``py3-none-any`` wheel and the sdist, which it builds once, on
+  ``latest`` (:issue:`4517`). This job is
   already idempotent (``skip-existing: true`` on every upload step), so the
-  check exists only to save the cost of the build matrix, not for correctness.
+  check exists only to save the cost of the build, not for correctness.
   After the GitHub upload, :file:`util/index_listed.py` reads PyPI's simple
-  API, retrying for its lag, and fails a leg whose files it does not list by
+  API, retrying for its lag, and fails the job where it does not list a file by
   name: ``skip-existing`` passes a refused upload too (:issue:`3893`). A read's
   timeout holds for each address PyPI resolves to in turn, so the reads and the
   waits share one deadline, past which the files are unchecked, and the step's
@@ -581,7 +580,9 @@ release, and counting it would read a finished release as incomplete, run the
 gate and ``pypi``, and fail `One Commit per Release`_'s tag check on every run
 until the next release. A tag older than the file, as ``v1.5.0b12`` is, counts
 the tiers the file was added with, which the change for :issue:`1660` copied unchanged from the
-workflows of the time.
+workflows of the time. So a version tagged before :issue:`4517` still expects a
+wheel per supported Python, its tag's ``pypi-wheels``, and one tagged after it the
+one ``py3`` wheel.
 The Anaconda count's platforms follow the same rule, from the ``SUBDIRS`` line
 of :file:`util/release_published.py` at the tag's commit or, for a tag older
 than that file, the line it was added with, so a version released before
@@ -602,9 +603,7 @@ The Skip-Cascade Guard
 ----------------------
 
 ``tag``, ``pypi``, ``conda-build`` and ``conda`` each depend on ``github`` (and
-the two conda jobs also on ``tag``; ``pypi-ktlo``, ``pypi``'s KTLO legs, has
-``pypi``'s ``needs:`` and ``if:`` word for word, so all this section says of
-``pypi`` holds for it), and GitHub Actions skips a job whose
+the two conda jobs also on ``tag``), and GitHub Actions skips a job whose
 ``needs:`` included a job that itself skipped -- *before* that job's own ``if:`` is even evaluated --
 unless the ``if:`` calls a status-check function itself. ``github``
 legitimately skips whenever its own tag already exists, which is exactly the
@@ -646,8 +645,8 @@ it skips when nothing is publishable
 (:issue:`1052`), so accepting
 ``skipped`` there would publish untested. ``github`` names it in ``needs:`` instead and relies on the implicit
 ``success()``. ``conda-test``, ``conda-test-ktlo`` and ``conda`` require
-``conda-build``'s ``success``, and ``conda`` ``conda-test``'s, the same way: a skipped build left
-nothing to install or upload (:issue:`3133`). The gate's own ``if:`` is the
+``conda-build``'s ``success``, ``conda`` ``conda-test``'s and ``pypi-ktlo`` ``pypi``'s
+(:issue:`4517`), the same way: a skipped build left nothing to install or upload (:issue:`3133`). The gate's own ``if:`` is the
 union of the publishers' conditions, with ``!= 'true'`` so unknown evidence runs it; should the two
 ever drift apart, the failure is a release that did not happen, which
 ``release_status`` reports loudly, never one that went out untested.
@@ -658,20 +657,21 @@ The Release Pipeline
 .. image:: /_static/diagrams/release-pipeline.svg
    :alt: The release pipeline's jobs from top to bottom: a v* tag push and a completed
       Vendor Update run reach version_check, then unit-tests, the github approval, tag,
-      pypi, pypi-ktlo, conda-build, its conda-test legs and conda, with release_status
-      after all of them
+      pypi and the pypi-ktlo legs installing its wheel, conda-build, its conda-test legs
+      and conda, with release_status after all of them
    :class: only-light
 
 .. image:: /_static/diagrams/release-pipeline-dark.svg
    :alt: The release pipeline's jobs from top to bottom: a v* tag push and a completed
       Vendor Update run reach version_check, then unit-tests, the github approval, tag,
-      pypi, pypi-ktlo, conda-build, its conda-test legs and conda, with release_status
-      after all of them
+      pypi and the pypi-ktlo legs installing its wheel, conda-build, its conda-test legs
+      and conda, with release_status after all of them
    :class: only-dark
 
 A transitive reduction: ``version_check`` and ``unit-tests`` are also direct
-``needs:`` of ``tag``, ``pypi``, ``pypi-ktlo``, ``conda-build`` and ``conda``
-in the file, but ``github`` already implies them (``github`` itself depends on both), as
+``needs:`` of ``tag``, ``pypi``, ``conda-build`` and ``conda``, and
+``version_check`` of ``pypi-ktlo``, in the file, but ``github`` already implies
+them (``github`` itself depends on both), as
 ``conda-test`` does ``conda``'s on ``conda-build``, ``tag`` and ``github``, so
 drawing them would add edges without changing which job can start before which.
 ``release_status`` is drawn needing the box of every other job, since it depends
@@ -689,16 +689,19 @@ upload back, not even one that never gets a runner. ``release_status`` reads
 each conda job's result as it ended: a build that did not complete, or supported
 legs that did not pass, is why ``conda`` skipped, rather than a skip its
 evidence cannot explain, and ``conda-test-ktlo`` not passing is a warning that
-changes no verdict. ``pypi-ktlo`` holds ``pypi``'s KTLO legs the same way
-(:issue:`3691`), so ``needs.pypi.result`` is the supported legs' alone, and
-``release_status`` warns where ``pypi-ktlo`` did not pass, unless it skipped with
-``pypi``, behind the gates they share.
+changes no verdict. ``pypi`` builds one ``py3-none-any`` wheel and the sdist, on
+``latest``, and checks the wheel as pip installs it with
+:file:`util/installed_package.py` before publishing either (:issue:`4517`).
+``pypi-ktlo`` then installs and imports that wheel under each
+:ref:`KTLO <ktlo-tier>` Python, publishing nothing, so ``needs.pypi.result`` is
+``pypi``'s alone (:issue:`3691`). ``release_status`` warns where ``pypi-ktlo``
+did not pass, unless it skipped behind a ``pypi`` that did not succeed.
 
 Only ``github-release`` carries a required reviewer; ``conda-tag``,
 ``pypi`` and ``anaconda`` carry none (:issue:`887`), and ``release-app``, which no Create Release job names,
 has none either (`The Release App`_, :issue:`2648`).
 What still makes one approval mean *the whole release* is the ``needs:``
-graph: ``tag``, ``pypi`` and ``pypi-ktlo`` depend on ``github``, and ``conda-build``,
+graph: ``tag`` and ``pypi`` depend on ``github``, ``pypi-ktlo`` on ``pypi``, and ``conda-build``,
 which the other conda jobs follow, depends on ``tag`` and ``github`` --
 so nothing downstream of ``github`` can
 start before it is approved, and rejecting it leaves nothing tagged and
@@ -759,8 +762,8 @@ Neither is worth the risk of a double upload to an index that cannot take one
 back, and neither is needed, since a plain re-run self-heals; see
 `Recovery`_ below.
 
-``environment: pypi`` **stays even though it has no reviewer.** ``pypi``, and
-``pypi-ktlo`` with it (:issue:`3691`), publishes through PyPI's OIDC trusted
+``environment: pypi`` **stays even though it has no reviewer.** ``pypi``
+publishes through PyPI's OIDC trusted
 publishing (the job's ``environment: pypi`` and ``id-token: write``), and PyPI's trusted-publisher
 configuration can be scoped to a GitHub Actions environment name. If this
 project's publisher on PyPI is scoped that way, removing the ``pypi`` name

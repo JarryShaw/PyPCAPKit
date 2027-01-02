@@ -72,6 +72,8 @@ READERS = {
     ('create-release.yml', 'conda'): (CONDA, None),
     ('create-release.yml', 'conda-test'): (CONDA, CHANNEL),
     ('create-release.yml', 'conda-test-ktlo'): (CONDA, CHANNEL),
+    # #4517: the one wheel ``pypi`` built, which each KTLO leg installs.
+    ('create-release.yml', 'pypi-ktlo'): ('pypcapkit-1.0.0-py3-none-any.whl', '$RUNNER_TEMP/wheel'),
     ('cron-conda.yml', 'conda-build'): ('conda-changes.patch', '$RUNNER_TEMP/conda-changes'),
     ('cron-conda.yml', 'conda-dist'): (CONDA, None),
     ('cron-conda.yml', 'conda-test'): (CONDA, CHANNEL),

@@ -274,11 +274,12 @@ KTLO_AT_MAIN = [{'python-version': '3.7', 'ktlo': True, 'os': 'ubuntu-22.04'},
                 {'python-version': '3.9', 'ktlo': True, 'os': 'ubuntu-24.04'},
                 {'python-version': '3.10', 'ktlo': True}]
 CONDA_AT_MAIN = {'os': ['macos-latest', 'ubuntu-latest'], 'python-version': SUPPORTED_AT_MAIN}
-#: The conda jobs, which build one noarch package and so have no matrix (#3133),
-#: and the names that dropped their legs' platform and Python.
-CONDA_JOBS = (('create-release.yml', 'conda'), ('cron-conda.yml', 'conda-dist'))
-CONDA_NAMES = {('create-release.yml', 'conda'): 'Conda deployment (release)',
-               ('cron-conda.yml', 'conda-dist'): 'Conda deployment (update)'}
+#: MAIN's matrix jobs that build once, on ``latest``, so have no matrix, and the
+#: names that dropped their legs' platform and Python: the conda ones, which build
+#: one noarch package (#3133), and ``pypi``, one ``py3-none-any`` wheel (#4517).
+ONE_BUILD = {('create-release.yml', 'conda'): 'Conda deployment (release)',
+             ('cron-conda.yml', 'conda-dist'): 'Conda deployment (update)',
+             ('create-release.yml', 'pypi'): 'PyPI distribution'}
 MAIN_MATRICES = {
     ('unit-tests.yml', 'test'): {
         'python-version': SUPPORTED_AT_MAIN,
@@ -786,9 +787,10 @@ class TestNothingMovedButLatest(unittest.TestCase):
     def test_every_matrix_expands_to_mains_legs(self) -> None:
         """Same legs, same order; the coverage leg moves from 3.14 to ``latest`` (#1661), PyPy's join (#1958).
 
-        The conda jobs that built per platform have no matrix, as they publish one
-        noarch package, which ``conda-test`` installs on each platform (#3133), and
-        the KTLO legs of each job in :data:`KTLO_TWINS` are its twin's (#1738).
+        The jobs of :data:`ONE_BUILD` have no matrix: the conda ones that built per
+        platform publish one noarch package, which ``conda-test`` installs on each
+        platform (#3133), and ``pypi`` one wheel (#4517). The KTLO legs of each job
+        in :data:`KTLO_TWINS` are its twin's (#1738).
 
         Where the clone holds :data:`MAIN`, :data:`MAIN_MATRICES` is read back
         against it first, so the comparison is with what ``main`` really ran.
@@ -798,10 +800,12 @@ class TestNothingMovedButLatest(unittest.TestCase):
             if has_main():
                 with self.subTest(recorded=name, job=job_id):
                     self.assertEqual(workflow_at_main(name)['jobs'][job_id]['strategy']['matrix'], spec)
-            if (name, job_id) in CONDA_JOBS:
+            one_build = (name, job_id) in ONE_BUILD
+            if one_build:
                 with self.subTest(workflow=name, job=job_id):
                     self.assertNotIn('strategy', workflow(name)['jobs'][job_id])
-                continue
+                if (name, job_id) not in KTLO_TWINS:
+                    continue
             expected = legs(spec)
             if (name, job_id) == ('unit-tests.yml', 'test'):
                 for leg in expected:
@@ -816,6 +820,8 @@ class TestNothingMovedButLatest(unittest.TestCase):
                     self.assertEqual(legs(matrix(name, twin, self.values)),
                                      [leg for leg in expected if leg.get('ktlo') is True])
                 expected = [leg for leg in expected if leg.get('ktlo') is not True]
+            if one_build:
+                continue
             with self.subTest(workflow=name, job=job_id):
                 self.assertEqual(legs(matrix(name, job_id, self.values)), expected)
 
@@ -840,14 +846,16 @@ class TestNothingMovedButLatest(unittest.TestCase):
         job of their own (#1732). Each job of :data:`KTLO_TWINS` names its legs
         (#1738) with a template of its own, the KTLO job's ending `` (KTLO)``,
         so what stays is each leg's rendered name, but for the part a PyPy leg
-        of ``test`` names (#2899), which :func:`renamed` adds. The conda jobs, which no
-        ruleset requires, name no leg since they have one (#3133).
+        of ``test`` names (#2899), which :func:`renamed` adds. The jobs of
+        :data:`ONE_BUILD`, which no ruleset requires, name no leg since they have one
+        (#3133, #4517), and ``pypi-ktlo``'s legs, which none requires either, name
+        the wheel they install.
 
         """
         for (name, job_id), template in TEMPLATES_AT_MAIN.items():
             with self.subTest(workflow=name, job=job_id):
-                if (name, job_id) in CONDA_JOBS:
-                    self.assertEqual(workflow(name)['jobs'][job_id]['name'], CONDA_NAMES[(name, job_id)])
+                if (name, job_id) in ONE_BUILD:
+                    self.assertEqual(workflow(name)['jobs'][job_id]['name'], ONE_BUILD[(name, job_id)])
                     continue
                 if (name, job_id) not in KTLO_TWINS:
                     self.assertEqual(workflow(name)['jobs'][job_id]['name'], template)
@@ -1026,16 +1034,15 @@ class TestEveryVersionComesFromTheFile(unittest.TestCase):
                 steps = [step for step in setups(job) if str(step['uses']).startswith('actions/setup-python@')]
                 self.assertEqual([resolve(name, job_id, step['with']['python-version']) for step in steps], [latest])
 
-    def test_the_coverage_leg_and_the_sdist_leg_are_latest(self) -> None:
+    def test_the_coverage_leg_and_the_pypi_build_are_latest(self) -> None:
+        """#4517: ``pypi`` builds the wheel and the sdist once, on ``latest``."""
         latest = script().load()['latest']
         covered = [leg['python-version'] for leg in legs(matrix('unit-tests.yml', 'test')) if leg.get('coverage')]
         self.assertEqual(covered, [latest])
-        step = next(step for step in workflow('create-release.yml')['jobs']['pypi']['steps']
-                    if step.get('id') == 'no_sdist')
-        condition = re.fullmatch(r"\$\{\{ matrix\.python-version != (\S+) && steps\.build\.outcome == 'success' \}\}",
-                                 step['if'])
-        self.assertIsNotNone(condition, step['if'])
-        self.assertEqual(resolve('create-release.yml', 'pypi', '${{ %s }}' % condition.group(1)), latest)  # type: ignore[union-attr]
+        job = workflow('create-release.yml')['jobs']['pypi']
+        self.assertNotIn('strategy', job)
+        (setup,) = [step for step in job['steps'] if str(step.get('uses', '')).startswith('actions/setup-python@')]
+        self.assertEqual(resolve('create-release.yml', 'pypi', setup['with']['python-version']), latest)
 
     def test_the_versions_jobs_read_the_tiers_and_write_nothing(self) -> None:
         """``unit-tests.yml`` is a reusable workflow whose callers grant only ``contents: read``."""
@@ -1212,13 +1219,13 @@ class TestTheProseFollowsTheFile(unittest.TestCase):
         implementations = re.search(r'Python Implementation: \[e\.g\. ([^\]]+)\]', text).group(1)  # type: ignore[union-attr]
         self.assertEqual(implementations.split(', '), ['CPython', 'PyPy'])
 
-    #: (file, a claim naming the coverage leg's or the sdist leg's version) -- ``latest``.
+    #: (file, a claim naming the coverage leg's version) -- ``latest``. #4517:
+    #: releasing.rst names ``pypi``'s one build by ``latest``, not by a version.
     LATEST = (
         ('.github/coverage.toml', r'\(`test`, Python (\d+\.\d+)\)'),
         ('docs/source/contributing/workflows.rst',
          r'the ``Python (\d+\.\d+)`` leg of ``test`` \(matrix key ``coverage: true``\)'),
         ('docs/source/contributing/conventions/test-coverage.rst', r"the ``test`` job's Python (\d+\.\d+) cell"),
-        ('docs/source/contributing/releasing.rst', r'the sdist kept only on the (\d+\.\d+) leg'),
     )
 
     def test_each_claim_about_the_latest_leg_names_latest(self) -> None:
@@ -1341,7 +1348,7 @@ class TestTheExperimentalTier(unittest.TestCase):
                                      expected)
         self.assertGreaterEqual(len(read), 7, 'the scan is blind')
         values = live_outputs()
-        for output in ('engine-supported', 'engine-ktlo', 'pypi-wheels', 'conda-builds', 'pypi', 'pypi-ktlo'):
+        for output in ('engine-supported', 'engine-ktlo', 'pypi-wheels', 'conda-builds', 'pypi-ktlo'):
             with self.subTest(output=output):
                 self.assertFalse(set(re.findall(r'[\w.-]+', values[output])) & set(found))
 

@@ -21,7 +21,7 @@ follow a summary, masked on every leg (#2030).
 step's failure is tried on every leg instead of read off the text. Expressions go
 through :mod:`tests.project.test_release_gates`'s evaluator, and the scripts that
 write annotations are executed. Both summaries, :file:`create-release.yml`'s
-``pypi``'s included, run :file:`util/leg_summary.py` (#1967), which is run against
+``pypi-ktlo``'s included, run :file:`util/leg_summary.py` (#1967), which is run against
 :data:`REFERENCE_RELEASE_SUMMARY`, the step's inline shell form it must match.
 
 The experimental tier, free-threaded CPython and GraalPy (#1660), is a job of its
@@ -69,26 +69,12 @@ KTLO_JOBS = tuple((name, job_id) for name, job_id, _ in KTLO_LEGS)
 LEVELLED = (('unit-tests.yml', 'test'), ('unit-tests.yml', 'integration'),
             ('unit-tests.yml', 'pypcap-parity'), ('unit-tests.yml', 'test-ktlo'),
             ('unit-tests.yml', 'integration-ktlo'), ('unit-tests.yml', 'pypcap-parity-ktlo'),
-            ('python-compatibility.yml', 'compatibility'), ('create-release.yml', 'pypi'),
-            ('create-release.yml', 'pypi-ktlo'), EXPERIMENTAL_JOB)
+            ('python-compatibility.yml', 'compatibility'), EXPERIMENTAL_JOB)
 #: unit-tests.yml's KTLO-only jobs (#1738), which nothing gating needs. Their job-level
 #: ``continue-on-error: true`` is a backstop for the failures no step contains, on top
 #: of the step-level guards, which are what keep a leg's check run green.
 BACKSTOPPED = (('unit-tests.yml', 'test-ktlo'), ('unit-tests.yml', 'integration-ktlo'),
                ('unit-tests.yml', 'pypcap-parity-ktlo'))
-#: Steps that stop every leg alike, KTLO or not, by job. #1634's: a leg that cannot
-#: show its tree is the tag's must not go on to publish, as
-#: ``test_release_tags_the_run_sha_1634.TestPublishersCheckTheirTags`` pins.
-BLOCKS_EVERY_LEG = {
-    ('create-release.yml', 'pypi-ktlo'): ('Checkout code', "Check the release tags name this run's commit"),
-}
-#: Steps whose own ``::error`` a KTLO leg cannot reach, with the ``if:`` that makes it
-#: so. ``pypi-ktlo``'s upload is one script with ``conda``'s (#1634), and runs only once PyPI
-#: took this ``dist/``, so its "Nothing to upload" needs a supported leg's failure.
-UNREACHABLE_ERRORS = {
-    ('create-release.yml', 'pypi-ktlo', 'Upload package to GitHub Release'):
-        "${{ steps.publish.outcome == 'success' }}",
-}
 #: Steps masked on every leg by their own design, ``continue-on-error: true``: a
 #: diagnostic upload (#1538), and TestPyPI, which must not gate the real release.
 MASKED_ON_EVERY_LEG = {
@@ -96,7 +82,6 @@ MASKED_ON_EVERY_LEG = {
     ('unit-tests.yml', 'integration'): ('Upload test timings',),
     ('unit-tests.yml', 'test-ktlo'): ('Upload test timings',),
     ('unit-tests.yml', 'integration-ktlo'): ('Upload test timings',),
-    ('create-release.yml', 'pypi-ktlo'): ('Publish package to TestPyPI',),
     # #3977: a sparse checkout's first attempt, which ``Retry the checkout`` backs.
     ('create-release.yml', 'conda-test-ktlo'): ('Checkout code',),
     ('cron-conda.yml', 'conda-test-ktlo'): ('Checkout code',),
@@ -430,14 +415,13 @@ class TestNoKTLOFailureTurnsAJobRed(unittest.TestCase):
     def test_no_step_can_fail_a_ktlo_leg(self) -> None:
         for name, job_id in KTLO_JOBS:
             spec = job(name, job_id)
-            blocking = BLOCKS_EVERY_LEG.get((name, job_id), ())
             for leg in filter(is_ktlo, legs(name, job_id)):
                 runs = scenarios(name, job_id, spec, leg)
                 self.assertGreater(len(runs), 3, f'{job_id} on {leg} runs almost nothing')
                 for index, conclusion, _ in runs:
                     step = label(spec['steps'][index])
                     with self.subTest(workflow=name, job=job_id, python=leg['python-version'], step=step):
-                        self.assertEqual(conclusion, 'failure' if step in blocking else 'success')
+                        self.assertEqual(conclusion, 'success')
         spec = job('unit-tests.yml', 'engine-tests')
         for leg in legs('unit-tests.yml', 'engine-tests'):
             ktlo = [(index, conclusion)
@@ -468,11 +452,10 @@ class TestNoKTLOFailureTurnsAJobRed(unittest.TestCase):
                 self.assertEqual(summary.get('shell'), 'bash')
                 self.assertEqual(summary.get('env'), summary_env((name, job_id), SUMMARY_ENV))
                 self.assertEqual(summary['run'], SUMMARY_RUNS.get((name, job_id), SUMMARY_RUN))
-            blocking = BLOCKS_EVERY_LEG.get((name, job_id), ())
             for leg in filter(is_ktlo, legs(name, job_id)):
                 for index, _, record in scenarios(name, job_id, spec, leg):
                     step = spec['steps'][index]
-                    if step is summary or label(step) in blocking or label(step) in tail:
+                    if step is summary or label(step) in tail:
                         continue
                     with self.subTest(workflow=name, job=job_id, python=leg['python-version'], step=label(step)):
                         self.assertNotEqual(record[position].outcome, 'skipped')
@@ -516,20 +499,13 @@ class TestAKTLOFailureIsAWarning(unittest.TestCase):
     def test_no_step_a_ktlo_leg_runs_writes_an_error(self) -> None:
         for name, job_id in KTLO_JOBS:
             spec = job(name, job_id)
-            blocking = BLOCKS_EVERY_LEG.get((name, job_id), ())
             reached = set()  # type: set[int]
             for leg in filter(is_ktlo, legs(name, job_id)):
                 for _, _, record in scenarios(name, job_id, spec, leg):
                     reached.update(index for index, step in enumerate(record) if step.outcome != 'skipped')
             for index in sorted(reached):
                 step = spec['steps'][index]
-                if label(step) in blocking:
-                    continue
-                unreachable = UNREACHABLE_ERRORS.get((name, job_id, label(step)))
                 with self.subTest(workflow=name, job=job_id, step=label(step)):
-                    if unreachable is not None:
-                        self.assertEqual(step.get('if'), unreachable)
-                        continue
                     self.assertLessEqual(commands(step.get('run', '')), KTLO_COMMANDS)
                     if LEVEL in commands(step.get('run', '')):
                         self.assertIn((name, job_id), LEVELLED)
@@ -578,7 +554,7 @@ class TestAKTLOFailureIsAWarning(unittest.TestCase):
         self.assertIn(f'{LEG_KTLO}: no step failed.', result.stdout)
 
     def test_the_reference_release_copy_reports_as_the_script_does(self) -> None:
-        """``pypi``'s ``KTLO summary`` in its inline shell form and the script report alike (#1967)."""
+        """``pypi-ktlo``'s ``KTLO summary`` in its inline shell form and the script report alike (#1967)."""
         if shutil.which('jq') is None:  # pragma: no cover
             self.skipTest('jq, on every Ubuntu runner image, is needed to run the reference KTLO summary')
         self.assertEqual(summary_step(job(*UNCOPIED_SUMMARY))['run'], SUMMARY_RUN)

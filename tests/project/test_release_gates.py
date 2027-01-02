@@ -1062,9 +1062,11 @@ GATE_EVIDENCE = {
     'pypi': 'PCAPKIT_PYPI_COMPLETE',
     'conda': 'PCAPKIT_CONDA_COMPLETE',
 }
-#: #3691: each publisher whose KTLO legs are a job of their own, and that job,
-#: which nothing gating needs and which is gated as the publisher is.
-KTLO_TWINS = {'pypi': 'pypi-ktlo'}
+#: #4517: ``pypi``'s KTLO legs (#3691), which install the wheel ``pypi`` published and
+#: publish nothing, so they are gated by needing it.
+PYPI_KTLO = 'pypi-ktlo'
+#: Its ``if:``, which escapes the cascade a skipped ``github`` or ``vendor_update`` starts (#1632).
+PYPI_KTLO_IF = "${{ !cancelled() && needs.pypi.result == 'success' }}"
 
 #: ``{job: predecessors}``, naming the *publishing* predecessors each gated job
 #: holds to the ``== 'success' || == 'skipped'`` equality pair.
@@ -2120,7 +2122,7 @@ class TestPublishingJobsAreGated(WorkflowMixin, unittest.TestCase):
                  if declared_environment(block) is not None}
         publishing = {name for name, block in self.jobs.items() if publishing_reasons(block)}
         self.assertEqual(gated, publishing)
-        self.assertEqual(gated, {'github', 'tag', 'pypi', 'pypi-ktlo', 'conda'})
+        self.assertEqual(gated, {'github', 'tag', 'pypi', 'conda'})
 
 
 class TestEnvironmentsAreNotShared(WorkflowMixin, unittest.TestCase):
@@ -2139,14 +2141,13 @@ class TestEnvironmentsAreNotShared(WorkflowMixin, unittest.TestCase):
         gated jobs are held by depending on it instead. That each *does*
         depend on it is :class:`TestGatedJobsDependOnGithub`'s check, not
         this one -- this test only stops the gates from being collapsed into
-        one. A KTLO twin, :data:`KTLO_TWINS`, is its target's legs and shares
-        its environment, which is the same target and credential.
+        one.
 
         """
         environments = {}  # type: dict[str, list[str]]
         for name, block in sorted(self.jobs.items()):
             environment = declared_environment(block)
-            if environment is not None and name not in KTLO_TWINS.values():
+            if environment is not None:
                 environments.setdefault(environment, []).append(name)
 
         shared = {env: jobs for env, jobs in environments.items() if len(jobs) > 1}
@@ -2164,22 +2165,37 @@ class TestEnvironmentsAreNotShared(WorkflowMixin, unittest.TestCase):
         self.assertIsNotNone(anaconda)
         self.assertNotEqual(pypi, anaconda)
 
-    def test_each_ktlo_twin_is_gated_as_its_target(self) -> None:
-        """#3691: ``pypi-ktlo`` publishes as ``pypi`` does, so every gate test of ``pypi`` holds for it.
+    def test_the_pypi_ktlo_legs_publish_nothing_and_need_pypi(self) -> None:
+        """#4517: ``pypi-ktlo`` installs the wheel ``pypi`` published, so it reads alone and runs behind ``pypi``.
 
-        Its environment, which PyPI's trusted-publisher claim matches,
-        permissions, ``needs:`` and ``if:`` are ``pypi``'s, word for word.
+        No environment and no ``id-token``, and ``pypi``'s success is its one gate,
+        so it holds to every gate of ``pypi``.
 
         """
-        for target, twin in KTLO_TWINS.items():
-            with self.subTest(job=twin):
-                self.assertEqual(declared_environment(self.jobs[twin]), declared_environment(self.jobs[target]))
-                self.assertEqual(declared_needs(self.jobs[twin]), declared_needs(self.jobs[target]))
-                self.assertEqual(declared_if(self.jobs[twin]), declared_if(self.jobs[target]))
-                self.assertTrue(declared_if(self.jobs[target]))
-                permissions = step_mapping(self.jobs[target], 'permissions')
-                self.assertEqual(step_mapping(self.jobs[twin], 'permissions'), permissions)
-                self.assertEqual(permissions.get('id-token'), 'write')
+        twin = self.jobs[PYPI_KTLO]
+        self.assertEqual(publishing_reasons(twin), [])
+        self.assertIsNone(declared_environment(twin))
+        self.assertEqual(step_mapping(twin, 'permissions'), {'contents': 'read'})
+        self.assertEqual(declared_needs(twin), ['pypi', 'version_check'])
+        self.assertEqual(declared_if(twin), PYPI_KTLO_IF)
+        self.assertEqual(step_mapping(self.jobs['pypi'], 'permissions').get('id-token'), 'write')
+
+    def test_the_pypi_ktlo_legs_run_behind_any_pypi_that_succeeded(self) -> None:
+        """#4517: ``vendor_update`` skips on a push and ``github`` on a re-run, while ``pypi`` succeeds.
+
+        The implicit ``success()`` reads that whole chain (#1632), so without
+        ``!cancelled()`` the legs would skip behind either, as the mutation shows.
+
+        """
+        mutant = dict(self.jobs)
+        mutant[PYPI_KTLO] = with_condition(mutant[PYPI_KTLO], "${{ needs.pypi.result == 'success' }}")
+        for skipped in ('vendor_update', 'github'):
+            for pypi, runs in (('success', True), ('skipped', False), ('failure', False), ('cancelled', False)):
+                context = release_context(**{skipped: 'skipped'})
+                context['needs']['pypi'] = {'result': pypi}  # type: ignore[index]
+                with self.subTest(skipped=skipped, pypi=pypi):
+                    self.assertIs(job_runs(self.jobs, PYPI_KTLO, context), runs)
+                    self.assertFalse(job_runs(mutant, PYPI_KTLO, context))
 
 
 class TestGatedJobsDependOnGithub(WorkflowMixin, unittest.TestCase):
@@ -4482,7 +4498,8 @@ class TestYAMLAgreesWithTheScanner(WorkflowMixin, unittest.TestCase):
                        for name, block in job_blocks(path.read_text(encoding='utf-8'), path).items()}
             with self.subTest(workflow=path.name):
                 self.assertEqual(scanned, expected)
-                self.assertIn('Publish to PyPI', scanned.get('pypi-ktlo', ['Publish to PyPI']))
+                self.assertIn('Install the conda package',
+                              scanned.get('conda-test-ktlo', ['Install the conda package']))
 
 
 class CondaWorkflowMixin:
