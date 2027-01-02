@@ -70,7 +70,7 @@ from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, EnumKeyError
 from pcapkit.utilities.pickle import reduce_to
 
 if TYPE_CHECKING:
-    from typing import Any, Self, Type
+    from typing import Any, Optional, Self, Type
 
 __all__ = ['EnumLookup', 'EnumRegistry']
 
@@ -495,6 +495,19 @@ class EnumRegistry(EnumLookup):
         :meth:`_unregistered_member` absent from that table, so a successful
         call proves nothing about whether a member already exists.
 
+        On a flag registry that table also holds each composite pseudo-member
+        ``_missing_`` builds, such as ``SYN|FIN`` for ``0x3`` on
+        :class:`~pcapkit.const.tcp.flags.Flags`, and a composite is not a
+        registration: a registered member is in ``_member_map_``, under its own
+        name or an alias, and a composite is not, unless ``aenum.extend_enum``
+        has aliased a name to it.
+        So a value a lookup only composed is minted. Its composite is taken out
+        of ``_value2member_map_`` for the mint, where ``aenum.extend_enum``
+        would alias ``name`` to it, so ``get(value)`` returns the new member.
+        Once the mint succeeds, every other composite cached there with a bit
+        of ``value`` leaves too, since it was named without the new member:
+        ``get`` rebuilds it on the next lookup.
+
         Routes through :meth:`~EnumLookup._validate_value` before minting, so a
         subclass that declares a range gets it enforced on the caller-named path
         too and not only on the lookup one. The duplicate check runs *first*: a
@@ -530,9 +543,16 @@ class EnumRegistry(EnumLookup):
                 as :exc:`TypeError`; it is translated so that the ways one call
                 can fail are one exception type.
 
+        .. versionchanged:: 1.13.0
+
+           A flag value that a lookup has composed but nobody registered is
+           minted, where it was refused as already registered, and a composite
+           ``get`` built before a mint no longer keeps a name that leaves the
+           new member out (:issue:`4502`).
+
         """
-        if value in cls._value2member_map_:
-            existing = cls._value2member_map_[value]
+        existing = _registered_member(cls, value)
+        if existing is not None:
             raise ValueError(f'{value!r} is already registered on {cls.__name__} as '
                              f'{existing.name!r}; use {cls.__name__}.register_alias() '
                              f'to add a further name for it')
@@ -540,7 +560,17 @@ class EnumRegistry(EnumLookup):
         # rejection stays loud even inside a ``get`` block that would quiet it.
         with CaughtByCaller():
             cls._validate_value(value)
-        return cls._extend(value, name)
+        # NOTE: GitHub issue #4502. ``extend_enum`` would alias ``name`` to a
+        # composite ``_missing_`` cached, so it is taken out for the mint and put
+        # back if the mint fails.
+        composite = cls._value2member_map_.pop(value, None)
+        try:
+            member = cls._extend(value, name)
+        finally:
+            if composite is not None:
+                cls._value2member_map_.setdefault(value, composite)
+        _drop_composites(cls, value)
+        return member
 
     @classmethod
     def _extend(cls, value: 'Any', name: 'str') -> 'Self':
@@ -594,7 +624,9 @@ class EnumRegistry(EnumLookup):
         calling ``cls(value)``: a declared-but-unassigned value resolves through
         ``_missing_`` to an :meth:`_unregistered_member` that is deliberately
         absent from that table, so a successful call proves nothing about
-        whether a member exists.
+        whether a member exists. A composite a flag registry's ``_missing_``
+        cached there is not one either, as :meth:`register` sets out, so it is
+        refused as a value no member carries.
 
         On this base, an alias adds a *name*, not a member: ``__members__`` grows
         by one while ``_member_names_``, iteration and ``_value2member_map_`` are
@@ -616,8 +648,14 @@ class EnumRegistry(EnumLookup):
             ValueError: If no member carries ``value``, or if ``name`` is
                 already taken.
 
+        .. versionchanged:: 1.13.0
+
+           A flag value that a lookup has composed but nobody registered is
+           refused, where ``name`` became an alias of the composite
+           (:issue:`4502`).
+
         """
-        if value not in cls._value2member_map_:
+        if _registered_member(cls, value) is None:
             raise ValueError(f'{value!r} is not a registered {cls.__name__}; '
                              f'use {cls.__name__}.register() to mint one')
         return cls._extend(value, name)
@@ -714,6 +752,72 @@ class EnumRegistry(EnumLookup):
 
         """
         return reduce_to(obj, _rebuild_unregistered_member, cls, args)
+
+
+def _registered_member(namespace: 'Type[EnumRegistry]', value: 'Any') -> 'Optional[Any]':
+    """Return the member registered at ``value`` on ``namespace``, if any.
+
+    A flag registry's ``_missing_`` caches each composite pseudo-member it builds
+    in ``_value2member_map_``, but not in ``_member_map_``, which holds every
+    member under its own name and its aliases, multi-bit ones included. So a
+    member counts only if ``_member_map_`` holds it under some name, as it
+    holds a composite ``aenum.extend_enum`` aliased a name to (:issue:`4502`).
+    :mod:`enum` and |aenum|_ behave alike on every Python :mod:`pcapkit`
+    supports, with a composite named ``'A|B'`` or :obj:`None`.
+
+    Args:
+        namespace: The registry class to look ``value`` up on.
+        value: The value to look up.
+
+    Returns:
+        The registered member, or :obj:`None` if no member carries ``value``,
+        including when only a composite does.
+
+    """
+    member: 'Any' = namespace._value2member_map_.get(value)  # pylint: disable=protected-access
+    if member is None or not _is_registered(namespace, member):
+        return None
+    return member
+
+
+def _is_registered(namespace: 'Type[EnumRegistry]', member: 'Any') -> 'bool':
+    """Tell whether ``member`` is registered on ``namespace``, not a composite.
+
+    Args:
+        namespace: The registry class ``member`` belongs to.
+        member: A member from ``namespace``'s ``_value2member_map_``.
+
+    Returns:
+        Whether ``_member_map_`` holds ``member`` under any name. Its own name
+        answers for a member, so only a composite costs a scan.
+
+    """
+    table = namespace._member_map_  # pylint: disable=protected-access
+    if table.get(member._name_) is member:  # pylint: disable=protected-access
+        return True
+    return any(item is member for item in table.values())
+
+
+def _drop_composites(namespace: 'Type[EnumRegistry]', bits: 'Any') -> 'None':
+    """Drop each composite cached on ``namespace`` that holds a bit of ``bits``.
+
+    :meth:`EnumRegistry.register` calls this once it has minted ``bits``: a
+    composite ``_missing_`` cached before the mint was named without the new
+    member, and the next lookup rebuilds it with that member's name
+    (:issue:`4502`). A registered member stays, as does every entry of a
+    registry whose values are not :class:`int`.
+
+    Args:
+        namespace: The registry class to drop composites from.
+        bits: The value just minted.
+
+    """
+    if not isinstance(bits, int):
+        return
+    table = namespace._value2member_map_  # pylint: disable=protected-access
+    for key, member in tuple(table.items()):
+        if isinstance(key, int) and key & bits and not _is_registered(namespace, member):
+            del table[key]
 
 
 def _rebuild_unregistered_member(namespace: 'Type[EnumRegistry]',
