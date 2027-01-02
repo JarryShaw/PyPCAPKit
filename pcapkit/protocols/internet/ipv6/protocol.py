@@ -33,6 +33,8 @@ Octets      Bits        Name                    Description
    :data:`pcapkit.corekit.const.ip_header.IPV6_NEXT_HEADER_OFFSET` (:issue:`2883`).
 
 """
+from __future__ import annotations
+
 import contextlib
 import ipaddress
 import itertools
@@ -77,17 +79,17 @@ __all__ = ['IPv6']
 #: verifies it in :meth:`IPv6.__post_init__`, resolved there rather than
 #: imported, so their first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_COMPUTE_UPPER: 'ModuleDescriptor[Any]' = \
+_COMPUTE_UPPER: ModuleDescriptor[Any] = \
     ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'compute_upper')
-_VERIFY_UPPER: 'ModuleDescriptor[Any]' = \
+_VERIFY_UPPER: ModuleDescriptor[Any] = \
     ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'verify_upper')
 #: The extension header base whose lengths :meth:`IPv6.make` checks, resolved
 #: there for the same reason.
-_IPV6_EXT: 'ModuleDescriptor[Any]' = \
+_IPV6_EXT: ModuleDescriptor[Any] = \
     ModuleDescriptor('pcapkit.protocols.internet.ipv6_ext.protocol', 'IPv6_Ext')
 #: The Fragment header, whose stop :meth:`IPv6._stops_next_layer` also meets,
 #: resolved there for the same reason.
-_IPV6_FRAG: 'ModuleDescriptor[Any]' = \
+_IPV6_FRAG: ModuleDescriptor[Any] = \
     ModuleDescriptor('pcapkit.protocols.internet.ipv6_frag.protocol', 'IPv6_Frag')
 
 
@@ -179,34 +181,34 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internet Protocol version 6"]':
+    def name(self) -> Literal["Internet Protocol version 6"]:
         """Name of corresponding protocol."""
         return 'Internet Protocol version 6'
 
     @property
-    def length(self) -> 'Literal[40]':
+    def length(self) -> Literal[40]:
         """Header length of corresponding protocol."""
         return IPV6_HEADER_LEN  # type: ignore[return-value]
 
     @property
-    def protocol(self) -> 'Enum_TransType':
+    def protocol(self) -> Enum_TransType:
         """Name of next layer protocol."""
         return self._info.protocol
 
     # source IP address
     @property
-    def src(self) -> 'IPv6Address':
+    def src(self) -> IPv6Address:
         """Source IP address."""
         return self._info.src
 
     # destination IP address
     @property
-    def dst(self) -> 'IPv6Address':
+    def dst(self) -> IPv6Address:
         """Destination IP address."""
         return self._info.dst
 
     @property
-    def extension_headers(self) -> 'OrderedMultiDict[Enum_ExtensionHeader, ProtocolBase]':
+    def extension_headers(self) -> OrderedMultiDict[Enum_ExtensionHeader, ProtocolBase]:
         """IPv6 extension header records."""
         return self._exthdr
 
@@ -214,8 +216,8 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *,
-             __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_IPv6':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *,
+             __packet__: Optional[dict[str, Any]] = None, **kwargs: Any) -> Data_IPv6:  # pylint: disable=unused-argument
         """Read Internet Protocol version 6 (IPv6).
 
         Structure of IPv6 header [:rfc:`8200`]:
@@ -369,7 +371,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         with carry_framing(framing, len(rest)):
             ipv6 = self._decode_next_layer(ipv6, schema.next, extent, packet=__packet__)  # pylint: disable=no-member
 
-        def fragment() -> 'bool':
+        def fragment() -> bool:
             """Whether the walk above met a Fragment header."""
             return Enum_ExtensionHeader.IPv6_Frag in self._exthdr
 
@@ -386,16 +388,16 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         return ipv6
 
     def make(self, *,
-             traffic_class: 'int' = 0,
-             flow_label: 'int' = 0,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,
-             hop_limit: 'int' = 64,  # reasonable default
-             src: 'IPv6Address | str | bytes | int' = '::1',
-             dst: 'IPv6Address | str | bytes | int' = '::',
-             payload_length: 'Optional[int]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_IPv6':
+             traffic_class: int = 0,
+             flow_label: int = 0,
+             next: Enum_TransType | int = Enum_TransType.UDP,
+             hop_limit: int = 64,  # reasonable default
+             src: IPv6Address | str | bytes | int = '::1',
+             dst: IPv6Address | str | bytes | int = '::',
+             payload_length: Optional[int] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_IPv6:
         """Make (construct) packet data.
 
         An upper layer whose ``make()`` left its checksum pending, as the
@@ -533,7 +535,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 schema.payload = computed
         return schema
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IPv6':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> Data_IPv6:
         """Unpack (parse) packet data.
 
         The Version field is checked before the header schema is parsed, so
@@ -558,7 +560,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         return super().unpack(length, **kwargs)
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IPv6"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["IPv6"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -568,7 +570,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         return ('IPv6',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -593,12 +595,12 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         'payload': 'payload_length',
     }
 
-    def __length_hint__(self) -> 'Literal[40]':
+    def __length_hint__(self) -> Literal[40]:
         """Return an estimated length for the object."""
         return IPV6_HEADER_LEN  # type: ignore[return-value]
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Once parsed, the checksum of the upper layer is verified over this
@@ -641,7 +643,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IPv6') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IPv6) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -676,8 +678,8 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         return {**super()._make_data(data), 'payload': payload}
 
-    def _decode_next_layer(self, ipv6: 'Data_IPv6', proto: 'Optional[int]' = None,  # type: ignore[override] # pylint: disable=arguments-differ,arguments-renamed
-                           length: 'Optional[int]' = None, *, packet: 'Optional[dict[str, Any]]' = None) -> 'Data_IPv6':  # pylint: disable=arguments-differ
+    def _decode_next_layer(self, ipv6: Data_IPv6, proto: Optional[int] = None,  # type: ignore[override] # pylint: disable=arguments-differ,arguments-renamed
+                           length: Optional[int] = None, *, packet: Optional[dict[str, Any]] = None) -> Data_IPv6:  # pylint: disable=arguments-differ
         """Decode next layer extractor.
 
         Arguments:
@@ -826,7 +828,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                                                   payload=payload)
 
     @staticmethod
-    def _exthdr_key(alias: 'str') -> 'str':
+    def _exthdr_key(alias: str) -> str:
         """Key an extension header's info is written under in :class:`Data_IPv6`.
 
         Args:
@@ -841,7 +843,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         return alias.lstrip('IPv6-').lower()
 
     @staticmethod
-    def _is_first_fragment(info: 'Mapping[str, Any]') -> 'bool':
+    def _is_first_fragment(info: Mapping[str, Any]) -> bool:
         """Whether a Fragment header's info is that of a first fragment.
 
         Args:
@@ -854,7 +856,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         """
         return info.get('offset') == 0
 
-    def _read_ip_hextet(self) -> 'tuple[int, int, int]':
+    def _read_ip_hextet(self) -> tuple[int, int, int]:
         """Read the first four octets of IPv6.
 
         Returns:
@@ -869,7 +871,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         return (_vers, _tcls, _flow)
 
-    def _read_ip_addr(self) -> 'IPv6Address':
+    def _read_ip_addr(self) -> IPv6Address:
         """Read IP address.
 
         Returns:
@@ -879,9 +881,9 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         return ipaddress.ip_address(self._read_fileng(16))  # type: ignore[return-value]
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                           packet: 'Optional[dict[str, Any]]' = None, version: 'Literal[4, 6]' = 4,
-                           extension: 'bool' = False, payload: 'Optional[bytes]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                           packet: Optional[dict[str, Any]] = None, version: Literal[4, 6] = 4,
+                           extension: bool = False, payload: Optional[bytes] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -938,7 +940,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                                       protocol=self._exproto, context=self._exctx, **extra)
 
     @classmethod
-    def _stops_next_layer(cls, kwargs: 'dict[str, Any]') -> 'bool':
+    def _stops_next_layer(cls, kwargs: dict[str, Any]) -> bool:
         """Whether :meth:`analyze` keeps a payload given ``kwargs`` raw.
 
         Arguments:
@@ -956,7 +958,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         # pylint: disable-next=protected-access
         return super()._stops_next_layer(kwargs) or _IPV6_FRAG.klass._stops_next_layer(kwargs)
 
-    def _ah_input(self, ah: 'AH') -> 'tuple[bytes, Optional[bytes], IPv6Address]':
+    def _ah_input(self, ah: AH) -> tuple[bytes, Optional[bytes], IPv6Address]:
         """Give what the ICV of an Authentication Header this layer carries covers of it.
 
         That is this header and the extension headers ahead of ``ah`` as
@@ -1060,7 +1062,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         rest = (data[offset:] if scapy else data[offset:end]) if len(data) >= end else None
         return bytes(view), rest, cast('IPv6Address', ipaddress.ip_address(dst))
 
-    def _ah_options(self, octets: 'bytearray') -> 'Optional[int]':
+    def _ah_options(self, octets: bytearray) -> Optional[int]:
         """Zero the data of each option that may change en route, for :meth:`_ah_input`.
 
         With :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, an RPL
@@ -1097,7 +1099,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             index += 2 + size
         return home
 
-    def _ah_route(self, octets: 'bytearray', dst: 'bytes') -> 'bytes':
+    def _ah_route(self, octets: bytearray, dst: bytes) -> bytes:
         """Rewrite a Routing header as it reads once its route is done, for :meth:`_ah_input`.
 
         Its ``n`` addresses read ``A[:n - s]``, then ``dst``, then

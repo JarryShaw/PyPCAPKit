@@ -11,6 +11,7 @@ Option Formats**, which is automatically generating
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -34,7 +35,7 @@ class NDOption(Vendor):
     LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-5.csv'
 
     @staticmethod
-    def _name(cell: 'str') -> 'str':
+    def _name(cell: str) -> str:
         """Normalise a description cell into the name it gives.
 
         IANA wraps one description across two lines and marks the RFC 3692
@@ -49,7 +50,7 @@ class NDOption(Vendor):
         """
         return re.sub(r'\s*\[\d+\]$', '', ' '.join(cell.split()))
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -64,7 +65,7 @@ class NDOption(Vendor):
         return collections.Counter(self.safe_name(self._name(item[1]))
                                    for item in reader if len(item[0].split('-')) != 2)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

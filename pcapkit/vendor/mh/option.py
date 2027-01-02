@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Mobility Options**,
 which is automatically generating :class:`pcapkit.const.mh.option.Option`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -26,7 +27,7 @@ class Option(Vendor):
     LINK = 'https://www.iana.org/assignments/mobility-parameters/mobility-parameters-2.csv'
 
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

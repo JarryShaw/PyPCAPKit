@@ -8,6 +8,8 @@ tables for SSL, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import types
 from typing import TYPE_CHECKING, cast
 
@@ -125,7 +127,7 @@ _SCAPY_MESSAGES = (
 _CRYPTO = NotImplemented  # type: Any
 
 
-def _load_cryptography() -> 'Optional[types.SimpleNamespace]':
+def _load_cryptography() -> Optional[types.SimpleNamespace]:
     """Load the optional |cryptography|_ modules Scapy imports a ``key_exchange`` with.
 
     Returns:
@@ -147,7 +149,7 @@ def _load_cryptography() -> 'Optional[types.SimpleNamespace]':
     return _CRYPTO
 
 
-def _scapy_imports(group: 'int', key: 'bytes') -> 'bool':
+def _scapy_imports(group: int, key: bytes) -> bool:
     """Whether Scapy 2.8.0's ``_tls_named_groups_import`` imports ``key`` as a public key of ``group``.
 
     It imports a key of a curve :data:`_SCAPY_CURVE_NAMES`
@@ -186,7 +188,7 @@ def _scapy_imports(group: 'int', key: 'bytes') -> 'bool':
     return True
 
 
-def _scapy_unloaded(params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'bool':
+def _scapy_unloaded(params: Data_ServerDHParams | Data_ServerECDHParams) -> bool:
     """Whether Scapy 2.8.0's ``register_pubkey`` loads no key from a ``ServerKeyExchange``'s
     ``params``, so that its ``post_dissection`` fails and Scapy keeps the message as ``Raw``
     (:file:`scapy/layers/tls/keyexchange.py`).
@@ -218,7 +220,7 @@ def _scapy_unloaded(params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'b
     return not _scapy_imports(curve, params.public)
 
 
-def _scapy_unread(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'Any') -> 'Optional[str]':
+def _scapy_unread(ext_type: Enum_ExtensionType, msg_type: Enum_HandshakeType, data: Any) -> Optional[str]:
     """What Scapy 2.8.0's class for a TLS hello's ``server_name``, ``key_share`` or
     ``pre_shared_key`` fails on, so that ``_TLSMsgListField.m2i`` keeps the hello
     as ``Raw`` (:file:`scapy/layers/tls/record.py`).
@@ -285,7 +287,7 @@ def _scapy_unread(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType'
     return None
 
 
-def _server_share_index(hello: 'Any') -> 'Optional[int]':
+def _server_share_index(hello: Any) -> Optional[int]:
     """The index of the first ``key_share`` of ``hello``, where it is a TLS ``ServerHello``
     that is no ``HelloRetryRequest``, for :func:`_scapy_split` and :func:`_scapy_rejoin`."""
     from pcapkit.protocols.application.ssl.protocol import \
@@ -297,7 +299,7 @@ def _server_share_index(hello: 'Any') -> 'Optional[int]':
                  if int(extension.type) == Enum_ExtensionType.key_share), None)
 
 
-def _with_extension(hello: 'Data_ServerHello', index: 'int', data: 'Data_ExtensionData | bytes') -> 'Data_ServerHello':
+def _with_extension(hello: Data_ServerHello, index: int, data: Data_ExtensionData | bytes) -> Data_ServerHello:
     """``hello`` with the ``extension_data`` of its extension at ``index`` replaced by ``data``."""
     extensions = cast('tuple[Data_Extension, ...]', hello.extensions)
     extension = Data_Extension(type=extensions[index].type, data=data)
@@ -306,7 +308,7 @@ def _with_extension(hello: 'Data_ServerHello', index: 'int', data: 'Data_Extensi
                             extensions=(*extensions[:index], extension, *extensions[index + 1:]))
 
 
-def _scapy_split(hello: 'Any') -> 'Optional[tuple[Data_ServerHello, bytes]]':
+def _scapy_split(hello: Any) -> Optional[tuple[Data_ServerHello, bytes]]:
     """Scapy 2.8.0's reading of a TLS ``ServerHello`` whose first ``key_share`` holds octets
     after its ``KeyShareEntry``.
 
@@ -335,7 +337,7 @@ def _scapy_split(hello: 'Any') -> 'Optional[tuple[Data_ServerHello, bytes]]':
     return _with_extension(hello, cast('int', index), entry), declared[4 + int.from_bytes(declared[2:4], 'big'):]
 
 
-def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
+def _scapy_rejoin(proto: SSL, messages: Iterable[Any]) -> list[Any]:
     """Write each :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail` right after
     a TLS ``ServerHello`` whose first ``key_share`` is a ``KeyShareServerHello`` back after
     that share's ``KeyShareEntry``, the inverse of :func:`_scapy_split`.
@@ -364,131 +366,131 @@ def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
     return joined
 
 
-def _dtls(dtls: 'bool', *_: 'Any') -> 'bool':
+def _dtls(dtls: bool, *_: Any) -> bool:
     """Whether the record is DTLS's, which neither DPKT nor Scapy dissects."""
     return dtls
 
 
-def _tls(dtls: 'bool', *_: 'Any') -> 'bool':
+def _tls(dtls: bool, *_: Any) -> bool:
     """Whether the record is TLS's, the only one DPKT and Scapy dissect."""
     return not dtls
 
 
-def _tls_before_tls13(dtls: 'bool', version: 'int') -> 'bool':
+def _tls_before_tls13(dtls: bool, version: int) -> bool:
     """Whether a TLS record's handshake message is read under a version before TLS 1.3, where
     Scapy 2.8.0's ``_tls_handshake_cls`` reads it and has no class for a TLS 1.3-only one,
     which ``_tls13_handshake_cls`` alone reads."""
     return not dtls and version < _TLS13_VERSION
 
 
-def _aria(suite: 'int') -> 'bool':
+def _aria(suite: int) -> bool:
     """Whether a cipher suite is one of :data:`_ARIA_SUITES`."""
     return suite in _ARIA_SUITES
 
 
-def _scapy_unlisted(dtls: 'bool', suite: 'int') -> 'bool':
+def _scapy_unlisted(dtls: bool, suite: int) -> bool:
     """Whether a TLS record's cipher suite is none of :data:`_SCAPY_KEY_EXCHANGE_SUITES`."""
     return not dtls and suite not in _SCAPY_KEY_EXCHANGE_SUITES
 
 
-def _alone(dtls: 'bool', alone: 'bool') -> 'bool':  # pylint: disable=unused-argument
+def _alone(dtls: bool, alone: bool) -> bool:  # pylint: disable=unused-argument
     """Whether an empty ``ProtocolName`` is the lone one ending a ``ClientHello``."""
     return alone
 
 
-def _scapy_curve_empty(dtls: 'bool', empty: 'set[int]') -> 'bool':
+def _scapy_curve_empty(dtls: bool, empty: set[int]) -> bool:
     """Whether a TLS record's empty ``key_exchange`` is of a group in :data:`_SCAPY_CURVES`."""
     return not dtls and bool(empty & _SCAPY_CURVES)
 
 
-def _server(dtls: 'bool', server: 'bool') -> 'bool':  # pylint: disable=unused-argument
+def _server(dtls: bool, server: bool) -> bool:  # pylint: disable=unused-argument
     """Whether a server sends the extension."""
     return server
 
 
-def _wireshark_reads(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                     data: 'bytes', *_: 'Any') -> 'bool':
+def _wireshark_reads(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                     data: bytes, *_: Any) -> bool:
     """Whether Wireshark reads a structure from the body: but from an empty one of a type in
     :data:`_WIRESHARK_EMPTY_READ`."""
     return bool(data) or ext_type not in _WIRESHARK_EMPTY_READ
 
 
-def _wireshark_reads_past(dtls: 'bool', ext_type: 'Enum_ExtensionType', data: 'bytes', past: 'bool') -> 'bool':
+def _wireshark_reads_past(dtls: bool, ext_type: Enum_ExtensionType, data: bytes, past: bool) -> bool:
     """Whether Wireshark reads the field opening the body past the extension list."""
     return past and _wireshark_reads(dtls, ext_type, data)
 
 
-def _scapy_cut(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-               data: 'bytes', *_: 'Any') -> 'bool':
+def _scapy_cut(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+               data: bytes, *_: Any) -> bool:
     """Whether a TLS record's body cuts the field Scapy's class reads, as an empty one does not."""
     return not dtls and bool(data)
 
 
-def _wireshark_unbounded(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                         octets: 'bytes', *_: 'Any') -> 'bool':
+def _wireshark_unbounded(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                         octets: bytes, *_: Any) -> bool:
     """Whether Wireshark reads a vector's length and octets past the extension list, as for a
     type in :data:`_WIRESHARK_UNBOUNDED`, given the list's octets from the length on."""
     return ext_type in _WIRESHARK_UNBOUNDED and (not octets or 1 + octets[0] > len(octets))
 
 
-def _scapy_half_item(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                     octets: 'bytes', odd: 'int', structures: 'Any', msg_type: 'Enum_HandshakeType') -> 'bool':
+def _scapy_half_item(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                     octets: bytes, odd: int, structures: Any, msg_type: Enum_HandshakeType) -> bool:
     """Whether Scapy's class for the type in the message, in a TLS record, reads half an item."""
     return not dtls and bool(odd) and structures is not None and structures.scapy.get(int(msg_type)) is not None
 
 
-def _wireshark_long_cookie(dtls: 'bool', cookie: 'bytes') -> 'bool':  # pylint: disable=unused-argument
+def _wireshark_long_cookie(dtls: bool, cookie: bytes) -> bool:  # pylint: disable=unused-argument
     """Whether a ``cookie`` is past the 32 octets Wireshark bounds every version's by."""
     return len(cookie) > _DTLS10_COOKIE_MAX_LENGTH
 
 
-def _wireshark_overflow(dtls: 'bool', length: 'int') -> 'bool':  # pylint: disable=unused-argument
+def _wireshark_overflow(dtls: bool, length: int) -> bool:  # pylint: disable=unused-argument
     """Whether a record's length is past the ``2 ** 14 + 2048`` ``ssl_check_record_length`` bounds."""
     return length > _RECORD_MAX_LENGTH
 
 
-def _ends(dtls: 'bool', trailing: 'bool') -> 'bool':  # pylint: disable=unused-argument
+def _ends(dtls: bool, trailing: bool) -> bool:  # pylint: disable=unused-argument
     """Whether a record ends the octets read."""
     return not trailing
 
 
-def _wireshark_cased(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                     *_: 'Any') -> 'bool':
+def _wireshark_cased(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                     *_: Any) -> bool:
     """Whether Wireshark reads the type by a ``case`` of its own, not in :data:`_WIRESHARK_DEFAULT`."""
     return ext_type not in _WIRESHARK_DEFAULT
 
 
-def _scapy_lone(dtls: 'bool', ext_type: 'Enum_ExtensionType', data: 'bytes') -> 'bool':
+def _scapy_lone(dtls: bool, ext_type: Enum_ExtensionType, data: bytes) -> bool:
     """Whether a TLS record's body is a lone octet of a type whose Scapy class reads two."""
     return not dtls and ext_type in (Enum_ExtensionType.server_name, Enum_ExtensionType.trusted_ca_keys) \
         and len(data) == 1
 
 
-def _wireshark_placed_past(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                           msg_type: 'Enum_HandshakeType', unread: 'bool', octets: 'bytes | None',
-                           after: 'bytes') -> 'bool':
+def _wireshark_placed_past(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                           msg_type: Enum_HandshakeType, unread: bool, octets: bytes | None,
+                           after: bytes) -> bool:
     """Whether a misplaced extension Wireshark's ``case`` reads nothing of is an empty one of a
     type in :data:`_WIRESHARK_UNBOUNDED` ending its list."""
     return unread and ext_type in _WIRESHARK_UNBOUNDED and octets == b'' and not after
 
 
-def _wireshark_placed_flags(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                            msg_type: 'Enum_HandshakeType', unread: 'bool', octets: 'bytes | None',
-                            after: 'bytes') -> 'bool':
+def _wireshark_placed_flags(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                            msg_type: Enum_HandshakeType, unread: bool, octets: bytes | None,
+                            after: bytes) -> bool:
     """Whether a misplaced extension Wireshark's ``case`` reads nothing of holds octets that
     ``ssl_end_vector`` flags, as the ``default`` case reads none."""
     return unread and bool(octets) and ext_type not in _WIRESHARK_DEFAULT
 
 
-def _scapy_placed(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                  msg_type: 'Enum_HandshakeType', *_: 'Any') -> 'bool':
+def _scapy_placed(dtls: bool, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                  msg_type: Enum_HandshakeType, *_: Any) -> bool:
     """Whether Scapy's ``_ExtensionsField.m2i`` fails a misplaced extension in a TLS record."""
     certificate = msg_type == Enum_HandshakeType.certificate and ext_type in _SCAPY_BY_MESSAGE
     return not dtls and (certificate or ext_type == Enum_ExtensionType.key_share)
 
 
-def _scapy_unloaded_params(dtls: 'bool',  # pylint: disable=unused-argument
-                           params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'bool':
+def _scapy_unloaded_params(dtls: bool,  # pylint: disable=unused-argument
+                           params: Data_ServerDHParams | Data_ServerECDHParams) -> bool:
     """Whether Scapy refuses a ``ServerKeyExchange``'s ``params``: where
     :func:`_scapy_unloaded` finds it loads no key from them."""
     return _scapy_unloaded(params)

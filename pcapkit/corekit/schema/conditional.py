@@ -15,6 +15,7 @@ shared across the schema layer, not part of the header schema framework in
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
 __all__ = []  # type: list[str]
 
 
-def _present(field: 'FieldBase', packet: 'dict[str, Any]') -> 'FieldBase | None':
+def _present(field: FieldBase, packet: dict[str, Any]) -> FieldBase | None:
     """The field a schema reads and packs for ``field``, through every conditional field wrapping it.
 
     Args:
@@ -47,7 +48,7 @@ def _present(field: 'FieldBase', packet: 'dict[str, Any]') -> 'FieldBase | None'
     return field
 
 
-def _held(field: 'FieldBase', packet: 'Mapping[str, Any]') -> 'FieldBase | None':
+def _held(field: FieldBase, packet: Mapping[str, Any]) -> FieldBase | None:
     """The field a packet holds for ``field``, as declared, through every conditional field wrapping it.
 
     Unlike :func:`_present`, each condition is tested without calling the

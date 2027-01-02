@@ -4,6 +4,7 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
 
 from pcapkit.const.dccp.option import Option as Enum_Option
 from pcapkit.const.dccp.packet_type import PacketType as Enum_PacketType

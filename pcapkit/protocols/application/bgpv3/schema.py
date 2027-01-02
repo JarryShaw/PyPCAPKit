@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -26,16 +27,16 @@ class BGPv3(Schema):
     """Header schema for BGP-3 messages."""
 
     #: Marker.
-    marker: 'bytes' = BytesField(length=16)
+    marker: bytes = BytesField(length=16)
     #: Length of the message, the header included.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Type.
-    type: 'Enum_MessageType' = EnumField(length=1, namespace=Enum_MessageType)
+    type: Enum_MessageType = EnumField(length=1, namespace=Enum_MessageType)
     #: Octets of the message past its header, those its Length leaves.
-    message: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - BGP_HEADER_LENGTH, 0))
+    message: bytes = BytesField(length=lambda pkt: max(pkt['length'] - BGP_HEADER_LENGTH, 0))
     #: Octets after the message, e.g. the next one.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, marker: 'bytes', length: 'int', type: 'Enum_MessageType | int', message: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema' = b'') -> 'None': ...
+        def __init__(self, marker: bytes, length: int, type: Enum_MessageType | int, message: bytes,
+                     payload: bytes | ProtocolBase | Schema = b'') -> None: ...

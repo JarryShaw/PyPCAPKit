@@ -15,6 +15,7 @@ protocol (:rfc:`2153#section-2.1`), so :meth:`NBFCPOption.request` names it so.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -34,7 +35,7 @@ class NBFCPOption(OSINLCPOption):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ppp-numbers/ppp-numbers-22.csv'
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Fetch CSV file.
 
         Args:

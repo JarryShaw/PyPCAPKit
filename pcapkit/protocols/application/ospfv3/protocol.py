@@ -36,6 +36,8 @@ reserved octet in place of OSPFv2's AuType, and no Authentication:
 .. versionadded:: 1.8.1
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
@@ -62,8 +64,8 @@ if TYPE_CHECKING:
 __all__ = ['OSPFv3']
 
 
-def _read_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':
+def _read_cover(layer: OSPFv3, octets: bytes, schema: Schema_OSPFv3,  # pylint: disable=unused-argument
+                context: Context) -> Cover | ChecksumStatus:
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -85,8 +87,8 @@ def _read_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # py
     return Cover(octets, {'length': end, 'prefix': context.prefix(end)})
 
 
-def _make_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':
+def _make_cover(layer: OSPFv3, octets: bytes, schema: Schema_OSPFv3,  # pylint: disable=unused-argument
+                context: Context) -> Optional[Cover]:
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -147,7 +149,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
     ##########################################################################
 
     @property
-    def length(self) -> 'Literal[16]':
+    def length(self) -> Literal[16]:
         """Header length of current protocol."""
         return 16
 
@@ -156,7 +158,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["OSPFv3"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["OSPFv3"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -165,7 +167,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
         """
         return ('OSPFv3',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_OSPFv3':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_OSPFv3:
         """Read OSPF for IPv6.
 
         Structure of OSPFv3 header [:rfc:`5340`]:
@@ -232,18 +234,18 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
         return self._decode_next_layer(ospf, -1, length - self.length)
 
     def make(self, *,
-             version: 'int' = 3,
-             type: 'Enum_Packet | int' = Enum_Packet.Hello,
-             packet_length: 'Optional[int]' = None,
-             router_id: 'IPv4Address | str | bytes' = '0.0.0.0',  # nosec: B104
-             area_id: 'IPv4Address | str | bytes' = '0.0.0.0',  # nosec: B104
-             checksum: 'Optional[bytes]' = None,
-             instance_id: 'Enum_V3InstanceID | int' = Enum_V3InstanceID.Base_IPv6_Unicast_AF,
-             reserved: 'bytes' = b'\x00',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             pseudo: 'Optional[IP_Pseudo]' = None,
-             **kwargs: 'Any') -> 'Schema_OSPFv3':
+             version: int = 3,
+             type: Enum_Packet | int = Enum_Packet.Hello,
+             packet_length: Optional[int] = None,
+             router_id: IPv4Address | str | bytes = '0.0.0.0',  # nosec: B104
+             area_id: IPv4Address | str | bytes = '0.0.0.0',  # nosec: B104
+             checksum: Optional[bytes] = None,
+             instance_id: Enum_V3InstanceID | int = Enum_V3InstanceID.Base_IPv6_Unicast_AF,
+             reserved: bytes = b'\x00',
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             pseudo: Optional[IP_Pseudo] = None,
+             **kwargs: Any) -> Schema_OSPFv3:
         """Make (construct) packet data.
 
         Args:
@@ -316,7 +318,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
         'len': 'packet_length',
     }
 
-    def __length_hint__(self) -> 'Literal[16]':
+    def __length_hint__(self) -> Literal[16]:
         """Return an estimated length for the object."""
         return 16
 
@@ -325,7 +327,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_OSPFv3') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_OSPFv3) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:

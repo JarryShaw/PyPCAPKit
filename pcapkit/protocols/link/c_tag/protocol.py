@@ -18,6 +18,8 @@ class, named after it (:issue:`2529`).
 .. [*] https://en.wikipedia.org/wiki/IEEE_802.1Q
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -47,12 +49,12 @@ class C_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["802.1Q Customer VLAN Tag Type"]':
+    def name(self) -> Literal["802.1Q Customer VLAN Tag Type"]:
         """Name of current protocol."""
         return '802.1Q Customer VLAN Tag Type'
 
     @property
-    def alias(self) -> 'Literal["C-Tag"]':
+    def alias(self) -> Literal["C-Tag"]:
         """Acronym of corresponding protocol, IANA's name for EtherType ``0x8100``.
 
         .. versionchanged:: 1.12.0
@@ -66,7 +68,7 @@ class C_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
     #: the parsed info dict, so it is spelled out rather than left to the
     #: class-name default -- a rename must not silently move the output key.
     @property
-    def info_name(self) -> 'Literal["c_tag"]':
+    def info_name(self) -> Literal["c_tag"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'c_tag'
 
@@ -75,7 +77,7 @@ class C_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["C_Tag"], Literal["VLAN"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["C_Tag"], Literal["VLAN"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -89,7 +91,7 @@ class C_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
         return ('C_Tag', 'VLAN')
 
     @classmethod
-    def index_member(cls) -> 'Enum_EtherType':
+    def index_member(cls) -> Enum_EtherType:
         """Registry member of the protocol.
 
         Returns:

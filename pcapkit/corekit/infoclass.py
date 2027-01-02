@@ -12,6 +12,8 @@
 :class:`~pcapkit.corekit.infoclass.Info` holds its option lists in.
 
 """
+from __future__ import annotations
+
 import abc
 import collections.abc
 import contextlib
@@ -76,7 +78,7 @@ class FinalisedState(EnumLookup, IntEnum):
     FINAL = enum.auto()
 
 
-def info_final(cls: 'ST', *, _finalised: 'bool' = True) -> 'ST':
+def info_final(cls: ST, *, _finalised: bool = True) -> ST:
     """Finalise info class.
 
     This decorator function is used to generate necessary
@@ -234,7 +236,7 @@ class InfoMeta(abc.ABCMeta):
 
     """
 
-    def __new__(cls, name: 'str', bases: 'tuple[type, ...]', attrs: 'dict[str, Any]', **kwargs: 'Any') -> 'Type[Info]':
+    def __new__(cls, name: str, bases: tuple[type, ...], attrs: dict[str, Any], **kwargs: Any) -> Type[Info]:
         """Create the class, extending its :attr:`Info.__additional__`,
         :attr:`Info.__excluded__` and :attr:`Info.__included__` with every
         base's.
@@ -309,27 +311,27 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
     if TYPE_CHECKING:
         #: Mapping of name conflicts with builtin methods (original names to
         #: transformed names).
-        __map__: 'dict[str, str]'
+        __map__: dict[str, str]
         #: Mapping of name conflicts with builtin methods (transformed names to
         #: original names).
-        __map_reverse__: 'dict[str, str]'
+        __map_reverse__: dict[str, str]
         #: Values of keys held more than once, i.e. every value but the first,
         #: keyed by the (transformed) key that was last in order when each was
         #: added, so :meth:`to_dict` writes it right after that key.
-        __multi__: 'dict[str, list[tuple[str, Any]]]'
+        __multi__: dict[str, list[tuple[str, Any]]]
         #: The (transformed) keys :meth:`__update__` set, in the order first set,
         #: which iteration, ``repr``, ``str`` and :meth:`to_dict` follow: PyPy
         #: may list :attr:`~object.__dict__` in an earlier instance's order
         #: (:issue:`2829`).
-        __keys__: 'tuple[str, ...]'
+        __keys__: tuple[str, ...]
         #: List of builtin methods.
-        __builtin__: 'set[str]'
+        __builtin__: set[str]
 
     #: Flag for finalised class initialisation.
-    __finalised__: 'FinalisedState' = FinalisedState.NONE
+    __finalised__: FinalisedState = FinalisedState.NONE
 
     #: List of additional built-in names.
-    __additional__: 'list[str]' = []
+    __additional__: list[str] = []
     #: List of names of keys left out of ``repr``, ``str`` and the dumps of
     #: :mod:`pcapkit.dumpkit` -- metadata such as ``__next_type__``, which
     #: :meth:`to_dict` may still carry, see :attr:`__included__`.
@@ -337,7 +339,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
     #: ``str`` and the dumps write a field renamed for clashing with one of
     #: them, such as a reassembled datagram's ``packet``, under its own name
     #: (:issue:`2733`).
-    __excluded__: 'list[str]' = []
+    __excluded__: list[str] = []
     #: List of names of dunder keys that iterating an instance, ``len()`` and
     #: :meth:`to_dict` carry -- metadata such as ``__next_type__``, which a
     #: rebuild from the :obj:`dict` reads. Every other dunder key is dropped
@@ -346,9 +348,9 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
     #: names, as for :attr:`__excluded__`, so a custom :class:`Info` holding
     #: dunder keys of its own must list them here for :meth:`to_dict` to keep
     #: them (:issue:`2003`).
-    __included__: 'list[str]' = []
+    __included__: list[str] = []
 
-    def __init_subclass__(cls, /, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, *args: Any, **kwargs: Any) -> None:
         """Refuse to derive from a finalised info class.
 
         :func:`typing.final` is a promise to the type
@@ -381,7 +383,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
         # accepts still reaches ``object`` and fails there.
         super().__init_subclass__(*args, **kwargs)
 
-    def __new__(cls, *args: 'VT', **kwargs: 'VT') -> 'Self':  # pylint: disable=unused-argument
+    def __new__(cls, *args: VT, **kwargs: VT) -> Self:  # pylint: disable=unused-argument
         """Create a new instance.
 
         The class will try to automatically generate ``__init__`` method with
@@ -432,7 +434,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
 
         return self
 
-    def __copy__(self) -> 'Self':
+    def __copy__(self) -> Self:
         # NOTE: The bookkeeping mappings are per instance, so a copy gets its
         # own: a later :meth:`__update__` on it must not reach the original.
         new = type(self).__new__(type(self))
@@ -442,11 +444,11 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
         new.__dict__['__multi__'] = {key: list(values) for (key, values) in self.__multi__.items()}
         return new
 
-    def __post_init__(self) -> 'None':
+    def __post_init__(self) -> None:
         """Customisation method to be called after initialisation."""
 
-    def __update__(self, dict_: 'Optional[Mapping[str, VT] | Iterable[tuple[str, VT]]]' = None,
-                   **kwargs: 'VT') -> 'None':
+    def __update__(self, dict_: Optional[Mapping[str, VT] | Iterable[tuple[str, VT]]] = None,
+                   **kwargs: VT) -> None:
         # NOTE: Keys clashing with the class's builtin methods are stored under mangled
         # names, recorded in :attr:`__map__`.
 
@@ -514,7 +516,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
 
     __init__ = __update__
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         temp = []  # type: list[str]
         fields = self.__dict__
         for key in self.__ordered_keys():
@@ -526,7 +528,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
         args = ', '.join(temp)
         return f'{type(self).__name__}({args})'
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         temp = []  # type: list[str]
         fields = self.__dict__
         for key in self.__ordered_keys():
@@ -544,22 +546,22 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
         args = ', '.join(temp)
         return f'<{type(self).__name__} {args}>'
 
-    def __len__(self) -> 'int':
+    def __len__(self) -> int:
         # NOTE: count exactly what :meth:`__iter__` yields, so ``__excluded__``
         # keys count and bookkeeping or unnamed dunder keys do not (#2003).
         return sum(1 for key in self.__ordered_keys() if not self.__hidden(key))
 
-    def __iter__(self) -> 'Iterator[str]':
+    def __iter__(self) -> Iterator[str]:
         for key in self.__ordered_keys():
             if self.__hidden(key):
                 continue
             yield self.__map_reverse__.get(key, key)
 
-    def __getitem__(self, name: 'str') -> 'VT':
+    def __getitem__(self, name: str) -> VT:
         key = self.__map__.get(name, name)
         return self.__dict__[key]
 
-    def items(self, multi: 'bool' = False) -> 'ItemsView[str, VT] | Iterator[tuple[str, VT]]':  # type: ignore[override]
+    def items(self, multi: bool = False) -> ItemsView[str, VT] | Iterator[tuple[str, VT]]:  # type: ignore[override]
         """Return the ``(key, value)`` pairs.
 
         Args:
@@ -573,7 +575,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
             return super().items()
         return ((self.__map_reverse__.get(key, key), value) for (key, value) in self.__items_multi())
 
-    def __items_multi(self) -> 'Iterator[tuple[str, VT]]':
+    def __items_multi(self) -> Iterator[tuple[str, VT]]:
         """Every ``(key, value)`` pair, with the transformed keys, in order."""
         fields = self.__dict__
         for key in self.__ordered_keys():
@@ -581,7 +583,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
                 yield key, fields[key]
             yield from self.__multi__.get(key, ())
 
-    def __ordered_keys(self) -> 'tuple[str, ...]':
+    def __ordered_keys(self) -> tuple[str, ...]:
         """Every key in :attr:`~object.__dict__`, in order.
 
         The keys :attr:`__keys__` records come first, in the order it records
@@ -597,7 +599,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
         recorded = set(order)
         return order + tuple(key for key in fields if key not in recorded)
 
-    def __hidden(self, key: 'str') -> 'bool':
+    def __hidden(self, key: str) -> bool:
         """Whether iteration, ``len()`` and :meth:`to_dict` leave ``key`` out.
 
         That is a bookkeeping attribute in :attr:`__builtin__`, or a dunder key
@@ -609,15 +611,15 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
         return (isinstance(key, str) and key.startswith('__') and key.endswith('__')
                 and key not in self.__included__)
 
-    def __setattr__(self, name: 'str', value: 'VT') -> 'NoReturn':
+    def __setattr__(self, name: str, value: VT) -> NoReturn:
         raise UnsupportedCall("can't set attribute")
 
-    def __delattr__(self, name: 'str') -> 'NoReturn':
+    def __delattr__(self, name: str) -> NoReturn:
         raise UnsupportedCall("can't delete attribute")
 
     @classmethod
-    def from_dict(cls, dict_: 'Optional[Mapping[str, VT] | Iterable[tuple[str, VT]]]' = None,
-                  **kwargs: 'VT') -> 'Self':
+    def from_dict(cls, dict_: Optional[Mapping[str, VT] | Iterable[tuple[str, VT]]] = None,
+                  **kwargs: VT) -> Self:
         r"""Create a new instance.
 
         * If ``dict_`` is present and has a ``.keys()`` method, then does:
@@ -668,7 +670,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
                         values[index] = (rkey, _rebuild(info_cls, rvalue))
         return self
 
-    def to_dict(self) -> 'OrderedMultiDict[str, VT]':
+    def to_dict(self) -> OrderedMultiDict[str, VT]:
         """Convert :class:`Info` into :obj:`dict`.
 
         The :obj:`dict` is an
@@ -749,7 +751,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
         return dict_
 
 
-def _ne(self: 'OrderedMultiDict[Any, Any]', other: 'object') -> 'bool':
+def _ne(self: OrderedMultiDict[Any, Any], other: object) -> bool:
     """``self != other``, as the negation of ``self == other``.
 
     The ``__ne__`` that :class:`_OrderedMultiDict` and :class:`OrderedMultiInfo`
@@ -788,38 +790,38 @@ class _OrderedMultiDict(OrderedMultiDict[KT, VT]):
     #: none for an export of a multi-mapping (:issue:`2003`).
     __excluded__ = ()  # type: Collection[str]
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Write the export as the :class:`~pcapkit.corekit.multidict.OrderedMultiDict`
         it is, with every pair.
 
         """
         return f'{OrderedMultiDict.__name__}({list(self.items(multi=True))!r})'
 
-    def copy(self) -> 'Self':
+    def copy(self) -> Self:
         """Return a shallow copy, with the same ``__excluded__``."""
         new = super().copy()
         new.__excluded__ = self.__excluded__
         return new
 
-    def deepcopy(self, memo: 'Optional[dict]' = None) -> 'Self':
+    def deepcopy(self, memo: Optional[dict] = None) -> Self:
         """Return a deep copy, with the same ``__excluded__``."""
         new = cast('Self', super().deepcopy(memo))
         new.__excluded__ = self.__excluded__
         return new
 
-    def __reduce_ex__(self, protocol: 'SupportsIndex') -> 'Any':
+    def __reduce_ex__(self, protocol: SupportsIndex) -> Any:
         return _restore_export, (type(self), list(self.items(multi=True)), list(self.__excluded__))
 
 
-def _restore_export(cls: 'Type[_OrderedMultiDict]', pairs: 'list[tuple[Any, Any]]',
-                    excluded: 'list[str]') -> '_OrderedMultiDict':
+def _restore_export(cls: Type[_OrderedMultiDict], pairs: list[tuple[Any, Any]],
+                    excluded: list[str]) -> _OrderedMultiDict:
     """Unpickle an :class:`_OrderedMultiDict`, with its ``__excluded__``."""
     new = cls(pairs)
     new.__excluded__ = excluded
     return new
 
 
-def _dump_excluded(info: 'Info') -> 'Collection[str]':
+def _dump_excluded(info: Info) -> Collection[str]:
     """Return the names of the keys of ``info`` the dumps leave out.
 
     Args:
@@ -877,7 +879,7 @@ class _MultiInfo(Info[VT], Generic[KT, VT]):
 
     """
 
-    def __new__(cls, *args: 'Any', **kwargs: 'Any') -> 'Self':  # pylint: disable=unused-argument
+    def __new__(cls, *args: Any, **kwargs: Any) -> Self:  # pylint: disable=unused-argument
         """Create the instance with the empty multi-mapping :meth:`__update__` adds to."""
         self = super().__new__(cls)
         # NOTE: the multi-mapping's own ``__init__``, after Info and Mapping in the
@@ -886,12 +888,12 @@ class _MultiInfo(Info[VT], Generic[KT, VT]):
             super(Info, self).__init__()  # pylint: disable=bad-super-call
         return self
 
-    def __init__(self, mapping: 'Optional[Mapping[Any, Any] | Iterable[tuple[Any, Any]]]' = None) -> 'None':  # pylint: disable=line-too-long,super-init-not-called
+    def __init__(self, mapping: Optional[Mapping[Any, Any] | Iterable[tuple[Any, Any]]] = None) -> None:  # pylint: disable=line-too-long,super-init-not-called
         self.__update__(mapping)
         self.__post_init__()
 
-    def __update__(self, dict_: 'Optional[Mapping[Any, Any] | Iterable[tuple[Any, Any]]]' = None,
-                   **kwargs: 'Any') -> 'None':
+    def __update__(self, dict_: Optional[Mapping[Any, Any] | Iterable[tuple[Any, Any]]] = None,
+                   **kwargs: Any) -> None:
         """Add every pair to the multi-mapping, so that a repeated key keeps every value.
 
         Args:
@@ -910,7 +912,7 @@ class _MultiInfo(Info[VT], Generic[KT, VT]):
                 super(Info, self).add(key, value)  # type: ignore[misc] # pylint: disable=bad-super-call,no-member
 
     @contextlib.contextmanager
-    def __writing(self) -> 'Iterator[None]':
+    def __writing(self) -> Iterator[None]:
         """Admit attribute writes, for the multi-mapping's own bookkeeping."""
         object.__setattr__(self, '_MultiInfo__open', True)
         try:
@@ -918,7 +920,7 @@ class _MultiInfo(Info[VT], Generic[KT, VT]):
         finally:
             object.__setattr__(self, '_MultiInfo__open', False)
 
-    def __getattr__(self, name: 'str') -> 'Any':
+    def __getattr__(self, name: str) -> Any:
         # NOTE: only reached for a name that is not a real attribute, so a key
         # named like a method is read by indexing instead, as for :class:`Info`.
         if not (name.startswith('__') and name.endswith('__')):
@@ -930,7 +932,7 @@ class _MultiInfo(Info[VT], Generic[KT, VT]):
         raise UnsupportedCall(f'{type(self).__name__!r} object has no attribute {name!r}',
                               quiet=True)
 
-    def __setattr__(self, name: 'str', value: 'Any') -> 'None':  # type: ignore[override]
+    def __setattr__(self, name: str, value: Any) -> None:  # type: ignore[override]
         """Admit an attribute write only while :meth:`__new__` or :meth:`__update__` is writing.
 
         Args:
@@ -945,7 +947,7 @@ class _MultiInfo(Info[VT], Generic[KT, VT]):
             raise UnsupportedCall("can't set attribute")
         object.__setattr__(self, name, value)
 
-    def _immutable(self, *args: 'Any', **kwargs: 'Any') -> 'NoReturn':
+    def _immutable(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise UnsupportedCall(f'{type(self).__name__!r} object is immutable')
 
     __setitem__ = __delitem__ = __ior__ = _immutable
@@ -992,14 +994,14 @@ class MultiInfo(ReduceToItems, _MultiInfo[KT, VT], MultiDict[KT, VT]):
     items = MultiDict.items  # type: ignore[assignment]
     get = MultiDict.get
 
-    def __eq__(self, other: 'object') -> 'bool':
+    def __eq__(self, other: object) -> bool:
         # NOTE: MultiDict's ``__eq__`` is dict's and disagrees with OrderedMultiDict's, so the
         # ordered side decides, as it does for a bare MultiDict, its subclass (#1484).
         if isinstance(other, OrderedMultiDict):
             return NotImplemented
         return MultiDict.__eq__(self, other)
 
-    def __ne__(self, other: 'object') -> 'bool':
+    def __ne__(self, other: object) -> bool:
         # NOTE: asks the ordered side's ``__eq__``, since Werkzeug's OrderedMultiDict
         # has no ``__ne__`` and dict's compares the internal storage.
         if isinstance(other, OrderedMultiDict):
@@ -1010,7 +1012,7 @@ class MultiInfo(ReduceToItems, _MultiInfo[KT, VT], MultiDict[KT, VT]):
             return result
         return not result
 
-    def to_dict(self, flat: 'Optional[bool]' = None) -> 'Any':
+    def to_dict(self, flat: Optional[bool] = None) -> Any:
         """Return the contents as a plain mapping.
 
         Args:
@@ -1026,7 +1028,7 @@ class MultiInfo(ReduceToItems, _MultiInfo[KT, VT], MultiDict[KT, VT]):
             return MultiDict(self)
         return MultiDict.to_dict(self, flat)  # type: ignore[call-overload]
 
-    def listvalues(self) -> 'Iterator[list[VT]]':
+    def listvalues(self) -> Iterator[list[VT]]:
         """Return an iterator of the :obj:`list` of all values of each key.
 
         Each :obj:`list` is a copy: :meth:`MultiDict.listvalues
@@ -1075,7 +1077,7 @@ class OrderedMultiInfo(_MultiInfo[KT, VT], OrderedMultiDict[KT, VT]):
     items = OrderedMultiDict.items  # type: ignore[assignment]
     get = OrderedMultiDict.get  # type: ignore[assignment]
 
-    def to_dict(self, flat: 'Optional[bool]' = None) -> 'Any':
+    def to_dict(self, flat: Optional[bool] = None) -> Any:
         """Return the contents as a plain mapping.
 
         Args:
@@ -1094,7 +1096,7 @@ class OrderedMultiInfo(_MultiInfo[KT, VT], OrderedMultiDict[KT, VT]):
         return OrderedMultiDict.to_dict(self, flat)  # type: ignore[call-overload]
 
 
-def _freeze(value: 'Any') -> 'Any':
+def _freeze(value: Any) -> Any:
     """Return ``value`` as stored in a finalised :class:`Info`.
 
     A :class:`~pcapkit.corekit.multidict.OrderedMultiDict` becomes an
@@ -1110,7 +1112,7 @@ def _freeze(value: 'Any') -> 'Any':
     return MultiInfo(value)
 
 
-def _rebuild(info_cls: 'Type[Info]', value: 'Any') -> 'Any':
+def _rebuild(info_cls: Type[Info], value: Any) -> Any:
     """Rebuild ``value`` into ``info_cls``, the class annotated for its key, unless it is one.
 
     A multi-mapping counts as a plain mapping here, even as the
@@ -1136,7 +1138,7 @@ _NESTED_CACHE = '__nested_types__'
 _NONE_TYPE = type(None)
 
 
-def _as_info_type(hint: 'Any') -> 'Optional[Type[Info]]':
+def _as_info_type(hint: Any) -> Optional[Type[Info]]:
     """Return the :class:`Info` subclass a resolved annotation names, if any.
 
     :data:`~typing.Optional` of a single :class:`Info` subclass counts as that
@@ -1181,7 +1183,7 @@ def _as_info_type(hint: 'Any') -> 'Optional[Type[Info]]':
         return None
 
 
-def _nested_info_types(cls: 'Type[Info]') -> 'dict[str, Type[Info]]':
+def _nested_info_types(cls: Type[Info]) -> dict[str, Type[Info]]:
     """Map the keys of ``cls`` annotated with an :class:`Info` subclass to it.
 
     It is :func:`_nested_types` less the multi-mapping classes
@@ -1208,7 +1210,7 @@ def _nested_info_types(cls: 'Type[Info]') -> 'dict[str, Type[Info]]':
     return nested
 
 
-def _nested_types(cls: 'Type[Info]') -> 'dict[str, Type[Info]]':
+def _nested_types(cls: Type[Info]) -> dict[str, Type[Info]]:
     """Map the keys of ``cls`` annotated with a class :meth:`Info.from_dict` rebuilds to it.
 
     Such a class is an :class:`Info`, :class:`MultiInfo` or
@@ -1266,7 +1268,7 @@ def _nested_types(cls: 'Type[Info]') -> 'dict[str, Type[Info]]':
     return nested
 
 
-def _resolve_nested_types(cls: 'Type[Info]') -> 'dict[str, Type[Info]]':
+def _resolve_nested_types(cls: Type[Info]) -> dict[str, Type[Info]]:
     """Work out what :func:`_nested_types` caches for ``cls``.
 
     Args:

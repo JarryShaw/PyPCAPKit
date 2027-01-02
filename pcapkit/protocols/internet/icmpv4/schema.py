@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for ICMP protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
@@ -62,7 +63,7 @@ if TYPE_CHECKING:
         ipv6: int
 
 
-def icmpv4_data_selector(pkt: 'dict[str, Any]') -> 'Field':
+def icmpv4_data_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`ICMPv4.data` field.
 
     Args:
@@ -89,17 +90,17 @@ class ICMPv4(Schema):
     """Header schema for ICMP packet."""
 
     #: ICMP type.
-    type: 'Enum_Type' = EnumField(length=1, namespace=Enum_Type)
+    type: Enum_Type = EnumField(length=1, namespace=Enum_Type)
     #: ICMP code.
-    code: 'int' = UInt8Field()
+    code: int = UInt8Field()
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Message body, selected by :attr:`type`.
-    data: 'ICMPv4Type' = SwitchField(selector=icmpv4_data_selector)
+    data: ICMPv4Type = SwitchField(selector=icmpv4_data_selector)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes',  # pylint: disable=super-init-not-called,redefined-builtin,unused-argument
-                     data: 'bytes | ICMPv4Type') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes,  # pylint: disable=super-init-not-called,redefined-builtin,unused-argument
+                     data: bytes | ICMPv4Type) -> None: ...  # pylint: disable=unused-argument
 
 
 class ICMPv4Type(EnumSchema[Enum_Type]):
@@ -113,10 +114,10 @@ class Unknown(ICMPv4Type):
     """Header schema for ICMP message of unknown type."""
 
     #: Message body.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -124,14 +125,14 @@ class Echo(ICMPv4Type, code=[Enum_Type.Echo, Enum_Type.Echo_Reply]):
     """Header schema for ICMP Echo Request/Reply message."""
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, id: int, seq: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -145,16 +146,16 @@ class DestinationUnreachable(ICMPv4Type, code=Enum_Type.Destination_Unreachable)
     """
 
     #: Unused.
-    unused: 'bytes' = PaddingField(length=1)
+    unused: bytes = PaddingField(length=1)
     #: Length attribute, in words.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Next-hop MTU under code 4 (:rfc:`1191#section-4`), unused otherwise.
-    unused_2: 'bytes' = PaddingField(length=2)
+    unused_2: bytes = PaddingField(length=2)
     #: Original datagram field, and the extension structure after it.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, unused: 'bytes', length: 'int', unused_2: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, unused: bytes, length: int, unused_2: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -166,12 +167,12 @@ class SourceQuench(ICMPv4Type, code=Enum_Type.Source_Quench):
     """
 
     #: Unused.
-    unused: 'bytes' = PaddingField(length=4)
+    unused: bytes = PaddingField(length=4)
     #: Internet header plus the first eight octets of the original datagram's payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, unused: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, unused: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -183,12 +184,12 @@ class Redirect(ICMPv4Type, code=Enum_Type.Redirect):
     """
 
     #: Gateway internet address.
-    gateway: 'IPv4Address' = IPv4AddressField()
+    gateway: IPv4Address = IPv4AddressField()
     #: Internet header plus the first eight octets of the original datagram's payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, gateway: 'IPv4Address | str | bytes | int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, gateway: IPv4Address | str | bytes | int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -200,16 +201,16 @@ class RouterAdvertisement(ICMPv4Type, code=Enum_Type.Router_Advertisement):
     """
 
     #: Number of router addresses.
-    num_addrs: 'int' = UInt8Field()
+    num_addrs: int = UInt8Field()
     #: Words of each router address entry.
-    entry_size: 'int' = UInt8Field()
+    entry_size: int = UInt8Field()
     #: Lifetime, in seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Router address entries, and the octets after them.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, num_addrs: 'int', entry_size: 'int', lifetime: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, num_addrs: int, entry_size: int, lifetime: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -221,12 +222,12 @@ class RouterSolicitation(ICMPv4Type, code=Enum_Type.Router_Solicitation):
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=4)
+    reserved: bytes = PaddingField(length=4)
     #: Octets after the reserved word.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, reserved: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -240,16 +241,16 @@ class TimeExceeded(ICMPv4Type, code=Enum_Type.Time_Exceeded):
     """
 
     #: Unused.
-    unused: 'bytes' = PaddingField(length=1)
+    unused: bytes = PaddingField(length=1)
     #: Length attribute, in words.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Unused.
-    unused_2: 'bytes' = PaddingField(length=2)
+    unused_2: bytes = PaddingField(length=2)
     #: Original datagram field, and the extension structure after it.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, unused: 'bytes', length: 'int', unused_2: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, unused: bytes, length: int, unused_2: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -263,16 +264,16 @@ class ParameterProblem(ICMPv4Type, code=Enum_Type.Parameter_Problem):
     """
 
     #: Pointer.
-    pointer: 'int' = UInt8Field()
+    pointer: int = UInt8Field()
     #: Length attribute, in words.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Unused.
-    unused: 'bytes' = PaddingField(length=2)
+    unused: bytes = PaddingField(length=2)
     #: Original datagram field, and the extension structure after it.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, pointer: 'int', length: 'int', unused: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, pointer: int, length: int, unused: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -284,21 +285,21 @@ class Timestamp(ICMPv4Type, code=[Enum_Type.Timestamp, Enum_Type.Timestamp_Reply
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Originate timestamp.
-    originate: 'int' = UInt32Field()
+    originate: int = UInt32Field()
     #: Receive timestamp.
-    receive: 'int' = UInt32Field()
+    receive: int = UInt32Field()
     #: Transmit timestamp.
-    transmit: 'int' = UInt32Field()
+    transmit: int = UInt32Field()
     #: Octets after the timestamps.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', originate: 'int', receive: 'int',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     transmit: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: int, seq: int, originate: int, receive: int,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     transmit: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -310,14 +311,14 @@ class Information(ICMPv4Type, code=[Enum_Type.Information_Request, Enum_Type.Inf
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Octets after the sequence number.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, id: int, seq: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -329,17 +330,17 @@ class AddressMask(ICMPv4Type, code=[Enum_Type.Address_Mask_Request, Enum_Type.Ad
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Address mask.
-    mask: 'IPv4Address' = IPv4AddressField()
+    mask: IPv4Address = IPv4AddressField()
     #: Octets after the address mask.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', mask: 'IPv4Address | str | bytes | int',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: int, seq: int, mask: IPv4Address | str | bytes | int,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -351,23 +352,23 @@ class Traceroute(ICMPv4Type, code=Enum_Type.Traceroute):
     """
 
     #: ID number.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Unused.
-    unused: 'bytes' = PaddingField(length=2)
+    unused: bytes = PaddingField(length=2)
     #: Outbound hop count.
-    outbound_hop: 'int' = UInt16Field()
+    outbound_hop: int = UInt16Field()
     #: Return hop count.
-    return_hop: 'int' = UInt16Field()
+    return_hop: int = UInt16Field()
     #: Output link speed.
-    output_link_speed: 'int' = UInt32Field()
+    output_link_speed: int = UInt32Field()
     #: Output link MTU.
-    output_link_mtu: 'int' = UInt32Field()
+    output_link_mtu: int = UInt32Field()
     #: Octets after the output link MTU.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', unused: 'bytes', outbound_hop: 'int', return_hop: 'int',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     output_link_speed: 'int', output_link_mtu: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: int, unused: bytes, outbound_hop: int, return_hop: int,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     output_link_speed: int, output_link_mtu: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -379,12 +380,12 @@ class DatagramConversionError(ICMPv4Type, code=Enum_Type.Datagram_Conversion_Err
     """
 
     #: Pointer to problem area.
-    pointer: 'int' = UInt32Field()
+    pointer: int = UInt32Field()
     #: Copy of the datagram that could not be converted.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, pointer: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, pointer: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -396,12 +397,12 @@ class WhereAreYou(ICMPv4Type, code=Enum_Type.IPv6_Where_Are_You):
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=4)
+    reserved: bytes = PaddingField(length=4)
     #: Extensions.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, reserved: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -413,14 +414,14 @@ class IAmHere(ICMPv4Type, code=Enum_Type.IPv6_I_Am_Here):
     """
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Lifetime, in hundredths of seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Extensions.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', lifetime: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, seq: int, lifetime: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -432,22 +433,22 @@ class MobileRegistrationRequest(ICMPv4Type, code=Enum_Type.Mobile_Registration_R
     """
 
     #: Unused.
-    unused: 'bytes' = PaddingField(length=2)
+    unused: bytes = PaddingField(length=2)
     #: Lifetime, in seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Identification.
-    identification: 'int' = UInt64Field()
+    identification: int = UInt64Field()
     #: Home agent.
-    home_agent: 'IPv6Address' = IPv6AddressField()
+    home_agent: IPv6Address = IPv6AddressField()
     #: Care-of address.
-    care_of_address: 'IPv6Address' = IPv6AddressField()
+    care_of_address: IPv6Address = IPv6AddressField()
     #: Extensions.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, unused: 'bytes', lifetime: 'int', identification: 'int',  # pylint: disable=super-init-not-called,unused-argument
-                     home_agent: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument
-                     care_of_address: 'IPv6Address | str | bytes | int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, unused: bytes, lifetime: int, identification: int,  # pylint: disable=super-init-not-called,unused-argument
+                     home_agent: IPv6Address | str | bytes | int,  # pylint: disable=unused-argument
+                     care_of_address: IPv6Address | str | bytes | int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -459,16 +460,16 @@ class MobileRegistrationReply(ICMPv4Type, code=Enum_Type.Mobile_Registration_Rep
     """
 
     #: Unused.
-    unused: 'bytes' = PaddingField(length=2)
+    unused: bytes = PaddingField(length=2)
     #: Lifetime, in seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Identification.
-    identification: 'int' = UInt64Field()
+    identification: int = UInt64Field()
     #: Extensions.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, unused: 'bytes', lifetime: 'int', identification: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, unused: bytes, lifetime: int, identification: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -480,14 +481,14 @@ class DomainNameRequest(ICMPv4Type, code=Enum_Type.Domain_Name_Request):
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Octets after the sequence number.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, id: int, seq: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -499,16 +500,16 @@ class DomainNameReply(ICMPv4Type, code=Enum_Type.Domain_Name_Reply):
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Time-to-live, in seconds, in two's complement.
-    ttl: 'int' = UInt32Field()
+    ttl: int = UInt32Field()
     #: Names.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', ttl: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, id: int, seq: int, ttl: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -520,19 +521,19 @@ class SKIP(ICMPv4Type, code=Enum_Type.SKIP):
     """
 
     #: Version and reserved bits.
-    version: 'SKIPVersion' = BitField(length=1, namespace={
+    version: SKIPVersion = BitField(length=1, namespace={
         'version': (0, 4),
         'reserved': (4, 4),
     })
     #: Protocol.
-    protocol: 'int' = UInt8Field()
+    protocol: int = UInt8Field()
     #: Port number.
-    port: 'int' = UInt16Field()
+    port: int = UInt16Field()
     #: Algorithm lists.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'SKIPVersion', protocol: 'int', port: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, version: SKIPVersion, protocol: int, port: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -544,14 +545,14 @@ class Photuris(ICMPv4Type, code=Enum_Type.Photuris):
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Pointer.
-    pointer: 'int' = UInt16Field()
+    pointer: int = UInt16Field()
     #: Original internet headers plus the first eight octets of the payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', pointer: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, reserved: bytes, pointer: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -564,14 +565,14 @@ class ExperimentalMobility(ICMPv4Type,
     """
 
     #: Subtype.
-    subtype: 'Enum_MobilitySubtype' = EnumField(length=1, namespace=Enum_MobilitySubtype)
+    subtype: Enum_MobilitySubtype = EnumField(length=1, namespace=Enum_MobilitySubtype)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=3)
+    reserved: bytes = PaddingField(length=3)
     #: Body, as the subtype lays it out.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, subtype: 'Enum_MobilitySubtype', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, subtype: Enum_MobilitySubtype, reserved: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -583,20 +584,20 @@ class ExtendedEchoRequest(ICMPv4Type, code=Enum_Type.Extended_Echo_Request):
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt8Field()
+    seq: int = UInt8Field()
     #: Reserved bits and L bit.
-    flags: 'ExtendedEchoRequestFlags' = BitField(length=1, namespace={
+    flags: ExtendedEchoRequestFlags = BitField(length=1, namespace={
         'reserved': (0, 7),
         'l': (7, 1),
     })
     #: Extension structure.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', flags: 'ExtendedEchoRequestFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: int, seq: int, flags: ExtendedEchoRequestFlags,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -608,11 +609,11 @@ class ExtendedEchoReply(ICMPv4Type, code=Enum_Type.Extended_Echo_Reply):
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt8Field()
+    seq: int = UInt8Field()
     #: State and flags.
-    flags: 'ExtendedEchoReplyFlags' = BitField(length=1, namespace={
+    flags: ExtendedEchoReplyFlags = BitField(length=1, namespace={
         'state': (0, 3),
         'reserved': (3, 2),
         'a': (5, 1),
@@ -620,8 +621,8 @@ class ExtendedEchoReply(ICMPv4Type, code=Enum_Type.Extended_Echo_Reply):
         'ipv6': (7, 1),
     })
     #: Octets after the second word.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', flags: 'ExtendedEchoReplyFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: int, seq: int, flags: ExtendedEchoReplyFlags,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument

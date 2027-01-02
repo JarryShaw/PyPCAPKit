@@ -7,6 +7,8 @@ read.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 __all__ = [
     'SNMP_INT32_MIN', 'SNMP_INT32_MAX', 'SNMP_UINT32_MAX', 'SNMP_UINT64_MAX', 'SNMP_MAX_BINDINGS',
     'SNMP_STRING_MAX', 'SNMP_ADDRESS_LENGTH', 'SNMP_OID_ARCS', 'SNMP_SIMPLE_SYNTAX', 'SNMP_NULL_SYNTAX',

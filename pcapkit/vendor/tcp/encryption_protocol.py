@@ -15,6 +15,7 @@ each value in hex, and the members keep it. The crawler of the MPTCP
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -32,7 +33,7 @@ class EncryptionProtocol(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tcp-parameters/tcp-encryption.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

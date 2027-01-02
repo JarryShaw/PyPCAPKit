@@ -9,6 +9,7 @@ which are used to store multiple mappings of the same key. The implementation
 is ported from `Werkzeug`_ 3.1.9, ``werkzeug/datastructures/structures.py``.
 
 """
+from __future__ import annotations
 
 import collections.abc as cabc
 import copy
@@ -44,11 +45,11 @@ class _omd_bucket(Generic[_KT, _VT]):
 
     __slots__ = ("prev", "key", "value", "next")
 
-    def __init__(self, omd: 'OrderedMultiDict[_KT, _VT]', key: '_KT', value: '_VT') -> 'None':
-        self.prev: 'Optional[_omd_bucket[_KT, _VT]]' = omd._last_bucket
-        self.key: '_KT' = key
-        self.value: '_VT' = value
-        self.next: 'Optional[_omd_bucket[_KT, _VT]]' = None
+    def __init__(self, omd: OrderedMultiDict[_KT, _VT], key: _KT, value: _VT) -> None:
+        self.prev: Optional[_omd_bucket[_KT, _VT]] = omd._last_bucket
+        self.key: _KT = key
+        self.value: _VT = value
+        self.next: Optional[_omd_bucket[_KT, _VT]] = None
 
         if omd._first_bucket is None:
             omd._first_bucket = self
@@ -56,7 +57,7 @@ class _omd_bucket(Generic[_KT, _VT]):
             omd._last_bucket.next = self
         omd._last_bucket = self
 
-    def unlink(self, omd: 'OrderedMultiDict[_KT, _VT]') -> 'None':
+    def unlink(self, omd: OrderedMultiDict[_KT, _VT]) -> None:
         if self.prev:
             self.prev.next = self.next
         if self.next:
@@ -70,7 +71,7 @@ class _omd_bucket(Generic[_KT, _VT]):
 class _Missing(ReduceToName):
     _name = '_missing'
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return "no value"
 
 
@@ -81,7 +82,7 @@ _missing = _Missing()
 ###############################################################################
 
 
-def iter_multi_items(mapping: 'MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]') -> 'Iterator[tuple[_KT, _VT]]':  # pylint: disable=line-too-long
+def iter_multi_items(mapping: MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]) -> Iterator[tuple[_KT, _VT]]:  # pylint: disable=line-too-long
     """Iterates over the items of a mapping yielding keys and values
     without dropping any from more complex structures.
     """
@@ -139,7 +140,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
                     or `None`.
     """
 
-    def __init__(self, mapping: 'Optional[MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]]' = None) -> 'None':  # pylint: disable=line-too-long
+    def __init__(self, mapping: Optional[MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]] = None) -> None:  # pylint: disable=line-too-long
         if mapping is None:
             super().__init__()
         elif isinstance(mapping, MultiDict):
@@ -164,22 +165,22 @@ class MultiDict(dict, Generic[_KT, _VT]):
                 tmp.setdefault(key, []).append(value)
             super().__init__(tmp)
 
-    def __getstate__(self) -> 'Any':
+    def __getstate__(self) -> Any:
         return dict(self.lists())
 
-    def __setstate__(self, value: 'Any') -> 'None':
+    def __setstate__(self, value: Any) -> None:
         super().clear()
         # NOTE: a dict, not pairs, as in __init__ (GraalPy, #1963).
         super().update(dict(value))
 
-    def __iter__(self) -> 'Iterator[_KT]':  # pylint: disable=useless-parent-delegation
+    def __iter__(self) -> Iterator[_KT]:  # pylint: disable=useless-parent-delegation
         # https://github.com/python/cpython/issues/87412
         # If __iter__ is not overridden, Python uses a fast path for dict(md),
         # taking the data directly and getting lists of values, rather than
         # calling __getitem__ and getting only the first value.
         return super().__iter__()
 
-    def __getitem__(self, key: '_KT') -> '_VT':
+    def __getitem__(self, key: _KT) -> _VT:
         """Return the first data value for this key;
         raises KeyError if not found.
 
@@ -193,7 +194,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
                 return lst[0]
         raise MissingKeyError(key, quiet=True)
 
-    def __setitem__(self, key: '_KT', value: '_VT') -> 'None':
+    def __setitem__(self, key: _KT, value: _VT) -> None:
         """Like :meth:`add` but removes an existing key first.
 
         :param key: the key for the value.
@@ -201,7 +202,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
         """
         super().__setitem__(key, [value])
 
-    def add(self, key: '_KT', value: '_VT') -> 'None':
+    def add(self, key: _KT, value: _VT) -> None:
         """Adds a new value for the key.
 
         :param key: the key for the value.
@@ -210,17 +211,17 @@ class MultiDict(dict, Generic[_KT, _VT]):
         super().setdefault(key, []).append(value)
 
     @overload
-    def get(self, key: '_KT') -> '_VT | _T': ...
+    def get(self, key: _KT) -> _VT | _T: ...
     @overload
-    def get(self, key: '_KT', default: '_VT | _T' = ...) -> '_VT | _T': ...
+    def get(self, key: _KT, default: _VT | _T = ...) -> _VT | _T: ...
 
-    def get(self, key: '_KT', default: '_VT | _T' = None) -> '_VT | _T':  # type: ignore[assignment]
+    def get(self, key: _KT, default: _VT | _T = None) -> _VT | _T:  # type: ignore[assignment]
         try:
             return self[key]
         except MissingKeyError:
             return default
 
-    def getlist(self, key: '_KT') -> 'list[_VT]':
+    def getlist(self, key: _KT) -> list[_VT]:
         """Return the list of items for a given key. If that key is not in the
         `MultiDict`, the return value will be an empty list.
 
@@ -233,7 +234,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
             return []
         return list(rv)
 
-    def setlist(self, key: '_KT', new_list: 'Iterable[_VT]') -> 'None':
+    def setlist(self, key: _KT, new_list: Iterable[_VT]) -> None:
         """Remove the old values for a key and add new ones.  Note that the list
         you pass the values in will be shallow-copied before it is inserted in
         the dictionary.
@@ -252,11 +253,11 @@ class MultiDict(dict, Generic[_KT, _VT]):
         super().__setitem__(key, list(new_list))
 
     @overload  # type: ignore[override]
-    def setdefault(self, key: '_KT') -> 'None': ...
+    def setdefault(self, key: _KT) -> None: ...
     @overload
-    def setdefault(self, key: '_KT', default: '_VT') -> '_VT': ...
+    def setdefault(self, key: _KT, default: _VT) -> _VT: ...
 
-    def setdefault(self, key: '_KT', default: 'Optional[_VT]' = None) -> 'Optional[_VT]':
+    def setdefault(self, key: _KT, default: Optional[_VT] = None) -> Optional[_VT]:
         """Returns the value for the key if it is in the dict, otherwise it
         returns `default` and sets that value for `key`.
 
@@ -269,7 +270,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
 
         return self[key]
 
-    def setlistdefault(self, key: '_KT', default_list: 'Optional[Iterable[_VT]]' = None) -> 'list[_VT]':
+    def setlistdefault(self, key: _KT, default_list: Optional[Iterable[_VT]] = None) -> list[_VT]:
         """Like `setdefault` but sets multiple values.  The list returned
         is not a copy, but the list that is actually used internally.  This
         means that you can put new values into the dict by appending items
@@ -291,14 +292,14 @@ class MultiDict(dict, Generic[_KT, _VT]):
 
         return super().__getitem__(key)
 
-    def items(self, multi: 'bool' = False) -> 'Iterable[tuple[_KT, _VT]]':  # type: ignore[override]
+    def items(self, multi: bool = False) -> Iterable[tuple[_KT, _VT]]:  # type: ignore[override]
         """Return an iterator of ``(key, value)`` pairs.
 
         :param multi: If set to `True` the iterator returned will have a pair
                       for each value of each key.  Otherwise it will only
                       contain pairs for the first value of each key.
         """
-        values: 'list[_VT]'
+        values: list[_VT]
 
         for key, values in super().items():
             if multi:
@@ -307,22 +308,22 @@ class MultiDict(dict, Generic[_KT, _VT]):
             else:
                 yield key, values[0]
 
-    def lists(self) -> 'Iterable[tuple[_KT, list[_VT]]]':
+    def lists(self) -> Iterable[tuple[_KT, list[_VT]]]:
         """Return a iterator of ``(key, values)`` pairs, where values is the list
         of all values associated with the key."""
-        values: 'list[_VT]'
+        values: list[_VT]
 
         for key, values in super().items():
             yield key, list(values)
 
-    def values(self) -> 'Iterable[_VT]':  # type: ignore[override]
+    def values(self) -> Iterable[_VT]:  # type: ignore[override]
         """Returns an iterator of the first value on every key's value list."""
-        values: 'list[_VT]'
+        values: list[_VT]
 
         for values in super().values():
             yield values[0]
 
-    def listvalues(self) -> 'Iterable[list[_VT]]':
+    def listvalues(self) -> Iterable[list[_VT]]:
         """Return an iterator of all values associated with a key.  Zipping
         :meth:`keys` and this is the same as calling :meth:`lists`:
 
@@ -332,20 +333,20 @@ class MultiDict(dict, Generic[_KT, _VT]):
         """
         return super().values()
 
-    def copy(self) -> 'Self':
+    def copy(self) -> Self:
         """Return a shallow copy of this object."""
         return self.__class__(self)
 
-    def deepcopy(self, memo: 'Any' = None) -> 'Self':
+    def deepcopy(self, memo: Any = None) -> Self:
         """Return a deep copy of this object."""
         return self.__class__(copy.deepcopy(self.to_dict(flat=False), memo))
 
     @overload
-    def to_dict(self, flat: 'Literal[True]' = ...) -> 'dict[_KT, _VT]': ...
+    def to_dict(self, flat: Literal[True] = ...) -> dict[_KT, _VT]: ...
     @overload
-    def to_dict(self, flat: 'Literal[False]') -> 'dict[_KT, list[_VT]]': ...
+    def to_dict(self, flat: Literal[False]) -> dict[_KT, list[_VT]]: ...
 
-    def to_dict(self, flat: 'bool' = True) -> 'dict[_KT, _VT] | dict[_KT, list[_VT]]':
+    def to_dict(self, flat: bool = True) -> dict[_KT, _VT] | dict[_KT, list[_VT]]:
         """Return the contents as regular dict.  If `flat` is `True` the
         returned dict will only have the first item present, if `flat` is
         `False` all values will be returned as lists.
@@ -359,7 +360,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
             return dict(self.items())
         return dict(self.lists())
 
-    def update(self, mapping: 'MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]') -> 'None':  # type: ignore[override] # pylint: disable=line-too-long
+    def update(self, mapping: MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]) -> None:  # type: ignore[override] # pylint: disable=line-too-long
         """update() extends rather than replaces existing key lists:
 
         >>> a = MultiDict({'x': 1})
@@ -380,7 +381,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
         for key, value in iter_multi_items(mapping):
             self.add(key, value)
 
-    def __or__(self, other: 'Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]]') -> 'MultiDict[_KT, _VT]':  # type: ignore[override] # pylint: disable=line-too-long
+    def __or__(self, other: Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]]) -> MultiDict[_KT, _VT]:  # type: ignore[override] # pylint: disable=line-too-long
         if not isinstance(other, cabc.Mapping):
             return NotImplemented
 
@@ -388,7 +389,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
         rv.update(other)
         return rv
 
-    def __ior__(self, other: 'Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]') -> 'Self':  # type: ignore[override] # pylint: disable=line-too-long
+    def __ior__(self, other: Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]) -> Self:  # type: ignore[override] # pylint: disable=line-too-long
         if not isinstance(other, (cabc.Mapping, cabc.Iterable)):
             return NotImplemented
 
@@ -396,13 +397,13 @@ class MultiDict(dict, Generic[_KT, _VT]):
         return self
 
     @overload
-    def pop(self, key: '_KT') -> '_VT': ...
+    def pop(self, key: _KT) -> _VT: ...
     @overload
-    def pop(self, key: '_KT', default: '_VT') -> '_VT': ...  # pylint: disable=arguments-differ
+    def pop(self, key: _KT, default: _VT) -> _VT: ...  # pylint: disable=arguments-differ
     @overload
-    def pop(self, key: '_KT', default: '_T') -> '_VT | _T': ...  # pylint: disable=arguments-differ
+    def pop(self, key: _KT, default: _T) -> _VT | _T: ...  # pylint: disable=arguments-differ
 
-    def pop(self, key: '_KT', default: '_VT | _T' = _missing) -> '_VT | _T':  # type: ignore[assignment]
+    def pop(self, key: _KT, default: _VT | _T = _missing) -> _VT | _T:  # type: ignore[assignment]
         """Pop the first item for a list on the dict.  Afterwards the
         key is removed from the dict, so additional values are discarded:
 
@@ -416,7 +417,7 @@ class MultiDict(dict, Generic[_KT, _VT]):
         :param default: if provided the value to return if the key was
                         not in the dictionary.
         """
-        lst: 'list[_VT]'
+        lst: list[_VT]
 
         try:
             lst = super().pop(key)
@@ -431,9 +432,9 @@ class MultiDict(dict, Generic[_KT, _VT]):
 
             raise MissingKeyError(key) from None
 
-    def popitem(self) -> 'tuple[_KT, _VT]':
+    def popitem(self) -> tuple[_KT, _VT]:
         """Pop an item from the dict."""
-        item: 'tuple[_KT, list[_VT]]'
+        item: tuple[_KT, list[_VT]]
 
         try:
             item = super().popitem()
@@ -445,26 +446,26 @@ class MultiDict(dict, Generic[_KT, _VT]):
         except KeyError as e:
             raise MissingKeyError(e.args[0]) from None
 
-    def poplist(self, key: '_KT') -> 'list[_VT]':
+    def poplist(self, key: _KT) -> list[_VT]:
         """Pop the list for a key from the dict.  If the key is not in the dict
         an empty list is returned.
         """
         return super().pop(key, [])
 
-    def popitemlist(self) -> 'tuple[_KT, list[_VT]]':
+    def popitemlist(self) -> tuple[_KT, list[_VT]]:
         """Pop a ``(key, list)`` tuple from the dict."""
         try:
             return super().popitem()
         except KeyError as e:
             raise MissingKeyError(e.args[0]) from None
 
-    def __copy__(self) -> 'Self':
+    def __copy__(self) -> Self:
         return self.copy()
 
-    def __deepcopy__(self, memo: 'Any') -> 'Self':
+    def __deepcopy__(self, memo: Any) -> Self:
         return self.deepcopy(memo=memo)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f"{type(self).__name__}({list(self.items(multi=True))!r})"
 
 
@@ -484,14 +485,14 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
        the internal bucket objects are exposed.
     """
 
-    def __init__(self, mapping: 'Optional[MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]]' = None) -> 'None':  # pylint: disable=line-too-long
+    def __init__(self, mapping: Optional[MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]] = None) -> None:  # pylint: disable=line-too-long
         super().__init__()
-        self._first_bucket: 'Optional[_omd_bucket[_KT, _VT]]' = None
-        self._last_bucket: 'Optional[_omd_bucket[_KT, _VT]]' = None
+        self._first_bucket: Optional[_omd_bucket[_KT, _VT]] = None
+        self._last_bucket: Optional[_omd_bucket[_KT, _VT]] = None
         if mapping is not None:
             self.update(mapping)
 
-    def __eq__(self, other: 'object') -> 'bool':
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, MultiDict):
             return NotImplemented
         if isinstance(other, OrderedMultiDict):
@@ -518,7 +519,7 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
 
     __hash__ = None  # type: ignore[assignment]
 
-    def deepcopy(self, memo: 'Optional[dict]' = None) -> 'OrderedMultiDict[_KT, _VT]':
+    def deepcopy(self, memo: Optional[dict] = None) -> OrderedMultiDict[_KT, _VT]:
         """Return a deep copy of this object.
 
         Notes:
@@ -535,37 +536,37 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
         """
         return self.__class__(copy.deepcopy(list(self.items(multi=True)), memo=memo))
 
-    def __getstate__(self) -> 'Any':
+    def __getstate__(self) -> Any:
         return list(self.items(multi=True))
 
-    def __setstate__(self, values: 'Any') -> 'None':
+    def __setstate__(self, values: Any) -> None:
         self.clear()
 
         for key, value in values:
             self.add(key, value)
 
-    def __getitem__(self, key: '_KT') -> '_VT':
+    def __getitem__(self, key: _KT) -> _VT:
         if key in self:
             return dict.__getitem__(self, key)[0].value
         raise MissingKeyError(key, quiet=True)
 
-    def __setitem__(self, key: '_KT', value: '_VT') -> 'None':
+    def __setitem__(self, key: _KT, value: _VT) -> None:
         self.poplist(key)
         self.add(key, value)
 
-    def __delitem__(self, key: '_KT') -> 'None':
+    def __delitem__(self, key: _KT) -> None:
         self.pop(key)
 
-    def keys(self) -> 'Iterable[_KT]':  # type: ignore[override]
+    def keys(self) -> Iterable[_KT]:  # type: ignore[override]
         return (key for key, _ in self.items())
 
-    def __iter__(self) -> 'Iterator[_KT]':
+    def __iter__(self) -> Iterator[_KT]:
         return iter(self.keys())
 
-    def values(self) -> 'Iterable[_VT]':  # type: ignore[override]
+    def values(self) -> Iterable[_VT]:  # type: ignore[override]
         return (value for key, value in self.items())
 
-    def items(self, multi: 'bool' = False) -> 'Iterable[tuple[_KT, _VT]]':  # type: ignore[override]
+    def items(self, multi: bool = False) -> Iterable[tuple[_KT, _VT]]:  # type: ignore[override]
         ptr = self._first_bucket
         if multi:
             while ptr is not None:
@@ -579,7 +580,7 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
                     yield ptr.key, ptr.value
                 ptr = ptr.next
 
-    def lists(self) -> 'Iterable[tuple[_KT, list[_VT]]]':
+    def lists(self) -> Iterable[tuple[_KT, list[_VT]]]:
         returned_keys = set()
         ptr = self._first_bucket
         while ptr is not None:
@@ -588,15 +589,15 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
                 returned_keys.add(ptr.key)
             ptr = ptr.next
 
-    def listvalues(self) -> 'Iterable[list[_VT]]':
+    def listvalues(self) -> Iterable[list[_VT]]:
         for _key, values in self.lists():
             yield values
 
-    def add(self, key: '_KT', value: '_VT') -> 'None':
+    def add(self, key: _KT, value: _VT) -> None:
         dict.setdefault(self, key, []).append(_omd_bucket(self, key, value))
 
-    def getlist(self, key: '_KT') -> 'list[_VT]':
-        rv: 'list[_omd_bucket[_KT, _VT]]'
+    def getlist(self, key: _KT) -> list[_VT]:
+        rv: list[_omd_bucket[_KT, _VT]]
 
         try:
             rv = dict.__getitem__(self, key)
@@ -604,33 +605,33 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
             return []
         return [x.value for x in rv]
 
-    def setlist(self, key: '_KT', new_list: 'Iterable[_VT]') -> 'None':
+    def setlist(self, key: _KT, new_list: Iterable[_VT]) -> None:
         self.poplist(key)
         for value in new_list:
             self.add(key, value)
 
-    def setlistdefault(self, key: 'Any', default_list: 'Any' = None) -> 'NoReturn':
+    def setlistdefault(self, key: Any, default_list: Any = None) -> NoReturn:
         raise UnsupportedCall("setlistdefault is unsupported for ordered multi dicts")
 
-    def update(self, mapping: 'MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]') -> 'None':  # type: ignore[override] # pylint: disable=line-too-long
+    def update(self, mapping: MultiDict[_KT, _VT] | Mapping[_KT, _VT | list[_VT] | tuple[_VT, ...] | set[_VT]] | Iterable[tuple[_KT, _VT]]) -> None:  # type: ignore[override] # pylint: disable=line-too-long
         for key, value in iter_multi_items(mapping):
             self.add(key, value)
 
-    def poplist(self, key: '_KT') -> 'list[_VT]':
-        buckets: 'Iterable[_omd_bucket[_KT, _VT]]' = dict.pop(self, key, [])
+    def poplist(self, key: _KT) -> list[_VT]:
+        buckets: Iterable[_omd_bucket[_KT, _VT]] = dict.pop(self, key, [])
         for bucket in buckets:
             bucket.unlink(self)
         return [x.value for x in buckets]
 
     @overload
-    def pop(self, key: '_KT') -> '_VT': ...
+    def pop(self, key: _KT) -> _VT: ...
     @overload
-    def pop(self, key: '_KT', default: '_VT') -> '_VT': ...  # pylint: disable=arguments-differ
+    def pop(self, key: _KT, default: _VT) -> _VT: ...  # pylint: disable=arguments-differ
     @overload
-    def pop(self, key: '_KT', default: '_T') -> '_VT | _T': ...  # pylint: disable=arguments-differ
+    def pop(self, key: _KT, default: _T) -> _VT | _T: ...  # pylint: disable=arguments-differ
 
-    def pop(self, key: '_KT', default: '_VT | _T' = _missing) -> '_VT | _T':  # type: ignore[assignment]
-        buckets: 'list[_omd_bucket[_KT, _VT]]'
+    def pop(self, key: _KT, default: _VT | _T = _missing) -> _VT | _T:  # type: ignore[assignment]
+        buckets: list[_omd_bucket[_KT, _VT]]
 
         try:
             buckets = dict.pop(self, key)
@@ -645,9 +646,9 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
 
         return buckets[0].value
 
-    def popitem(self) -> 'tuple[_KT, _VT]':
-        key: '_KT'
-        buckets: 'list[_omd_bucket[_KT, _VT]]'
+    def popitem(self) -> tuple[_KT, _VT]:
+        key: _KT
+        buckets: list[_omd_bucket[_KT, _VT]]
 
         try:
             key, buckets = dict.popitem(self)
@@ -659,9 +660,9 @@ class OrderedMultiDict(ReduceToItems, MultiDict[_KT, _VT]):
 
         return key, buckets[0].value
 
-    def popitemlist(self) -> 'tuple[_KT, list[_VT]]':
-        key: '_KT'
-        buckets: 'list[_omd_bucket[_KT, _VT]]'
+    def popitemlist(self) -> tuple[_KT, list[_VT]]:
+        key: _KT
+        buckets: list[_omd_bucket[_KT, _VT]]
 
         try:
             key, buckets = dict.popitem(self)

@@ -9,6 +9,8 @@ and the padding their verdicts give.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
@@ -35,7 +37,7 @@ MIMIC_PADDING = RuleSet(
 )
 
 
-def _pad_odd(octets: 'bytes', high: 'int') -> 'bytes':
+def _pad_odd(octets: bytes, high: int) -> bytes:
     """``octets``, an odd count, with the last padded as an engine pads it: as
     ``0xFF`` and the octet less one from ``high``, its verdict at
     :data:`MIMIC_PADDING`, and as a zero and the octet below it."""

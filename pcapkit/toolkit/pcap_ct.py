@@ -25,6 +25,8 @@
    other.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.foundation.engines.pcap_ct import PCAP_CT
@@ -56,7 +58,7 @@ _NO_DISSECTION = ("'pcap-ct' is a libpcap binding and performs no protocol "
                   "dissection, so there is no protocol layer to read")
 
 
-def packet2chain(packet: 'bytes', *, data_link: 'Enum_LinkType') -> 'str':
+def packet2chain(packet: bytes, *, data_link: Enum_LinkType) -> str:
     """Fetch pcap-ct packet protocol chain.
 
     Args:
@@ -74,8 +76,8 @@ def packet2chain(packet: 'bytes', *, data_link: 'Enum_LinkType') -> 'str':
     return f'{data_link.name}:Raw'
 
 
-def packet2dict(packet: 'bytes', timestamp: 'float', *,
-                data_link: 'Enum_LinkType') -> 'dict[str, Any]':
+def packet2dict(packet: bytes, timestamp: float, *,
+                data_link: Enum_LinkType) -> dict[str, Any]:
     """Convert pcap-ct packet into :obj:`dict`.
 
     Args:
@@ -101,8 +103,8 @@ def packet2dict(packet: 'bytes', timestamp: 'float', *,
     }
 
 
-def ipv4_reassembly(packet: 'bytes', timestamp: 'float', *, data_link: 'Enum_LinkType',
-                    count: 'int' = -1) -> 'IP_Packet[IPv4Address] | None':
+def ipv4_reassembly(packet: bytes, timestamp: float, *, data_link: Enum_LinkType,
+                    count: int = -1) -> IP_Packet[IPv4Address] | None:
     """Make data for IPv4 reassembly.
 
     Args:
@@ -123,8 +125,8 @@ def ipv4_reassembly(packet: 'bytes', timestamp: 'float', *, data_link: 'Enum_Lin
     raise UnsupportedCall(f'{_ENGINE}: IPv4 reassembly is not supported: {_NO_DISSECTION}')
 
 
-def ipv6_reassembly(packet: 'bytes', timestamp: 'float', *, data_link: 'Enum_LinkType',
-                    count: 'int' = -1) -> 'IP_Packet[IPv6Address] | None':
+def ipv6_reassembly(packet: bytes, timestamp: float, *, data_link: Enum_LinkType,
+                    count: int = -1) -> IP_Packet[IPv6Address] | None:
     """Make data for IPv6 reassembly.
 
     Args:
@@ -145,8 +147,8 @@ def ipv6_reassembly(packet: 'bytes', timestamp: 'float', *, data_link: 'Enum_Lin
     raise UnsupportedCall(f'{_ENGINE}: IPv6 reassembly is not supported: {_NO_DISSECTION}')
 
 
-def tcp_reassembly(packet: 'bytes', timestamp: 'float', *, data_link: 'Enum_LinkType',
-                   count: 'int' = -1) -> 'TCP_Packet | None':
+def tcp_reassembly(packet: bytes, timestamp: float, *, data_link: Enum_LinkType,
+                   count: int = -1) -> TCP_Packet | None:
     """Make data for TCP reassembly.
 
     Args:
@@ -167,8 +169,8 @@ def tcp_reassembly(packet: 'bytes', timestamp: 'float', *, data_link: 'Enum_Link
     raise UnsupportedCall(f'{_ENGINE}: TCP reassembly is not supported: {_NO_DISSECTION}')
 
 
-def tcp_traceflow(packet: 'bytes', timestamp: 'float', *, data_link: 'Enum_LinkType',
-                  count: 'int' = -1) -> 'TF_TCP_Packet | None':
+def tcp_traceflow(packet: bytes, timestamp: float, *, data_link: Enum_LinkType,
+                  count: int = -1) -> TF_TCP_Packet | None:
     """Trace packet flow for TCP.
 
     Args:

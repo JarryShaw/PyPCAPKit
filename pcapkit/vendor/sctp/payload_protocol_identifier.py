@@ -8,6 +8,7 @@ This module contains the vendor crawler for **SCTP Payload Protocol Identifiers*
 which is automatically generating :class:`pcapkit.const.sctp.payload_protocol_identifier.PayloadProtocolIdentifier`.
 
 """
+from __future__ import annotations
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.vendor.default import Vendor

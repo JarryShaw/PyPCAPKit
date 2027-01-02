@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from __future__ import annotations
+
 import contextvars
 import decimal
 import enum
@@ -170,8 +172,8 @@ if sys.version_info < (3, 11):
     # The keywords 3.11's ``decimal.localcontext`` takes, each an attribute of the copy.
     _CONTEXT_ATTRIBUTES = frozenset({'prec', 'Emin', 'Emax', 'capitals', 'clamp', 'rounding', 'flags', 'traps'})
 
-    def localcontext(ctx: 'decimal.Context | None' = None,
-                     **kwargs: 'Any') -> 'AbstractContextManager[decimal.Context]':
+    def localcontext(ctx: decimal.Context | None = None,
+                     **kwargs: Any) -> AbstractContextManager[decimal.Context]:
         """:func:`decimal.localcontext` for 3.10, taking 3.11's keyword attributes (:issue:`4493`).
 
         Args:
@@ -212,7 +214,7 @@ else:
 
 # 3.10's ``BaseException`` has no ``add_note`` (#4493).
 if sys.version_info < (3, 11):
-    def add_note(exc: 'BaseException', note: 'str') -> 'None':
+    def add_note(exc: BaseException, note: str) -> None:
         """:meth:`BaseException.add_note` for 3.10, called as ``add_note(exc, note)`` (:issue:`4493`).
 
         Args:
@@ -250,15 +252,15 @@ if sys.version_info < (3, 14):
 
         __slots__ = ('_var', '_token')
 
-        def __init__(self, var: 'contextvars.ContextVar[_T]', value: '_T') -> 'None':
+        def __init__(self, var: contextvars.ContextVar[_T], value: _T) -> None:
             self._var = var
             self._token = var.set(value)
 
-        def __enter__(self) -> 'contextvars.Token[_T]':
+        def __enter__(self) -> contextvars.Token[_T]:
             return self._token
 
-        def __exit__(self, exc_type: 'type[BaseException] | None', exc_value: 'BaseException | None',
-                     traceback: 'TracebackType | None') -> 'None':
+        def __exit__(self, exc_type: type[BaseException] | None, exc_value: BaseException | None,
+                     traceback: TracebackType | None) -> None:
             self._var.reset(self._token)
 else:
     scoped_set = contextvars.ContextVar.set

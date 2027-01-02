@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -18,12 +19,12 @@ class T2(Protocol):
     """Data model for T2 PDU."""
 
     #: Application Identifier.
-    aid: 'int'
+    aid: int
 
     if TYPE_CHECKING:
         #: Source Port, present only under Application Identifier ``0x41``.
-        srcport: 'int'
+        srcport: int
         #: Destination Port, present only under Application Identifier ``0x41``.
-        dstport: 'int'
+        dstport: int
 
-        def __init__(self, aid: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, aid: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

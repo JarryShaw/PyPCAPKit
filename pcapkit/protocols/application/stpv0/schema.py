@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for STP Configuration and TCN BPDUs"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def stp_config_body(packet: 'dict[str, Any]') -> 'bool':
+def stp_config_body(packet: dict[str, Any]) -> bool:
     """Whether the BPDU is a Configuration BPDU, whose 31 octets follow the BPDU Type.
 
     Args:
@@ -42,35 +43,35 @@ class STPv0(Schema):
     """
 
     #: Protocol Identifier, zero.
-    pid: 'int' = UInt16Field(default=0)
+    pid: int = UInt16Field(default=0)
     #: Protocol Version Identifier.
-    version: 'Enum_ProtocolVersion' = EnumField(length=1, namespace=Enum_ProtocolVersion)
+    version: Enum_ProtocolVersion = EnumField(length=1, namespace=Enum_ProtocolVersion)
     #: BPDU Type.
-    type: 'Enum_BPDUType' = EnumField(length=1, namespace=Enum_BPDUType)
+    type: Enum_BPDUType = EnumField(length=1, namespace=Enum_BPDUType)
     #: Flags.
-    flags: 'Optional[int]' = ConditionalField(UInt8Field(default=0), stp_config_body)
+    flags: Optional[int] = ConditionalField(UInt8Field(default=0), stp_config_body)
     #: Root Identifier.
-    root_id: 'Optional[bytes]' = ConditionalField(BytesField(length=8, default=bytes(8)), stp_config_body)
+    root_id: Optional[bytes] = ConditionalField(BytesField(length=8, default=bytes(8)), stp_config_body)
     #: Root Path Cost.
-    root_path_cost: 'Optional[int]' = ConditionalField(UInt32Field(default=0), stp_config_body)
+    root_path_cost: Optional[int] = ConditionalField(UInt32Field(default=0), stp_config_body)
     #: Bridge Identifier.
-    bridge_id: 'Optional[bytes]' = ConditionalField(BytesField(length=8, default=bytes(8)), stp_config_body)
+    bridge_id: Optional[bytes] = ConditionalField(BytesField(length=8, default=bytes(8)), stp_config_body)
     #: Port Identifier.
-    port_id: 'Optional[int]' = ConditionalField(UInt16Field(default=0), stp_config_body)
+    port_id: Optional[int] = ConditionalField(UInt16Field(default=0), stp_config_body)
     #: Message Age, in units of 1/256 of a second.
-    message_age: 'Optional[int]' = ConditionalField(UInt16Field(default=0), stp_config_body)
+    message_age: Optional[int] = ConditionalField(UInt16Field(default=0), stp_config_body)
     #: Max Age, in units of 1/256 of a second.
-    max_age: 'Optional[int]' = ConditionalField(UInt16Field(default=0), stp_config_body)
+    max_age: Optional[int] = ConditionalField(UInt16Field(default=0), stp_config_body)
     #: Hello Time, in units of 1/256 of a second.
-    hello_time: 'Optional[int]' = ConditionalField(UInt16Field(default=0), stp_config_body)
+    hello_time: Optional[int] = ConditionalField(UInt16Field(default=0), stp_config_body)
     #: Forward Delay, in units of 1/256 of a second.
-    forward_delay: 'Optional[int]' = ConditionalField(UInt16Field(default=0), stp_config_body)
+    forward_delay: Optional[int] = ConditionalField(UInt16Field(default=0), stp_config_body)
     #: Octets past the BPDU, which it does not define.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, pid: 'int', version: 'Enum_ProtocolVersion | int', type: 'Enum_BPDUType | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     flags: 'Optional[int]', root_id: 'Optional[bytes]', root_path_cost: 'Optional[int]',
-                     bridge_id: 'Optional[bytes]', port_id: 'Optional[int]', message_age: 'Optional[int]',
-                     max_age: 'Optional[int]', hello_time: 'Optional[int]', forward_delay: 'Optional[int]',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, pid: int, version: Enum_ProtocolVersion | int, type: Enum_BPDUType | int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     flags: Optional[int], root_id: Optional[bytes], root_path_cost: Optional[int],
+                     bridge_id: Optional[bytes], port_id: Optional[int], message_age: Optional[int],
+                     max_age: Optional[int], hello_time: Optional[int], forward_delay: Optional[int],
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

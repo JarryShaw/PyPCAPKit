@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Dual Stack MIPv6 (DSMIPv6) IPv4 Ho
 which is automatically generating :class:`pcapkit.const.mh.dsmipv6_home_address.DSMIPv6HomeAddress`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class DSMIPv6HomeAddress(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/dsmipv6-home-address-option.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

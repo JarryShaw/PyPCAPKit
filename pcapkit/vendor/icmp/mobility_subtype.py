@@ -16,6 +16,7 @@ lists no range, so a value it does not list resolves as ``Unassigned``.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 import io
@@ -37,7 +38,7 @@ class MobilitySubtype(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ex-mobility-subtypes/ex-mobility-subtypes-1.csv'
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Fetch CSV file, its value column first.
 
         IANA's export puts a subtype's protocol or message before its value, the
@@ -57,7 +58,7 @@ class MobilitySubtype(Vendor):
             [code, name, *rest] for name, code, *rest in csv.reader(super().request(text)))
         return super().request(file.getvalue())
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

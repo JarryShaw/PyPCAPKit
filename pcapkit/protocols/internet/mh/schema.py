@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for mobility header"""
+from __future__ import annotations
 
 import datetime
 from typing import TYPE_CHECKING, cast
@@ -142,122 +143,122 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
     class BindingUpdateMessageFlags(TypedDict):
         """Flags for :attr:`BindingUpdateMessage.flags`."""
 
-        A: 'int'
-        H: 'int'
-        L: 'int'
-        K: 'int'
-        M: 'int'
-        R: 'int'
-        P: 'int'
-        F: 'int'
-        T: 'int'
-        B: 'int'
-        S: 'int'
-        D: 'int'
-        reserved: 'int'
+        A: int
+        H: int
+        L: int
+        K: int
+        M: int
+        R: int
+        P: int
+        F: int
+        T: int
+        B: int
+        S: int
+        D: int
+        reserved: int
 
     class BindingAcknowledgementMessageFlags(TypedDict):
         """Flags for :attr:`BindingAcknowledgementMessage.flags`."""
 
-        K: 'int'
-        R: 'int'
-        P: 'int'
-        T: 'int'
-        B: 'int'
-        S: 'int'
-        D: 'int'
-        reserved: 'int'
+        K: int
+        R: int
+        P: int
+        T: int
+        B: int
+        S: int
+        D: int
+        reserved: int
 
     class FastBindingUpdateMessageFlags(TypedDict):
         """Flags for :attr:`FastBindingUpdateMessage.flags`."""
 
-        A: 'int'
-        H: 'int'
-        L: 'int'
-        K: 'int'
-        reserved: 'int'
+        A: int
+        H: int
+        L: int
+        K: int
+        reserved: int
 
     class FastBindingAcknowledgmentMessageFlags(TypedDict):
         """Flags for :attr:`FastBindingAcknowledgmentMessage.flags`."""
 
-        K: 'int'
-        reserved: 'int'
+        K: int
+        reserved: int
 
     class HandoverInitiateMessageFlags(TypedDict):
         """Flags for :attr:`HandoverInitiateMessage.flags`."""
 
-        S: 'int'
-        U: 'int'
-        P: 'int'
-        F: 'int'
-        reserved: 'int'
+        S: int
+        U: int
+        P: int
+        F: int
+        reserved: int
 
     class HandoverAcknowledgeMessageFlags(TypedDict):
         """Flags for :attr:`HandoverAcknowledgeMessage.flags`."""
 
-        U: 'int'
-        P: 'int'
-        F: 'int'
-        reserved: 'int'
+        U: int
+        P: int
+        F: int
+        reserved: int
 
     class HeartbeatMessageFlags(TypedDict):
         """Flags for :attr:`HeartbeatMessage.flags`."""
 
-        U: 'int'
-        R: 'int'
-        reserved: 'int'
+        U: int
+        R: int
+        reserved: int
 
     class FixedPointTimestamp(TypedDict):
         """Fixed-point timestamp of :attr:`TimestampOption.timestamp`."""
 
-        seconds: 'int'
-        fraction: 'int'
+        seconds: int
+        fraction: int
 
     class BindingRevocationMessageFlags(TypedDict):
         """Flags for :attr:`BindingRevocationMessage.flags`."""
 
-        P: 'int'
-        V: 'int'
-        G: 'int'
-        reserved: 'int'
+        P: int
+        V: int
+        G: int
+        reserved: int
 
     class LocalizedRoutingAcknowledgmentMessageFlags(TypedDict):
         """Flags for :attr:`LocalizedRoutingAcknowledgmentMessage.flags`."""
 
-        U: 'int'
-        reserved: 'int'
+        U: int
+        reserved: int
 
     class FlowBindingMessageFlags(TypedDict):
         """Flags for :attr:`FlowBindingMessage.flags`."""
 
-        A: 'int'
-        reserved: 'int'
+        A: int
+        reserved: int
 
     class UpdateNotificationMessageFlags(TypedDict):
         """Flags for :attr:`UpdateNotificationMessage.flags`."""
 
-        A: 'int'
-        D: 'int'
-        reserved: 'int'
+        A: int
+        D: int
+        reserved: int
 
     class SubscriptionResponseMessageFlags(TypedDict):
         """Flags for :attr:`SubscriptionResponseMessage.flags`."""
 
-        I: 'int'
-        reserved: 'int'
+        I: int
+        reserved: int
 
     class DNSUpdateOptionFlags(TypedDict):
         """Flags for :attr:`DNSUpdateOption.flags`."""
 
-        R: 'int'
-        reserved: 'int'
+        R: int
+        reserved: int
 
     class IPv4HomeAddressOptionFlags(TypedDict):
         """Prefix length and flags of :attr:`IPv4HomeAddressOption.flags`."""
 
-        prefix_length: 'int'
-        P: 'int'
-        reserved: 'int'
+        prefix_length: int
+        P: int
+        reserved: int
 
     class PrefixLengthOnly(TypedDict):
         """Prefix length packed alone in its own word, as in
@@ -265,89 +266,89 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         :attr:`IPv4HomeAddressRequestOption.flags` and
         :attr:`IPv4HomeAddressReplyOption.flags`."""
 
-        prefix_length: 'int'
-        reserved: 'int'
+        prefix_length: int
+        reserved: int
 
     class NATDetectionOptionFlags(TypedDict):
         """Flags for :attr:`NATDetectionOption.flags`."""
 
-        F: 'int'
-        reserved: 'int'
+        F: int
+        reserved: int
 
     class IPv4DHCPSupportModeOptionFlags(TypedDict):
         """Flags for :attr:`IPv4DHCPSupportModeOption.flags`."""
 
-        S: 'int'
-        reserved: 'int'
+        S: int
+        reserved: int
 
     class RedirectOptionFlags(TypedDict):
         """Flags for :attr:`RedirectOption.flags`."""
 
-        K: 'int'
-        N: 'int'
-        reserved: 'int'
+        K: int
+        N: int
+        reserved: int
 
     class BindingIdentifierOptionFlags(TypedDict):
         """Flag and priority of :attr:`BindingIdentifierOption.flags`."""
 
-        H: 'int'
-        BID_PRI: 'int'
+        H: int
+        BID_PRI: int
 
     class TransientBindingOptionFlags(TypedDict):
         """Flags for :attr:`TransientBindingOption.flags`."""
 
-        L: 'int'
-        reserved: 'int'
+        L: int
+        reserved: int
 
     class ModeFlagOnly(TypedDict):
         """A lone ``M`` mode flag, as in
         :attr:`DynamicIPMulticastSelectorOption.flags` and
         :attr:`IPv4TrafficOffloadSelectorOption.flags`."""
 
-        M: 'int'
-        reserved: 'int'
+        M: int
+        reserved: int
 
     class DelegatedMNPOptionFlags(TypedDict):
         """Flags for :attr:`DelegatedMNPOption.flags`."""
 
-        V: 'int'
-        reserved: 'int'
+        V: int
+        reserved: int
 
     class MAGMultipathBindingOptionFlags(TypedDict):
         """Flags for :attr:`MAGMultipathBindingOption.flags`."""
 
-        B: 'int'
-        O: 'int'
-        reserved: 'int'
+        B: int
+        O: int
+        reserved: int
 
     class ANINetworkIdentifierFlags(TypedDict):
         """Flags for :attr:`ANINetworkIdentifierSuboption.flags`."""
 
-        E: 'int'
-        reserved: 'int'
+        E: int
+        reserved: int
 
     class GeoLocationDegrees(TypedDict):
         """Latitude and longitude of :attr:`ANIGeoLocationSuboption.location`."""
 
-        latitude: 'int'
-        longitude: 'int'
+        latitude: int
+        longitude: int
 
     class SessionBitRateFlags(TypedDict):
         """Flags for :attr:`PerSessionBitRateAttribute.flags`."""
 
-        S: 'int'
-        E: 'int'
-        reserved: 'int'
+        S: int
+        E: int
+        reserved: int
 
     class AllocationRetentionPriorityFields(TypedDict):
         """Priority fields of :attr:`AllocationRetentionPriorityAttribute.priority`."""
 
-        PL: 'int'
-        PC: 'int'
-        PV: 'int'
+        PL: int
+        PC: int
+        PV: int
 
 
-def mh_data_selector(pkt: 'dict[str, Any]') -> 'Field':
+def mh_data_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`MH.data` field.
 
     Args:
@@ -372,7 +373,7 @@ def mh_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     return MessageField(length=length, schema=schema)
 
 
-def mn_id_selector(pkt: 'dict[str, Any]') -> 'Field':
+def mn_id_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`MNIDOption.identifier` field.
 
     Args:
@@ -391,7 +392,7 @@ def mn_id_selector(pkt: 'dict[str, Any]') -> 'Field':
     return BytesField(length=pkt['length'] - 1)
 
 
-def pad_opt_data_len(pkt: 'dict[str, Any]') -> 'int':
+def pad_opt_data_len(pkt: dict[str, Any]) -> int:
     """Return the length of the padding data of a padding option.
 
     Args:
@@ -424,7 +425,7 @@ def pad_opt_data_len(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def pad_subopt_data_len(pkt: 'dict[str, Any]') -> 'int':
+def pad_subopt_data_len(pkt: dict[str, Any]) -> int:
     """Return the length of the padding data of a flow identification padding
     sub-option.
 
@@ -448,7 +449,7 @@ def pad_subopt_data_len(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def bid_address_selector(pkt: 'dict[str, Any]') -> 'Field':
+def bid_address_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`BindingIdentifierOption.address` field.
 
     Args:
@@ -469,7 +470,7 @@ def bid_address_selector(pkt: 'dict[str, Any]') -> 'Field':
     return BytesField(length=max(length - 4, 0))
 
 
-def lma_address_selector(pkt: 'dict[str, Any]') -> 'Field':
+def lma_address_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`LMAAddressOption.address` field.
 
     Args:
@@ -489,7 +490,7 @@ def lma_address_selector(pkt: 'dict[str, Any]') -> 'Field':
     return BytesField(length=max(length - 2, 0))
 
 
-def target_coa_selector(pkt: 'dict[str, Any]') -> 'Field':
+def target_coa_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`TargetCareofAddressSuboption.address` field.
 
     Args:
@@ -509,7 +510,7 @@ def target_coa_selector(pkt: 'dict[str, Any]') -> 'Field':
     return BytesField(length=max(length - 2, 0))
 
 
-def dmnp_prefix_selector(pkt: 'dict[str, Any]') -> 'Field':
+def dmnp_prefix_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`DelegatedMNPOption.prefix` field.
 
     Args:
@@ -527,7 +528,7 @@ def dmnp_prefix_selector(pkt: 'dict[str, Any]') -> 'Field':
     return IPv6AddressField()
 
 
-def lma_user_plane_selector(pkt: 'dict[str, Any]') -> 'Field':
+def lma_user_plane_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`LMAUserPlaneAddressOption.address` field.
 
     Args:
@@ -549,7 +550,7 @@ def lma_user_plane_selector(pkt: 'dict[str, Any]') -> 'Field':
     return BytesField(length=max(length - 2, 0))
 
 
-def br_code_selector(pkt: 'dict[str, Any]') -> 'Field':
+def br_code_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`BindingRevocationMessage.code` field.
 
     Args:
@@ -568,7 +569,7 @@ def br_code_selector(pkt: 'dict[str, Any]') -> 'Field':
     return EnumField(length=1, namespace=Enum_RevocationTrigger)
 
 
-def fb_code_selector(pkt: 'dict[str, Any]') -> 'Field':
+def fb_code_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`FlowBindingMessage.code` field.
 
     Args:
@@ -587,7 +588,7 @@ def fb_code_selector(pkt: 'dict[str, Any]') -> 'Field':
     return EnumField(length=1, namespace=Enum_FlowBindingIndicationTrigger)
 
 
-def option_length(option: 'Schema') -> 'int':
+def option_length(option: Schema) -> int:
     """Return the octets a mobility option takes, as its ``Option Length`` declares them.
 
     Args:
@@ -618,7 +619,7 @@ def option_length(option: 'Schema') -> 'int':
     return length + 2
 
 
-def fid_suboption_length(suboption: 'Schema') -> 'int':
+def fid_suboption_length(suboption: Schema) -> int:
     """Return the octets a flow identification sub-option takes, as its length declares them.
 
     Args:
@@ -639,7 +640,7 @@ def fid_suboption_length(suboption: 'Schema') -> 'int':
     return cast('int', suboption['length']) + 2
 
 
-def suboption_length(suboption: 'Schema') -> 'int':
+def suboption_length(suboption: Schema) -> int:
     """Return the octets a sub-option or attribute takes, as its length declares them.
 
     Args:
@@ -672,24 +673,24 @@ class MH(Schema):
     """
 
     #: Next header.
-    next: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    next: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Header length.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: MH type.
-    type: 'Enum_Packet' = EnumField(length=1, namespace=Enum_Packet)
+    type: Enum_Packet = EnumField(length=1, namespace=Enum_Packet)
     #: Reserved.
-    reserved: 'int' = UInt8Field(default=0)
+    reserved: int = UInt8Field(default=0)
     #: Checksum.
-    chksum: 'bytes' = BytesField(length=2)
+    chksum: bytes = BytesField(length=2)
     #: Message data.
-    data: 'Packet' = SwitchField(selector=mh_data_selector)
+    data: Packet = SwitchField(selector=mh_data_selector)
     #: Payload.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'Enum_TransType | int', length: 'int', type: 'Enum_Packet | int',
-                     reserved: 'int', chksum: 'bytes', data: 'Packet | bytes',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, next: Enum_TransType | int, length: int, type: Enum_Packet | int,
+                     reserved: int, chksum: bytes, data: Packet | bytes,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...
 
 
 class Option(EnumSchema[Enum_Option]):
@@ -698,15 +699,15 @@ class Option(EnumSchema[Enum_Option]):
     __default__ = lambda: UnassignedOption
 
     #: Option type.
-    type: 'Enum_Option' = EnumField(length=1, namespace=Enum_Option)
+    type: Enum_Option = EnumField(length=1, namespace=Enum_Option)
     #: Option length (excl. type and length fields), conditional in case of
     #: ``Pad1`` option.
-    length: 'int' = ConditionalField(
+    length: int = ConditionalField(
         UInt8Field(default=0),
         lambda pkt: pkt['type'] != Enum_Option.Pad1,
     )
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Option':
+    def post_process(self, packet: dict[str, Any]) -> Option:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -727,10 +728,10 @@ class UnassignedOption(Option):
     """Header schema for unassigned MH options."""
 
     #: Option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -749,10 +750,10 @@ class PadOption(Option, code=[Enum_Option.Pad1,
     """
 
     #: Option data.
-    data: 'bytes' = PaddingField(length=pad_opt_data_len)
+    data: bytes = PaddingField(length=pad_opt_data_len)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -768,10 +769,10 @@ class BindingRefreshAdviceOption(Option, code=Enum_Option.Binding_Refresh_Advice
     """
 
     #: Refresh interval. One time unit is 4 seconds [:rfc:`6275#section-6.2.4`].
-    interval: 'int' = UInt16Field()
+    interval: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', interval: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, interval: int) -> None: ...
 
 
 @schema_final
@@ -779,10 +780,10 @@ class AlternateCareofAddressOption(Option, code=Enum_Option.Alternate_Care_of_Ad
     """Header schema for MH alternate care-of address options."""
 
     #: Alternate care-of address.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', address: 'IPv6Address | str | bytes | int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, address: IPv6Address | str | bytes | int) -> None: ...
 
 
 @schema_final
@@ -790,12 +791,12 @@ class NonceIndicesOption(Option, code=Enum_Option.Nonce_Indices):
     """Header schema for MH nonce indices options."""
 
     #: Home nonce index.
-    home: 'int' = UInt16Field()
+    home: int = UInt16Field()
     #: Care-of nonce index.
-    careof: 'int' = UInt16Field()
+    careof: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', home: 'int', careof: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, home: int, careof: int) -> None: ...
 
 
 @schema_final
@@ -812,10 +813,10 @@ class AuthorizationDataOption(Option, code=Enum_Option.Authorization_Data):
     """
 
     #: Authenticator.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -823,14 +824,14 @@ class MobileNetworkPrefixOption(Option, code=Enum_Option.Mobile_Network_Prefix_O
     """Header schema for MH mobile network prefix options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Mobile network prefix.
-    prefix: 'IPv6Address' = IPv6AddressField()
+    prefix: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', prefix_length: 'int', prefix: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, prefix_length: int, prefix: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -838,12 +839,12 @@ class LinkLayerAddressOption(Option, code=Enum_Option.Mobility_Header_Link_Layer
     """Header schema for MH link-layer address (MH-LLA) options."""
 
     #: Option code.
-    code: 'Enum_LLACode' = EnumField(length=1, namespace=Enum_LLACode)
+    code: Enum_LLACode = EnumField(length=1, namespace=Enum_LLACode)
     #: Link-layer address (LLA).
-    lla: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 1)
+    lla: bytes = BytesField(length=lambda pkt: pkt['length'] - 1)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', code: 'Enum_LLACode', lla: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, code: Enum_LLACode, lla: bytes) -> None: ...
 
 
 @schema_final
@@ -851,14 +852,14 @@ class MNIDOption(Option, code=Enum_Option.MN_ID_OPTION_TYPE):
     """Header schema for MH mobile node identifier (MNID) options."""
 
     #: Subtype.
-    subtype: 'Enum_MNIDSubtype' = EnumField(length=1, namespace=Enum_MNIDSubtype)
+    subtype: Enum_MNIDSubtype = EnumField(length=1, namespace=Enum_MNIDSubtype)
     #: Identifier.
-    identifier: 'bytes | str | IPv6Address' = SwitchField(selector=mn_id_selector)
+    identifier: bytes | str | IPv6Address = SwitchField(selector=mn_id_selector)
 
     if TYPE_CHECKING:
         # NOTE: Deliberately no ``int``: the maker accepts one but converts it first, so this
         # stub names only what the schema can hold, and none of its fields packs an ``int``.
-        def __init__(self, type: 'Enum_Option', length: 'int', subtype: 'Enum_MNIDSubtype', identifier: 'bytes | str | IPv6Address') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, subtype: Enum_MNIDSubtype, identifier: bytes | str | IPv6Address) -> None: ...
 
 
 @schema_final
@@ -866,14 +867,14 @@ class AuthOption(Option, code=Enum_Option.AUTH_OPTION_TYPE):
     """Header schema for Mobility Message Authentication options."""
 
     #: Subtype.
-    subtype: 'Enum_AuthSubtype' = EnumField(length=1, namespace=Enum_AuthSubtype)
+    subtype: Enum_AuthSubtype = EnumField(length=1, namespace=Enum_AuthSubtype)
     #: Mobility SPI.
-    spi: 'int' = UInt32Field()
+    spi: int = UInt32Field()
     #: Authentication data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 5)
+    data: bytes = BytesField(length=lambda pkt: pkt['length'] - 5)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', subtype: 'Enum_AuthSubtype', spi: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, subtype: Enum_AuthSubtype, spi: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -881,11 +882,11 @@ class MesgIDOption(Option, code=Enum_Option.MESG_ID_OPTION_TYPE):
     """Header schema for Mobility Message Replay Protection options."""
 
     #: Timestamp (seconds since January 1st, 1900, see :rfc:`1305`).
-    seconds: 'int' = UInt32Field()
+    seconds: int = UInt32Field()
     #: Timestamp fractions (1/2**32 seconds per unit, see :rfc:`1305`).
-    fraction: 'int' = UInt32Field()
+    fraction: int = UInt32Field()
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'MesgIDOption':
+    def post_process(self, packet: dict[str, Any]) -> MesgIDOption:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -910,9 +911,9 @@ class MesgIDOption(Option, code=Enum_Option.MESG_ID_OPTION_TYPE):
 
     if TYPE_CHECKING:
         #: Timestamp interval (since UNIX-epoch).
-        timestamp: 'dt_type'
+        timestamp: dt_type
 
-        def __init__(self, type: 'Enum_Option', length: 'int', seconds: 'int', fraction: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, seconds: int, fraction: int) -> None: ...
 
 
 @schema_final
@@ -920,7 +921,7 @@ class CGAParametersRequestOption(Option, code=Enum_Option.CGA_Parameters_Request
     """Header schema for CGA Parameters Request options."""
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int) -> None: ...
 
 
 @schema_final
@@ -928,13 +929,13 @@ class CGAParametersOption(Option, code=Enum_Option.CGA_Parameters):
     """Header schema for CGA Parameters options."""
 
     #: CGA parameters, see :rfc:`3972`.
-    parameters: 'list[CGAParameter]' = ListField(
+    parameters: list[CGAParameter] = ListField(
         length=lambda pkt: pkt['length'],
         item_type=SchemaField(schema=CGAParameter),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', parameters: 'list[CGAParameter | bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, parameters: list[CGAParameter | bytes]) -> None: ...
 
 
 @schema_final
@@ -942,10 +943,10 @@ class SignatureOption(Option, code=Enum_Option.Signature):
     """Header schema for MH Signature options."""
 
     #: Signature.
-    signature: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    signature: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', signature: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, signature: bytes) -> None: ...
 
 
 @schema_final
@@ -953,10 +954,10 @@ class PermanentHomeKeygenTokenOption(Option, code=Enum_Option.Permanent_Home_Key
     """Header schema for Permanent Home Keygen Token options."""
 
     #: Permanent home keygen token.
-    token: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    token: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', token: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, token: bytes) -> None: ...
 
 
 @schema_final
@@ -964,7 +965,7 @@ class CareofTestInitOption(Option, code=Enum_Option.Care_of_Test_Init):
     """Header schema for MH Care-of Test Init options."""
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int) -> None: ...
 
 
 @schema_final
@@ -972,10 +973,10 @@ class CareofTestOption(Option, code=Enum_Option.Care_of_Test):
     """Header schema for MH Care-of Test options."""
 
     #: Care-of keygen token.
-    token: 'bytes' = BytesField(length=8)
+    token: bytes = BytesField(length=8)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', token: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, token: bytes) -> None: ...
 
 
 @schema_final
@@ -983,10 +984,10 @@ class ExperimentalMobilityOption(Option, code=Enum_Option.Experimental_Mobility_
     """Header schema for MH Experimental Mobility options."""
 
     #: Experimental data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1005,12 +1006,12 @@ class BADFOption(Option, code=Enum_Option.Binding_Authorization_Data_for_FMIPv6)
 
     #: Security parameter index. ``0`` is reserved for authenticators computed
     #: using SEND-based handover keys.
-    spi: 'int' = UInt32Field()
+    spi: int = UInt32Field()
     #: Authenticator.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', spi: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, spi: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1033,15 +1034,15 @@ class IPv6AddressPrefixOption(Option, code=Enum_Option.Mobility_Header_IPv6_Addr
 
     #: Option code, see
     #: :class:`pcapkit.protocols.internet.mh.protocol.IPv6AddressPrefixCode`.
-    code: 'int' = UInt8Field()
+    code: int = UInt8Field()
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: IPv6 address/prefix.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', code: 'int', prefix_length: 'int',
-                     address: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, code: int, prefix_length: int,
+                     address: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1049,18 +1050,18 @@ class DNSUpdateOption(Option, code=Enum_Option.DNS_UPDATE_TYPE):
     """Header schema for MH DNS-UPDATE-TYPE options."""
 
     #: Status.
-    status: 'Enum_DNSStatusCode' = EnumField(length=1, namespace=Enum_DNSStatusCode)
+    status: Enum_DNSStatusCode = EnumField(length=1, namespace=Enum_DNSStatusCode)
     #: Flags.
-    flags: 'DNSUpdateOptionFlags' = BitField(length=1, namespace={
+    flags: DNSUpdateOptionFlags = BitField(length=1, namespace={
         'R': (0, 1),
         'reserved': (1, 7),
     })
     #: Mobile node identity, in FQDN form.
-    identity: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    identity: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', status: 'Enum_DNSStatusCode',
-                     flags: 'DNSUpdateOptionFlags', identity: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, status: Enum_DNSStatusCode,
+                     flags: DNSUpdateOptionFlags, identity: bytes) -> None: ...
 
 
 @schema_final
@@ -1068,15 +1069,15 @@ class VendorSpecificOption(Option, code=Enum_Option.Vendor_Specific_Mobility_Opt
     """Header schema for MH Vendor Specific mobility options."""
 
     #: Vendor ID, an SMI Network Management Private Enterprise Number.
-    vendor: 'int' = UInt32Field()
+    vendor: int = UInt32Field()
     #: Vendor-administered sub-type.
-    subtype: 'int' = UInt8Field()
+    subtype: int = UInt8Field()
     #: Vendor-specific data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 5)
+    data: bytes = BytesField(length=lambda pkt: pkt['length'] - 5)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', vendor: 'int', subtype: 'int',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, vendor: int, subtype: int,
+                     data: bytes) -> None: ...
 
 
 @schema_final
@@ -1084,10 +1085,10 @@ class ServiceSelectionOption(Option, code=Enum_Option.Service_Selection_Mobility
     """Header schema for MH Service Selection mobility options."""
 
     #: Service identifier.
-    identifier: 'str' = StringField(length=lambda pkt: pkt['length'])
+    identifier: str = StringField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', identifier: 'str | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, identifier: str | bytes) -> None: ...
 
 
 @schema_final
@@ -1095,15 +1096,15 @@ class HomeNetworkPrefixOption(Option, code=Enum_Option.Home_Network_Prefix_Optio
     """Header schema for MH Home Network Prefix options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Home network prefix.
-    prefix: 'IPv6Address' = IPv6AddressField()
+    prefix: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', prefix_length: 'int',
-                     prefix: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, prefix_length: int,
+                     prefix: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1111,12 +1112,12 @@ class HandoffIndicatorOption(Option, code=Enum_Option.Handoff_Indicator_Option):
     """Header schema for MH Handoff Indicator options."""
 
     #: Reserved.
-    reserved: 'int' = UInt8Field(default=0)
+    reserved: int = UInt8Field(default=0)
     #: Handoff indicator.
-    hi: 'Enum_HandoffType' = EnumField(length=1, namespace=Enum_HandoffType)
+    hi: Enum_HandoffType = EnumField(length=1, namespace=Enum_HandoffType)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'int', hi: 'Enum_HandoffType') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: int, hi: Enum_HandoffType) -> None: ...
 
 
 @schema_final
@@ -1124,12 +1125,12 @@ class AccessTechnologyTypeOption(Option, code=Enum_Option.Access_Technology_Type
     """Header schema for MH Access Technology Type options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Access technology type.
-    att: 'Enum_AccessType' = EnumField(length=1, namespace=Enum_AccessType)
+    att: Enum_AccessType = EnumField(length=1, namespace=Enum_AccessType)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', att: 'Enum_AccessType') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, att: Enum_AccessType) -> None: ...
 
 
 @schema_final
@@ -1137,12 +1138,12 @@ class MNLLIdentifierOption(Option, code=Enum_Option.Mobile_Node_Link_layer_Ident
     """Header schema for MH Mobile Node Link-layer Identifier options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Link-layer identifier.
-    lli: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    lli: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', lli: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, lli: bytes) -> None: ...
 
 
 @schema_final
@@ -1150,11 +1151,11 @@ class LinkLocalAddressOption(Option, code=Enum_Option.Link_local_Address_Option)
     """Header schema for MH Link-local Address options."""
 
     #: Link-local address.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     address: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     address: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1176,14 +1177,14 @@ class TimestampOption(Option, code=Enum_Option.Timestamp_Option):
 
     #: Timestamp, as the 48-bit second count and 16-bit fraction of
     #: :rfc:`5213#section-8.8`.
-    timestamp: 'FixedPointTimestamp' = BitField(length=8, namespace={
+    timestamp: FixedPointTimestamp = BitField(length=8, namespace={
         'seconds': (0, 48),
         'fraction': (48, 16),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     timestamp: 'FixedPointTimestamp') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     timestamp: FixedPointTimestamp) -> None: ...
 
 
 @schema_final
@@ -1191,10 +1192,10 @@ class RestartCounterOption(Option, code=Enum_Option.Restart_Counter):
     """Header schema for MH Restart Counter options."""
 
     #: Restart counter.
-    counter: 'int' = UInt32Field()
+    counter: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', counter: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, counter: int) -> None: ...
 
 
 @schema_final
@@ -1203,17 +1204,17 @@ class IPv4HomeAddressOption(Option, code=Enum_Option.IPv4_Home_Address):
 
     #: Prefix length and flags. :rfc:`5555#section-3.1.1` packs the 6-bit
     #: ``Prefix-len``, the ``P`` flag and 9 reserved bits into one 16-bit word.
-    flags: 'IPv4HomeAddressOptionFlags' = BitField(length=2, namespace={
+    flags: IPv4HomeAddressOptionFlags = BitField(length=2, namespace={
         'prefix_length': (0, 6),
         'P': (6, 1),
         'reserved': (7, 9),
     })
     #: IPv4 home address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', flags: 'IPv4HomeAddressOptionFlags',
-                     address: 'IPv4Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, flags: IPv4HomeAddressOptionFlags,
+                     address: IPv4Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1221,19 +1222,19 @@ class IPv4AddressAcknowledgementOption(Option, code=Enum_Option.IPv4_Address_Ack
     """Header schema for MH IPv4 Address Acknowledgement options."""
 
     #: Status.
-    status: 'Enum_DSMIPv6HomeAddress' = EnumField(length=1, namespace=Enum_DSMIPv6HomeAddress)
+    status: Enum_DSMIPv6HomeAddress = EnumField(length=1, namespace=Enum_DSMIPv6HomeAddress)
     #: Prefix length, with 2 reserved bits below it.
-    flags: 'PrefixLengthOnly' = BitField(length=1, namespace={
+    flags: PrefixLengthOnly = BitField(length=1, namespace={
         'prefix_length': (0, 6),
         'reserved': (6, 2),
     })
     #: IPv4 home address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', status: 'Enum_DSMIPv6HomeAddress',
-                     flags: 'PrefixLengthOnly',
-                     address: 'IPv4Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, status: Enum_DSMIPv6HomeAddress,
+                     flags: PrefixLengthOnly,
+                     address: IPv4Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1241,16 +1242,16 @@ class NATDetectionOption(Option, code=Enum_Option.NAT_Detection):
     """Header schema for MH NAT Detection options."""
 
     #: Flags.
-    flags: 'NATDetectionOptionFlags' = BitField(length=2, namespace={
+    flags: NATDetectionOptionFlags = BitField(length=2, namespace={
         'F': (0, 1),
         'reserved': (1, 15),
     })
     #: Suggested NAT binding refresh time, in seconds.
-    refresh: 'int' = UInt32Field()
+    refresh: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', flags: 'NATDetectionOptionFlags',
-                     refresh: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, flags: NATDetectionOptionFlags,
+                     refresh: int) -> None: ...
 
 
 @schema_final
@@ -1258,13 +1259,13 @@ class IPv4CareofAddressOption(Option, code=Enum_Option.IPv4_Care_of_Address):
     """Header schema for MH IPv4 Care-of Address options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: IPv4 care-of address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     reserved: 'bytes', address: 'IPv4Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     reserved: bytes, address: IPv4Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1280,16 +1281,16 @@ class GREKeyOption(Option, code=Enum_Option.GRE_Key_Option):
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: GRE key identifier, carried only when the option length is 6.
-    key: 'Optional[int]' = ConditionalField(
+    key: Optional[int] = ConditionalField(
         UInt32Field(default=0),
         lambda pkt: pkt['length'] >= 6,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     reserved: 'bytes', key: 'Optional[int]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     reserved: bytes, key: Optional[int]) -> None: ...
 
 
 @schema_final
@@ -1309,24 +1310,24 @@ class BindingIdentifierOption(Option, code=Enum_Option.Binding_Identifier):
     """
 
     #: Binding identifier.
-    bid: 'int' = UInt16Field()
+    bid: int = UInt16Field()
     #: Status, overriding the message status for this binding alone.
-    status: 'Enum_StatusCode' = EnumField(length=1, namespace=Enum_StatusCode)
+    status: Enum_StatusCode = EnumField(length=1, namespace=Enum_StatusCode)
     #: Simultaneous home and foreign binding flag, and binding priority.
-    flags: 'BindingIdentifierOptionFlags' = BitField(length=1, namespace={
+    flags: BindingIdentifierOptionFlags = BitField(length=1, namespace={
         'H': (0, 1),
         'BID_PRI': (1, 7),
     })
     #: Care-of address, absent for an option length of 4.
-    address: 'Optional[IPv4Address | IPv6Address | bytes]' = ConditionalField(
+    address: Optional[IPv4Address | IPv6Address | bytes] = ConditionalField(
         SwitchField(selector=bid_address_selector),
         lambda pkt: pkt['length'] > 4,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', bid: 'int',
-                     status: 'Enum_StatusCode', flags: 'BindingIdentifierOptionFlags',
-                     address: 'Optional[IPv4Address | IPv6Address | bytes | int | str]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, bid: int,
+                     status: Enum_StatusCode, flags: BindingIdentifierOptionFlags,
+                     address: Optional[IPv4Address | IPv6Address | bytes | int | str]) -> None: ...
 
 
 @schema_final
@@ -1334,16 +1335,16 @@ class IPv4HomeAddressRequestOption(Option, code=Enum_Option.IPv4_Home_Address_Re
     """Header schema for MH IPv4 Home Address Request options."""
 
     #: Prefix length, with 10 reserved bits below it.
-    flags: 'PrefixLengthOnly' = BitField(length=2, namespace={
+    flags: PrefixLengthOnly = BitField(length=2, namespace={
         'prefix_length': (0, 6),
         'reserved': (6, 10),
     })
     #: Requested IPv4 home address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', flags: 'PrefixLengthOnly',
-                     address: 'IPv4Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, flags: PrefixLengthOnly,
+                     address: IPv4Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1351,19 +1352,19 @@ class IPv4HomeAddressReplyOption(Option, code=Enum_Option.IPv4_Home_Address_Repl
     """Header schema for MH IPv4 Home Address Reply options."""
 
     #: Status.
-    status: 'Enum_HomeAddressReply' = EnumField(length=1, namespace=Enum_HomeAddressReply)
+    status: Enum_HomeAddressReply = EnumField(length=1, namespace=Enum_HomeAddressReply)
     #: Prefix length, with 2 reserved bits below it.
-    flags: 'PrefixLengthOnly' = BitField(length=1, namespace={
+    flags: PrefixLengthOnly = BitField(length=1, namespace={
         'prefix_length': (0, 6),
         'reserved': (6, 2),
     })
     #: Assigned IPv4 home address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', status: 'Enum_HomeAddressReply',
-                     flags: 'PrefixLengthOnly',
-                     address: 'IPv4Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, status: Enum_HomeAddressReply,
+                     flags: PrefixLengthOnly,
+                     address: IPv4Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1371,13 +1372,13 @@ class IPv4DefaultRouterAddressOption(Option, code=Enum_Option.IPv4_Default_Route
     """Header schema for MH IPv4 Default-Router Address options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: IPv4 default-router address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     reserved: 'bytes', address: 'IPv4Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     reserved: bytes, address: IPv4Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1386,14 +1387,14 @@ class IPv4DHCPSupportModeOption(Option, code=Enum_Option.IPv4_DHCP_Support_Mode)
 
     #: Flags. The ``S`` bit is the **last** bit of the option, not the first
     #: [:rfc:`5844#section-3.3.4`].
-    flags: 'IPv4DHCPSupportModeOptionFlags' = BitField(length=2, namespace={
+    flags: IPv4DHCPSupportModeOptionFlags = BitField(length=2, namespace={
         'reserved': (0, 15),
         'S': (15, 1),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     flags: 'IPv4DHCPSupportModeOptionFlags') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     flags: IPv4DHCPSupportModeOptionFlags) -> None: ...
 
 
 @schema_final
@@ -1418,13 +1419,13 @@ class ContextRequestOption(Option, code=Enum_Option.Context_Request_Option):
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Requested contexts, as a run of type/length/value entries.
-    requests: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    requests: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     reserved: 'bytes', requests: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     reserved: bytes, requests: bytes) -> None: ...
 
 
 @schema_final
@@ -1444,15 +1445,15 @@ class LMAAddressOption(Option, code=Enum_Option.Local_Mobility_Anchor_Address_Op
 
     #: Option code, see
     #: :class:`pcapkit.protocols.internet.mh.protocol.LMAAddressCode`.
-    code: 'int' = UInt8Field()
+    code: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Local mobility anchor address.
-    address: 'IPv4Address | IPv6Address | bytes' = SwitchField(selector=lma_address_selector)
+    address: IPv4Address | IPv6Address | bytes = SwitchField(selector=lma_address_selector)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', code: 'int',
-                     reserved: 'bytes', address: 'IPv4Address | IPv6Address | bytes | int | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, code: int,
+                     reserved: bytes, address: IPv4Address | IPv6Address | bytes | int | str) -> None: ...
 
 
 @schema_final
@@ -1461,12 +1462,12 @@ class MNLLAIIDOption(Option,
     """Header schema for MH Mobile Node Link-local Address Interface Identifier options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Interface identifier.
-    iid: 'bytes' = BytesField(length=8)
+    iid: bytes = BytesField(length=8)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', iid: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, iid: bytes) -> None: ...
 
 
 @schema_final
@@ -1474,16 +1475,16 @@ class TransientBindingOption(Option, code=Enum_Option.Transient_Binding):
     """Header schema for MH Transient Binding options."""
 
     #: Flags.
-    flags: 'TransientBindingOptionFlags' = BitField(length=1, namespace={
+    flags: TransientBindingOptionFlags = BitField(length=1, namespace={
         'reserved': (0, 7),
         'L': (7, 1),
     })
     #: Maximum lifetime of the transient state, in units of 100 milliseconds.
-    lifetime: 'int' = UInt8Field()
+    lifetime: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     flags: 'TransientBindingOptionFlags', lifetime: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     flags: TransientBindingOptionFlags, lifetime: int) -> None: ...
 
 
 @schema_final
@@ -1491,13 +1492,13 @@ class FlowSummaryOption(Option, code=Enum_Option.Flow_Summary_Mobility_Option):
     """Header schema for MH Flow Summary mobility options."""
 
     #: Flow identifiers being refreshed.
-    fid: 'list[int]' = ListField(
+    fid: list[int] = ListField(
         length=item_list_length(2, 'OptNo'),
         item_type=UInt16Field(),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', fid: 'list[int]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, fid: list[int]) -> None: ...
 
 
 class FlowIdentificationSuboption(EnumSchema[Enum_FlowIDSuboption]):
@@ -1506,14 +1507,14 @@ class FlowIdentificationSuboption(EnumSchema[Enum_FlowIDSuboption]):
     __default__ = lambda: UnassignedFlowIdentificationSuboption
 
     #: Sub-option type.
-    type: 'Enum_FlowIDSuboption' = EnumField(length=1, namespace=Enum_FlowIDSuboption)
+    type: Enum_FlowIDSuboption = EnumField(length=1, namespace=Enum_FlowIDSuboption)
     #: Sub-option length, conditional in case of the one-octet ``Pad`` sub-option.
-    length: 'int' = ConditionalField(
+    length: int = ConditionalField(
         UInt8Field(default=0),
         lambda pkt: pkt['type'] != Enum_FlowIDSuboption.Pad,
     )
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'FlowIdentificationSuboption':
+    def post_process(self, packet: dict[str, Any]) -> FlowIdentificationSuboption:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -1534,10 +1535,10 @@ class UnassignedFlowIdentificationSuboption(FlowIdentificationSuboption):
     """Header schema for unassigned MH Flow Identification sub-options."""
 
     #: Sub-option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FlowIDSuboption', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_FlowIDSuboption, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1553,10 +1554,10 @@ class PadFlowIdentificationSuboption(FlowIdentificationSuboption,
     """
 
     #: Sub-option data.
-    data: 'bytes' = PaddingField(length=pad_subopt_data_len)
+    data: bytes = PaddingField(length=pad_subopt_data_len)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FlowIDSuboption', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_FlowIDSuboption, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1565,14 +1566,14 @@ class BIDReferenceSuboption(FlowIdentificationSuboption,
     """Header schema for MH Flow Identification BID Reference sub-options."""
 
     #: Referenced binding identifiers.
-    bid: 'list[int]' = ListField(
+    bid: list[int] = ListField(
         length=item_list_length(2, 'FID SubOpt'),
         item_type=UInt16Field(),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FlowIDSuboption', length: 'int',
-                     bid: 'list[int]') -> 'None': ...
+        def __init__(self, type: Enum_FlowIDSuboption, length: int,
+                     bid: list[int]) -> None: ...
 
 
 @schema_final
@@ -1590,15 +1591,15 @@ class TrafficSelectorSuboption(FlowIdentificationSuboption,
     """
 
     #: Traffic selector format.
-    ts_format: 'Enum_TrafficSelector' = EnumField(length=1, namespace=Enum_TrafficSelector)
+    ts_format: Enum_TrafficSelector = EnumField(length=1, namespace=Enum_TrafficSelector)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Traffic selector, in the format named by :attr:`ts_format`.
-    selector: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    selector: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FlowIDSuboption', length: 'int',
-                     ts_format: 'Enum_TrafficSelector', reserved: 'bytes', selector: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_FlowIDSuboption, length: int,
+                     ts_format: Enum_TrafficSelector, reserved: bytes, selector: bytes) -> None: ...
 
 
 @schema_final
@@ -1607,13 +1608,13 @@ class FlowBindingActionSuboption(FlowIdentificationSuboption,
     """Header schema for MH Flow Identification Flow Binding Action sub-options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Flow binding action.
-    action: 'Enum_FlowBindingAction' = EnumField(length=1, namespace=Enum_FlowBindingAction)
+    action: Enum_FlowBindingAction = EnumField(length=1, namespace=Enum_FlowBindingAction)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FlowIDSuboption', length: 'int',
-                     reserved: 'bytes', action: 'Enum_FlowBindingAction') -> 'None': ...
+        def __init__(self, type: Enum_FlowIDSuboption, length: int,
+                     reserved: bytes, action: Enum_FlowBindingAction) -> None: ...
 
 
 @schema_final
@@ -1630,13 +1631,13 @@ class TargetCareofAddressSuboption(FlowIdentificationSuboption,
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Target care-of address.
-    address: 'IPv4Address | IPv6Address | bytes' = SwitchField(selector=target_coa_selector)
+    address: IPv4Address | IPv6Address | bytes = SwitchField(selector=target_coa_selector)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FlowIDSuboption', length: 'int',
-                     reserved: 'bytes', address: 'IPv4Address | IPv6Address | bytes | int | str') -> 'None': ...
+        def __init__(self, type: Enum_FlowIDSuboption, length: int,
+                     reserved: bytes, address: IPv4Address | IPv6Address | bytes | int | str) -> None: ...
 
 
 @schema_final
@@ -1644,15 +1645,15 @@ class FlowIdentificationOption(Option, code=Enum_Option.Flow_Identification_Mobi
     """Header schema for MH Flow Identification mobility options."""
 
     #: Flow identifier.
-    fid: 'int' = UInt16Field()
+    fid: int = UInt16Field()
     #: Flow priority.
-    fid_pri: 'int' = UInt16Field()
+    fid_pri: int = UInt16Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Status.
-    status: 'Enum_FlowIDStatus' = EnumField(length=1, namespace=Enum_FlowIDStatus)
+    status: Enum_FlowIDStatus = EnumField(length=1, namespace=Enum_FlowIDStatus)
     #: Sub-options.
-    suboptions: 'list[FlowIdentificationSuboption]' = OptionField(
+    suboptions: list[FlowIdentificationSuboption] = OptionField(
         length=lambda pkt: pkt['length'] - 6,
         base_schema=FlowIdentificationSuboption,
         type_name='type',
@@ -1662,9 +1663,9 @@ class FlowIdentificationOption(Option, code=Enum_Option.Flow_Identification_Mobi
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', fid: 'int', fid_pri: 'int',
-                     reserved: 'bytes', status: 'Enum_FlowIDStatus',
-                     suboptions: 'list[FlowIdentificationSuboption | bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, fid: int, fid_pri: int,
+                     reserved: bytes, status: Enum_FlowIDStatus,
+                     suboptions: list[FlowIdentificationSuboption | bytes]) -> None: ...
 
 
 @schema_final
@@ -1672,10 +1673,10 @@ class RedirectCapabilityOption(Option, code=Enum_Option.Redirect_Capability_Mobi
     """Header schema for MH Redirect-Capability mobility options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes) -> None: ...
 
 
 @schema_final
@@ -1691,26 +1692,26 @@ class RedirectOption(Option, code=Enum_Option.Redirect_Mobility_Option):
     """
 
     #: Flags.
-    flags: 'RedirectOptionFlags' = BitField(length=2, namespace={
+    flags: RedirectOptionFlags = BitField(length=2, namespace={
         'K': (0, 1),
         'N': (1, 1),
         'reserved': (2, 14),
     })
     #: IPv6 address of the redirected-to LMA, present when ``K`` is set.
-    ipv6: 'Optional[IPv6Address]' = ConditionalField(
+    ipv6: Optional[IPv6Address] = ConditionalField(
         IPv6AddressField(),
         lambda pkt: bool(pkt['flags']['K']),
     )
     #: IPv4 address of the redirected-to LMA, present when ``N`` is set.
-    ipv4: 'Optional[IPv4Address]' = ConditionalField(
+    ipv4: Optional[IPv4Address] = ConditionalField(
         IPv4AddressField(),
         lambda pkt: bool(pkt['flags']['N']),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', flags: 'RedirectOptionFlags',
-                     ipv6: 'Optional[IPv6Address | int | bytes | str]',
-                     ipv4: 'Optional[IPv4Address | int | bytes | str]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, flags: RedirectOptionFlags,
+                     ipv6: Optional[IPv6Address | int | bytes | str],
+                     ipv4: Optional[IPv4Address | int | bytes | str]) -> None: ...
 
 
 @schema_final
@@ -1718,20 +1719,20 @@ class LoadInformationOption(Option, code=Enum_Option.Load_Information_Mobility_O
     """Header schema for MH Load Information mobility options."""
 
     #: Priority; a lower value is a higher priority.
-    priority: 'int' = UInt16Field()
+    priority: int = UInt16Field()
     #: Mobility sessions currently in use.
-    sessions_in_use: 'int' = UInt32Field()
+    sessions_in_use: int = UInt32Field()
     #: Maximum number of mobility sessions accepted.
-    max_sessions: 'int' = UInt32Field()
+    max_sessions: int = UInt32Field()
     #: Used capacity, in kilobytes per second.
-    used_capacity: 'int' = UInt32Field()
+    used_capacity: int = UInt32Field()
     #: Maximum capacity, in kilobytes per second.
-    max_capacity: 'int' = UInt32Field()
+    max_capacity: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', priority: 'int',
-                     sessions_in_use: 'int', max_sessions: 'int', used_capacity: 'int',
-                     max_capacity: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, priority: int,
+                     sessions_in_use: int, max_sessions: int, used_capacity: int,
+                     max_capacity: int) -> None: ...
 
 
 @schema_final
@@ -1739,11 +1740,11 @@ class AlternateIPv4CareofAddressOption(Option, code=Enum_Option.Alternate_IPv4_C
     """Header schema for MH Alternate IPv4 Care-of Address options."""
 
     #: Alternate IPv4 care-of address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     address: 'IPv4Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     address: IPv4Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -1751,15 +1752,15 @@ class MNGroupIdentifierOption(Option, code=Enum_Option.Mobile_Node_Group_Identif
     """Header schema for MH Mobile Node Group Identifier options."""
 
     #: Sub-type.
-    subtype: 'Enum_MNGroupID' = EnumField(length=1, namespace=Enum_MNGroupID)
+    subtype: Enum_MNGroupID = EnumField(length=1, namespace=Enum_MNGroupID)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Mobile node group identifier.
-    group_id: 'int' = UInt32Field()
+    group_id: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', subtype: 'Enum_MNGroupID',
-                     reserved: 'bytes', group_id: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, subtype: Enum_MNGroupID,
+                     reserved: bytes, group_id: int) -> None: ...
 
 
 @schema_final
@@ -1767,15 +1768,15 @@ class MAGIPv6AddressOption(Option, code=Enum_Option.MAG_IPv6_Address):
     """Header schema for MH MAG IPv6 Address options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Address length, in bits; always 128.
-    address_length: 'int' = UInt8Field()
+    address_length: int = UInt8Field()
     #: MAG IPv6 address.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', address_length: 'int',
-                     address: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, address_length: int,
+                     address: IPv6Address | int | bytes | str) -> None: ...
 
 
 class ANISuboption(EnumSchema[Enum_ANISuboption]):
@@ -1784,9 +1785,9 @@ class ANISuboption(EnumSchema[Enum_ANISuboption]):
     __default__ = lambda: UnassignedANISuboption
 
     #: Sub-option type.
-    type: 'Enum_ANISuboption' = EnumField(length=1, namespace=Enum_ANISuboption)
+    type: Enum_ANISuboption = EnumField(length=1, namespace=Enum_ANISuboption)
     #: Sub-option length.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
 
 
 @schema_final
@@ -1794,10 +1795,10 @@ class UnassignedANISuboption(ANISuboption):
     """Header schema for unassigned MH Access Network Identifier sub-options."""
 
     #: Sub-option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ANISuboption', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_ANISuboption, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1805,23 +1806,23 @@ class ANINetworkIdentifierSuboption(ANISuboption, code=Enum_ANISuboption.Network
     """Header schema for MH Network-Identifier ANI sub-options."""
 
     #: Flags.
-    flags: 'ANINetworkIdentifierFlags' = BitField(length=1, namespace={
+    flags: ANINetworkIdentifierFlags = BitField(length=1, namespace={
         'E': (0, 1),
         'reserved': (1, 7),
     })
     #: Network name length.
-    net_name_len: 'int' = UInt8Field()
+    net_name_len: int = UInt8Field()
     #: Network name, e.g. an SSID or a PLMN identifier.
-    net_name: 'bytes' = BytesField(length=lambda pkt: pkt['net_name_len'])
+    net_name: bytes = BytesField(length=lambda pkt: pkt['net_name_len'])
     #: Access-point name length.
-    ap_name_len: 'int' = UInt8Field()
+    ap_name_len: int = UInt8Field()
     #: Access-point name.
-    ap_name: 'bytes' = BytesField(length=lambda pkt: pkt['ap_name_len'])
+    ap_name: bytes = BytesField(length=lambda pkt: pkt['ap_name_len'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ANISuboption', length: 'int',
-                     flags: 'ANINetworkIdentifierFlags', net_name_len: 'int', net_name: 'bytes',
-                     ap_name_len: 'int', ap_name: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_ANISuboption, length: int,
+                     flags: ANINetworkIdentifierFlags, net_name_len: int, net_name: bytes,
+                     ap_name_len: int, ap_name: bytes) -> None: ...
 
 
 @schema_final
@@ -1840,14 +1841,14 @@ class ANIGeoLocationSuboption(ANISuboption, code=Enum_ANISuboption.Geo_Location)
 
     #: Latitude and longitude, in the fixed-point format of
     #: :rfc:`6757#section-3.1.2`.
-    location: 'GeoLocationDegrees' = BitField(length=6, namespace={
+    location: GeoLocationDegrees = BitField(length=6, namespace={
         'latitude': (0, 24),
         'longitude': (24, 24),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ANISuboption', length: 'int',
-                     location: 'GeoLocationDegrees') -> 'None': ...
+        def __init__(self, type: Enum_ANISuboption, length: int,
+                     location: GeoLocationDegrees) -> None: ...
 
 
 @schema_final
@@ -1855,13 +1856,13 @@ class ANIOperatorIdentifierSuboption(ANISuboption, code=Enum_ANISuboption.Operat
     """Header schema for MH Operator-Identifier ANI sub-options."""
 
     #: Operator identifier type.
-    op_id_type: 'Enum_OperatorID' = EnumField(length=1, namespace=Enum_OperatorID)
+    op_id_type: Enum_OperatorID = EnumField(length=1, namespace=Enum_OperatorID)
     #: Operator identifier.
-    identifier: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 1)
+    identifier: bytes = BytesField(length=lambda pkt: pkt['length'] - 1)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ANISuboption', length: 'int',
-                     op_id_type: 'Enum_OperatorID', identifier: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_ANISuboption, length: int,
+                     op_id_type: Enum_OperatorID, identifier: bytes) -> None: ...
 
 
 @schema_final
@@ -1871,15 +1872,15 @@ class ANICivicLocationSuboption(ANISuboption, code=Enum_ANISuboption.Civic_Locat
 
     #: Encoding format; only ``0``, the binary encoding of :rfc:`4776#section-3.1`,
     #: is defined.
-    format: 'int' = UInt8Field()
+    format: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Civic location.
-    location: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    location: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ANISuboption', length: 'int', format: 'int',
-                     reserved: 'bytes', location: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_ANISuboption, length: int, format: int,
+                     reserved: bytes, location: bytes) -> None: ...
 
 
 @schema_final
@@ -1897,11 +1898,11 @@ class ANIMAGGroupIdentifierSuboption(ANISuboption, code=Enum_ANISuboption.MAG_Gr
     """
 
     #: MAG group identifier.
-    group_id: 'int' = UInt16Field()
+    group_id: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ANISuboption', length: 'int',
-                     group_id: 'int') -> 'None': ...
+        def __init__(self, type: Enum_ANISuboption, length: int,
+                     group_id: int) -> None: ...
 
 
 @schema_final
@@ -1911,11 +1912,11 @@ class ANIUpdateTimerSuboption(ANISuboption, code=Enum_ANISuboption.ANI_Update_Ti
 
     #: Update timer. One time unit is 4 seconds; ``0`` asks for an immediate
     #: update.
-    timer: 'int' = UInt16Field()
+    timer: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ANISuboption', length: 'int',
-                     timer: 'int') -> 'None': ...
+        def __init__(self, type: Enum_ANISuboption, length: int,
+                     timer: int) -> None: ...
 
 
 @schema_final
@@ -1930,7 +1931,7 @@ class AccessNetworkIdentifierOption(Option, code=Enum_Option.Access_Network_Iden
     """
 
     #: Sub-options.
-    suboptions: 'list[ANISuboption]' = OptionField(
+    suboptions: list[ANISuboption] = OptionField(
         length=lambda pkt: pkt['length'],
         base_schema=ANISuboption,
         type_name='type',
@@ -1941,8 +1942,8 @@ class AccessNetworkIdentifierOption(Option, code=Enum_Option.Access_Network_Iden
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     suboptions: 'list[ANISuboption | bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     suboptions: list[ANISuboption | bytes]) -> None: ...
 
 
 @schema_final
@@ -1950,14 +1951,14 @@ class IPv4TrafficOffloadSelectorOption(Option, code=Enum_Option.IPv4_Traffic_Off
     """Header schema for MH IPv4 Traffic Offload Selector options."""
 
     #: Flags.
-    flags: 'ModeFlagOnly' = BitField(length=4, namespace={
+    flags: ModeFlagOnly = BitField(length=4, namespace={
         'M': (0, 1),
         'reserved': (1, 31),
     })
     #: Traffic selector, carried as the traffic selector sub-option of
     #: :rfc:`6089#section-4.2.1.4`. Optional in a proxy binding update and
     #: mandatory in a proxy binding acknowledgement, hence a list.
-    selector: 'list[FlowIdentificationSuboption]' = OptionField(
+    selector: list[FlowIdentificationSuboption] = OptionField(
         length=lambda pkt: pkt['length'] - 4,
         base_schema=FlowIdentificationSuboption,
         type_name='type',
@@ -1967,8 +1968,8 @@ class IPv4TrafficOffloadSelectorOption(Option, code=Enum_Option.IPv4_Traffic_Off
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', flags: 'ModeFlagOnly',
-                     selector: 'list[FlowIdentificationSuboption | bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, flags: ModeFlagOnly,
+                     selector: list[FlowIdentificationSuboption | bytes]) -> None: ...
 
 
 @schema_final
@@ -1986,20 +1987,20 @@ class DynamicIPMulticastSelectorOption(Option, code=Enum_Option.Dynamic_IP_Multi
     """
 
     #: MLD or IGMP protocol number identifying the record format.
-    protocol: 'int' = UInt8Field()
+    protocol: int = UInt8Field()
     #: Flags.
-    flags: 'ModeFlagOnly' = BitField(length=1, namespace={
+    flags: ModeFlagOnly = BitField(length=1, namespace={
         'M': (0, 1),
         'reserved': (1, 7),
     })
     #: Number of multicast address records.
-    records: 'int' = UInt16Field()
+    records: int = UInt16Field()
     #: Multicast address records.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 4)
+    data: bytes = BytesField(length=lambda pkt: pkt['length'] - 4)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', protocol: 'int',
-                     flags: 'ModeFlagOnly', records: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, protocol: int,
+                     flags: ModeFlagOnly, records: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2007,19 +2008,19 @@ class DelegatedMNPOption(Option, code=Enum_Option.Delegated_Mobile_Network_Prefi
     """Header schema for MH Delegated Mobile Network Prefix options."""
 
     #: Flags.
-    flags: 'DelegatedMNPOptionFlags' = BitField(length=1, namespace={
+    flags: DelegatedMNPOptionFlags = BitField(length=1, namespace={
         'V': (0, 1),
         'reserved': (1, 7),
     })
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Delegated mobile network prefix, an IPv4 one when ``V`` is set.
-    prefix: 'IPv4Address | IPv6Address' = SwitchField(selector=dmnp_prefix_selector)
+    prefix: IPv4Address | IPv6Address = SwitchField(selector=dmnp_prefix_selector)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     flags: 'DelegatedMNPOptionFlags', prefix_length: 'int',
-                     prefix: 'IPv4Address | IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     flags: DelegatedMNPOptionFlags, prefix_length: int,
+                     prefix: IPv4Address | IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -2036,13 +2037,13 @@ class ActiveMulticastSubscriptionIPv4Option(
 
     #: IGMP message type identifying the context format -- ``0x12`` for IGMPv1,
     #: ``0x16`` for IGMPv2 and ``0x22`` for IGMPv3.
-    igmp_type: 'int' = UInt8Field()
+    igmp_type: int = UInt8Field()
     #: Multicast membership context.
-    context: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 1)
+    context: bytes = BytesField(length=lambda pkt: pkt['length'] - 1)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', igmp_type: 'int',
-                     context: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, igmp_type: int,
+                     context: bytes) -> None: ...
 
 
 @schema_final
@@ -2060,13 +2061,13 @@ class ActiveMulticastSubscriptionIPv6Option(
 
     #: MLD message type identifying the context format -- ``143`` for MLDv2 and
     #: ``131`` for MLDv1.
-    mld_type: 'int' = UInt8Field()
+    mld_type: int = UInt8Field()
     #: Multicast membership context.
-    context: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 1)
+    context: bytes = BytesField(length=lambda pkt: pkt['length'] - 1)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', mld_type: 'int',
-                     context: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, mld_type: int,
+                     context: bytes) -> None: ...
 
 
 class QoSAttribute(EnumSchema[Enum_QoSAttribute]):
@@ -2075,9 +2076,9 @@ class QoSAttribute(EnumSchema[Enum_QoSAttribute]):
     __default__ = lambda: UnassignedQoSAttribute
 
     #: Attribute type.
-    type: 'Enum_QoSAttribute' = EnumField(length=1, namespace=Enum_QoSAttribute)
+    type: Enum_QoSAttribute = EnumField(length=1, namespace=Enum_QoSAttribute)
     #: Attribute length.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
 
 
 @schema_final
@@ -2085,10 +2086,10 @@ class UnassignedQoSAttribute(QoSAttribute):
     """Header schema for unassigned MH Quality-of-Service attributes."""
 
     #: Attribute value.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_QoSAttribute', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_QoSAttribute, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2113,12 +2114,12 @@ class BitRateAttribute(QoSAttribute, code=[Enum_QoSAttribute.Per_MN_Agg_Max_DL_B
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Bit rate, in bits per second.
-    rate: 'int' = UInt32Field()
+    rate: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_QoSAttribute', length: 'int', reserved: 'bytes', rate: 'int') -> 'None': ...
+        def __init__(self, type: Enum_QoSAttribute, length: int, reserved: bytes, rate: int) -> None: ...
 
 
 @schema_final
@@ -2130,17 +2131,17 @@ class PerSessionBitRateAttribute(
     :rfc:`7222#section-4.2.4`]."""
 
     #: Flags.
-    flags: 'SessionBitRateFlags' = BitField(length=2, namespace={
+    flags: SessionBitRateFlags = BitField(length=2, namespace={
         'S': (0, 1),
         'E': (1, 1),
         'reserved': (2, 14),
     })
     #: Bit rate, in bits per second.
-    rate: 'int' = UInt32Field()
+    rate: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_QoSAttribute', length: 'int',
-                     flags: 'SessionBitRateFlags', rate: 'int') -> 'None': ...
+        def __init__(self, type: Enum_QoSAttribute, length: int,
+                     flags: SessionBitRateFlags, rate: int) -> None: ...
 
 
 @schema_final
@@ -2150,17 +2151,17 @@ class AllocationRetentionPriorityAttribute(
     attribute [:rfc:`7222#section-4.2.5`]."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Priority level, pre-emption capability and pre-emption vulnerability.
-    priority: 'AllocationRetentionPriorityFields' = BitField(length=1, namespace={
+    priority: AllocationRetentionPriorityFields = BitField(length=1, namespace={
         'PL': (0, 4),
         'PC': (4, 2),
         'PV': (6, 2),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_QoSAttribute', length: 'int',
-                     reserved: 'bytes', priority: 'AllocationRetentionPriorityFields') -> 'None': ...
+        def __init__(self, type: Enum_QoSAttribute, length: int,
+                     reserved: bytes, priority: AllocationRetentionPriorityFields) -> None: ...
 
 
 @schema_final
@@ -2176,15 +2177,15 @@ class QoSTrafficSelectorAttribute(QoSAttribute, code=Enum_QoSAttribute.QoS_Traff
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Traffic selector format.
-    ts_format: 'Enum_TrafficSelector' = EnumField(length=1, namespace=Enum_TrafficSelector)
+    ts_format: Enum_TrafficSelector = EnumField(length=1, namespace=Enum_TrafficSelector)
     #: Traffic selector, in the format named by :attr:`ts_format`.
-    selector: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    selector: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_QoSAttribute', length: 'int',
-                     reserved: 'bytes', ts_format: 'Enum_TrafficSelector', selector: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_QoSAttribute, length: int,
+                     reserved: bytes, ts_format: Enum_TrafficSelector, selector: bytes) -> None: ...
 
 
 @schema_final
@@ -2194,17 +2195,17 @@ class QoSVendorSpecificAttribute(
     [:rfc:`7222#section-4.2.11`]."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Vendor ID, an SMI Network Management Private Enterprise Number.
-    vendor: 'int' = UInt32Field()
+    vendor: int = UInt32Field()
     #: Vendor-administered sub-type.
-    subtype: 'int' = UInt8Field()
+    subtype: int = UInt8Field()
     #: Vendor-specific data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 7)
+    data: bytes = BytesField(length=lambda pkt: pkt['length'] - 7)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_QoSAttribute', length: 'int', reserved: 'bytes', vendor: 'int',
-                     subtype: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_QoSAttribute, length: int, reserved: bytes, vendor: int,
+                     subtype: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2212,15 +2213,15 @@ class QualityOfServiceOption(Option, code=Enum_Option.Quality_of_Service):
     """Header schema for MH Quality-of-Service options."""
 
     #: Service request identifier.
-    sr_id: 'int' = UInt8Field()
+    sr_id: int = UInt8Field()
     #: Traffic class, holding a 6-bit DSCP and 2 reserved bits.
-    tc: 'int' = UInt8Field()
+    tc: int = UInt8Field()
     #: Operational code.
-    oc: 'int' = UInt8Field()
+    oc: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=3)
+    reserved: bytes = PaddingField(length=3)
     #: Quality-of-service attributes.
-    attributes: 'list[QoSAttribute]' = OptionField(
+    attributes: list[QoSAttribute] = OptionField(
         length=lambda pkt: pkt['length'] - 6,
         base_schema=QoSAttribute,
         type_name='type',
@@ -2230,8 +2231,8 @@ class QualityOfServiceOption(Option, code=Enum_Option.Quality_of_Service):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', sr_id: 'int', tc: 'int',
-                     oc: 'int', reserved: 'bytes', attributes: 'list[QoSAttribute | bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, sr_id: int, tc: int,
+                     oc: int, reserved: bytes, attributes: list[QoSAttribute | bytes]) -> None: ...
 
 
 @schema_final
@@ -2239,13 +2240,13 @@ class LMAUserPlaneAddressOption(Option, code=Enum_Option.LMA_User_Plane_Address)
     """Header schema for MH LMA User-Plane Address options."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: LMA user-plane address, absent in a proxy binding update.
-    address: 'IPv4Address | IPv6Address | bytes' = SwitchField(selector=lma_user_plane_selector)
+    address: IPv4Address | IPv6Address | bytes = SwitchField(selector=lma_user_plane_selector)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     reserved: 'bytes', address: 'IPv4Address | IPv6Address | bytes | int | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     reserved: bytes, address: IPv4Address | IPv6Address | bytes | int | str) -> None: ...
 
 
 @schema_final
@@ -2264,15 +2265,15 @@ class MulticastMobilityOption(Option, code=Enum_Option.Multicast_Mobility_Option
 
     #: Option code -- ``1`` for IGMPv3, ``2`` for MLDv2, ``3`` for IGMPv3 in
     #: IGMPv2 compatibility mode and ``4`` for MLDv2 in MLDv1 compatibility mode.
-    code: 'int' = UInt8Field()
+    code: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: MLD or IGMP report payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] * 4)
+    data: bytes = BytesField(length=lambda pkt: pkt['length'] * 4)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', code: 'int',
-                     reserved: 'bytes', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, code: int,
+                     reserved: bytes, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2287,17 +2288,17 @@ class MulticastAcknowledgementOption(Option, code=Enum_Option.Multicast_Acknowle
     """
 
     #: Option code; always ``0``.
-    code: 'int' = UInt8Field()
+    code: int = UInt8Field()
     #: Status -- ``1`` report payload type unsupported, ``2`` requested group
     #: service unsupported, ``3`` requested group service administratively
     #: prohibited.
-    status: 'int' = UInt8Field()
+    status: int = UInt8Field()
     #: MLD or IGMP unsupported report payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] * 4)
+    data: bytes = BytesField(length=lambda pkt: pkt['length'] * 4)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', code: 'int', status: 'int',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, code: int, status: int,
+                     data: bytes) -> None: ...
 
 
 class LMAControlledMAGSuboption(EnumSchema[Enum_LMAControlledMAGSuboption]):
@@ -2306,10 +2307,10 @@ class LMAControlledMAGSuboption(EnumSchema[Enum_LMAControlledMAGSuboption]):
     __default__ = lambda: UnassignedLMAControlledMAGSuboption
 
     #: Sub-option type.
-    type: 'Enum_LMAControlledMAGSuboption' = EnumField(
+    type: Enum_LMAControlledMAGSuboption = EnumField(
         length=1, namespace=Enum_LMAControlledMAGSuboption)
     #: Sub-option length.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
 
 
 @schema_final
@@ -2317,11 +2318,11 @@ class UnassignedLMAControlledMAGSuboption(LMAControlledMAGSuboption):
     """Header schema for unassigned MH LMA-Controlled MAG Parameters sub-options."""
 
     #: Sub-option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_LMAControlledMAGSuboption', length: 'int',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_LMAControlledMAGSuboption, length: int,
+                     data: bytes) -> None: ...
 
 
 @schema_final
@@ -2333,16 +2334,16 @@ class BindingReregistrationControlSuboption(
 
     #: Time before binding expiry at which to re-register. One time unit is
     #: 4 seconds.
-    start_time: 'int' = UInt16Field()
+    start_time: int = UInt16Field()
     #: Minimum delay before the first retransmission, in seconds.
-    initial_retransmission: 'int' = UInt16Field()
+    initial_retransmission: int = UInt16Field()
     #: Maximum delay before the last retransmission, in seconds.
-    max_retransmission: 'int' = UInt16Field()
+    max_retransmission: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_LMAControlledMAGSuboption', length: 'int',
-                     start_time: 'int', initial_retransmission: 'int',
-                     max_retransmission: 'int') -> 'None': ...
+        def __init__(self, type: Enum_LMAControlledMAGSuboption, length: int,
+                     start_time: int, initial_retransmission: int,
+                     max_retransmission: int) -> None: ...
 
 
 @schema_final
@@ -2351,16 +2352,16 @@ class HeartbeatControlSuboption(LMAControlledMAGSuboption,
     """Header schema for MH Heartbeat Control sub-options [:rfc:`8127#section-3.1.2`]."""
 
     #: Delay after a successful heartbeat exchange, in seconds.
-    interval: 'int' = UInt16Field()
+    interval: int = UInt16Field()
     #: Minimum delay before a heartbeat retransmission, in seconds.
-    retransmission_delay: 'int' = UInt16Field()
+    retransmission_delay: int = UInt16Field()
     #: Maximum number of heartbeat retransmissions.
-    max_retransmissions: 'int' = UInt16Field()
+    max_retransmissions: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_LMAControlledMAGSuboption', length: 'int',
-                     interval: 'int', retransmission_delay: 'int',
-                     max_retransmissions: 'int') -> 'None': ...
+        def __init__(self, type: Enum_LMAControlledMAGSuboption, length: int,
+                     interval: int, retransmission_delay: int,
+                     max_retransmissions: int) -> None: ...
 
 
 @schema_final
@@ -2375,7 +2376,7 @@ class LMAControlledMAGParametersOption(Option, code=Enum_Option.LMA_Controlled_M
     """
 
     #: Sub-options.
-    suboptions: 'list[LMAControlledMAGSuboption]' = OptionField(
+    suboptions: list[LMAControlledMAGSuboption] = OptionField(
         length=lambda pkt: pkt['length'],
         base_schema=LMAControlledMAGSuboption,
         type_name='type',
@@ -2385,8 +2386,8 @@ class LMAControlledMAGParametersOption(Option, code=Enum_Option.LMA_Controlled_M
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     suboptions: 'list[LMAControlledMAGSuboption | bytes]') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     suboptions: list[LMAControlledMAGSuboption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2394,22 +2395,22 @@ class MAGMultipathBindingOption(Option, code=Enum_Option.MAG_Multipath_Binding):
     """Header schema for MH MAG Multipath Binding options."""
 
     #: Interface access-technology type.
-    att: 'Enum_AccessType' = EnumField(length=1, namespace=Enum_AccessType)
+    att: Enum_AccessType = EnumField(length=1, namespace=Enum_AccessType)
     #: Interface label.
-    label: 'int' = UInt8Field()
+    label: int = UInt8Field()
     #: Binding identifier; ``0`` and ``255`` are reserved.
-    bid: 'int' = UInt8Field()
+    bid: int = UInt8Field()
     #: Flags.
-    flags: 'MAGMultipathBindingOptionFlags' = BitField(length=3, namespace={
+    flags: MAGMultipathBindingOptionFlags = BitField(length=3, namespace={
         'B': (0, 1),
         'O': (1, 1),
         'reserved': (2, 22),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', att: 'Enum_AccessType',
-                     label: 'int', bid: 'int',
-                     flags: 'MAGMultipathBindingOptionFlags') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, att: Enum_AccessType,
+                     label: int, bid: int,
+                     flags: MAGMultipathBindingOptionFlags) -> None: ...
 
 
 @schema_final
@@ -2417,15 +2418,15 @@ class MAGIdentifierOption(Option, code=Enum_Option.MAG_Identifier):
     """Header schema for MH MAG Identifier options."""
 
     #: Sub-type, drawn from the mobile node identifier subtype registry.
-    subtype: 'Enum_MNIDSubtype' = EnumField(length=1, namespace=Enum_MNIDSubtype)
+    subtype: Enum_MNIDSubtype = EnumField(length=1, namespace=Enum_MNIDSubtype)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Identifier, in the form named by :attr:`subtype`.
-    identifier: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    identifier: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', subtype: 'Enum_MNIDSubtype',
-                     reserved: 'bytes', identifier: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, subtype: Enum_MNIDSubtype,
+                     reserved: bytes, identifier: bytes) -> None: ...
 
 
 @schema_final
@@ -2433,15 +2434,15 @@ class AnchoredPrefixOption(Option, code=Enum_Option.Anchored_Prefix):
     """Header schema for MH Anchored Prefix options [:rfc:`8885#section-4.3`]."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Anchored prefix.
-    prefix: 'IPv6Address' = IPv6AddressField()
+    prefix: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', prefix_length: 'int',
-                     prefix: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, prefix_length: int,
+                     prefix: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -2449,15 +2450,15 @@ class LocalPrefixOption(Option, code=Enum_Option.Local_Prefix):
     """Header schema for MH Local Prefix options [:rfc:`8885#section-4.4`]."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Local prefix.
-    prefix: 'IPv6Address' = IPv6AddressField()
+    prefix: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', prefix_length: 'int',
-                     prefix: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, prefix_length: int,
+                     prefix: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -2465,18 +2466,18 @@ class PreviousMAAROption(Option, code=Enum_Option.Previous_MAAR):
     """Header schema for MH Previous MAAR options [:rfc:`8885#section-4.5`]."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Prefix length of :attr:`prefix`.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Previous MAAR's global address.
-    maar: 'IPv6Address' = IPv6AddressField()
+    maar: IPv6Address = IPv6AddressField()
     #: Mobile node's home network prefix.
-    prefix: 'IPv6Address' = IPv6AddressField()
+    prefix: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', prefix_length: 'int',
-                     maar: 'IPv6Address | int | bytes | str',
-                     prefix: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, prefix_length: int,
+                     maar: IPv6Address | int | bytes | str,
+                     prefix: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -2484,11 +2485,11 @@ class ServingMAAROption(Option, code=Enum_Option.Serving_MAAR):
     """Header schema for MH Serving MAAR options [:rfc:`8885#section-4.6`]."""
 
     #: Serving MAAR's global address.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     address: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     address: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -2496,11 +2497,11 @@ class DLIFLinkLocalAddressOption(Option, code=Enum_Option.DLIF_Link_Local_Addres
     """Header schema for MH DLIF Link-Local Address options [:rfc:`8885#section-4.7`]."""
 
     #: Distributed logical interface's link-local address.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int',
-                     address: 'IPv6Address | int | bytes | str') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int,
+                     address: IPv6Address | int | bytes | str) -> None: ...
 
 
 @schema_final
@@ -2508,13 +2509,13 @@ class DLIFLinkLayerAddressOption(Option, code=Enum_Option.DLIF_Link_Layer_Addres
     """Header schema for MH DLIF Link-Layer Address options [:rfc:`8885#section-4.8`]."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Distributed logical interface's link-layer address, encoded as in
     #: :rfc:`4861#section-4.6.2` and therefore link-type dependent in width.
-    lla: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    lla: bytes = BytesField(length=lambda pkt: pkt['length'] - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Option', length: 'int', reserved: 'bytes', lla: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Option, length: int, reserved: bytes, lla: bytes) -> None: ...
 
 
 class Packet(EnumSchema[Enum_Packet]):
@@ -2523,7 +2524,7 @@ class Packet(EnumSchema[Enum_Packet]):
     __default__ = lambda: UnknownMessage
 
 
-def _message_refused(message: 'Packet', packet: 'dict[str, Any]') -> 'bool':
+def _message_refused(message: Packet, packet: dict[str, Any]) -> bool:
     """Whether :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses a message read.
 
     Args:
@@ -2561,11 +2562,11 @@ class MessageField(RefusableSchemaField[Packet]):
     # hold drops them with its refusal (#3895), and a schema unpacked outside MH reports them (#3924).
     _discard_raised = False
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
-                 schema: 'Optional[Type[Packet]]' = None,
-                 default: 'Packet | NoValueType | bytes' = NO_VALUE,
-                 packet: 'Optional[dict[str, Any]]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int] = lambda _: -1,
+                 schema: Optional[Type[Packet]] = None,
+                 default: Packet | NoValueType | bytes = NO_VALUE,
+                 packet: Optional[dict[str, Any]] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, schema, default, packet, callback, refused=_message_refused)
 
 
@@ -2574,10 +2575,10 @@ class UnknownMessage(Packet):
     """Header schema for MH unknown message type."""
 
     #: Message data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2592,9 +2593,9 @@ class BindingRefreshRequestMessage(Packet, code=Enum_Packet.Binding_Refresh_Requ
     """
 
     #: Reserved.
-    reserved: 'int' = UInt16Field(default=0)
+    reserved: int = UInt16Field(default=0)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2605,7 +2606,7 @@ class BindingRefreshRequestMessage(Packet, code=Enum_Packet.Binding_Refresh_Requ
     )
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, reserved: int, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2613,11 +2614,11 @@ class HomeTestInitMessage(Packet, code=Enum_Packet.Home_Test_Init):
     """Header schema for MH Home Test Init (HoTI) message."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Home init cookie.
-    cookie: 'bytes' = BytesField(length=8)
+    cookie: bytes = BytesField(length=8)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2628,7 +2629,7 @@ class HomeTestInitMessage(Packet, code=Enum_Packet.Home_Test_Init):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', cookie: 'bytes', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, reserved: bytes, cookie: bytes, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2636,11 +2637,11 @@ class CareofTestInitMessage(Packet, code=Enum_Packet.Care_of_Test_Init):
     """Header schema for MH Care-of Test Init (CoTI) messages."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Care-of init cookie.
-    cookie: 'bytes' = BytesField(length=8)
+    cookie: bytes = BytesField(length=8)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2651,7 +2652,7 @@ class CareofTestInitMessage(Packet, code=Enum_Packet.Care_of_Test_Init):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', cookie: 'bytes', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, reserved: bytes, cookie: bytes, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2659,13 +2660,13 @@ class HomeTestMessage(Packet, code=Enum_Packet.Home_Test):
     """Header schema for MH Home Test (HoT) message."""
 
     #: Home nonce index.
-    nonce_index: 'int' = UInt16Field()
+    nonce_index: int = UInt16Field()
     #: Home init cookie.
-    cookie: 'bytes' = BytesField(length=8)
+    cookie: bytes = BytesField(length=8)
     #: Home keygen token.
-    token: 'bytes' = BytesField(length=8)
+    token: bytes = BytesField(length=8)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2676,8 +2677,8 @@ class HomeTestMessage(Packet, code=Enum_Packet.Home_Test):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, nonce_index: 'int', cookie: 'bytes', token: 'bytes',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, nonce_index: int, cookie: bytes, token: bytes,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2685,13 +2686,13 @@ class CareofTestMessage(Packet, code=Enum_Packet.Care_of_Test):
     """Header schema for MH Care-of Test (CoT) message."""
 
     #: Care-of nonce index.
-    nonce_index: 'int' = UInt16Field()
+    nonce_index: int = UInt16Field()
     #: Care-of init cookie.
-    cookie: 'bytes' = BytesField(length=8)
+    cookie: bytes = BytesField(length=8)
     #: Care-of keygen token.
-    token: 'bytes' = BytesField(length=8)
+    token: bytes = BytesField(length=8)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2702,8 +2703,8 @@ class CareofTestMessage(Packet, code=Enum_Packet.Care_of_Test):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, nonce_index: 'int', cookie: 'bytes', token: 'bytes',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, nonce_index: int, cookie: bytes, token: bytes,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2711,9 +2712,9 @@ class BindingUpdateMessage(Packet, code=Enum_Packet.Binding_Update):
     """Header schema for MH Binding Update (BU) messages."""
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Flags.
-    flags: 'BindingUpdateMessageFlags' = BitField(length=2, namespace={
+    flags: BindingUpdateMessageFlags = BitField(length=2, namespace={
         'A': (0, 1),
         'H': (1, 1),
         'L': (2, 1),
@@ -2731,9 +2732,9 @@ class BindingUpdateMessage(Packet, code=Enum_Packet.Binding_Update):
         'reserved': (12, 4),
     })
     #: Lifetime. One time unit is 4 seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2744,8 +2745,8 @@ class BindingUpdateMessage(Packet, code=Enum_Packet.Binding_Update):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', flags: 'BindingUpdateMessageFlags',
-                     lifetime: 'int', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, flags: BindingUpdateMessageFlags,
+                     lifetime: int, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2753,9 +2754,9 @@ class BindingAcknowledgementMessage(Packet, code=Enum_Packet.Binding_Acknowledge
     """Header schema for MH Binding Acknowledgement (BA) messages."""
 
     #: Status.
-    status: 'Enum_StatusCode' = EnumField(length=1, namespace=Enum_StatusCode)
+    status: Enum_StatusCode = EnumField(length=1, namespace=Enum_StatusCode)
     #: Flags.
-    flags: 'BindingAcknowledgementMessageFlags' = BitField(length=1, namespace={
+    flags: BindingAcknowledgementMessageFlags = BitField(length=1, namespace={
         'K': (0, 1),
         'R': (1, 1),
         'P': (2, 1),
@@ -2766,11 +2767,11 @@ class BindingAcknowledgementMessage(Packet, code=Enum_Packet.Binding_Acknowledge
         'reserved': (7, 1),
     })
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Lifetime. One time unit is 4 seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2781,8 +2782,8 @@ class BindingAcknowledgementMessage(Packet, code=Enum_Packet.Binding_Acknowledge
     )
 
     if TYPE_CHECKING:
-        def __init__(self, status: 'Enum_StatusCode', flags: 'BindingAcknowledgementMessageFlags',
-                     seq: 'int', lifetime: 'int', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, status: Enum_StatusCode, flags: BindingAcknowledgementMessageFlags,
+                     seq: int, lifetime: int, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2790,13 +2791,13 @@ class BindingErrorMessage(Packet, code=Enum_Packet.Binding_Error):
     """Header schema for MH Binding Error (BE) messages."""
 
     #: Status.
-    status: 'Enum_BindingError' = EnumField(length=1, namespace=Enum_BindingError)
+    status: Enum_BindingError = EnumField(length=1, namespace=Enum_BindingError)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Home address.
-    home: 'IPv6Address' = IPv6AddressField()
+    home: IPv6Address = IPv6AddressField()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2807,8 +2808,8 @@ class BindingErrorMessage(Packet, code=Enum_Packet.Binding_Error):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, status: 'Enum_BindingError', reserved: 'bytes', home: 'IPv6Address | str | int | bytes',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, status: Enum_BindingError, reserved: bytes, home: IPv6Address | str | int | bytes,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2816,9 +2817,9 @@ class FastBindingUpdateMessage(Packet, code=Enum_Packet.Fast_Binding_Update):
     """Header schema for MH Fast Binding Update (FBU) messages."""
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Flags.
-    flags: 'FastBindingUpdateMessageFlags' = BitField(length=2, namespace={
+    flags: FastBindingUpdateMessageFlags = BitField(length=2, namespace={
         'A': (0, 1),
         'H': (1, 1),
         'L': (2, 1),
@@ -2826,9 +2827,9 @@ class FastBindingUpdateMessage(Packet, code=Enum_Packet.Fast_Binding_Update):
         'reserved': (4, 12),
     })
     #: Lifetime, in seconds [:rfc:`5568#section-6.2.2`].
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2839,8 +2840,8 @@ class FastBindingUpdateMessage(Packet, code=Enum_Packet.Fast_Binding_Update):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', flags: 'FastBindingUpdateMessageFlags',
-                     lifetime: 'int', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, flags: FastBindingUpdateMessageFlags,
+                     lifetime: int, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2862,18 +2863,18 @@ class FastBindingAcknowledgmentMessage(Packet, code=Enum_Packet.Fast_Binding_Ack
 
     #: Status, see
     #: :class:`pcapkit.protocols.internet.mh.protocol.FastBindingAcknowledgmentStatus`.
-    status: 'int' = UInt8Field()
+    status: int = UInt8Field()
     #: Flags.
-    flags: 'FastBindingAcknowledgmentMessageFlags' = BitField(length=1, namespace={
+    flags: FastBindingAcknowledgmentMessageFlags = BitField(length=1, namespace={
         'K': (0, 1),
         'reserved': (1, 7),
     })
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Lifetime, in seconds [:rfc:`5568#section-6.2.3`].
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2884,8 +2885,8 @@ class FastBindingAcknowledgmentMessage(Packet, code=Enum_Packet.Fast_Binding_Ack
     )
 
     if TYPE_CHECKING:
-        def __init__(self, status: 'int', flags: 'FastBindingAcknowledgmentMessageFlags',
-                     seq: 'int', lifetime: 'int', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, status: int, flags: FastBindingAcknowledgmentMessageFlags,
+                     seq: int, lifetime: int, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2893,9 +2894,9 @@ class FastNeighborAdvertisementMessage(Packet, code=Enum_Packet.Fast_Neighbor_Ad
     """Header schema for MH Fast Neighbor Advertisement (FNA) messages."""
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2906,7 +2907,7 @@ class FastNeighborAdvertisementMessage(Packet, code=Enum_Packet.Fast_Neighbor_Ad
     )
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, reserved: bytes, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2914,10 +2915,10 @@ class ExperimentalMessage(Packet, code=Enum_Packet.Experimental_Mobility_Header)
     """Header schema for MH Experimental Mobility Header messages."""
 
     #: Experimental message data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2925,9 +2926,9 @@ class HandoverInitiateMessage(Packet, code=Enum_Packet.Handover_Initiate_Message
     """Header schema for MH Handover Initiate (HI) messages."""
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Flags.
-    flags: 'HandoverInitiateMessageFlags' = BitField(length=1, namespace={
+    flags: HandoverInitiateMessageFlags = BitField(length=1, namespace={
         'S': (0, 1),
         'U': (1, 1),
         'P': (2, 1),
@@ -2935,9 +2936,9 @@ class HandoverInitiateMessage(Packet, code=Enum_Packet.Handover_Initiate_Message
         'reserved': (4, 4),
     })
     #: Code.
-    code: 'Enum_HandoverInitiateStatus' = EnumField(length=1, namespace=Enum_HandoverInitiateStatus)
+    code: Enum_HandoverInitiateStatus = EnumField(length=1, namespace=Enum_HandoverInitiateStatus)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2948,8 +2949,8 @@ class HandoverInitiateMessage(Packet, code=Enum_Packet.Handover_Initiate_Message
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', flags: 'HandoverInitiateMessageFlags',
-                     code: 'Enum_HandoverInitiateStatus', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, flags: HandoverInitiateMessageFlags,
+                     code: Enum_HandoverInitiateStatus, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2957,18 +2958,18 @@ class HandoverAcknowledgeMessage(Packet, code=Enum_Packet.Handover_Acknowledge_M
     """Header schema for MH Handover Acknowledge (HAck) messages."""
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Flags.
-    flags: 'HandoverAcknowledgeMessageFlags' = BitField(length=1, namespace={
+    flags: HandoverAcknowledgeMessageFlags = BitField(length=1, namespace={
         'U': (0, 1),
         'P': (1, 1),
         'F': (2, 1),
         'reserved': (3, 5),
     })
     #: Code.
-    code: 'Enum_HandoverACKStatus' = EnumField(length=1, namespace=Enum_HandoverACKStatus)
+    code: Enum_HandoverACKStatus = EnumField(length=1, namespace=Enum_HandoverACKStatus)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -2979,8 +2980,8 @@ class HandoverAcknowledgeMessage(Packet, code=Enum_Packet.Handover_Acknowledge_M
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', flags: 'HandoverAcknowledgeMessageFlags',
-                     code: 'Enum_HandoverACKStatus', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, flags: HandoverAcknowledgeMessageFlags,
+                     code: Enum_HandoverACKStatus, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -2988,15 +2989,15 @@ class HeartbeatMessage(Packet, code=Enum_Packet.Heartbeat_Message):
     """Header schema for MH Heartbeat messages."""
 
     #: Flags.
-    flags: 'HeartbeatMessageFlags' = BitField(length=2, namespace={
+    flags: HeartbeatMessageFlags = BitField(length=2, namespace={
         'reserved': (0, 14),
         'U': (14, 1),
         'R': (15, 1),
     })
     #: Sequence number.
-    seq: 'int' = UInt32Field()
+    seq: int = UInt32Field()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3007,8 +3008,8 @@ class HeartbeatMessage(Packet, code=Enum_Packet.Heartbeat_Message):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'HeartbeatMessageFlags', seq: 'int',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, flags: HeartbeatMessageFlags, seq: int,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3016,16 +3017,16 @@ class HomeAgentSwitchMessage(Packet, code=Enum_Packet.Home_Agent_Switch_Message)
     """Header schema for MH Home Agent Switch messages."""
 
     #: Number of home agent addresses that follow.
-    count: 'int' = UInt8Field()
+    count: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Home agent addresses.
-    addresses: 'list[IPv6Address]' = ListField(
+    addresses: list[IPv6Address] = ListField(
         length=lambda pkt: pkt['count'] * 16,
         item_type=IPv6AddressField(),
     )
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3036,8 +3037,8 @@ class HomeAgentSwitchMessage(Packet, code=Enum_Packet.Home_Agent_Switch_Message)
     )
 
     if TYPE_CHECKING:
-        def __init__(self, count: 'int', reserved: 'bytes', addresses: 'list[IPv6Address | int | bytes | str]',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, count: int, reserved: bytes, addresses: list[IPv6Address | int | bytes | str],
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3055,21 +3056,21 @@ class BindingRevocationMessage(Packet, code=Enum_Packet.Binding_Revocation_Messa
     """
 
     #: Binding revocation type, saying which form this is.
-    br_type: 'Enum_BindingRevocation' = EnumField(length=1, namespace=Enum_BindingRevocation)
+    br_type: Enum_BindingRevocation = EnumField(length=1, namespace=Enum_BindingRevocation)
     #: Revocation trigger, or acknowledgement status.
-    code: 'Enum_RevocationTrigger | Enum_RevocationStatusCode' = SwitchField(
+    code: Enum_RevocationTrigger | Enum_RevocationStatusCode = SwitchField(
         selector=br_code_selector)
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Flags.
-    flags: 'BindingRevocationMessageFlags' = BitField(length=2, namespace={
+    flags: BindingRevocationMessageFlags = BitField(length=2, namespace={
         'P': (0, 1),
         'V': (1, 1),
         'G': (2, 1),
         'reserved': (3, 13),
     })
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3080,10 +3081,10 @@ class BindingRevocationMessage(Packet, code=Enum_Packet.Binding_Revocation_Messa
     )
 
     if TYPE_CHECKING:
-        def __init__(self, br_type: 'Enum_BindingRevocation',
-                     code: 'Enum_RevocationTrigger | Enum_RevocationStatusCode | int',
-                     seq: 'int', flags: 'BindingRevocationMessageFlags',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, br_type: Enum_BindingRevocation,
+                     code: Enum_RevocationTrigger | Enum_RevocationStatusCode | int,
+                     seq: int, flags: BindingRevocationMessageFlags,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3091,15 +3092,15 @@ class LocalizedRoutingInitiationMessage(Packet, code=Enum_Packet.Localized_Routi
     """Header schema for MH Localized Routing Initiation messages."""
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Lifetime, **in seconds** rather than in the units of 4 seconds that the
     #: binding messages use. ``0xFFFF`` is an infinite lifetime and ``0`` asks
     #: for localized routing to stop [:rfc:`6705#section-10.1`].
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3110,8 +3111,8 @@ class LocalizedRoutingInitiationMessage(Packet, code=Enum_Packet.Localized_Routi
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', reserved: 'bytes', lifetime: 'int',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, reserved: bytes, lifetime: int,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3132,19 +3133,19 @@ class LocalizedRoutingAcknowledgmentMessage(
     """
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Flags.
-    flags: 'LocalizedRoutingAcknowledgmentMessageFlags' = BitField(length=1, namespace={
+    flags: LocalizedRoutingAcknowledgmentMessageFlags = BitField(length=1, namespace={
         'U': (0, 1),
         'reserved': (1, 7),
     })
     #: Status, see
     #: :class:`pcapkit.protocols.internet.mh.protocol.LocalizedRoutingStatus`.
-    status: 'int' = UInt8Field()
+    status: int = UInt8Field()
     #: Lifetime, in seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3155,9 +3156,9 @@ class LocalizedRoutingAcknowledgmentMessage(
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', flags: 'LocalizedRoutingAcknowledgmentMessageFlags',
-                     status: 'int', lifetime: 'int',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, flags: LocalizedRoutingAcknowledgmentMessageFlags,
+                     status: int, lifetime: int,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3165,18 +3166,18 @@ class UpdateNotificationMessage(Packet, code=Enum_Packet.Update_Notification):
     """Header schema for MH Update Notification messages."""
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Notification reason.
-    reason: 'Enum_UpdateNotificationReason' = EnumField(
+    reason: Enum_UpdateNotificationReason = EnumField(
         length=2, namespace=Enum_UpdateNotificationReason)
     #: Flags.
-    flags: 'UpdateNotificationMessageFlags' = BitField(length=2, namespace={
+    flags: UpdateNotificationMessageFlags = BitField(length=2, namespace={
         'A': (0, 1),
         'D': (1, 1),
         'reserved': (2, 14),
     })
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3187,9 +3188,9 @@ class UpdateNotificationMessage(Packet, code=Enum_Packet.Update_Notification):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', reason: 'Enum_UpdateNotificationReason',
-                     flags: 'UpdateNotificationMessageFlags',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, reason: Enum_UpdateNotificationReason,
+                     flags: UpdateNotificationMessageFlags,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3198,14 +3199,14 @@ class UpdateNotificationAcknowledgementMessage(
     """Header schema for MH Update Notification Acknowledgement messages."""
 
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Status.
-    status: 'Enum_UpdateNotificationACKStatus' = EnumField(
+    status: Enum_UpdateNotificationACKStatus = EnumField(
         length=1, namespace=Enum_UpdateNotificationACKStatus)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=3)
+    reserved: bytes = PaddingField(length=3)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3216,8 +3217,8 @@ class UpdateNotificationAcknowledgementMessage(
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', status: 'Enum_UpdateNotificationACKStatus',
-                     reserved: 'bytes', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, status: Enum_UpdateNotificationACKStatus,
+                     reserved: bytes, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3238,19 +3239,19 @@ class FlowBindingMessage(Packet, code=Enum_Packet.Flow_Binding_Message):
     """
 
     #: Flow binding type, saying which form this is.
-    fb_type: 'Enum_FlowBindingType' = EnumField(length=2, namespace=Enum_FlowBindingType)
+    fb_type: Enum_FlowBindingType = EnumField(length=2, namespace=Enum_FlowBindingType)
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Indication trigger, or acknowledgement status.
-    code: 'Enum_FlowBindingIndicationTrigger | Enum_FlowBindingACKStatus' = SwitchField(
+    code: Enum_FlowBindingIndicationTrigger | Enum_FlowBindingACKStatus = SwitchField(
         selector=fb_code_selector)
     #: Flags.
-    flags: 'FlowBindingMessageFlags' = BitField(length=1, namespace={
+    flags: FlowBindingMessageFlags = BitField(length=1, namespace={
         'A': (0, 1),
         'reserved': (1, 7),
     })
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3261,10 +3262,10 @@ class FlowBindingMessage(Packet, code=Enum_Packet.Flow_Binding_Message):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, fb_type: 'Enum_FlowBindingType', seq: 'int',
-                     code: 'Enum_FlowBindingIndicationTrigger | Enum_FlowBindingACKStatus | int',
-                     flags: 'FlowBindingMessageFlags',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, fb_type: Enum_FlowBindingType, seq: int,
+                     code: Enum_FlowBindingIndicationTrigger | Enum_FlowBindingACKStatus | int,
+                     flags: FlowBindingMessageFlags,
+                     options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3278,11 +3279,11 @@ class SubscriptionQueryMessage(Packet, code=Enum_Packet.Subscription_Query):
     """
 
     #: Sequence number, counted modulo 256.
-    seq: 'int' = UInt8Field()
+    seq: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=1)
+    reserved: bytes = PaddingField(length=1)
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3293,7 +3294,7 @@ class SubscriptionQueryMessage(Packet, code=Enum_Packet.Subscription_Query):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', reserved: 'bytes', options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, reserved: bytes, options: list[Option | bytes]) -> None: ...
 
 
 @schema_final
@@ -3301,14 +3302,14 @@ class SubscriptionResponseMessage(Packet, code=Enum_Packet.Subscription_Response
     """Header schema for MH Subscription Response messages."""
 
     #: Sequence number, echoed from the query.
-    seq: 'int' = UInt8Field()
+    seq: int = UInt8Field()
     #: Flags.
-    flags: 'SubscriptionResponseMessageFlags' = BitField(length=1, namespace={
+    flags: SubscriptionResponseMessageFlags = BitField(length=1, namespace={
         'I': (0, 1),
         'reserved': (1, 7),
     })
     #: Mobility options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=Option,
         type_name='type',
@@ -3319,5 +3320,5 @@ class SubscriptionResponseMessage(Packet, code=Enum_Packet.Subscription_Response
     )
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', flags: 'SubscriptionResponseMessageFlags',
-                     options: 'list[Option | bytes]') -> 'None': ...
+        def __init__(self, seq: int, flags: SubscriptionResponseMessageFlags,
+                     options: list[Option | bytes]) -> None: ...

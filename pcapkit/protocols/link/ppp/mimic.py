@@ -8,6 +8,8 @@ tables for PPP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption
 from pcapkit.const.ppp.bap_option import BAPOption as Enum_BAPOption
 from pcapkit.const.ppp.bcp_option import BCPOption as Enum_BCPOption

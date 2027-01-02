@@ -15,6 +15,8 @@ transport layer protocols.
    stopped (:issue:`2862`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic
 
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
@@ -41,7 +43,7 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         #: Protocol index mapping for decoding next layer,
         #: see :meth:`self._decode_next_layer <pcapkit.protocols.transport.transport.Transport._decode_next_layer>`
         #: & :meth:`self._import_next_layer <pcapkit.protocols.protocol.Protocol._import_next_layer>`.
-        __proto__: 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]'
+        __proto__: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
     ##########################################################################
     # Defaults.
@@ -56,7 +58,7 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
 
     # protocol layer
     @property
-    def layer(self) -> 'Layer':
+    def layer(self) -> Layer:
         """Protocol layer.
 
         .. versionchanged:: 1.13.0
@@ -72,7 +74,7 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
     ##########################################################################
 
     @classmethod
-    def register(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         """Register a new protocol class.
 
         Notes:
@@ -130,11 +132,11 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         cls.__proto__[code] = entry
 
     @classmethod
-    def analyze(cls, ports: 'tuple[Enum_AppType, Enum_AppType]', payload: 'bytes', /, *,  # type: ignore[override] # pylint: disable=arguments-renamed
-                layer: 'Layer | str | None' = None,
-                protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                ) -> 'ProtocolBase':
+    def analyze(cls, ports: tuple[Enum_AppType, Enum_AppType], payload: bytes, /, *,  # type: ignore[override] # pylint: disable=arguments-renamed
+                layer: Layer | str | None = None,
+                protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                ) -> ProtocolBase:
         """Analyse packet payload.
 
         Args:
@@ -242,7 +244,7 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         return cls._analyze_next_layer(klass, payload, code, layer=layer, protocol=protocol, context=context)
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: _PT | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         Args:
@@ -261,8 +263,8 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
     # Data models.
     ##########################################################################
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -284,8 +286,8 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
     ##########################################################################
 
     @staticmethod
-    def _dispatch_family(klass: 'Type[ProtocolBase]', file_: 'bytes',
-                         length: 'int') -> 'Type[ProtocolBase]':
+    def _dispatch_family(klass: Type[ProtocolBase], file_: bytes,
+                         length: int) -> Type[ProtocolBase]:
         r"""Resolve a family base the registry binds to the member that parses ``file_``.
 
         The HTTP ports bind the family base
@@ -313,11 +315,11 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         return klass
 
     @staticmethod
-    def _parse_next_layer(klass: 'Type[ProtocolBase]', file_: 'bytes', length: 'int', /, *,
-                          layer: 'Layer | str | None' = None,
-                          protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                          context: 'Optional[ContextRegistry]' = None,
-                          **state: 'Any') -> 'ProtocolBase':
+    def _parse_next_layer(klass: Type[ProtocolBase], file_: bytes, length: int, /, *,
+                          layer: Layer | str | None = None,
+                          protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                          context: Optional[ContextRegistry] = None,
+                          **state: Any) -> ProtocolBase:
         r"""Parse the next layer, resolving a family base to its member first.
 
         Arguments:
@@ -341,8 +343,8 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
                                               context=context, **state)
 
     @classmethod
-    def _make_port(cls, port: 'Enum_AppType | int',
-                   proto: 'Enum_TransportProtocol') -> 'Enum_AppType':
+    def _make_port(cls, port: Enum_AppType | int,
+                   proto: Enum_TransportProtocol) -> Enum_AppType:
         """Resolve a port number to its application type.
 
         Arguments:
@@ -384,8 +386,8 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         except ValueError as error:  # the registry's own range, quiet as get raises it
             raise ProtocolError(f'{cls.__name__}: invalid port: {port!r}') from error
 
-    def _decode_next_layer(self, dict_: '_PT', ports: 'tuple[int, int]', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> '_PT':  # pylint: disable=arguments-renamed
+    def _decode_next_layer(self, dict_: _PT, ports: tuple[int, int], length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> _PT:  # pylint: disable=arguments-renamed
         """Decode next layer protocol.
 
         The next layer is looked up by port number. The lower of the two ports
@@ -423,7 +425,7 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         return super()._decode_next_layer(dict_, self._next_layer_port(ports), length, packet=packet)
 
     @classmethod
-    def _next_layer_port(cls, ports: 'tuple[int, int]') -> 'int':
+    def _next_layer_port(cls, ports: tuple[int, int]) -> int:
         """The port a next layer is looked up by.
 
         Arguments:
@@ -441,8 +443,8 @@ class Transport(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=a
         return low
 
     @classmethod
-    def _next_layer_registry(cls, port: 'int', ports: 'tuple[Any, Any]'  # pylint: disable=unused-argument
-                             ) -> 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]':
+    def _next_layer_registry(cls, port: int, ports: tuple[Any, Any]  # pylint: disable=unused-argument
+                             ) -> DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]:
         """The registry a next layer is looked up in.
 
         Arguments:

@@ -34,6 +34,8 @@ capture encapsulation v2 [*]_ of ``LINKTYPE_LINUX_SLL2``. Its structure:
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.arp.hardware import Hardware as Enum_Hardware
@@ -66,29 +68,29 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Linux cooked capture encapsulation v2"]':
+    def name(self) -> Literal["Linux cooked capture encapsulation v2"]:
         """Name of current protocol."""
         return 'Linux cooked capture encapsulation v2'
 
     @property
-    def alias(self) -> 'Literal["LINUX_SLL2"]':
+    def alias(self) -> Literal["LINUX_SLL2"]:
         """Acronym of corresponding protocol."""
         return 'LINUX_SLL2'
 
     #: NOTE: see :attr:`LinuxSLL1.info_name
     #: <pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1.info_name>`.
     @property
-    def info_name(self) -> 'Literal["linux_sll2"]':
+    def info_name(self) -> Literal["linux_sll2"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'linux_sll2'
 
     @property
-    def length(self) -> 'Literal[20]':
+    def length(self) -> Literal[20]:
         """Header length of current protocol."""
         return 20
 
     @property
-    def protocol(self) -> 'int':  # type: ignore[override]
+    def protocol(self) -> int:  # type: ignore[override]
         """Protocol (internet layer) of next layer protocol."""
         return self._info.protocol_type
 
@@ -97,7 +99,7 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["LinuxSLL2"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["LinuxSLL2"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -106,7 +108,7 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
         """
         return ('LinuxSLL2',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_LinuxSLL2':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_LinuxSLL2:  # pylint: disable=unused-argument
         """Read Linux "cooked" capture encapsulation v2.
 
         Structure of the ``LINUX_SLL2`` header:
@@ -152,15 +154,15 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
         return self._decode_next_layer(linux_sll2, _proto, length - self.length)
 
     def make(self, *,
-             protocol_type: 'Enum_EtherType | int' = Enum_EtherType.Internet_Protocol_version_4,
-             reserved: 'int' = 0,
-             interface_index: 'int' = 0,
-             arphrd_type: 'Enum_Hardware | int' = Enum_Hardware.Ethernet,
-             packet_type: 'int' = 0,
-             link_addr: 'bytes | bytearray' = b'',
-             link_addr_length: 'Optional[int]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_LinuxSLL2':
+             protocol_type: Enum_EtherType | int = Enum_EtherType.Internet_Protocol_version_4,
+             reserved: int = 0,
+             interface_index: int = 0,
+             arphrd_type: Enum_Hardware | int = Enum_Hardware.Ethernet,
+             packet_type: int = 0,
+             link_addr: bytes | bytearray = b'',
+             link_addr_length: Optional[int] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_LinuxSLL2:
         """Make (construct) packet data.
 
         Args:
@@ -213,7 +215,7 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
         )
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -232,6 +234,6 @@ class LinuxSLL2(LinuxSLL[Data_LinuxSLL2, Schema_LinuxSLL2],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[20]':
+    def __length_hint__(self) -> Literal[20]:
         """Return an estimated length for the object."""
         return 20

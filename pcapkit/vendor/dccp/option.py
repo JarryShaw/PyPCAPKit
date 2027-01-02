@@ -8,6 +8,7 @@ This module contains the vendor crawler for **DCCP Option Types**,
 which is automatically generating :class:`pcapkit.const.dccp.option.Option`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

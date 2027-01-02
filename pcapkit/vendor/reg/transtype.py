@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Transport Layer Protocol Numbers**
 which is automatically generating :class:`pcapkit.const.reg.transtype.TransType`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -35,7 +36,7 @@ class TransType(Vendor):
     #: :attr:`~pcapkit.vendor.default.Vendor.PROTO_DEST`.
     PROTO_DEST = (ModuleDescriptor('pcapkit.protocols.internet.internet', 'Internet'),)
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -50,7 +51,7 @@ class TransType(Vendor):
         return collections.Counter(map(lambda item: self.safe_name(item[1] or item[2]),
                                        filter(lambda item: len(item[0].split('-')) != 2, reader)))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

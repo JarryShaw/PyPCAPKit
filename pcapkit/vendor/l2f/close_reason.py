@@ -13,6 +13,7 @@ requests no IANA registry for them. A value is the four-octet bit mask of the
 whose bits in ``0xFF000000`` are each vendor's own.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -54,6 +55,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -74,7 +76,7 @@ class {NAME}(EnumRegistry, IntFlag):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -96,7 +98,7 @@ class {NAME}(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -116,7 +118,7 @@ class CloseReason(Vendor):
     #: or a vendor's bit among them.
     FLAG = 'isinstance(value, int) and 0 <= value <= 0xFFFFFFFF'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -126,7 +128,7 @@ class CloseReason(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -138,7 +140,7 @@ class CloseReason(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'list[str]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> list[str]:  # type: ignore[override]
         """Process registry data.
 
         Args:
@@ -154,7 +156,7 @@ class CloseReason(Vendor):
             enum.append(f'#: {self.wrap_comment(desc)}\n    {renm} = 0x{code:08X}')
         return enum
 
-    def context(self, data: 'dict[int, tuple[str, str]]') -> 'str':  # type: ignore[override]
+    def context(self, data: dict[int, tuple[str, str]]) -> str:  # type: ignore[override]
         """Generate constant context.
 
         Args:

@@ -4,6 +4,7 @@
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -27,7 +28,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 
 #: Buffer ID -- one direction of a TCP connection, its source address and port
 #: and its destination address and port, as for TCP reassembly.
-BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
+BufferID: TypeAlias = tuple[_AT, int, _AT, int]
 
 
 @info_final
@@ -35,14 +36,14 @@ class DatagramID(Info, Generic[_AT]):
     """Data model for :term:`TLS <reasm.tls.datagram>` original record identifier."""
 
     #: Source address and port.
-    src: 'tuple[_AT, int]'
+    src: tuple[_AT, int]
     #: Destination address and port.
-    dst: 'tuple[_AT, int]'
+    dst: tuple[_AT, int]
     #: TCP sequence number of the record's first octet.
-    seq: 'int'
+    seq: int
 
     if TYPE_CHECKING:
-        def __init__(self, src: 'tuple[_AT, int]', dst: 'tuple[_AT, int]', seq: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, src: tuple[_AT, int], dst: tuple[_AT, int], seq: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -58,29 +59,29 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
 
     #: How completely the record was reassembled, and why reassembly stopped;
     #: see :class:`~pcapkit.foundation.reassembly.data.Completion`.
-    completed: 'Completion'
+    completed: Completion
     #: Original record identifier.
-    id: 'DatagramID[_AT]'
+    id: DatagramID[_AT]
     #: Numbers of the packets that carried the record's octets.
-    index: 'tuple[int, ...]'
+    index: tuple[int, ...]
     #: Record content type.
-    content_type: 'Enum_ContentType'
+    content_type: Enum_ContentType
     #: Legacy record version.
-    version: 'int'
+    version: int
     #: Fragment length the record header declares.
-    length: 'int'
+    length: int
     #: Reassembled fragment, undecoded.
-    fragment: 'bytes | tuple[bytes, ...]'
+    fragment: bytes | tuple[bytes, ...]
     #: Decoded record, as :func:`~pcapkit.foundation.analysis.tls.tls_record` returns
     #: it unless the reassembly's ``__protocol_type__`` names another protocol, whose
     #: ``analyze_record`` then decodes it. Decoded on first read, and :data:`None`
     #: for an incomplete record. A
     #: :class:`~pcapkit.foundation.reassembly.data.Deferred` may be passed in its
     #: place, and reading this attribute then runs it and keeps the result.
-    packet: 'Optional[ProtocolBase]'
+    packet: Optional[ProtocolBase]
 
     if TYPE_CHECKING:
-        def __init__(self, completed: 'Completion', id: 'DatagramID[_AT]', index: 'tuple[int, ...]', content_type: 'Enum_ContentType', version: 'int', length: 'int', fragment: 'bytes | tuple[bytes, ...]', packet: 'Optional[ProtocolBase | Deferred[tuple[Enum_ContentType, int]]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, completed: Completion, id: DatagramID[_AT], index: tuple[int, ...], content_type: Enum_ContentType, version: int, length: int, fragment: bytes | tuple[bytes, ...], packet: Optional[ProtocolBase | Deferred[tuple[Enum_ContentType, int]]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -88,12 +89,12 @@ class Run(Info):
     """Data model for :term:`TLS <reasm.tls.buffer>` run of contiguous octets held."""
 
     #: Unwrapped sequence number of the octet held in ``raw[0]``.
-    first: 'int'
+    first: int
     #: Octets held, in sequence order.
-    raw: 'bytearray'
+    raw: bytearray
 
     if TYPE_CHECKING:
-        def __init__(self, first: 'int', raw: 'bytearray') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, first: int, raw: bytearray) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -104,22 +105,22 @@ class Buffer(Info):
     #: Unwrapped sequence number of the next record's first octet. Sequence
     #: numbers here are read modulo ``2 ** 32`` relative to it, so a stream
     #: crossing ``2 ** 32`` continues past it.
-    boundary: 'int'
+    boundary: int
     #: Octets held at or past :attr:`boundary`, in sequence order, none adjacent
     #: to or overlapping another.
-    runs: 'list[Run]'
+    runs: list[Run]
     #: Octets each packet added. Each entry is ``(num, first, stop)``, its number and
     #: the unwrapped sequence range, ``stop`` exclusive, in the order they arrived.
-    ind: 'list[tuple[int, int, int]]'
+    ind: list[tuple[int, int, int]]
     #: Unwrapped sequence number the stream ends at, once its FIN is seen.
-    fin: 'Optional[int]'
+    fin: Optional[int]
     #: Whether the stream has ended, at its FIN or an RST, so that only a SYN
     #: opens it again.
-    closed: 'bool'
+    closed: bool
     #: Capture timestamp of the first segment buffered under this buffer ID, in
     #: seconds since the Unix epoch. Origin of the reassembly timer, and never
     #: revised.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, boundary: 'int', runs: 'list[Run]', ind: 'list[tuple[int, int, int]]', fin: 'Optional[int]', closed: 'bool', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, boundary: int, runs: list[Run], ind: list[tuple[int, int, int]], fin: Optional[int], closed: bool, timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

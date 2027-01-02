@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Radiotap TX Flags**,
 which is automatically generated from :class:`pcapkit.vendor.radiotap.tx_flags.TXFlags`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -48,7 +49,7 @@ class TXFlags(EnumRegistry, IntFlag):
     F_TX_ORDER = 1 << 5
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -70,7 +71,7 @@ class TXFlags(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'TXFlags':
+    def _missing_(cls, value: int) -> TXFlags:
         """Lookup function used when value is not found.
 
         Args:

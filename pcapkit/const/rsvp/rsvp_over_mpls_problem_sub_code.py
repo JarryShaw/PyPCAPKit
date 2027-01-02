@@ -9,6 +9,7 @@ This module contains the constant enumeration for **RSVP Sub-Codes - 37 RSVP ove
 which is automatically generated from :class:`pcapkit.vendor.rsvp.rsvp_over_mpls_problem_sub_code.RSVPOverMPLSProblemSubCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -30,7 +31,7 @@ class RSVPOverMPLSProblemSubCode(EnumRegistry, IntEnum):
     RSVP_HOP_not_reachable_across_VPN = 1
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -54,7 +55,7 @@ class RSVPOverMPLSProblemSubCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'RSVPOverMPLSProblemSubCode':
+    def _missing_(cls, value: int) -> RSVPOverMPLSProblemSubCode:
         """Lookup function used when value is not found.
 
         Args:

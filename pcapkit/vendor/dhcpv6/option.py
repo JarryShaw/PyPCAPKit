@@ -11,6 +11,7 @@ The registry's ``Client ORO`` and ``Singleton Option`` columns are left out:
 neither changes an option's format.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 

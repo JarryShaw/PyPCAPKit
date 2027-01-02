@@ -9,6 +9,8 @@ fact its sites turn on.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.config import MimicEngine
@@ -57,7 +59,7 @@ SNMP_MIMIC = {
 SNMP_WIRESHARK_INT64 = 8
 
 
-def _rules(table: 'Mapping[str, Mapping[MimicEngine, Verdict]]', empty: 'Iterable[str]' = ()) -> 'RuleSet':
+def _rules(table: Mapping[str, Mapping[MimicEngine, Verdict]], empty: Iterable[str] = ()) -> RuleSet:
     """A member's verdicts, given as its ``{site: {engine: verdict}}`` table, as
     the :class:`~pcapkit.utilities.conformance.RuleSet` its
     ``_mimic`` holds for :func:`~pcapkit.utilities.conformance.engine_verdict`: a
@@ -68,7 +70,7 @@ def _rules(table: 'Mapping[str, Mapping[MimicEngine, Verdict]]', empty: 'Iterabl
                    empty=(*(site for site, engines in table.items() if not engines), *empty))
 
 
-def _integer_site(table: 'RuleSet', octets: 'bytes') -> 'Site':
+def _integer_site(table: RuleSet, octets: bytes) -> Site:
     """The site of ``table`` for a PDU's request-id or error-index, by the octets
     Wireshark reads: ``'integer'`` where it reads them, up to
     :data:`SNMP_WIRESHARK_INT64`, or one more, a leading zero; ``'integer_long'``
@@ -77,7 +79,7 @@ def _integer_site(table: 'RuleSet', octets: 'bytes') -> 'Site':
     return table.integer if fits else table.integer_long
 
 
-def _range_site(table: 'RuleSet', octets: 'bytes', *, signed: 'bool') -> 'Site':
+def _range_site(table: RuleSet, octets: bytes, *, signed: bool) -> Site:
     """The site of ``table`` for a Counter32, TimeTicks, Counter64 or Unsigned32, by
     the octets Wireshark reads.
 

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Priority levels defined in IEEE 80
 which is automatically generating :class:`pcapkit.const.vlan.priority_level.PriorityLevel`.
 
 """
+from __future__ import annotations
 
 import collections
 import re
@@ -33,7 +34,7 @@ class PriorityLevel(Vendor):
     #: Link to registry.
     LINK = 'https://en.wikipedia.org/wiki/IEEE_P802.1p#Priority_levels'
 
-    def request(self, text: 'str') -> 'BeautifulSoup':  # type: ignore[override] # pylint: disable=signature-differs,arguments-renamed
+    def request(self, text: str) -> BeautifulSoup:  # type: ignore[override] # pylint: disable=signature-differs,arguments-renamed
         """Fetch registry table.
 
         Args:
@@ -45,11 +46,11 @@ class PriorityLevel(Vendor):
         """
         return bs4.BeautifulSoup(text, 'html5lib')
 
-    def count(self, soup: 'BeautifulSoup') -> 'Counter[str]':  # pylint: disable=signature-differs,arguments-renamed,unused-argument
+    def count(self, soup: BeautifulSoup) -> Counter[str]:  # pylint: disable=signature-differs,arguments-renamed,unused-argument
         """Count field records."""
         return collections.Counter()
 
-    def process(self, soup: 'BeautifulSoup') -> 'tuple[list[str], list[str]]':  # pylint: disable=arguments-differ,arguments-renamed,unused-argument
+    def process(self, soup: BeautifulSoup) -> tuple[list[str], list[str]]:  # pylint: disable=arguments-differ,arguments-renamed,unused-argument
         """Process HTML data.
 
         Args:

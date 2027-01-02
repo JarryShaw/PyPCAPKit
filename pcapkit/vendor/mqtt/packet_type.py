@@ -16,6 +16,7 @@ packet's first octet. Type 15 is reserved in MQTT 3.1.1.
 .. _MQTT Version 5.0: https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -57,7 +58,7 @@ class PacketType(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0 <= value <= 15'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -67,7 +68,7 @@ class PacketType(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -79,7 +80,7 @@ class PacketType(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

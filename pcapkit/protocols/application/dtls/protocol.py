@@ -146,6 +146,8 @@ ones on the wire.
    holds (:issue:`3679`); they were kept as octets.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.sctp.payload_protocol_identifier import \
@@ -190,10 +192,10 @@ __all__ = ['DTLS', 'DTLSContext']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
-def _is_cid(value: 'Any') -> 'bool':
+def _is_cid(value: Any) -> bool:
     """Whether ``value`` can be a record's connection ID.
 
     A ``tls12_cid`` record's is one or more octets (:rfc:`9146#section-4`),
@@ -225,7 +227,7 @@ def _is_unified_header(octet: int) -> bool:
     return octet >> 5 == _UNIFIED_PREFIX
 
 
-def _unified_flags(octet: 'int') -> 'dict[str, int]':
+def _unified_flags(octet: int) -> dict[str, int]:
     """The ``C``, ``S`` and ``L`` bits of a unified header's first octet, ``001CSLEE``.
 
     Args:
@@ -238,7 +240,7 @@ def _unified_flags(octet: 'int') -> 'dict[str, int]':
     return {'connection_id': octet >> 4 & 1, 'sequence_long': octet >> 3 & 1, 'length_present': octet >> 2 & 1}
 
 
-def _ciphertext_header_length(flags: 'dict[str, int]', cid_length: 'int' = 0) -> 'int':
+def _ciphertext_header_length(flags: dict[str, int], cid_length: int = 0) -> int:
     """Length of a unified header, from its first octet's decoded flags.
 
     Args:
@@ -253,7 +255,7 @@ def _ciphertext_header_length(flags: 'dict[str, int]', cid_length: 'int' = 0) ->
     return 1 + cid_length + (2 if flags['sequence_long'] else 1) + (2 if flags['length_present'] else 0)
 
 
-def _record_cid_length(data: 'bytes', context: 'Optional[DTLSContext]') -> 'Optional[int]':
+def _record_cid_length(data: bytes, context: Optional[DTLSContext]) -> Optional[int]:
     """Length of the connection ID of the record ``data`` opens with, as ``context`` matches it.
 
     A ``tls12_cid`` record's ID follows its sequence number, just before its
@@ -280,7 +282,7 @@ def _record_cid_length(data: 'bytes', context: 'Optional[DTLSContext]') -> 'Opti
     return context.match(data[_CID_OFFSET:])
 
 
-def _opens_whole_record(data: 'bytes', context: 'Optional[DTLSContext]') -> 'bool':
+def _opens_whole_record(data: bytes, context: Optional[DTLSContext]) -> bool:
     """Whether ``data`` opens with a whole DTLS record.
 
     Only the record header is read. A legacy header gets the checks of
@@ -375,12 +377,12 @@ class DTLSContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def connection_ids(self) -> 'tuple[bytes, ...]':
+    def connection_ids(self) -> tuple[bytes, ...]:
         """Registered connection IDs, in the order registered."""
         return tuple(self.__connection_ids__)
 
     @property
-    def cid_length(self) -> 'Optional[int]':
+    def cid_length(self) -> Optional[int]:
         """Connection ID length of a record that no registered one opens."""
         return self.__cid_length__
 
@@ -389,11 +391,11 @@ class DTLSContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["DTLS"]]':
+    def protocol(cls) -> tuple[Literal["DTLS"]]:
         """Index ID of the protocol this context applies to."""
         return ('DTLS',)
 
-    def register(self, cid: 'bytes') -> 'None':
+    def register(self, cid: bytes) -> None:
         """Add a connection ID; one already registered is left as it is.
 
         Args:
@@ -408,8 +410,8 @@ class DTLSContext(ProtocolContext):
         if cid not in self.__connection_ids__:
             self.__connection_ids__.append(cid)
 
-    def match(self, octets: 'bytes', *, sequence_length: 'int' = 0, length_present: 'bool' = True,
-              min_content_length: 'int' = 0) -> 'Optional[int]':
+    def match(self, octets: bytes, *, sequence_length: int = 0, length_present: bool = True,
+              min_content_length: int = 0) -> Optional[int]:
         """Find the length of the connection ID that ``octets`` opens with.
 
         Each registered connection ID that ``octets`` begins with is a
@@ -452,7 +454,7 @@ class DTLSContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *connection_ids: 'bytes', cid_length: 'Optional[int]' = None) -> 'None':
+    def __init__(self, *connection_ids: bytes, cid_length: Optional[int] = None) -> None:
         if cid_length is not None and (isinstance(cid_length, bool) or not isinstance(cid_length, int)
                                        or not 1 <= cid_length <= _CID_MAX_LENGTH):
             raise ProtocolError(f'DTLS: invalid connection ID length: {cid_length!r}')
@@ -495,17 +497,17 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Datagram Transport Layer Security"]':
+    def name(self) -> Literal["Datagram Transport Layer Security"]:
         """Name of current protocol."""
         return 'Datagram Transport Layer Security'
 
     @property
-    def alias(self) -> 'Literal["DTLS", "DTLS 1.0", "DTLS 1.2", "DTLS 1.3"]':
+    def alias(self) -> Literal["DTLS", "DTLS 1.0", "DTLS 1.2", "DTLS 1.3"]:
         """Acronym of current protocol -- the concrete tier :meth:`read` identified."""
         return self._alias
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the record header, the
         fragment excluded. Fixed at 13 octets for a legacy record, and the
         connection ID's length more for a ``tls12_cid`` one; a unified
@@ -524,7 +526,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["DTLS"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["DTLS"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -535,7 +537,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         """
         return ('DTLS',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DTLS':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_DTLS:
         """Read Datagram Transport Layer Security (DTLS).
 
         Args:
@@ -561,18 +563,18 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         return self._read_dtls_record(length, **kwargs)
 
     def make(self, *,
-             content_type: 'Enum_ContentType | int' = Enum_ContentType.application_data,
-             version: 'int' = 0xFEFD,
-             epoch: 'int' = 0,
-             sequence_number: 'int' = 0,
-             content: 'Any' = b'',
-             data: 'Optional[bytes]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             ciphertext: 'bool' = False,
-             sequence_long: 'bool' = False,
-             length_present: 'bool' = True,
-             cid: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_DTLS | Schema_DTLSCiphertext | Schema_DTLSCIDCiphertext':
+             content_type: Enum_ContentType | int = Enum_ContentType.application_data,
+             version: int = 0xFEFD,
+             epoch: int = 0,
+             sequence_number: int = 0,
+             content: Any = b'',
+             data: Optional[bytes] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             ciphertext: bool = False,
+             sequence_long: bool = False,
+             length_present: bool = True,
+             cid: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_DTLS | Schema_DTLSCiphertext | Schema_DTLSCIDCiphertext:
         """Make (construct) packet data, for every tier: ``version`` is written as is.
 
         Args:
@@ -692,7 +694,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             payload=payload,
         )
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DTLS | Data_DTLSCiphertext':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> Data_DTLS | Data_DTLSCiphertext:
         """Unpack (parse) packet data, with the header schema its first octet selects.
 
         A unified-header record (:rfc:`9147#section-4.1`) is parsed by
@@ -756,7 +758,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         return self.read(length, **kwargs)
 
     @classmethod
-    def read_handshake(cls, message: 'bytes', *, version: 'int' = _DTLSV1_2_VERSION) -> 'Data_DTLSHandshake':
+    def read_handshake(cls, message: bytes, *, version: int = _DTLSV1_2_VERSION) -> Data_DTLSHandshake:
         """Read one handshake message from its own octets, outside any record.
 
         A message's ``length`` is 24-bit (:rfc:`6347#section-4.2.2`) but a
@@ -794,8 +796,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         return cast('Data_DTLSHandshake', messages[0])
 
     @classmethod
-    def analyze_handshake(cls, header: 'tuple[Enum_HandshakeType, int, int]', body: 'bytes', *,
-                          version: 'int' = _DTLSV1_2_VERSION) -> 'Data_DTLSHandshake':
+    def analyze_handshake(cls, header: tuple[Enum_HandshakeType, int, int], body: bytes, *,
+                          version: int = _DTLSV1_2_VERSION) -> Data_DTLSHandshake:
         """Analyse a reassembled handshake message from its header and body.
 
         :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake` runs this, and
@@ -843,7 +845,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             )
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -862,7 +864,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'Literal[13]':
+    def __length_hint__(self) -> Literal[13]:
         """Return an estimated length for the object."""
         return _LEGACY_HEADER_LENGTH  # type: ignore[return-value]
 
@@ -871,7 +873,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_DTLS | Data_DTLSCiphertext | Data_DTLSCIDCiphertext') -> 'dict[str, Any]':  # type: ignore[override] # pylint: disable=line-too-long
+    def _make_data(cls, data: Data_DTLS | Data_DTLSCiphertext | Data_DTLSCIDCiphertext) -> dict[str, Any]:  # type: ignore[override] # pylint: disable=line-too-long
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -931,7 +933,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             'payload': cls._make_payload(data),
         }
 
-    def _read_dtls_record(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DTLS | Data_DTLSCiphertext | Data_DTLSCIDCiphertext':  # pylint: disable=unused-argument,line-too-long
+    def _read_dtls_record(self, length: Optional[int] = None, **kwargs: Any) -> Data_DTLS | Data_DTLSCiphertext | Data_DTLSCIDCiphertext:  # pylint: disable=unused-argument,line-too-long
         """Read a DTLS record, identifying its concrete tier as it goes.
 
         A unified-header record is handed to :meth:`_read_dtls_ciphertext`,
@@ -1020,7 +1022,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         remaining = available - (self.length + schema.length)
         return self._decode_next_layer(dtls, -1, remaining)
 
-    def _learn_payload_connection_ids(self, payload: 'Any') -> 'None':
+    def _learn_payload_connection_ids(self, payload: Any) -> None:
         """Register the connection IDs of the records in ``payload``.
 
         A constructed record parses its payload's octets again, which needs
@@ -1038,7 +1040,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             layer = layer.payload
         self._register_connection_ids(cids)
 
-    def _read_dtls_ciphertext(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DTLSCiphertext':  # pylint: disable=unused-argument
+    def _read_dtls_ciphertext(self, length: Optional[int] = None, **kwargs: Any) -> Data_DTLSCiphertext:  # pylint: disable=unused-argument
         """Read a unified-header ciphertext record (:rfc:`9147#section-4.1`).
 
         Structure of a unified header [:rfc:`9147#section-4`], whose
@@ -1108,7 +1110,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         remaining = available - (self.length + len(schema.fragment))
         return self._decode_next_layer(dtls, -1, remaining)
 
-    def _read_dtls_cid_ciphertext(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DTLSCIDCiphertext':  # pylint: disable=unused-argument,line-too-long
+    def _read_dtls_cid_ciphertext(self, length: Optional[int] = None, **kwargs: Any) -> Data_DTLSCIDCiphertext:  # pylint: disable=unused-argument,line-too-long
         """Read a DTLS 1.2 record with a connection ID.
 
         Structure of a ``tls12_cid`` record [:rfc:`9146#section-4`]:
@@ -1175,7 +1177,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         # NOTE: the class is generic in the legacy record's data model, which this one is not.
         return cast('Data_DTLSCIDCiphertext', self._decode_next_layer(cast('Data_DTLS', dtls), -1, remaining))
 
-    def _learn_connection_ids(self, content: 'Any') -> 'None':
+    def _learn_connection_ids(self, content: Any) -> None:
         """Register the connection IDs the hellos in ``content`` negotiate.
 
         Each peer's ``connection_id`` extension names the connection ID it
@@ -1194,7 +1196,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             if extension.type == Enum_ExtensionType.connection_id and isinstance(extension.data, Data_ConnectionId)
         )
 
-    def _register_connection_ids(self, cids: 'Iterable[bytes]') -> 'None':
+    def _register_connection_ids(self, cids: Iterable[bytes]) -> None:
         """Register ``cids`` with the parse's :class:`DTLSContext`, adding one if it has none.
 
         Args:
@@ -1214,8 +1216,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         for cid in valid:
             context.register(cid)
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further whole record, or the rest undissected.
 
         A UDP datagram may carry several records (:rfc:`9147#section-4.3`,
@@ -1257,8 +1259,8 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_record(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                            packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_record(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                            packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further record :meth:`_import_next_layer` found.
 
         Arguments:

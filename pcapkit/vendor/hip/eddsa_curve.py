@@ -8,6 +8,7 @@ This module contains the vendor crawler for **EdDSA Curve Label**,
 which is automatically generating :class:`pcapkit.const.hip.eddsa_curve.EdDSACurve`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class EdDSACurve(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/hip-parameters/eddsa-curve-label.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

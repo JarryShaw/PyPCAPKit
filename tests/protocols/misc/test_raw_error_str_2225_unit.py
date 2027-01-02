@@ -62,12 +62,13 @@ class TestRawErrorStr(unittest.TestCase):
 
         # The constructor signature exists only under TYPE_CHECKING, so read it
         # from the source.
-        tree = ast.parse(inspect.getsource(data_raw))
+        source = inspect.getsource(data_raw)
+        tree = ast.parse(source)
         stubs = [node for node in ast.walk(tree)
                  if isinstance(node, ast.FunctionDef) and node.name == '__init__']
         self.assertEqual(len(stubs), 1)
         error = next(arg for arg in stubs[0].args.args if arg.arg == 'error')
-        self.assertEqual(ast.literal_eval(error.annotation), 'Optional[str]')
+        self.assertEqual(ast.get_source_segment(source, error.annotation), 'Optional[str]')
 
 
 if __name__ == '__main__':

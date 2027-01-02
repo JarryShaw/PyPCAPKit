@@ -45,6 +45,8 @@ base describes.
 .. [*] https://en.wikipedia.org/wiki/NG_Application_Protocol
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ngap.procedure_code import ProcedureCode as Enum_ProcedureCode
@@ -99,7 +101,7 @@ class NGAP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["NG Application Protocol"]':
+    def name(self) -> Literal["NG Application Protocol"]:
         """Name of current protocol."""
         return 'NG Application Protocol'
 
@@ -108,7 +110,7 @@ class NGAP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["NGAP"]]':
+    def id(cls) -> tuple[Literal["NGAP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -118,7 +120,7 @@ class NGAP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
         return ('NGAP',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_SCTP':
+    def index_member(cls) -> Enum_SCTP:
         """Registry member of the protocol.
 
         Returns:

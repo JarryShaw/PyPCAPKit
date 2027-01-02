@@ -9,6 +9,7 @@ Location-Information)**, which is automatically generating
 :class:`pcapkit.const.radius.location_profile.LocationProfile`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

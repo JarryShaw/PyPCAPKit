@@ -16,6 +16,7 @@ so each tag is one member. A name keeps the registrar's spelling, with ``-``,
 ``/`` and spaces read as ``_`` (``Forward_On_Off``, ``DHCP_Msg_Type``).
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -38,7 +39,7 @@ class Option(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/bootp-dhcp-parameters/options.csv'
 
-    def safe_name(self, name: 'str') -> 'str':
+    def safe_name(self, name: str) -> str:
         """Convert a ``Name`` cell to a member identifier.
 
         Args:
@@ -52,7 +53,7 @@ class Option(Vendor):
         """
         return super().safe_name(re.sub(r'\s+', ' ', name))
 
-    def rows(self, data: 'list[str]') -> 'list[list[list[str]]]':
+    def rows(self, data: list[str]) -> list[list[list[str]]]:
         """Group the registry's rows by tag.
 
         Args:
@@ -71,7 +72,7 @@ class Option(Vendor):
             groups.setdefault(item[0].strip(), []).append(item)
         return list(groups.values())
 
-    def describe(self, item: 'list[str]') -> 'str':
+    def describe(self, item: list[str]) -> str:
         """Render one row as its comment text.
 
         Args:
@@ -94,7 +95,7 @@ class Option(Vendor):
         head = f'{name} -- {meaning}' if meaning and meaning != name and meaning != 'None' else name
         return ('%s %s' % (head, ''.join(temp) if rfcs.strip() else '')).strip()  # pylint: disable=consider-using-f-string
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -107,7 +108,7 @@ class Option(Vendor):
         return collections.Counter(self.safe_name(group[0][1]) for group in self.rows(data)
                                    if len(group[0][0].split('-')) != 2)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

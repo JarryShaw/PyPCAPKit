@@ -14,6 +14,8 @@ This module provides the registries of the internet layer protocols in
    this module's functions (:issue:`2578`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.hip.parameter import Parameter as HIP_Parameter
@@ -138,7 +140,7 @@ logger = get_logger(__name__)
 
 
 # NOTE: pcapkit.protocols.internet.internet.Internet.__proto__
-def register_transtype(code: 'TransType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_transtype(code: TransType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -175,7 +177,7 @@ def register_transtype(code: 'TransType', protocol: 'ModuleDescriptor[ProtocolBa
 
 
 # NOTE: pcapkit.protocols.internet.ipx.protocol.IPX.__proto__
-def register_ipx(code: 'int | IPX_Packet', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_ipx(code: int | IPX_Packet, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     r"""Register a new protocol class.
 
     The function will register the given protocol class to the
@@ -227,8 +229,8 @@ def register_ipx(code: 'int | IPX_Packet', protocol: 'ModuleDescriptor[ProtocolB
 
 
 # NOTE: pcapkit.protocols.internet.ipv4.protocol.IPv4.__option__
-def register_ipv4_option(code: 'IPv4_OptionNumber', meth: 'str | tuple[IPv4_OptionParser, IPv4_OptionConstructor]', *,
-                         schema: 'Optional[Type[Schema_IPv4_Option]]' = None) -> 'None':
+def register_ipv4_option(code: IPv4_OptionNumber, meth: str | tuple[IPv4_OptionParser, IPv4_OptionConstructor], *,
+                         schema: Optional[Type[Schema_IPv4_Option]] = None) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -270,8 +272,8 @@ def register_ipv4_option(code: 'IPv4_OptionNumber', meth: 'str | tuple[IPv4_Opti
 
 
 # NOTE: pcapkit.protocols.internet.icmpv4.protocol.ICMPv4.__type__, pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__type__
-def register_icmp_type(code: 'ICMPv4_Type | ICMPv6_Type',
-                       meth: 'str | tuple[Callable[..., Any], Callable[..., Any]]') -> 'None':
+def register_icmp_type(code: ICMPv4_Type | ICMPv6_Type,
+                       meth: str | tuple[Callable[..., Any], Callable[..., Any]]) -> None:
     """Register a message body parser.
 
     The function will register the given message body parser to the
@@ -306,9 +308,9 @@ def register_icmp_type(code: 'ICMPv4_Type | ICMPv6_Type',
 
 
 # NOTE: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__option__
-def register_icmpv6_option(code: 'ICMPv6_NDOption',
-                           meth: 'str | tuple[ICMPv6_OptionParser, ICMPv6_OptionConstructor]', *,
-                           schema: 'Optional[Type[Schema_ICMPv6_NDOption]]' = None) -> 'None':
+def register_icmpv6_option(code: ICMPv6_NDOption,
+                           meth: str | tuple[ICMPv6_OptionParser, ICMPv6_OptionConstructor], *,
+                           schema: Optional[Type[Schema_ICMPv6_NDOption]] = None) -> None:
     """Register a Neighbor Discovery option parser.
 
     The function will register the given option parser to the
@@ -352,9 +354,9 @@ def register_icmpv6_option(code: 'ICMPv6_NDOption',
 
 
 # NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__object__
-def register_icmp_object(code: 'ICMP_ExtensionClass',
-                         meth: 'str | tuple[ICMP_ObjectParser, ICMP_ObjectConstructor]', *,
-                         schema: 'Optional[Type[Schema_ICMP_ExtensionObject]]' = None) -> 'None':
+def register_icmp_object(code: ICMP_ExtensionClass,
+                         meth: str | tuple[ICMP_ObjectParser, ICMP_ObjectConstructor], *,
+                         schema: Optional[Type[Schema_ICMP_ExtensionObject]] = None) -> None:
     """Register an ICMP extension object parser.
 
     The function will register the given object parser to the
@@ -395,8 +397,8 @@ def register_icmp_object(code: 'ICMP_ExtensionClass',
 
 
 # NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__mobility__
-def register_icmp_mobility(code: 'ICMP_MobilitySubtype',
-                           meth: 'str | tuple[ICMP_MobilityParser, ICMP_MobilityConstructor]') -> 'None':
+def register_icmp_mobility(code: ICMP_MobilitySubtype,
+                           meth: str | tuple[ICMP_MobilityParser, ICMP_MobilityConstructor]) -> None:
     """Register an ICMP Experimental Mobility message body parser.
 
     The function will register the given body parser to the
@@ -431,9 +433,9 @@ def register_icmp_mobility(code: 'ICMP_MobilitySubtype',
 
 
 # NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__card_option__
-def register_icmp_card_option(code: 'ICMP_CARDOptionType',
-                              meth: 'str | tuple[ICMP_CARDOptionParser, ICMP_CARDOptionConstructor]', *,
-                              schema: 'Optional[Type[Schema_ICMP_CARDOption]]' = None) -> 'None':
+def register_icmp_card_option(code: ICMP_CARDOptionType,
+                              meth: str | tuple[ICMP_CARDOptionParser, ICMP_CARDOptionConstructor], *,
+                              schema: Optional[Type[Schema_ICMP_CARDOption]] = None) -> None:
     """Register a CARD option parser.
 
     The function will register the given option parser to the
@@ -474,9 +476,9 @@ def register_icmp_card_option(code: 'ICMP_CARDOptionType',
 
 
 # NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__cxtp_message__
-def register_icmp_cxtp_message(code: 'ICMP_CXTPMessageType',
-                               meth: 'str | tuple[ICMP_CXTPMessageParser, ICMP_CXTPMessageConstructor]', *,
-                               schema: 'Optional[Type[Schema_ICMP_CXTPMessage]]' = None) -> 'None':
+def register_icmp_cxtp_message(code: ICMP_CXTPMessageType,
+                               meth: str | tuple[ICMP_CXTPMessageParser, ICMP_CXTPMessageConstructor], *,
+                               schema: Optional[Type[Schema_ICMP_CXTPMessage]] = None) -> None:
     """Register a CXTP message parser.
 
     The function will register the given message parser to the
@@ -517,9 +519,9 @@ def register_icmp_cxtp_message(code: 'ICMP_CXTPMessageType',
 
 
 # NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__fmipv4_option__
-def register_icmp_fmipv4_option(code: 'ICMP_FMIPv4OptionType',
-                                meth: 'str | tuple[ICMP_FMIPv4OptionParser, ICMP_FMIPv4OptionConstructor]', *,
-                                schema: 'Optional[Type[Schema_ICMP_FMIPv4Option]]' = None) -> 'None':
+def register_icmp_fmipv4_option(code: ICMP_FMIPv4OptionType,
+                                meth: str | tuple[ICMP_FMIPv4OptionParser, ICMP_FMIPv4OptionConstructor], *,
+                                schema: Optional[Type[Schema_ICMP_FMIPv4Option]] = None) -> None:
     """Register an FMIPv4 option parser.
 
     The function will register the given option parser to the
@@ -560,8 +562,8 @@ def register_icmp_fmipv4_option(code: 'ICMP_FMIPv4OptionType',
 
 
 # NOTE: pcapkit.protocols.internet.hip.protocol.HIP.__parameter__
-def register_hip_parameter(code: 'HIP_Parameter', meth: 'str | tuple[HIP_ParameterParser, HIP_ParameterConstructor]', *,
-                           schema: 'Optional[Type[Schema_HIP_Parameter]]' = None) -> 'None':
+def register_hip_parameter(code: HIP_Parameter, meth: str | tuple[HIP_ParameterParser, HIP_ParameterConstructor], *,
+                           schema: Optional[Type[Schema_HIP_Parameter]] = None) -> None:
     """Register a parameter parser.
 
     The function will register the given parameter parser to the
@@ -603,8 +605,8 @@ def register_hip_parameter(code: 'HIP_Parameter', meth: 'str | tuple[HIP_Paramet
 
 
 # NOTE: pcapkit.protocols.internet.hopopt.protocol.HOPOPT.__option__
-def register_hopopt_option(code: 'IPv6_Option', meth: 'str | tuple[HOPOPT_OptionParser, HOPOPT_OptionConstructor]', *,
-                           schema: 'Optional[Type[Schema_HOPOPT_Option]]' = None) -> 'None':
+def register_hopopt_option(code: IPv6_Option, meth: str | tuple[HOPOPT_OptionParser, HOPOPT_OptionConstructor], *,
+                           schema: Optional[Type[Schema_HOPOPT_Option]] = None) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -646,8 +648,8 @@ def register_hopopt_option(code: 'IPv6_Option', meth: 'str | tuple[HOPOPT_Option
 
 
 # NOTE: pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts.__option__
-def register_ipv6_opts_option(code: 'IPv6_Option', meth: 'str | tuple[IPv6_Opts_OptionParser, IPv6_Opts_OptionConstructor]', *,
-                              schema: 'Optional[Type[Schema_IPv6_Opts_Option]]' = None) -> 'None':
+def register_ipv6_opts_option(code: IPv6_Option, meth: str | tuple[IPv6_Opts_OptionParser, IPv6_Opts_OptionConstructor], *,
+                              schema: Optional[Type[Schema_IPv6_Opts_Option]] = None) -> None:
     """Register an option parser.
 
     The function will register the given option parser to the
@@ -689,8 +691,8 @@ def register_ipv6_opts_option(code: 'IPv6_Option', meth: 'str | tuple[IPv6_Opts_
 
 
 # NOTE: pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.__routing__
-def register_ipv6_route_routing(code: 'IPv6_Routing', meth: 'str | tuple[IPv6_Route_TypeParser, IPv6_Route_TypeConstructor]', *,
-                                schema: 'Optional[Type[Schema_IPv6_Route_RoutingType]]' = None) -> 'None':
+def register_ipv6_route_routing(code: IPv6_Routing, meth: str | tuple[IPv6_Route_TypeParser, IPv6_Route_TypeConstructor], *,
+                                schema: Optional[Type[Schema_IPv6_Route_RoutingType]] = None) -> None:
     """Register a routing data parser.
 
     The function will register the given routing data parser to the
@@ -732,8 +734,8 @@ def register_ipv6_route_routing(code: 'IPv6_Routing', meth: 'str | tuple[IPv6_Ro
 
 
 # NOTE: pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route.__srh_tlv__
-def register_ipv6_route_srh_tlv(code: 'IPv6_SRHTLV', meth: 'str | tuple[IPv6_Route_TLVParser, IPv6_Route_TLVConstructor]', *,
-                                schema: 'Optional[Type[Schema_IPv6_Route_TLV]]' = None) -> 'None':
+def register_ipv6_route_srh_tlv(code: IPv6_SRHTLV, meth: str | tuple[IPv6_Route_TLVParser, IPv6_Route_TLVConstructor], *,
+                                schema: Optional[Type[Schema_IPv6_Route_TLV]] = None) -> None:
     """Register a Segment Routing Header TLV parser.
 
     The function will register the given TLV parser to the
@@ -773,8 +775,8 @@ def register_ipv6_route_srh_tlv(code: 'IPv6_SRHTLV', meth: 'str | tuple[IPv6_Rou
 
 
 # NOTE: pcapkit.protocols.internet.mh.protocol.MH.__message__
-def register_mh_message(code: 'MH_Packet', meth: 'str | tuple[MH_PacketParser, MH_PacketConstructor]', *,
-                        schema: 'Optional[Type[Schema_MH_Packet]]' = None) -> 'None':
+def register_mh_message(code: MH_Packet, meth: str | tuple[MH_PacketParser, MH_PacketConstructor], *,
+                        schema: Optional[Type[Schema_MH_Packet]] = None) -> None:
     """Register an MH message type parser.
 
     The function will register the given message type parser to the
@@ -816,8 +818,8 @@ def register_mh_message(code: 'MH_Packet', meth: 'str | tuple[MH_PacketParser, M
 
 
 # NOTE: pcapkit.protocols.internet.mh.protocol.MH.__option__
-def register_mh_option(code: 'MH_Option', meth: 'str | tuple[MH_OptionParser, MH_OptionConstructor]', *,
-                       schema: 'Optional[Type[Schema_MH_Option]]' = None) -> 'None':
+def register_mh_option(code: MH_Option, meth: str | tuple[MH_OptionParser, MH_OptionConstructor], *,
+                       schema: Optional[Type[Schema_MH_Option]] = None) -> None:
     """Register an MH option parser.
 
     The function will register the given option parser to the
@@ -859,8 +861,8 @@ def register_mh_option(code: 'MH_Option', meth: 'str | tuple[MH_OptionParser, MH
 
 
 # NOTE: pcapkit.protocols.internet.mh.protocol.MH.__extension__
-def register_mh_extension(code: 'MH_CGAExtension', meth: 'str | tuple[MH_ExtensionParser, MH_ExtensionConstructor]', *,
-                          schema: 'Optional[Type[Schema_MH_CGAExtension]]' = None) -> 'None':
+def register_mh_extension(code: MH_CGAExtension, meth: str | tuple[MH_ExtensionParser, MH_ExtensionConstructor], *,
+                          schema: Optional[Type[Schema_MH_CGAExtension]] = None) -> None:
     """Register a CGA extension parser.
 
     The function will register the given CGA extension parser to the
@@ -907,8 +909,8 @@ def register_mh_extension(code: 'MH_CGAExtension', meth: 'str | tuple[MH_Extensi
 
 
 # NOTE: pcapkit.protocols.internet.mh.protocol.MH.__selector__
-def register_mh_selector(code: 'MH_TrafficSelector',
-                         protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+def register_mh_selector(code: MH_TrafficSelector,
+                         protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
     """Register the protocol class an MH traffic selector format is parsed as.
 
     The function will register the given protocol class to the
@@ -939,8 +941,8 @@ def register_mh_selector(code: 'MH_TrafficSelector',
 
 
 # NOTE: pcapkit.protocols.internet.mh.protocol.MH.__multicast__
-def register_mh_multicast(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
-                          option: 'MH_Option') -> 'None':
+def register_mh_multicast(code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase], *,
+                          option: MH_Option) -> None:
     """Register the protocol class an MH multicast option's payload format is parsed as.
 
     The function will register the given protocol class to the

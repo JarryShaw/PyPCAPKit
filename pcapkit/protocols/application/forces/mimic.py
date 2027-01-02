@@ -8,6 +8,8 @@ tables for ForCES, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.protocols.application.forces.const import _WIRESHARK_OPER_TLVS, _WIRESHARK_TLVS
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict

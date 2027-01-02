@@ -8,6 +8,8 @@ tables for DHCP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.dhcp.option import Option as Enum_Option
 from pcapkit.protocols.application.dhcp.const import SIZES
 from pcapkit.utilities.config import MimicEngine
@@ -16,7 +18,7 @@ from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 __all__ = ['MIMIC_RULES', 'MIMIC_SIZES']
 
 
-def _wireshark_client_ndi(data: 'bytes') -> 'bool':
+def _wireshark_client_ndi(data: bytes) -> bool:
     """Whether Wireshark refuses a Client Network Interface Identifier option of a length other than its size.
 
     Its handler reads the option by its type, so more than the length decides,
@@ -33,7 +35,7 @@ def _wireshark_client_ndi(data: 'bytes') -> 'bool':
     return not data or (data[0] == 1 and len(data) < 3)
 
 
-def _wireshark_subnet_selection(data: 'bytes') -> 'bool':
+def _wireshark_subnet_selection(data: bytes) -> bool:
     """Whether Wireshark reads a Subnet Selection option of a length other than its size silently.
 
     Its handler reads the option by its ``ipv4_list`` type, at any multiple of

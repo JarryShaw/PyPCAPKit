@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """container field class"""
+from __future__ import annotations
 
 import io
 from typing import TYPE_CHECKING, Generic, NamedTuple, TypeVar, cast
@@ -58,16 +59,16 @@ class LengthMismatch(NamedTuple):
     """
 
     #: Octets its Length declares, as the field's ``option_length`` gives them.
-    declared: 'int'
+    declared: int
     #: Octets its fields take, read or not.
-    fields: 'int'
+    fields: int
     #: Whether the data ends before its fields do, the data past the list's area
     #: counted, as an engine reading the whole packet would read on into it.
-    past: 'bool'
+    past: bool
     #: Octets of the list before it.
-    offset: 'int'
+    offset: int
     #: Octets of the list from where it begins.
-    left: 'int'
+    left: int
 
 
 class _ShortReadTracker:
@@ -84,13 +85,13 @@ class _ShortReadTracker:
 
     __slots__ = ('_file', 'short')
 
-    def __init__(self, file: 'IO[bytes]') -> 'None':
+    def __init__(self, file: IO[bytes]) -> None:
         self._file = file
         #: bool: Whether a read since the last reset returned fewer octets than
         #: it asked for.
         self.short = False
 
-    def read(self, size: 'Optional[int]' = -1) -> 'bytes':
+    def read(self, size: Optional[int] = -1) -> bytes:
         """Read ``size`` octets, noting a short read."""
         if size is None:
             size = -1
@@ -99,11 +100,11 @@ class _ShortReadTracker:
             self.short = True
         return data
 
-    def seek(self, offset: 'int', whence: 'int' = io.SEEK_SET) -> 'int':
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
         """Seek the underlying stream."""
         return self._file.seek(offset, whence)
 
-    def tell(self) -> 'int':
+    def tell(self) -> int:
         """Tell the underlying stream's position."""
         return self._file.tell()
 
@@ -122,16 +123,16 @@ class _FieldReads:
 
     __slots__ = ('_option', 'names')
 
-    def __init__(self, option: 'Any') -> 'None':
+    def __init__(self, option: Any) -> None:
         self._option = option
         #: set[str]: Names of the fields read, by item or by attribute.
         self.names = set()  # type: set[str]
 
-    def __getitem__(self, name: 'str') -> 'Any':
+    def __getitem__(self, name: str) -> Any:
         self.names.add(name)
         return self._option[name]
 
-    def __getattr__(self, name: 'str') -> 'Any':
+    def __getattr__(self, name: str) -> Any:
         self.names.add(name)
         return getattr(self._option, name)
 
@@ -175,29 +176,29 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
     """
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size."""
         return self._length
 
     @property
-    def optional(self) -> 'bool':
+    def optional(self) -> bool:
         """Field is optional."""
         return True
 
     @property
-    def count(self) -> 'int':
+    def count(self) -> int:
         """Number of items counted; negative where none are."""
         return self._count
 
     @property
-    def shortfall(self) -> 'int':
+    def shortfall(self) -> int:
         """Number of the items counted that the octets last unpacked did not hold."""
         return self._shortfall
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
-                 item_type: 'Optional[FieldBase]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None,
-                 count: 'int | Callable[[dict[str, Any]], int]' = -1) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int] = lambda _: -1,
+                 item_type: Optional[FieldBase] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None,
+                 count: int | Callable[[dict[str, Any]], int] = -1) -> None:
         #self._name = '<list>'
         if not hasattr(self, '_name'):
             self._name = f'<{type(self).__name__[:-5].lower()}>'
@@ -220,7 +221,7 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
         self._count = count
         self._shortfall = 0
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Args:
@@ -242,7 +243,7 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
             new_self._count = new_self._count_callback(packet)
         return new_self
 
-    def pack(self, value: 'Optional[bytes | list[_TL]]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[bytes | list[_TL]], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -299,7 +300,7 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
                 raise FieldValueError(f'Field {self.name} has invalid value.')
         return b''.join(temp)
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'bytes | list[_TL]':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> bytes | list[_TL]:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -387,8 +388,8 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
                 return items
         return self._unpack_items(file, packet, is_schema)
 
-    def _unpack_items(self, file: 'IO[bytes]', packet: 'dict[str, Any]', is_schema: 'bool',
-                      present: 'int' = -1) -> 'list[_TL]':
+    def _unpack_items(self, file: IO[bytes], packet: dict[str, Any], is_schema: bool,
+                      present: int = -1) -> list[_TL]:
         """Unpack the field's items from ``file``.
 
         Args:
@@ -483,8 +484,8 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
             self._shortfall = max(self._count - len(temp), 0)
         return temp
 
-    def _reads_on(self, items: 'list[_TL]', left: 'int',  # pylint: disable=unused-argument
-                  packet: 'dict[str, Any]') -> 'bool':  # pylint: disable=unused-argument
+    def _reads_on(self, items: list[_TL], left: int,  # pylint: disable=unused-argument
+                  packet: dict[str, Any]) -> bool:  # pylint: disable=unused-argument
         """Whether :meth:`unpack` reads an item past those it has read.
 
         Args:
@@ -505,7 +506,7 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
         """
         return True
 
-    def _refuses_overrun(self, cut: 'bool') -> 'bool':  # pylint: disable=unused-argument
+    def _refuses_overrun(self, cut: bool) -> bool:  # pylint: disable=unused-argument
         """Whether the reader of the list refuses a schema item running past its octets.
 
         Args:
@@ -628,32 +629,32 @@ class OptionField(ListField, Generic[_TS]):
     """
 
     @property
-    def base_schema(self) -> 'Type[_TS]':
+    def base_schema(self) -> Type[_TS]:
         """Base schema."""
         return self._base_schema
 
     @property
-    def type_name(self) -> 'str':
+    def type_name(self) -> str:
         """Type name."""
         return self._type_name
 
     @property
-    def registry(self) -> 'defaultdict[int | StdlibEnum | AenumEnum, Type[_TS]]':
+    def registry(self) -> defaultdict[int | StdlibEnum | AenumEnum, Type[_TS]]:
         """Option registry."""
         return self._registry
 
     @property
-    def eool(self) -> 'int | StdlibEnum | AenumEnum':
+    def eool(self) -> int | StdlibEnum | AenumEnum:
         """EOOL option."""
         return self._eool
 
     @property
-    def option_padding(self) -> 'int':
+    def option_padding(self) -> int:
         """Length of option padding data."""
         return self._option_padding
 
     @property
-    def option_length(self) -> 'Optional[Callable[[_TS], int]]':
+    def option_length(self) -> Optional[Callable[[_TS], int]]:
         """Octets an option takes as its Length declares them, if given.
 
         .. versionadded:: 1.10.0
@@ -662,7 +663,7 @@ class OptionField(ListField, Generic[_TS]):
         return self._option_length
 
     @property
-    def length_site(self) -> 'Optional[Site]':
+    def length_site(self) -> Optional[Site]:
         """Site whose verdict says what an engine does with an option whose Length disagrees with its fields, if given.
 
         .. versionadded:: 1.13.0
@@ -671,7 +672,7 @@ class OptionField(ListField, Generic[_TS]):
         return self._length_site
 
     @property
-    def cut_by_length(self) -> 'bool':
+    def cut_by_length(self) -> bool:
         """Whether an option the capture cuts after its Length is read within it.
 
         .. versionadded:: 1.12.1
@@ -679,15 +680,15 @@ class OptionField(ListField, Generic[_TS]):
         """
         return self._cut_by_length
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
-                 base_schema: 'Optional[Type[_TS]]' = None,
-                 type_name: 'str' = 'type',
-                 registry: 'Optional[defaultdict[int | StdlibEnum | AenumEnum, Type[_TS]]]' = None,
-                 eool: 'Optional[int | StdlibEnum | AenumEnum]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None,
-                 option_length: 'Optional[Callable[[_TS], int]]' = None,
-                 length_site: 'Optional[Site]' = None,
-                 cut_by_length: 'bool' = False) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int] = lambda _: -1,
+                 base_schema: Optional[Type[_TS]] = None,
+                 type_name: str = 'type',
+                 registry: Optional[defaultdict[int | StdlibEnum | AenumEnum, Type[_TS]]] = None,
+                 eool: Optional[int | StdlibEnum | AenumEnum] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None,
+                 option_length: Optional[Callable[[_TS], int]] = None,
+                 length_site: Optional[Site] = None,
+                 cut_by_length: bool = False) -> None:
         super().__init__(length, None, callback)
         #self._name = '<option>'
         self._eool = eool
@@ -728,7 +729,7 @@ class OptionField(ListField, Generic[_TS]):
             and type_field._length_callback is None  # pylint: disable=protected-access
         ) else None
 
-    def pack(self, value: 'Optional[bytes | list[_TS]]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[bytes | list[_TS]], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -769,7 +770,7 @@ class OptionField(ListField, Generic[_TS]):
             temp.append(octets)
         return b''.join(temp)
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'list[_TS]':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> list[_TS]:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -966,8 +967,8 @@ class OptionField(ListField, Generic[_TS]):
         self._option_padding = length
         return temp
 
-    def _read_by_length(self, file: '_ShortReadTracker', option: '_TS', schema: 'Type[_TS]',
-                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> '_TS':
+    def _read_by_length(self, file: _ShortReadTracker, option: _TS, schema: Type[_TS],
+                        packet: dict[str, Any], offset: int, length: int, where: str) -> _TS:
         """Take the octets an option's Length declares, rather than those its fields read.
 
         Args:
@@ -1105,8 +1106,8 @@ class OptionField(ListField, Generic[_TS]):
         nonconforming(message, mimic=mimic)
         return option
 
-    def _frame_cut(self, file: '_ShortReadTracker', option: '_TS', schema: 'Type[_TS]',
-                   packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str', declared: 'int') -> '_TS':
+    def _frame_cut(self, file: _ShortReadTracker, option: _TS, schema: Type[_TS],
+                   packet: dict[str, Any], offset: int, length: int, where: str, declared: int) -> _TS:
         """Take the octets of an option the data ends inside, before the end its Length declares.
 
         Args:
@@ -1190,7 +1191,7 @@ class OptionField(ListField, Generic[_TS]):
         return option
 
     @staticmethod
-    def _fields_length(option: '_TS', packet: 'dict[str, Any]', length: 'int') -> 'int':
+    def _fields_length(option: _TS, packet: dict[str, Any], length: int) -> int:
         """Octets an option's fields take, read or not, as :class:`LengthMismatch` counts them.
 
         Args:
@@ -1211,7 +1212,7 @@ class OptionField(ListField, Generic[_TS]):
         return length - cast('int', packet.get('__length__', length)) + (0 if record is None else record.dropped)
 
     @staticmethod
-    def _fields_sized(schema: 'Type[_TS]', packet: 'dict[str, Any]', zeros: 'int') -> 'Optional[int]':
+    def _fields_sized(schema: Type[_TS], packet: dict[str, Any], zeros: int) -> Optional[int]:
         """Octets an option's fields take, as the octets read before the data ends size them.
 
         Args:
@@ -1252,7 +1253,7 @@ class OptionField(ListField, Generic[_TS]):
             return None
         return octets if octets == zeros else None
 
-    def _drop_held(self) -> 'None':
+    def _drop_held(self) -> None:
         """Drop what the read of an option by its fields warned of, once it is read within its Length.
 
         The :class:`~pcapkit.utilities.warnings.hold_warnings` block :meth:`unpack`
@@ -1265,7 +1266,7 @@ class OptionField(ListField, Generic[_TS]):
         if self._held is not None:
             self._held.clear()
 
-    def _length_mismatch(self, declared: 'int', fields: 'int', past: 'bool', length: 'int') -> 'LengthMismatch':
+    def _length_mismatch(self, declared: int, fields: int, past: bool, length: int) -> LengthMismatch:
         """How an option's Length disagrees with its fields, as ``length_site`` is asked of it.
 
         Args:
@@ -1286,7 +1287,7 @@ class OptionField(ListField, Generic[_TS]):
         return LengthMismatch(declared, fields, past, self._length - length, length)
 
     @staticmethod
-    def _read_before(option: '_TS', names: 'set[str]', cut: 'str') -> 'bool':
+    def _read_before(option: _TS, names: set[str], cut: str) -> bool:
         """Whether the fields a Length is read off all come before the one the data ends inside.
 
         Args:
@@ -1308,7 +1309,7 @@ class OptionField(ListField, Generic[_TS]):
         before = fields[:fields.index(cut)]
         return all(name in before for name in names)
 
-    def _accepts_short_read(self, option: '_TS') -> 'bool':  # pylint: disable=unused-argument
+    def _accepts_short_read(self, option: _TS) -> bool:  # pylint: disable=unused-argument
         """Whether an option that read past the end of the data may stand.
 
         Args:
@@ -1327,7 +1328,7 @@ class OptionField(ListField, Generic[_TS]):
         """
         return False
 
-    def _accepts_cut(self, option: '_TS') -> 'bool':  # pylint: disable=unused-argument
+    def _accepts_cut(self, option: _TS) -> bool:  # pylint: disable=unused-argument
         """Whether an option the data ends inside, inside its area, may stand.
 
         Args:
@@ -1349,7 +1350,7 @@ class OptionField(ListField, Generic[_TS]):
         """
         return self.on_cut == 'keep'
 
-    def _accepts_length_mismatch(self, option: '_TS') -> 'bool':  # pylint: disable=unused-argument
+    def _accepts_length_mismatch(self, option: _TS) -> bool:  # pylint: disable=unused-argument
         """Whether an option whose Length disagrees with its fields is read on.
 
         Args:

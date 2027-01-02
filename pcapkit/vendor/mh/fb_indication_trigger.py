@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Flow Binding Indication Triggers**
 which is automatically generating :class:`pcapkit.const.mh.fb_indication_trigger.FlowBindingIndicationTrigger`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class FlowBindingIndicationTrigger(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/flow-binding-indication-triggers.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

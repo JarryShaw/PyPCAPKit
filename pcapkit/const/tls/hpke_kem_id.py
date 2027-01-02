@@ -9,6 +9,7 @@ This module contains the constant enumeration for **HPKE KEM Identifiers**,
 which is automatically generated from :class:`pcapkit.vendor.tls.hpke_kem_id.HpkeKemId`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -86,7 +87,7 @@ class HpkeKemId(EnumRegistry, IntEnum):
     X_Wing = 0x647A
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -110,7 +111,7 @@ class HpkeKemId(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'HpkeKemId':
+    def _missing_(cls, value: int) -> HpkeKemId:
         """Lookup function used when value is not found.
 
         Args:

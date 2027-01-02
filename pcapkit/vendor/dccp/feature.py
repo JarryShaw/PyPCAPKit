@@ -8,6 +8,7 @@ This module contains the vendor crawler for **DCCP Feature Numbers**,
 which is automatically generating :class:`pcapkit.const.dccp.feature.Feature`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

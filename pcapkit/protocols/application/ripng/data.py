@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -25,16 +26,16 @@ class RTE(Data):
     (:rfc:`2080#section-2.1.1`)."""
 
     #: IPv6 prefix, or next hop address.
-    prefix: 'IPv6Address'
+    prefix: IPv6Address
     #: Route Tag.
-    route_tag: 'int'
+    route_tag: int
     #: Prefix Length.
-    prefix_len: 'int'
+    prefix_len: int
     #: Metric.
-    metric: 'int'
+    metric: int
 
     if TYPE_CHECKING:
-        def __init__(self, prefix: 'IPv6Address', route_tag: 'int', prefix_len: 'int', metric: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, prefix: IPv6Address, route_tag: int, prefix_len: int, metric: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -42,14 +43,14 @@ class RIPng(Protocol):
     """Data model for a RIPng message (:rfc:`2080#section-2.1`)."""
 
     #: Command.
-    command: 'RIPngCommand'
+    command: RIPngCommand
     #: Version, ``1``.
-    version: 'int'
+    version: int
     #: Must be zero, the two octets after the Version.
-    reserved: 'int'
+    reserved: int
     #: Route table entries.
-    entries: 'tuple[RTE, ...]'
+    entries: tuple[RTE, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, command: 'RIPngCommand', version: 'int', reserved: 'int',
-                     entries: 'tuple[RTE, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, command: RIPngCommand, version: int, reserved: int,
+                     entries: tuple[RTE, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

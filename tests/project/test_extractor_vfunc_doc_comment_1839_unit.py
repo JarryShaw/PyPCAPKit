@@ -153,7 +153,7 @@ class VerboseHandlerSignatureTests(unittest.TestCase):
         cls.tree = ast.parse(cls.source)
 
     def test_attribute_is_annotated_with_the_alias(self) -> 'None':
-        annotations = [ast.literal_eval(stmt.annotation)
+        annotations = [ast.get_source_segment(self.source, stmt.annotation)
                        for stmt in bindings(class_body(self.tree, CLASS), ATTR)
                        if isinstance(stmt, ast.AnnAssign)]
         self.assertEqual(annotations, [ALIAS])

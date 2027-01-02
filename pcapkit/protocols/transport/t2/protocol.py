@@ -21,6 +21,8 @@ Octets      Bits        Name                    Description
 .. [*] https://www.ntcip.org/file/2018/11/NTCIP2201v0115f.pdf
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING
 
@@ -92,19 +94,19 @@ class T2(Transport[Data_T2, Schema_T2],
     #: Width in bits of the ports a key of :attr:`__proto__` is read from (NTCIP
     #: 2201 v01.15 section 2.2.5), against which a registrar checks one
     #: (:issue:`3777`).
-    __proto_bits__: 'ClassVar[int]' = 16
+    __proto_bits__: ClassVar[int] = 16
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Transportation Transport Protocol"]':
+    def name(self) -> Literal["Transportation Transport Protocol"]:
         """Name of current protocol."""
         return 'Transportation Transport Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol.
 
         Zero octets where the Application Identifier opens the upper layer PDU,
@@ -114,13 +116,13 @@ class T2(Transport[Data_T2, Schema_T2],
         return self._header_length(self._info.aid)
 
     @property
-    def src(self) -> 'Optional[int]':
+    def src(self) -> Optional[int]:
         """Source port, the one the Application Identifier implies but under
         ``0x41``, and :data:`None` under an AID NTCIP 2201 does not define."""
         return self._info.get('srcport', T2_IMPLICIT_PORT.get(self._info.aid))
 
     @property
-    def dst(self) -> 'Optional[int]':
+    def dst(self) -> Optional[int]:
         """Destination port, as :attr:`src` is the source port."""
         return self._info.get('dstport', T2_IMPLICIT_PORT.get(self._info.aid))
 
@@ -128,7 +130,7 @@ class T2(Transport[Data_T2, Schema_T2],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_T2':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_T2:  # pylint: disable=unused-argument
         """Read Transportation Transport Protocol.
 
         Structure of T2 PDU under Application Identifier ``0x41`` (NTCIP 2201
@@ -183,11 +185,11 @@ class T2(Transport[Data_T2, Schema_T2],
         return self._decode_next_layer(t2, (port, port), length - self._header_length(aid))
 
     def make(self, *,
-             aid: 'int' = T2_AID_PORTS,
-             srcport: 'Optional[int]' = None,
-             dstport: 'Optional[int]' = None,
-             payload: 'bytes | Schema | ProtocolBase' = b'',
-             **kwargs: 'Any') -> 'Schema_T2':
+             aid: int = T2_AID_PORTS,
+             srcport: Optional[int] = None,
+             dstport: Optional[int] = None,
+             payload: bytes | Schema | ProtocolBase = b'',
+             **kwargs: Any) -> Schema_T2:
         """Make (construct) packet data.
 
         Args:
@@ -230,7 +232,7 @@ class T2(Transport[Data_T2, Schema_T2],
         )
 
     @classmethod
-    def index_member(cls) -> 'Enum_Protocol':
+    def index_member(cls) -> Enum_Protocol:
         """Registry member of the protocol.
 
         Returns:
@@ -247,7 +249,7 @@ class T2(Transport[Data_T2, Schema_T2],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[1]':
+    def __length_hint__(self) -> Literal[1]:
         """Return an estimated length for the object."""
         return 1
 
@@ -256,7 +258,7 @@ class T2(Transport[Data_T2, Schema_T2],
     ##########################################################################
 
     @staticmethod
-    def _header_length(aid: 'int') -> 'int':
+    def _header_length(aid: int) -> int:
         """Return the octets the header takes under an Application Identifier.
 
         Args:
@@ -272,7 +274,7 @@ class T2(Transport[Data_T2, Schema_T2],
         return 0 if t2_aid_opens_pdu(aid) else 1
 
     @classmethod
-    def _next_layer_port(cls, ports: 'tuple[int, int]') -> 'int':
+    def _next_layer_port(cls, ports: tuple[int, int]) -> int:
         """The port a next layer is looked up by.
 
         Arguments:

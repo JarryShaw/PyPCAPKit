@@ -32,6 +32,7 @@ helpers shared across the schema layer, not part of the header schema framework 
    :mod:`pcapkit.corekit.schema.short_read` (:issue:`3153`).
 
 """
+from __future__ import annotations
 
 import collections.abc
 import contextlib
@@ -66,7 +67,7 @@ _framing_cut = contextvars.ContextVar(
 )  # type: contextvars.ContextVar[Optional[Cut]]
 
 
-def _frame_missing() -> 'int':
+def _frame_missing() -> int:
     """Count the octets the capture cut off the frame, as the layer being parsed reads them.
 
     Returns:
@@ -91,7 +92,7 @@ class _Pending(tuple):
     """
 
     @property
-    def landed(self) -> 'Optional[Cut | tuple[str, int]]':
+    def landed(self) -> Optional[Cut | tuple[str, int]]:
         """The record the packet held before, :data:`None` for none."""
         return cast('Optional[Cut | tuple[str, int]]', self[0])
 
@@ -141,13 +142,13 @@ class Cut(tuple):
     """
 
     if TYPE_CHECKING:
-        cause: 'Literal["capture", "declared", "framing"]'
-        dropped: 'int'
-        guessed: 'bool'
-        past: 'bool'
+        cause: Literal["capture", "declared", "framing"]
+        dropped: int
+        guessed: bool
+        past: bool
 
-    def __new__(cls, field: 'str', count: 'int',
-                cause: 'Literal["capture", "declared", "framing"]' = 'capture') -> 'Cut':
+    def __new__(cls, field: str, count: int,
+                cause: Literal["capture", "declared", "framing"] = 'capture') -> Cut:
         if cause not in ('capture', 'declared', 'framing'):
             raise ValueError(f'cut cause must be capture, declared or framing, not {cause!r}')
         self = super().__new__(cls, (field, count))
@@ -157,21 +158,21 @@ class Cut(tuple):
         self.past = False
         return self
 
-    def __getnewargs__(self) -> 'tuple[str, int, Literal["capture", "declared", "framing"]]':  # type: ignore[override]
+    def __getnewargs__(self) -> tuple[str, int, Literal["capture", "declared", "framing"]]:  # type: ignore[override]
         return self.field, self.count, self.cause
 
     @property
-    def field(self) -> 'str':
+    def field(self) -> str:
         """The field the data ends inside."""
         return cast('str', self[0])
 
     @property
-    def count(self) -> 'int':
+    def count(self) -> int:
         """Octets of it read."""
         return cast('int', self[1])
 
 
-def cut_at(holder: 'Schema | Mapping[str, Any] | ProtocolBase') -> 'Optional[Cut]':
+def cut_at(holder: Schema | Mapping[str, Any] | ProtocolBase) -> Optional[Cut]:
     """The record of where the data ended.
 
     Args:
@@ -199,8 +200,8 @@ def cut_at(holder: 'Schema | Mapping[str, Any] | ProtocolBase') -> 'Optional[Cut
     return Cut(*record)
 
 
-def field_cut(schema: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int]' = None, *,
-              cause: 'Optional[Literal["capture", "declared", "framing"]]' = None) -> 'bool':
+def field_cut(schema: Schema, name: Optional[str] = None, end: Optional[int] = None, *,
+              cause: Optional[Literal["capture", "declared", "framing"]] = None) -> bool:
     """Tell a check of a schema whether the data ended before what it reads.
 
     Args:
@@ -232,9 +233,9 @@ def field_cut(schema: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int
     return False
 
 
-def record_cut(schema: 'Schema', field: 'str', count: 'int', *,
-               cause: 'Literal["capture", "declared", "framing"]' = 'capture',
-               packet: 'Optional[dict[str, Any]]' = None, replace: 'bool' = False) -> 'Cut':
+def record_cut(schema: Schema, field: str, count: int, *,
+               cause: Literal["capture", "declared", "framing"] = 'capture',
+               packet: Optional[dict[str, Any]] = None, replace: bool = False) -> Cut:
     """Record where the data ended in a schema, unless it ended earlier.
 
     Args:
@@ -261,7 +262,7 @@ def record_cut(schema: 'Schema', field: 'str', count: 'int', *,
     return record
 
 
-def keep_cut(info: 'Info', record: 'Optional[Cut]', width: 'Optional[int]' = None) -> 'None':
+def keep_cut(info: Info, record: Optional[Cut], width: Optional[int] = None) -> None:
     """Record where the data ended on an info or a data model.
 
     Args:
@@ -283,7 +284,7 @@ def keep_cut(info: 'Info', record: 'Optional[Cut]', width: 'Optional[int]' = Non
     info.__update__(update)
 
 
-def carry_cut(packet: 'dict[str, Any]') -> 'dict[str, Any]':
+def carry_cut(packet: dict[str, Any]) -> dict[str, Any]:
     """Tell a parse that its data ends where the capture does.
 
     Args:
@@ -306,7 +307,7 @@ def carry_cut(packet: 'dict[str, Any]') -> 'dict[str, Any]':
     return packet
 
 
-def cut_pending(packet: 'Mapping[str, Any]') -> 'bool':
+def cut_pending(packet: Mapping[str, Any]) -> bool:
     """Tell whether :func:`carry_cut` marked a packet, its parse not yet started.
 
     Args:
@@ -323,7 +324,7 @@ def cut_pending(packet: 'Mapping[str, Any]') -> 'bool':
     return isinstance(packet.get('__short_read__'), _Pending)
 
 
-def record_frame_cut(header: 'Schema') -> 'Optional[Cut]':
+def record_frame_cut(header: Schema) -> Optional[Cut]:
     """Record a frame the capture cut short on the field a header runs to its end in.
 
     Args:
@@ -351,7 +352,7 @@ def record_frame_cut(header: 'Schema') -> 'Optional[Cut]':
     return cut_at(header)
 
 
-def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) -> 'None':
+def keep_short_read(protocol: ProtocolBase, length: Optional[int] = None) -> None:
     """Carry a parsed header's short read into the protocol's info.
 
     Args:
@@ -422,7 +423,7 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
         protocol._info.__update__(update)  # pylint: disable=protected-access
 
 
-def replay_short_read(protocol: '_PB', data: 'Any') -> '_PB':
+def replay_short_read(protocol: _PB, data: Any) -> _PB:
     """Hold a protocol rebuilt by ``from_data`` to the octets its header had.
 
     Args:
@@ -490,7 +491,7 @@ def replay_short_read(protocol: '_PB', data: 'Any') -> '_PB':
     return protocol
 
 
-def hoist_short_read(schema: 'Schema', name: 'str', parts: 'Iterable[Optional[Schema]]') -> 'None':
+def hoist_short_read(schema: Schema, name: str, parts: Iterable[Optional[Schema]]) -> None:
     """Record on ``schema`` a short read only the schemas in its field ``name`` recorded.
 
     Args:
@@ -517,7 +518,7 @@ def hoist_short_read(schema: 'Schema', name: 'str', parts: 'Iterable[Optional[Sc
             return
 
 
-def cut_on_its_own(header: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int]' = None) -> 'bool':
+def cut_on_its_own(header: Schema, name: Optional[str] = None, end: Optional[int] = None) -> bool:
     """Tell a check of a header parsed on its own whether the data ended before what it reads.
 
     Args:
@@ -545,7 +546,7 @@ def cut_on_its_own(header: 'Schema', name: 'Optional[str]' = None, end: 'Optiona
     return not frame_depth.get() and field_cut(header, name, end)
 
 
-def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'Optional[int]':
+def framing_length(protocol: ProtocolBase, octets: int, length: int) -> Optional[int]:
     """Tell a check of a layer's own length how many octets were on the wire for it.
 
     Args:
@@ -612,7 +613,7 @@ def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'O
 
 
 @contextlib.contextmanager
-def carry_framing(framing: 'Optional[int]', octets: 'int', declared: 'bool' = True) -> 'Iterator[None]':
+def carry_framing(framing: Optional[int], octets: int, declared: bool = True) -> Iterator[None]:
     """Bound the framing length of the layers an IP layer carries by its own.
 
     Args:
@@ -642,9 +643,9 @@ def carry_framing(framing: 'Optional[int]', octets: 'int', declared: 'bool' = Tr
         yield
 
 
-def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[Any, Any]',
-                       padding: 'Optional[bytes]' = None, *,
-                       width: 'Optional[Callable[[Any, Any], int]]' = None) -> 'tuple[Any, Optional[bytes]]':
+def fill_short_options(data: Any, options: Any, size: int, zero: tuple[Any, Any],
+                       padding: Optional[bytes] = None, *,
+                       width: Optional[Callable[[Any, Any], int]] = None) -> tuple[Any, Optional[bytes]]:
     """Fill out an options area a short read ended inside, so a rebuild writes its length.
 
     Args:
@@ -687,7 +688,7 @@ def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[An
     if options is None or cut_at(data) is None:
         return options, padding
 
-    def octets(code: 'Any', option: 'Any') -> 'int':
+    def octets(code: Any, option: Any) -> int:
         declared = replay_declared(option)
         if declared is not None:
             return len(declared)
@@ -708,7 +709,7 @@ def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[An
     return OrderedMultiDict([*items, *[zero] * fill]), padding
 
 
-def ends_inside_option(options: 'Any', count: 'int') -> 'bool':
+def ends_inside_option(options: Any, count: int) -> bool:
     """Tell whether the first ``count`` octets of an options area end inside one of its options.
 
     Args:
@@ -742,7 +743,7 @@ def ends_inside_option(options: 'Any', count: 'int') -> 'bool':
     return False
 
 
-def option_data_length(less: 'int', type_field: 'str' = 'type') -> 'Callable[[dict[str, Any]], int]':
+def option_data_length(less: int, type_field: str = 'type') -> Callable[[dict[str, Any]], int]:
     """Size an option's field running to the end of its ``length``.
 
     Args:
@@ -763,7 +764,7 @@ def option_data_length(less: 'int', type_field: 'str' = 'type') -> 'Callable[[di
     .. versionadded:: 1.12.1
 
     """
-    def length(pkt: 'dict[str, Any]') -> 'int':
+    def length(pkt: dict[str, Any]) -> int:
         size = cast('int', pkt['length']) - less
         if size >= 0:
             return size

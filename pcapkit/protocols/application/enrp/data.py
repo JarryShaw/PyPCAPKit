@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -27,27 +28,27 @@ class ENRP(Protocol):
     """
 
     #: Message Type.
-    type: 'Enum_ENRPMessageType'
+    type: Enum_ENRPMessageType
     #: Message Flags, the octet as captured.
-    flags: 'int'
+    flags: int
     #: Message Length, of the message without its padding.
-    length: 'int'
+    length: int
     #: Sending Server's ID.
-    sender: 'int'
+    sender: int
     #: Receiving Server's ID.
-    receiver: 'int'
+    receiver: int
     #: Parameters, in order.
-    parameters: 'tuple[Data_Parameter, ...]'
+    parameters: tuple[Data_Parameter, ...]
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
         #: Update Action, of an ENRP_HANDLE_UPDATE message.
-        update_action: 'Enum_UpdateAction'
+        update_action: Enum_UpdateAction
         #: Reserved, of an ENRP_HANDLE_UPDATE message.
-        reserved: 'int'
+        reserved: int
         #: Targeting Server's ID, of an ENRP_INIT_TAKEOVER, an ENRP_INIT_TAKEOVER_ACK
         #: and an ENRP_TAKEOVER_SERVER message.
-        target: 'int'
+        target: int
 
-        def __init__(self, type: 'Enum_ENRPMessageType', flags: 'int', length: 'int', sender: 'int', receiver: 'int', parameters: 'tuple[Data_Parameter, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Enum_ENRPMessageType, flags: int, length: int, sender: int, receiver: int, parameters: tuple[Data_Parameter, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

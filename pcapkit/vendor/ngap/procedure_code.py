@@ -40,6 +40,8 @@ their own module under ``pycrate_asn1dir`` in :attr:`ProcedureCode.ASN1`
 (:issue:`3012`).
 
 """
+from __future__ import annotations
+
 import collections
 import importlib
 from typing import TYPE_CHECKING
@@ -66,6 +68,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -86,7 +89,7 @@ class {NAME}(EnumRegistry, IntEnum):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -108,7 +111,7 @@ class {NAME}(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -143,7 +146,7 @@ class ProcedureCode(Vendor):
     # same ``# type: ignore[assignment]`` the base class's own declaration
     # carries, for narrowing a ``str``-annotated attribute to ``None`` again.
 
-    def _request(self) -> 'list[tuple[str, int]]':  # type: ignore[override]
+    def _request(self) -> list[tuple[str, int]]:  # type: ignore[override]
         """Read the assignment from |pycrate|_'s compiled :attr:`ASN1` specification.
 
         Every ``NGAP_Constants`` value object carries a private ``_typeref``
@@ -192,7 +195,7 @@ class ProcedureCode(Vendor):
             entries.append((raw_name[3:].replace('-', '_'), obj._val))  # pylint: disable=protected-access
         return sorted(entries, key=lambda entry: entry[1])
 
-    def count(self, data: 'list[tuple[str, int]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: list[tuple[str, int]]) -> Counter[str]:  # type: ignore[override]
         """No duplicate-name bookkeeping needed.
 
         Unlike a hand-scraped CSV, |pycrate|_'s compiled specification names
@@ -205,7 +208,7 @@ class ProcedureCode(Vendor):
         """
         return collections.Counter()
 
-    def process(self, data: 'list[tuple[str, int]]') -> 'list[str]':  # type: ignore[override]
+    def process(self, data: list[tuple[str, int]]) -> list[str]:  # type: ignore[override]
         """Render each assignment as a member declaration.
 
         Args:
@@ -218,7 +221,7 @@ class ProcedureCode(Vendor):
         """
         return [f'{name} = {value}' for name, value in data]
 
-    def context(self, data: 'list[tuple[str, int]]') -> 'str':  # type: ignore[override]
+    def context(self, data: list[tuple[str, int]]) -> str:  # type: ignore[override]
         """Generate constant context.
 
         Args:

@@ -11,6 +11,7 @@ Query Codes**, which is automatically generating
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.icmpv6.type import Type
 

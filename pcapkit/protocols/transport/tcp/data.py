@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for TCP protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -53,29 +54,29 @@ class Flags(Data):
     """Data model for TCP flags."""
 
     #: ECN-nonce concealment protection.
-    ns: 'bool'
+    ns: bool
     #: Congestion window reduced.
-    cwr: 'bool'
+    cwr: bool
     #: ECN-Echo.
-    ece: 'bool'
+    ece: bool
     #: Urgent.
-    urg: 'bool'
+    urg: bool
     #: Acknowledgment.
-    ack: 'bool'
+    ack: bool
     #: Push function.
-    psh: 'bool'
+    psh: bool
     #: Reset connection.
-    rst: 'bool'
+    rst: bool
     #: Synchronize sequence numbers.
-    syn: 'bool'
+    syn: bool
     #: Last packet from sender.
-    fin: 'bool'
+    fin: bool
     #: Reserved bits 4-6 of octet 12, between the Data Offset and ``NS``.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, ns: 'bool', cwr: 'bool', ece: 'bool', urg: 'bool', ack: 'bool',
-                     psh: 'bool', rst: 'bool', syn: 'bool', fin: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, ns: bool, cwr: bool, ece: bool, urg: bool, ack: bool,
+                     psh: bool, rst: bool, syn: bool, fin: bool, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -83,47 +84,47 @@ class TCP(Protocol):
     """Data model for TCP packet."""
 
     #: Source port.
-    srcport: 'AppType'
+    srcport: AppType
     #: Destination port.
-    dstport: 'AppType'
+    dstport: AppType
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Acknowledgment number.
-    ack: 'int'
+    ack: int
     #: Header length, i.e. the Data Offset in octets.
-    hdr_len: 'int'
+    hdr_len: int
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Window size.
-    window_size: 'int'
+    window_size: int
     #: Checksum.
-    checksum: 'bytes'
+    checksum: bytes
     #: Urgent pointer.
-    urgent_pointer: 'int'
+    urgent_pointer: int
 
     if TYPE_CHECKING:
         #: TCP options.
-        options: 'OrderedMultiInfo[OptionNumber, Option]'
+        options: OrderedMultiInfo[OptionNumber, Option]
         #: Octets of the option area after the End of Option List option.
-        padding: 'bytes'
+        padding: bytes
         #: Connection control flags.
-        connection: 'TCP_Flags'
+        connection: TCP_Flags
         #: Outcome of verifying :attr:`checksum`, present only when the
         #: enclosing IP layer verified it under
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, srcport: 'AppType', dstport: 'AppType', seq: 'int', ack: 'int', hdr_len: 'int',
-                     flags: 'Flags', window_size: 'int', checksum: 'bytes', urgent_pointer: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, srcport: AppType, dstport: AppType, seq: int, ack: int, hdr_len: int,
+                     flags: Flags, window_size: int, checksum: bytes, urgent_pointer: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class Option(Data):
     """Data model for TCP options."""
 
     #: Option kind.
-    kind: 'OptionNumber'
+    kind: OptionNumber
     #: Option length.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -131,10 +132,10 @@ class UnassignedOption(Option):
     """Data model for unassigned TCP option."""
 
     #: Option data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -142,7 +143,7 @@ class EndOfOptionList(Option):
     """Data model for TCP end of option list option."""
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -150,7 +151,7 @@ class NoOperation(Option):
     """Data model for TCP no operation option."""
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -158,10 +159,10 @@ class MaximumSegmentSize(Option):
     """Data model for TCP maximum segment size option."""
 
     #: Maximum segment size.
-    mss: 'int'
+    mss: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', mss: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, mss: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -169,10 +170,10 @@ class WindowScale(Option):
     """Data model for TCP window scale option."""
 
     #: Window scale.
-    shift: 'int'
+    shift: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', shift: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, shift: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -180,7 +181,7 @@ class SACKPermitted(Option):
     """Data model for TCP SACK permitted option."""
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -188,12 +189,12 @@ class SACKBlock(Data):
     """Data model for TCP SACK block."""
 
     #: Left edge.
-    left: 'int'
+    left: int
     #: Right edge.
-    right: 'int'
+    right: int
 
     if TYPE_CHECKING:
-        def __init__(self, left: 'int', right: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, left: int, right: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -201,10 +202,10 @@ class SACK(Option):
     """Data model for TCP SACK option."""
 
     #: SACK blocks.
-    sack: 'tuple[SACKBlock, ...]'
+    sack: tuple[SACKBlock, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', sack: 'tuple[SACKBlock, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, sack: tuple[SACKBlock, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -212,10 +213,10 @@ class Echo(Option):
     """Data model for TCP echo option."""
 
     #: Echo data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -223,10 +224,10 @@ class EchoReply(Option):
     """Data model for TCP echo reply option."""
 
     #: Echo data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -241,12 +242,12 @@ class Timestamps(Option):
     """
 
     #: Timestamp value.
-    timestamp: 'int'
+    timestamp: int
     #: Timestamp echo reply.
-    echo: 'int'
+    echo: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', timestamp: 'int', echo: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, timestamp: int, echo: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -254,7 +255,7 @@ class PartialOrderConnectionPermitted(Option):
     """Data model for TCP partial order connection permitted option."""
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -271,14 +272,14 @@ class PartialOrderServiceProfile(Option):
     """
 
     #: Start flag.
-    start: 'bool'
+    start: bool
     #: End flag.
-    end: 'bool'
+    end: bool
     #: Reserved bits (``Filler``).
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', start: 'bool', end: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, start: bool, end: bool, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -286,10 +287,10 @@ class CC(Option):
     """Data model for TCP CC option."""
 
     #: Connection count.
-    cc: 'int'
+    cc: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', cc: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, cc: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -297,10 +298,10 @@ class CCNew(Option):
     """Data model for TCP CC.NEW option."""
 
     #: Connection count.
-    cc: 'int'
+    cc: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', cc: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, cc: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -308,10 +309,10 @@ class CCEcho(Option):
     """Data model for TCP CC.ECHO option."""
 
     #: Connection count.
-    cc: 'int'
+    cc: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', cc: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, cc: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -319,10 +320,10 @@ class AlternateChecksumRequest(Option):
     """Data model for TCP alternate checksum request option."""
 
     #: Checksum algorithm.
-    chksum: 'Checksum'
+    chksum: Checksum
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', chksum: 'Checksum') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, chksum: Checksum) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -330,10 +331,10 @@ class AlternateChecksumData(Option):
     """Data model for TCP alternate checksum data option."""
 
     #: Checksum data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -341,10 +342,10 @@ class MD5Signature(Option):
     """Data model for TCP MD5 signature option."""
 
     #: MD5 signature.
-    digest: 'bytes'
+    digest: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', digest: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, digest: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -356,22 +357,22 @@ class SCPSCapabilities(Option):
     """
 
     #: Best Effort Transport Service bit (``BETS``).
-    bets: 'bool'
+    bets: bool
     #: Short form SNACK bit (``SN1``).
-    sn1: 'bool'
+    sn1: bool
     #: Long form SNACK bit (``SN2``).
-    sn2: 'bool'
+    sn2: bool
     #: Header compression bit (``Com``).
-    com: 'bool'
+    com: bool
     #: Network-layer timestamps bit (``NL Ts``).
-    nlts: 'bool'
+    nlts: bool
     #: Reserved bits of the bit-vector.
-    reserved: 'int'
+    reserved: int
     #: Connection identifier.
-    connection_id: 'int'
+    connection_id: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', bets: 'bool', sn1: 'bool', sn2: 'bool', com: 'bool', nlts: 'bool', reserved: 'int', connection_id: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, bets: bool, sn1: bool, sn2: bool, com: bool, nlts: bool, reserved: int, connection_id: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -383,14 +384,14 @@ class SCPSExtendedCapability(Data):
     """
 
     #: Binding space identifier, from ``256`` where escaped by ``255``, or ``255`` or ``511`` for an escape cut short.
-    binding: 'int'
+    binding: int
     #: The four bits after the length, the first of the data, or reserved where ``binding`` is escaped.
-    nibble: 'int'
+    nibble: int
     #: Extended capability data, the 16-bit words of its length, after the octets of an escaped ``binding``.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, binding: 'int', nibble: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, binding: int, nibble: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -402,10 +403,10 @@ class SCPSExtendedCapabilities(Option):
     """
 
     #: Extended capabilities, in order.
-    capabilities: 'tuple[SCPSExtendedCapability, ...]'
+    capabilities: tuple[SCPSExtendedCapability, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', capabilities: 'tuple[SCPSExtendedCapability, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, capabilities: tuple[SCPSExtendedCapability, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -417,14 +418,14 @@ class SNACK(Option):
     """
 
     #: Offset of the first hole, in maximum-segment-sized units (``Hole1 Offset``).
-    offset: 'int'
+    offset: int
     #: Size of the first hole, in maximum-segment-sized units (``Hole1 Size``).
-    size: 'int'
+    size: int
     #: SNACK Bit-Vector, a bit per maximum-sized segment after the hole; ``b''`` for none.
-    bitvector: 'bytes'
+    bitvector: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', offset: 'int', size: 'int', bitvector: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, offset: int, size: int, bitvector: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -436,7 +437,7 @@ class RecordBoundary(Option):
     """
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -448,7 +449,7 @@ class CorruptionExperienced(Option):
     """
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -464,18 +465,18 @@ class QuickStartResponse(Option):
 
     #: Rate request, in kbps -- ``40 * 2 ** N`` for the Rate Request field
     #: ``N``, or ``0`` if ``N`` is ``0`` (:rfc:`4782` Section 3.1).
-    req_rate: 'int'
+    req_rate: int
     #: TTL difference.
-    ttl_diff: 'int'
+    ttl_diff: int
     #: QS nonce.
-    nonce: 'int'
+    nonce: int
     #: Reserved bits before the rate request (``Resv.``).
-    reserved: 'int'
+    reserved: int
     #: Reserved bits after the QS nonce (``R``).
-    nonce_reserved: 'int'
+    nonce_reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', req_rate: 'int', ttl_diff: 'int', nonce: 'int', reserved: 'int', nonce_reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, req_rate: int, ttl_diff: int, nonce: int, reserved: int, nonce_reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -483,12 +484,12 @@ class UserTimeout(Option):
     """Data model for TCP user timeout option."""
 
     #: User timeout.
-    timeout: 'timedelta'
+    timeout: timedelta
     #: Granularity (``G``). The timeout is in minutes if set, in seconds if not.
-    granularity: 'bool'
+    granularity: bool
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', timeout: 'timedelta', granularity: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, timeout: timedelta, granularity: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -496,14 +497,14 @@ class Authentication(Option):
     """Data model for TCP authentication option."""
 
     #: Key ID.
-    key_id: 'int'
+    key_id: int
     #: Receive next key ID.
-    next_key_id: 'int'
+    next_key_id: int
     #: MAC.
-    mac: 'bytes'
+    mac: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', key_id: 'int', next_key_id: 'int', mac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, key_id: int, next_key_id: int, mac: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -518,10 +519,10 @@ class FastOpenCookie(Option):
     """
 
     #: Cookie, ``b''`` for a cookie request.
-    cookie: 'bytes'
+    cookie: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', cookie: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, cookie: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class ENOSuboption(Data):
@@ -541,14 +542,14 @@ class ENOGlobalSuboption(ENOSuboption):
     """
 
     #: Passive role bit (``b``).
-    passive: 'bool'
+    passive: bool
     #: Application-aware bit (``a``).
-    aware: 'bool'
+    aware: bool
     #: Zero bits (``z1`` to ``z3``).
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, passive: 'bool', aware: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, passive: bool, aware: bool, reserved: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -560,14 +561,14 @@ class ENOTEPSuboption(ENOSuboption):
     """
 
     #: TEP identifier.
-    tep: 'EncryptionProtocol'
+    tep: EncryptionProtocol
     #: Suboption data, :obj:`None` where ``v`` is unset.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
     #: Whether a length byte sizes ``data``.
-    explicit: 'bool'
+    explicit: bool
 
     if TYPE_CHECKING:
-        def __init__(self, tep: 'EncryptionProtocol', data: 'Optional[bytes]', explicit: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, tep: EncryptionProtocol, data: Optional[bytes], explicit: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -579,13 +580,13 @@ class EncryptionNegotiation(Option):
     """
 
     #: Suboptions of a SYN segment's option, in order.
-    suboptions: 'tuple[ENOSuboption, ...]'
+    suboptions: tuple[ENOSuboption, ...]
     #: Octets not read as suboptions, i.e. all of them outside a SYN segment
     #: or where a length byte makes the option ignored.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', suboptions: 'tuple[ENOSuboption, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, suboptions: tuple[ENOSuboption, ...], data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -597,16 +598,16 @@ class AccurateECN(Option):
     """
 
     #: ECT(0) byte counter field (``EE0B``), :obj:`None` where the Length leaves it out.
-    ee0b: 'Optional[int]'
+    ee0b: Optional[int]
     #: CE byte counter field (``ECEB``), :obj:`None` where the Length leaves it out.
-    eceb: 'Optional[int]'
+    eceb: Optional[int]
     #: ECT(1) byte counter field (``EE1B``), :obj:`None` where the Length leaves it out.
-    ee1b: 'Optional[int]'
+    ee1b: Optional[int]
     #: Octets past the whole fields, which a receiver ignores.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', ee0b: 'Optional[int]', eceb: 'Optional[int]', ee1b: 'Optional[int]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, ee0b: Optional[int], eceb: Optional[int], ee1b: Optional[int], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -620,19 +621,19 @@ class Experimental(Option):
     #: Experiment Identifier (:rfc:`6994#section-3`), a member of
     #: :class:`~pcapkit.const.tcp.exid.ExID`, or the 16-bit code where none is
     #: one; :obj:`None` where its contents are fewer than two octets.
-    exid: 'Optional[ExID | int]'
+    exid: Optional[ExID | int]
     #: Experiment's data, the octets past the ExID.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', exid: 'Optional[ExID | int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, exid: Optional[ExID | int], data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class MPTCP(Option):
     """Data model for TCP MPTCP option."""
 
     #: Subtype.
-    subtype: 'MPTCPOption'
+    subtype: MPTCPOption
 
 
 @info_final
@@ -640,10 +641,10 @@ class MPTCPUnknown(MPTCP):
     """Data model for TCP unknown MPTCP option."""
 
     #: Data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -651,19 +652,19 @@ class MPTCPCapableFlag(Data):
     """Data model for TCP MPTCP capable option flags."""
 
     #: Checksum required flag.
-    req: 'bool'
+    req: bool
     #: Extensibility flag.
-    ext: 'bool'
+    ext: bool
     #: Flag for not establishing new subflows to the source address (``C``).
-    deny_join: 'bool'
+    deny_join: bool
     #: Reserved flags (``D`` to ``G``).
-    reserved: 'int'
+    reserved: int
     #: HMAC algorithm flag (``H``), selecting HMAC-SHA1 under version 0
     #: (:rfc:`6824`) and HMAC-SHA256 under version 1 (:rfc:`8684`).
-    hsa: 'bool'
+    hsa: bool
 
     if TYPE_CHECKING:
-        def __init__(self, req: 'bool', ext: 'bool', deny_join: 'bool', reserved: 'int', hsa: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, req: bool, ext: bool, deny_join: bool, reserved: int, hsa: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -679,31 +680,31 @@ class MPTCPCapable(MPTCP):
     """
 
     #: Version.
-    version: 'int'
+    version: int
     #: Flags.
-    flags: 'MPTCPCapableFlag'
+    flags: MPTCPCapableFlag
     #: Option sender's key.
-    skey: 'Optional[int]'
+    skey: Optional[int]
     #: Option receiver's key.
-    rkey: 'Optional[int]'
+    rkey: Optional[int]
     #: Data-level length.
-    dl_len: 'Optional[int]'
+    dl_len: Optional[int]
     #: Checksum.
-    checksum: 'Optional[bytes]'
+    checksum: Optional[bytes]
     #: Octets after the flags, in place of the fields above, if ``B`` is set and
     #: the engine mimicked does not read those fields (:ref:`mimic-mode-tcp`);
     #: :data:`None` otherwise.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', version: 'int', flags: 'MPTCPCapableFlag', skey: 'Optional[int]', rkey: 'Optional[int]', dl_len: 'Optional[int]', checksum: 'Optional[bytes]', data: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, version: int, flags: MPTCPCapableFlag, skey: Optional[int], rkey: Optional[int], dl_len: Optional[int], checksum: Optional[bytes], data: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class MPTCPJoin(MPTCP):
     """Data model for TCP ``MP_JOIN`` option."""
 
     #: Connection type.
-    connection: 'TCP_Flags'
+    connection: TCP_Flags
 
 
 @info_final
@@ -711,18 +712,18 @@ class MPTCPJoinSYN(MPTCPJoin):
     """Data model for TCP ``MP_JOIN-SYN`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Backup path flag.
-    backup: 'bool'
+    backup: bool
     #: Address ID.
-    addr_id: 'int'
+    addr_id: int
     #: Receiver's token.
-    token: 'int'
+    token: int
     #: Sender's random number.
-    nonce: 'int'
+    nonce: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', connection: 'TCP_Flags', reserved: 'int', backup: 'bool', addr_id: 'int', token: 'int', nonce: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, connection: TCP_Flags, reserved: int, backup: bool, addr_id: int, token: int, nonce: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -730,18 +731,18 @@ class MPTCPJoinSYNACK(MPTCPJoin):
     """Data model for TCP ``MP_JOIN-SYNACK`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Backup path flag.
-    backup: 'bool'
+    backup: bool
     #: Address ID.
-    addr_id: 'int'
+    addr_id: int
     #: Sender's truncated HMAC.
-    hmac: 'bytes'
+    hmac: bytes
     #: Sender's random number.
-    nonce: 'int'
+    nonce: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', connection: 'TCP_Flags', reserved: 'int', backup: 'bool', addr_id: 'int', hmac: 'bytes', nonce: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, connection: TCP_Flags, reserved: int, backup: bool, addr_id: int, hmac: bytes, nonce: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -749,12 +750,12 @@ class MPTCPJoinACK(MPTCPJoin):
     """Data model for TCP ``MP_JOIN-ACK`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: HMAC value.
-    hmac: 'bytes'
+    hmac: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', connection: 'TCP_Flags', reserved: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, connection: TCP_Flags, reserved: int, hmac: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -762,26 +763,26 @@ class MPTCPDSS(MPTCP):
     """Data model for TCP ``DSS`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: ``DATA_FIN`` flag.
-    data_fin: 'bool'
+    data_fin: bool
     #: Data ACK is 8 octets (``a`` flag).
-    ack_wide: 'bool'
+    ack_wide: bool
     #: Data ACK.
-    ack: 'Optional[int]'
+    ack: Optional[int]
     #: Data sequence number is 8 octets (``m`` flag).
-    dsn_wide: 'bool'
+    dsn_wide: bool
     #: Data sequence number.
-    dsn: 'Optional[int]'
+    dsn: Optional[int]
     #: Subflow sequence number.
-    ssn: 'Optional[int]'
+    ssn: Optional[int]
     #: Data-level length.
-    dl_len: 'Optional[int]'
+    dl_len: Optional[int]
     #: Checksum.
-    checksum: 'Optional[bytes]'
+    checksum: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', data_fin: 'bool', ack_wide: 'bool', ack: 'Optional[int]', dsn_wide: 'bool', dsn: 'Optional[int]', ssn: 'Optional[int]', dl_len: 'Optional[int]', checksum: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, reserved: int, data_fin: bool, ack_wide: bool, ack: Optional[int], dsn_wide: bool, dsn: Optional[int], ssn: Optional[int], dl_len: Optional[int], checksum: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -789,22 +790,22 @@ class MPTCPAddAddress(MPTCP):
     """Data model for TCP ``ADD_ADDR`` option."""
 
     #: IP version.
-    version: 'int'
+    version: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Echo flag.
-    echo: 'bool'
+    echo: bool
     #: Address ID.
-    addr_id: 'int'
+    addr_id: int
     #: Address.
-    addr: 'IPAddress'
+    addr: IPAddress
     #: Port number.
-    port: 'Optional[int]'
+    port: Optional[int]
     #: Truncated HMAC.
-    hmac: 'Optional[bytes]'
+    hmac: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', version: 'int', reserved: 'int', echo: 'bool', addr_id: 'int', addr: 'IPAddress', port: 'Optional[int]', hmac: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, version: int, reserved: int, echo: bool, addr_id: int, addr: IPAddress, port: Optional[int], hmac: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -812,12 +813,12 @@ class MPTCPRemoveAddress(MPTCP):
     """Data model for TCP ``REMOVE_ADDR`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Address ID.
-    addr_id: 'tuple[int, ...]'
+    addr_id: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', addr_id: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, reserved: int, addr_id: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -825,14 +826,14 @@ class MPTCPPriority(MPTCP):
     """Data model for TCP ``MP_PRIO`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Backup path flag.
-    backup: 'bool'
+    backup: bool
     #: Address ID.
-    addr_id: 'Optional[int]'
+    addr_id: Optional[int]
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', backup: 'bool', addr_id: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, reserved: int, backup: bool, addr_id: Optional[int]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -840,12 +841,12 @@ class MPTCPFallback(MPTCP):
     """Data model for TCP ``MP_FAIL`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Data sequence number.
-    dsn: 'int'
+    dsn: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', dsn: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, reserved: int, dsn: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -853,12 +854,12 @@ class MPTCPFastclose(MPTCP):
     """Data model for TCP ``MP_FASTCLOSE`` option."""
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Option receiver's key.
-    rkey: 'int'
+    rkey: int
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', rkey: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, reserved: int, rkey: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -870,11 +871,11 @@ class MPTCPSubflowReset(MPTCP):
     """
 
     #: Flags ``U``, ``V`` and ``W``.
-    reserved: 'int'
+    reserved: int
     #: Transient flag (``T``).
-    transient: 'bool'
+    transient: bool
     #: Reason code.
-    reason: 'MPTCPRSTReason'
+    reason: MPTCPRSTReason
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', reserved: 'int', transient: 'bool', reason: 'MPTCPRSTReason') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: OptionNumber, length: int, subtype: MPTCPOption, reserved: int, transient: bool, reason: MPTCPRSTReason) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

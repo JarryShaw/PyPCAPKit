@@ -8,6 +8,8 @@ tables for BGP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
@@ -21,21 +23,21 @@ if TYPE_CHECKING:
 __all__ = ['MIMIC_RULES']
 
 
-def _wireshark_marker(chained: 'bool') -> 'bool':
+def _wireshark_marker(chained: bool) -> bool:
     """Whether Wireshark flags a Marker not all ones: :data:`False` in a segment's
     first message, where ``dissect_bgp`` finds none, and :data:`True` in one after
     another."""
     return chained
 
 
-def _wireshark_classful_length(type_: 'int') -> 'bool':
+def _wireshark_classful_length(type_: int) -> bool:
     """Whether Wireshark flags a BGP-2 or BGP-3 Length breaking a rule: :data:`True`
     for a KEEPALIVE, an OPEN and a Type 6 message, the Types ``bgp_length_is_valid``
     checks, and :data:`False` otherwise."""
     return type_ in (Enum_MessageType.OPEN, Enum_MessageType.KEEPALIVE, 6)
 
 
-def _wireshark_orfs(data: 'bytes') -> 'Verdict':
+def _wireshark_orfs(data: bytes) -> Verdict:
     """What Wireshark does with octets past the SAFI of a ROUTE-REFRESH message.
 
     Args:
@@ -81,7 +83,7 @@ def _wireshark_orfs(data: 'bytes') -> 'Verdict':
     return Verdict.FLAG if flagged else Verdict.ACCEPT
 
 
-def _mimic_bgp_message(reader: 'BGPv4', type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
+def _mimic_bgp_message(reader: BGPv4, type_: int, length: int, data: bytes) -> Verdict:
     """What Wireshark does with a message of a Type IANA leaves unassigned or reserves.
 
     BGP-2 and BGP-3 ask it of a Type they do not assign, Type 5 included.
@@ -115,7 +117,7 @@ def _mimic_bgp_message(reader: 'BGPv4', type_: 'int', length: 'int', data: 'byte
     return Verdict.ACCEPT
 
 
-def _wireshark_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
+def _wireshark_classful_message(type_: int, length: int, data: bytes) -> Verdict:
     """What Wireshark does with a message of a Type BGP-2 and BGP-3 do not assign,
     which it reads as BGP-4's, as
     :func:`_mimic_bgp_message` works it out (:issue:`3296`)."""
@@ -127,7 +129,7 @@ def _wireshark_classful_message(type_: 'int', length: 'int', data: 'bytes') -> '
     return _mimic_bgp_message(BGPv4.__new__(BGPv4), type_, length, data)
 
 
-def _scapy_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':  # pylint: disable=unused-argument
+def _scapy_classful_message(type_: int, length: int, data: bytes) -> Verdict:  # pylint: disable=unused-argument
     """What Scapy 2.8.0 does with a message of a Type BGP-2 and BGP-3 do not assign,
     as :func:`~pcapkit.protocols.application.bgpv4.mimic._scapy_bgp_message` works it out."""
     # NOTE: Imported here, as the member imports this module.
@@ -137,7 +139,7 @@ def _scapy_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verd
     return _scapy_bgp_message(type_, data)
 
 
-def _wireshark_classful_update(data: 'bytes') -> 'Verdict':
+def _wireshark_classful_update(data: bytes) -> Verdict:
     """What Wireshark does with a BGP-2 or BGP-3 UPDATE, which it reads as BGP-4's, as
     :func:`~pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_update` works it out
     (:issue:`4214`)."""

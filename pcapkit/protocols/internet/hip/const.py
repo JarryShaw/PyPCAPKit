@@ -4,6 +4,8 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.hip.cipher import Cipher as Enum_Cipher
 from pcapkit.const.hip.ecdsa_curve import ECDSACurve as Enum_ECDSACurve
 from pcapkit.const.hip.eddsa_curve import EdDSACurve as Enum_EdDSACurve

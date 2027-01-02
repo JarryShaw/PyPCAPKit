@@ -12,6 +12,8 @@ Post Office Protocol - Version 3 (POP3) [:rfc:`1939`] at TCP port 110
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 from enum import auto
 from typing import TYPE_CHECKING
 
@@ -46,7 +48,7 @@ __all__ = ['POP3']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
 class Type(EnumLookup, StrEnum):
@@ -140,12 +142,12 @@ class POP3(Application[Data_POP3, Schema_POP3],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Post Office Protocol - Version 3"]':
+    def name(self) -> Literal["Post Office Protocol - Version 3"]:
         """Name of current protocol."""
         return 'Post Office Protocol - Version 3'
 
     @property
-    def length(self) -> 'NoReturn':
+    def length(self) -> NoReturn:
         """Header length of current protocol.
 
         Raises:
@@ -158,7 +160,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_POP3':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_POP3:  # pylint: disable=unused-argument
         """Read Post Office Protocol - Version 3 (POP3).
 
         Args:
@@ -200,14 +202,14 @@ class POP3(Application[Data_POP3, Schema_POP3],
         return pop3
 
     def make(self, *,
-             status: 'Optional[Status | str]' = None,
-             text: 'Optional[str | bytes | bytearray]' = None,
-             lines: 'Optional[Iterable[bytes | bytearray]]' = None,
-             challenge: 'Optional[str | bytes | bytearray]' = None,
-             cmmd: 'Optional[Enum_Command | str]' = None,
-             args: 'Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]]' = None,
-             raw_cmmd: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_POP3':
+             status: Optional[Status | str] = None,
+             text: Optional[str | bytes | bytearray] = None,
+             lines: Optional[Iterable[bytes | bytearray]] = None,
+             challenge: Optional[str | bytes | bytearray] = None,
+             cmmd: Optional[Enum_Command | str] = None,
+             args: Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]] = None,
+             raw_cmmd: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_POP3:
         """Make (construct) packet data.
 
         A response takes ``status``, ``text`` and ``lines``, a server challenge
@@ -265,7 +267,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
         return Schema_POP3(data=data)
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -285,7 +287,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_POP3') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_POP3) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -317,7 +319,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             'lines': getattr(data, 'lines', None),
         }
 
-    def _read_response(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Response]':
+    def _read_response(self, lines: tuple[bytes, ...], *, report: bool = True) -> Optional[Data_Response]:
         """Read ``lines`` as a single-line or a whole multi-line response.
 
         Args:
@@ -359,8 +361,8 @@ class POP3(Application[Data_POP3, Schema_POP3],
             body=None if sent is None else tuple(unstuff(line) for line in sent),
         )
 
-    def _make_response(self, status: 'Status | str', text: 'Optional[str | bytes | bytearray]',
-                       lines: 'Optional[Iterable[bytes | bytearray]]') -> 'bytes':
+    def _make_response(self, status: Status | str, text: Optional[str | bytes | bytearray],
+                       lines: Optional[Iterable[bytes | bytearray]]) -> bytes:
         """Make a response.
 
         Args:
@@ -387,7 +389,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             raise ProtocolError(f'POP3: invalid response: {made!r}')
         return join_lines(made)
 
-    def _read_challenge(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Challenge]':
+    def _read_challenge(self, lines: tuple[bytes, ...], *, report: bool = True) -> Optional[Data_Challenge]:
         """Read ``lines`` as a server challenge.
 
         Args:
@@ -409,7 +411,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             challenge=self._decode_text(challenge, 'ascii'),
         )
 
-    def _make_challenge(self, challenge: 'str | bytes | bytearray') -> 'bytes':
+    def _make_challenge(self, challenge: str | bytes | bytearray) -> bytes:
         """Make a server challenge.
 
         Args:
@@ -427,7 +429,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             raise ProtocolError(f'POP3: invalid challenge: {made[0]!r}')
         return join_lines(made)
 
-    def _read_command(self, lines: 'tuple[bytes, ...]', *, report: 'bool' = True) -> 'Optional[Data_Command]':
+    def _read_command(self, lines: tuple[bytes, ...], *, report: bool = True) -> Optional[Data_Command]:
         """Read ``lines`` as a command, one line of a keyword and its parameters.
 
         Args:
@@ -458,9 +460,9 @@ class POP3(Application[Data_POP3, Schema_POP3],
             raw_cmmd=raw_cmmd,
         )
 
-    def _make_command(self, cmmd: 'Enum_Command | str',
-                      args: 'Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]]',
-                      raw_cmmd: 'Optional[bytes]') -> 'bytes':
+    def _make_command(self, cmmd: Enum_Command | str,
+                      args: Optional[str | bytes | bytearray | Iterable[str | bytes | bytearray]],
+                      raw_cmmd: Optional[bytes]) -> bytes:
         """Make a command line.
 
         Args:
@@ -502,7 +504,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             raise ProtocolError(f'POP3: invalid command line: {made[0]!r}')
         return join_lines(made)
 
-    def _read_tail(self, lines: 'tuple[bytes, ...]') -> 'Optional[Data_Tail]':
+    def _read_tail(self, lines: tuple[bytes, ...]) -> Optional[Data_Tail]:
         """Read ``lines`` as the rest of a multi-line response.
 
         Args:
@@ -522,7 +524,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             body=tuple(unstuff(line) for line in sent),
         )
 
-    def _make_tail(self, lines: 'Iterable[bytes | bytearray]') -> 'bytes':
+    def _make_tail(self, lines: Iterable[bytes | bytearray]) -> bytes:
         """Make the rest of a multi-line response and the line ending it.
 
         Args:
@@ -541,7 +543,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
         return join_lines(made)
 
     @staticmethod
-    def _decode_text(text: 'bytes', encoding: 'str') -> 'str | bytes':
+    def _decode_text(text: bytes, encoding: str) -> str | bytes:
         """Decode a line's text, keeping octets ``encoding`` cannot decode as :class:`bytes`.
 
         Args:
@@ -558,7 +560,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             return text
 
     @staticmethod
-    def _make_text(text: 'str | bytes | bytearray') -> 'bytes':
+    def _make_text(text: str | bytes | bytearray) -> bytes:
         """Encode a line's text; :class:`bytes` and a :class:`bytearray` are written verbatim.
 
         Args:
@@ -582,7 +584,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             raise ProtocolError(f'POP3: cannot encode {text!r} as UTF-8') from error
 
     @staticmethod
-    def _make_body(lines: 'Iterable[bytes | bytearray]') -> 'tuple[bytes, ...]':
+    def _make_body(lines: Iterable[bytes | bytearray]) -> tuple[bytes, ...]:
         """Check the lines of a multi-line response after its first.
 
         Args:

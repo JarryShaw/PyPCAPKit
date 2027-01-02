@@ -9,6 +9,7 @@ This module contains the constant enumeration for **LLC Address (LSAP) Values**,
 which is automatically generated from :class:`pcapkit.vendor.llc.lsap.LSAP`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -84,7 +85,7 @@ class LSAP(EnumRegistry, IntEnum):
     Global = 0xFF
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -108,7 +109,7 @@ class LSAP(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'LSAP':
+    def _missing_(cls, value: int) -> LSAP:
         """Lookup function used when value is not found.
 
         Args:

@@ -24,6 +24,8 @@ so they live with the packet model rather than in :mod:`pcapkit.utilities`
    decorators either.
 
 """
+from __future__ import annotations
+
 import functools
 import io
 import os
@@ -55,7 +57,7 @@ __all__ = ['seekset', 'beholder', 'prepare']
 logger = get_logger(__name__)
 
 
-def seekset(func: 'Callable[Concatenate[ProtocolBase, P], R_seekset]') -> 'Callable[P, R_seekset]':
+def seekset(func: Callable[Concatenate[ProtocolBase, P], R_seekset]) -> Callable[P, R_seekset]:
     """Read file from start then set back to original.
 
     Important:
@@ -79,7 +81,7 @@ def seekset(func: 'Callable[Concatenate[ProtocolBase, P], R_seekset]') -> 'Calla
     :meta decorator:
     """
     @functools.wraps(func)
-    def seekcur(*args: 'P.args', **kw: 'P.kwargs') -> 'R_seekset':
+    def seekcur(*args: P.args, **kw: P.kwargs) -> R_seekset:
         # extract self object
         self = cast('ProtocolBase', args[0])
 
@@ -97,8 +99,8 @@ def seekset(func: 'Callable[Concatenate[ProtocolBase, P], R_seekset]') -> 'Calla
 
 
 def beholder(
-    func: 'Callable[Concatenate[ProtocolBase, int, Optional[int], P], R_beholder]',
-) -> 'Callable[P, R_beholder]':
+    func: Callable[Concatenate[ProtocolBase, int, Optional[int], P], R_beholder],
+) -> Callable[P, R_beholder]:
     """Behold extraction procedure.
 
     Important:
@@ -168,7 +170,7 @@ def beholder(
     :meta decorator:
     """
     @functools.wraps(func)
-    def behold(*args: 'P.args', **kwargs: 'P.kwargs') -> 'R_beholder':
+    def behold(*args: P.args, **kwargs: P.kwargs) -> R_beholder:
         # extract self object & args
         self = cast('R_beholder', args[0])
         try:
@@ -221,7 +223,7 @@ def beholder(
     return behold
 
 
-def prepare(func: 'Callable[Concatenate[Type[R_prepare], bytes | IO[bytes], Optional[int], Optional[dict[str, Any]], P], R_prepare]') -> 'Callable[P, R_prepare]':
+def prepare(func: Callable[Concatenate[Type[R_prepare], bytes | IO[bytes], Optional[int], Optional[dict[str, Any]], P], R_prepare]) -> Callable[P, R_prepare]:
     """Prepare schema packet data before unpacking.
 
     Important:
@@ -258,7 +260,7 @@ def prepare(func: 'Callable[Concatenate[Type[R_prepare], bytes | IO[bytes], Opti
     :meta decorator:
     """
     @functools.wraps(func)
-    def unpack(*args: 'P.args', **kwargs: 'P.kwargs') -> 'R_prepare':
+    def unpack(*args: P.args, **kwargs: P.kwargs) -> R_prepare:
         cls = cast('Type[R_prepare]', args[0])
         data = cast('bytes | IO[bytes]', args[1])
         # ``length`` and ``packet`` are optional, both in the decorated

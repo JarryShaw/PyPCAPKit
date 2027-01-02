@@ -12,6 +12,8 @@ user data of an SCTP user message that
 .. versionadded:: 1.9.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.transport.sctp.protocol import SCTP
@@ -28,10 +30,10 @@ if TYPE_CHECKING:
 __all__ = ['sctp_message']
 
 
-def sctp_message(datagram: 'SCTP_Datagram', *,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None) -> 'Optional[ProtocolBase]':  # pylint: disable=line-too-long
+def sctp_message(datagram: SCTP_Datagram, *,
+                 layer: Optional[str] = None,
+                 protocol: Optional[str | ProtocolBase | Type[ProtocolBase]] = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None) -> Optional[ProtocolBase]:  # pylint: disable=line-too-long
     """Parse the user data of an SCTP user message reassembled by
     :class:`~pcapkit.foundation.reassembly.sctp.reassembly.SCTP`.
 
@@ -70,8 +72,8 @@ def sctp_message(datagram: 'SCTP_Datagram', *,
     return _analyze_payload(SCTP, datagram.ppid, datagram.payload, **kwargs)
 
 
-def _analyze_payload(protocol: 'Type[SCTP]', ppid: 'Optional[Enum_PayloadProtocolIdentifier]',
-                     payload: 'bytes', /, **kwargs: 'Any') -> 'ProtocolBase':
+def _analyze_payload(protocol: Type[SCTP], ppid: Optional[Enum_PayloadProtocolIdentifier],
+                     payload: bytes, /, **kwargs: Any) -> ProtocolBase:
     """Parse a reassembled user message by its payload protocol identifier.
 
     :func:`sctp_message` runs this, and so does the

@@ -29,6 +29,8 @@ which implements the extractor for the Extensible Authentication Protocol
 .. [*] https://en.wikipedia.org/wiki/Extensible_Authentication_Protocol
 
 """
+from __future__ import annotations
+
 import collections
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
@@ -119,17 +121,17 @@ class EAP(Link[Data_EAP, Schema_EAP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Extensible Authentication Protocol"]':
+    def name(self) -> Literal["Extensible Authentication Protocol"]:
         """Name of current protocol."""
         return 'Extensible Authentication Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the whole packet."""
         return max(self._info.length, 4)
 
     @property
-    def code(self) -> 'Enum_Code':
+    def code(self) -> Enum_Code:
         """Code of current packet."""
         return self._info.code
 
@@ -137,7 +139,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_EAP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_EAP:  # pylint: disable=unused-argument
         """Read Extensible Authentication Protocol.
 
         Structure of EAP packet [:rfc:`3748`]:
@@ -224,13 +226,13 @@ class EAP(Link[Data_EAP, Schema_EAP],
         return self._decode_next_layer(eap, -1, 0)
 
     def make(self, *,
-             code: 'Enum_Code | int' = Enum_Code.Request,
-             identifier: 'int' = 0,
-             total_length: 'Optional[int]' = None,
-             type: 'Optional[Enum_MethodType | int]' = Enum_MethodType.Identity,  # pylint: disable=redefined-builtin
-             data: 'Data_TypeData | Mapping[str, Any] | bytes' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_EAP':  # pylint: disable=unused-argument
+             code: Enum_Code | int = Enum_Code.Request,
+             identifier: int = 0,
+             total_length: Optional[int] = None,
+             type: Optional[Enum_MethodType | int] = Enum_MethodType.Identity,  # pylint: disable=redefined-builtin
+             data: Data_TypeData | Mapping[str, Any] | bytes = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_EAP:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -328,7 +330,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
         )
 
     @classmethod
-    def register_type(cls, code: 'Enum_MethodType', meth: 'str | tuple[TypeParser, TypeConstructor]') -> 'None':
+    def register_type(cls, code: Enum_MethodType, meth: str | tuple[TypeParser, TypeConstructor]) -> None:
         """Register a Type-Data parser.
 
         Args:
@@ -352,7 +354,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
         cls.__type__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_PacketType':
+    def index_member(cls) -> Enum_PacketType:
         """Registry member of the protocol.
 
         Returns:
@@ -373,7 +375,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
         'length': 'total_length',
     }
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
@@ -381,7 +383,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
     # Utilities.
     ##########################################################################
 
-    def _check_type_data(self, code: 'Enum_Code', type: 'Enum_MethodType', data: 'bytes') -> 'None':  # pylint: disable=redefined-builtin
+    def _check_type_data(self, code: Enum_Code, type: Enum_MethodType, data: bytes) -> None:  # pylint: disable=redefined-builtin
         """Check a Type-Data against the format :rfc:`3748#section-5` gives its Type.
 
         Args:
@@ -458,7 +460,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
             report(f'{name} identity not printable ASCII: {data!r}', refused=None,
                    verdict=engine_verdict(MIMIC_RULES.identity, data))
 
-    def _lookup_type(self, type: 'Enum_MethodType') -> 'tuple[TypeParser, TypeConstructor]':  # pylint: disable=redefined-builtin
+    def _lookup_type(self, type: Enum_MethodType) -> tuple[TypeParser, TypeConstructor]:  # pylint: disable=redefined-builtin
         """Look up the parser and constructor of a Type's Type-Data.
 
         Args:
@@ -481,7 +483,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
             raise ProtocolError(f'{self.alias}: no Type-Data methods named {name!r}')
         return parser, constructor
 
-    def _read_type_unknown(self, type: 'Enum_MethodType', data: 'bytes') -> 'bytes':  # pylint: disable=redefined-builtin,unused-argument
+    def _read_type_unknown(self, type: Enum_MethodType, data: bytes) -> bytes:  # pylint: disable=redefined-builtin,unused-argument
         """Read a Type-Data with no decoder registered: its raw octets.
 
         Args:
@@ -494,7 +496,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
         """
         return data
 
-    def _read_type_text(self, type: 'Enum_MethodType', data: 'bytes') -> 'Data_Text':  # pylint: disable=redefined-builtin
+    def _read_type_text(self, type: Enum_MethodType, data: bytes) -> Data_Text:  # pylint: disable=redefined-builtin
         """Read the displayable text of the Identity, Notification, OTP and GTC Types.
 
         Args:
@@ -515,7 +517,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
             raise ProtocolError(f'{self.alias}: [Type {type}] invalid text: {data!r}') from exc
         return Data_Text(text=text)
 
-    def _read_type_nak(self, type: 'Enum_MethodType', data: 'bytes') -> 'Data_Nak':  # pylint: disable=redefined-builtin,unused-argument
+    def _read_type_nak(self, type: Enum_MethodType, data: bytes) -> Data_Nak:  # pylint: disable=redefined-builtin,unused-argument
         """Read the Legacy Nak Type (:rfc:`3748#section-5.3.1`).
 
         Args:
@@ -529,7 +531,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
         """
         return Data_Nak(types=tuple(Enum_MethodType.get(octet) for octet in data))
 
-    def _read_type_md5_challenge(self, type: 'Enum_MethodType', data: 'bytes') -> 'Data_MD5Challenge':  # pylint: disable=redefined-builtin
+    def _read_type_md5_challenge(self, type: Enum_MethodType, data: bytes) -> Data_MD5Challenge:  # pylint: disable=redefined-builtin
         """Read the MD5-Challenge Type (:rfc:`3748#section-5.4`).
 
         Args:
@@ -552,8 +554,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
             name=data[1 + size:],
         )
 
-    def _read_type_expanded(self, type: 'Enum_MethodType',  # pylint: disable=redefined-builtin
-                            data: 'bytes') -> 'Data_Expanded | Data_ExpandedNak':
+    def _read_type_expanded(self, type: Enum_MethodType,  # pylint: disable=redefined-builtin
+                            data: bytes) -> Data_Expanded | Data_ExpandedNak:
         """Read the Expanded Type (:rfc:`3748#section-5.7`).
 
         Args:
@@ -586,8 +588,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
             types.append(Data_ExpandedType(vendor_id=vendor_id, vendor_type=vendor_type))
         return Data_ExpandedNak(types=tuple(types))
 
-    def _make_type_unknown(self, type: 'Enum_MethodType',  # pylint: disable=redefined-builtin
-                           data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_type_unknown(self, type: Enum_MethodType,  # pylint: disable=redefined-builtin
+                           data: Mapping[str, Any]) -> bytes:
         """Make a Type-Data with no constructor registered.
 
         Args:
@@ -605,8 +607,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
             raise ProtocolError(f'{self.alias}: no constructor for Type {type!r}; give its octets')
         return b''
 
-    def _make_type_text(self, type: 'Enum_MethodType',  # pylint: disable=redefined-builtin
-                        data: 'Data_Text | Mapping[str, Any]') -> 'bytes':
+    def _make_type_text(self, type: Enum_MethodType,  # pylint: disable=redefined-builtin
+                        data: Data_Text | Mapping[str, Any]) -> bytes:
         """Make the displayable text of the Identity, Notification, OTP and GTC Types.
 
         Args:
@@ -625,8 +627,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
             raise ProtocolError(f'{self.alias}: [Type {type}] invalid text: {text!r}')
         return text.encode('utf-8')
 
-    def _make_type_nak(self, type: 'Enum_MethodType',  # pylint: disable=redefined-builtin
-                       data: 'Data_Nak | Mapping[str, Any]') -> 'bytes':
+    def _make_type_nak(self, type: Enum_MethodType,  # pylint: disable=redefined-builtin
+                       data: Data_Nak | Mapping[str, Any]) -> bytes:
         """Make the Legacy Nak Type.
 
         Args:
@@ -644,8 +646,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
         return bytes(int(self._make_index(item, Enum_MethodType, bits=8, name=f'[Type {type}] type'))
                      for item in types)
 
-    def _make_type_md5_challenge(self, type: 'Enum_MethodType',  # pylint: disable=redefined-builtin
-                                 data: 'Data_MD5Challenge | Mapping[str, Any]') -> 'bytes':
+    def _make_type_md5_challenge(self, type: Enum_MethodType,  # pylint: disable=redefined-builtin
+                                 data: Data_MD5Challenge | Mapping[str, Any]) -> bytes:
         """Make the MD5-Challenge Type.
 
         Args:
@@ -672,8 +674,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
         return bytes((size,)) + bytes(value) + bytes(name)
 
     @_layout(lambda data: Data_ExpandedNak if data.get('types') is not None else Data_Expanded)
-    def _make_type_expanded(self, type: 'Enum_MethodType',  # pylint: disable=redefined-builtin
-                            data: 'Data_Expanded | Data_ExpandedNak | Mapping[str, Any]') -> 'bytes':
+    def _make_type_expanded(self, type: Enum_MethodType,  # pylint: disable=redefined-builtin
+                            data: Data_Expanded | Data_ExpandedNak | Mapping[str, Any]) -> bytes:
         """Make the Expanded Type.
 
         Args:
@@ -710,7 +712,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
                                 'Expanded Nak; give its types')
         return head + bytes(vendor_data)
 
-    def _read_expanded_type(self, data: 'bytes') -> 'tuple[int, Enum_MethodType | int]':
+    def _read_expanded_type(self, data: bytes) -> tuple[int, Enum_MethodType | int]:
         """Read a Vendor-Id and a Vendor-Type.
 
         Args:
@@ -727,8 +729,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
             vendor_type = Enum_MethodType.get(vendor_type)
         return vendor_id, vendor_type
 
-    def _make_expanded_type(self, type: 'Enum_MethodType', vendor_id: 'int',  # pylint: disable=redefined-builtin
-                            vendor_type: 'Enum_MethodType | int') -> 'bytes':
+    def _make_expanded_type(self, type: Enum_MethodType, vendor_id: int,  # pylint: disable=redefined-builtin
+                            vendor_type: Enum_MethodType | int) -> bytes:
         """Make a Vendor-Id and a Vendor-Type.
 
         Args:

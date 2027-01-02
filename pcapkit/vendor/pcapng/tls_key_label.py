@@ -8,6 +8,7 @@ This module contains the vendor crawler for **TLS Key Log Labels**,
 which is automatically generating :class:`pcapkit.const.pcapng.tls_key_label.TLSKeyLabel`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -48,6 +49,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -68,7 +70,7 @@ class {NAME}(EnumRegistry, StrEnum):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, this registry's member type.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value` so
@@ -99,7 +101,7 @@ class TLSKeyLabel(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tls-parameters/tls-sslkeylogfile-labels.csv'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -113,7 +115,7 @@ class TLSKeyLabel(Vendor):
         next(reader)  # header
         return collections.Counter(map(lambda item: self.safe_name(item[0]), reader))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -160,7 +162,7 @@ class TLSKeyLabel(Vendor):
             enum.append(f'#: {sufs}\n    {pref}')
         return enum, []
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

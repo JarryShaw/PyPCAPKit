@@ -8,6 +8,7 @@ This module contains the vendor crawler for **IPv4 DHCP Support Mode Flags**,
 which is automatically generating :class:`pcapkit.const.mh.dhcp_support_mode.DHCPSupportMode`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class DHCPSupportMode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/dhcp-support-mode.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

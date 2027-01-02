@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def t2_aid_opens_pdu(aid: 'int') -> 'bool':
+def t2_aid_opens_pdu(aid: int) -> bool:
     """Return whether an Application Identifier is the upper layer PDU's first octet.
 
     Args:
@@ -40,16 +41,16 @@ class T2(Schema):
     """Header schema for T2 PDU."""
 
     #: Application Identifier, matched forward.
-    test: 'int' = ForwardMatchField(UInt8Field())
+    test: int = ForwardMatchField(UInt8Field())
     #: Application Identifier, where it is no octet of the upper layer PDU.
-    aid: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: not t2_aid_opens_pdu(pkt['test']))
+    aid: Optional[int] = ConditionalField(UInt8Field(), lambda pkt: not t2_aid_opens_pdu(pkt['test']))
     #: Source Port.
-    srcport: 'Optional[int]' = ConditionalField(UInt16Field(), lambda pkt: pkt['test'] == T2_AID_PORTS)
+    srcport: Optional[int] = ConditionalField(UInt16Field(), lambda pkt: pkt['test'] == T2_AID_PORTS)
     #: Destination Port.
-    dstport: 'Optional[int]' = ConditionalField(UInt16Field(), lambda pkt: pkt['test'] == T2_AID_PORTS)
+    dstport: Optional[int] = ConditionalField(UInt16Field(), lambda pkt: pkt['test'] == T2_AID_PORTS)
     #: Payload, the upper layer PDU.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, test: 'int', aid: 'Optional[int]', srcport: 'Optional[int]',
-                     dstport: 'Optional[int]', payload: 'bytes | Schema | ProtocolBase') -> 'None': ...
+        def __init__(self, test: int, aid: Optional[int], srcport: Optional[int],
+                     dstport: Optional[int], payload: bytes | Schema | ProtocolBase) -> None: ...

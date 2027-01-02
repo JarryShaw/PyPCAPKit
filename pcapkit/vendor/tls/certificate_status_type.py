@@ -14,6 +14,7 @@ The registry is IANA's ``TLS Certificate Status Types`` table, a four-column CSV
 :mod:`pcapkit.vendor.tls.ec_point_format` for how a row becomes a member.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.tls.ec_point_format import ECPointFormat
 

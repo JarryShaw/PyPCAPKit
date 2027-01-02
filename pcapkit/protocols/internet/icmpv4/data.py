@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for ICMP protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -39,24 +40,24 @@ class ICMPv4(Protocol):
     """
 
     #: ICMP type.
-    type: 'Enum_Type'
+    type: Enum_Type
     #: ICMP code, a member of the type's Code registry where
     #: :data:`~pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES` names
     #: one, otherwise an :class:`int`.
-    code: 'int'
+    code: int
     #: Checksum.
-    checksum: 'bytes'
+    checksum: bytes
     #: Message length, in octets, header included. ICMP messages carry no
     #: length field of their own -- this is simply how many octets
     #: :meth:`ICMPv4.read <pcapkit.protocols.internet.icmpv4.protocol.ICMPv4.read>` was
     #: handed, kept here so the whole message can be told apart from a
     #: truncated capture.
-    length: 'int'
+    length: int
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
 
 @info_final
@@ -70,10 +71,10 @@ class Unknown(ICMPv4):
     """
 
     #: Message body, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -88,16 +89,16 @@ class Echo(ICMPv4):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Data, echoed back verbatim by a reply to the same identifier and
     #: sequence number.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,unused-argument
 
 
 @info_final
@@ -120,27 +121,27 @@ class DestinationUnreachable(ICMPv4):
     """
 
     #: Unused, the first octet of the second word, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Length attribute, in 32-bit words, of the original datagram field
     #: (:rfc:`4884#section-4.1`), as captured; a zero says no extension
     #: structure follows (:rfc:`4884#section-5.4`).
-    datagram_length: 'int'
+    datagram_length: int
     #: Next-Hop MTU, under code 4 (:rfc:`1191#section-4`); :data:`None` under
     #: any other code.
-    next_hop_mtu: 'Optional[int]'
+    next_hop_mtu: Optional[int]
     #: Unused, the last two octets of the second word, as captured;
     #: :data:`None` under code 4.
-    unused_2: 'Optional[bytes]'
+    unused_2: Optional[bytes]
     #: Original datagram field, the internet header plus leading octets of
     #: the original datagram, as captured.
-    data: 'bytes'
+    data: bytes
     #: ICMP Extension Structure after the original datagram field.
-    extension: 'Optional[Extension]'
+    extension: Optional[Extension]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     unused: 'bytes', datagram_length: 'int', next_hop_mtu: 'Optional[int]',  # pylint: disable=unused-argument
-                     unused_2: 'Optional[bytes]', data: 'bytes', extension: 'Optional[Extension]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     unused: bytes, datagram_length: int, next_hop_mtu: Optional[int],  # pylint: disable=unused-argument
+                     unused_2: Optional[bytes], data: bytes, extension: Optional[Extension]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -156,14 +157,14 @@ class SourceQuench(ICMPv4):
     """
 
     #: Unused, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Internet header plus the first eight octets of the original
     #: datagram's payload, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     unused: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     unused: bytes, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -179,14 +180,14 @@ class Redirect(ICMPv4):
     """
 
     #: Gateway internet address, to send the datagram's traffic to.
-    gateway: 'IPv4Address'
+    gateway: IPv4Address
     #: Internet header plus the first eight octets of the original
     #: datagram's payload, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     gateway: 'IPv4Address', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     gateway: IPv4Address, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -198,15 +199,15 @@ class RouterAddress(Data):
     """
 
     #: Router address.
-    address: 'IPv4Address'
+    address: IPv4Address
     #: Preference level, a signed 32-bit integer.
-    preference: 'int'
+    preference: int
     #: Words after the preference level, which an entry size over 2 holds and
     #: a receiver ignores, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, address: 'IPv4Address', preference: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, address: IPv4Address, preference: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -222,20 +223,20 @@ class RouterAdvertisement(ICMPv4):
     """
 
     #: Number of router addresses.
-    num_addrs: 'int'
+    num_addrs: int
     #: 32-bit words of each router address entry.
-    entry_size: 'int'
+    entry_size: int
     #: Lifetime, in seconds.
-    lifetime: 'int'
+    lifetime: int
     #: Router address entries; none where they are not decoded.
-    entries: 'tuple[RouterAddress, ...]'
+    entries: tuple[RouterAddress, ...]
     #: Octets after the entries, which a receiver ignores, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     num_addrs: 'int', entry_size: 'int', lifetime: 'int', entries: 'tuple[RouterAddress, ...]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     num_addrs: int, entry_size: int, lifetime: int, entries: tuple[RouterAddress, ...],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -251,13 +252,13 @@ class RouterSolicitation(ICMPv4):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Octets after the reserved word, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: bytes, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -279,23 +280,23 @@ class TimeExceeded(ICMPv4):
     """
 
     #: Unused, the first octet of the second word, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Length attribute, in 32-bit words, of the original datagram field
     #: (:rfc:`4884#section-4.2`), as captured; a zero says no extension
     #: structure follows (:rfc:`4884#section-5.4`).
-    datagram_length: 'int'
+    datagram_length: int
     #: Unused, the last two octets of the second word, as captured.
-    unused_2: 'bytes'
+    unused_2: bytes
     #: Original datagram field, the internet header plus leading octets of
     #: the original datagram, as captured.
-    data: 'bytes'
+    data: bytes
     #: ICMP Extension Structure after the original datagram field.
-    extension: 'Optional[Extension]'
+    extension: Optional[Extension]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     unused: 'bytes', datagram_length: 'int', unused_2: 'bytes', data: 'bytes',  # pylint: disable=unused-argument
-                     extension: 'Optional[Extension]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     unused: bytes, datagram_length: int, unused_2: bytes, data: bytes,  # pylint: disable=unused-argument
+                     extension: Optional[Extension]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -318,23 +319,23 @@ class ParameterProblem(ICMPv4):
     #: Pointer, identifying the octet of the original datagram that caused
     #: the error (:rfc:`792#page-5`); meaningless for codes other than
     #: ``0``, but read and written regardless, as the wire layout requires.
-    pointer: 'int'
+    pointer: int
     #: Length attribute, in 32-bit words, of the original datagram field
     #: (:rfc:`4884#section-4.3`), as captured; a zero says no extension
     #: structure follows (:rfc:`4884#section-5.4`).
-    datagram_length: 'int'
+    datagram_length: int
     #: Unused, the last two octets of the second word, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Original datagram field, the internet header plus leading octets of
     #: the original datagram, as captured.
-    data: 'bytes'
+    data: bytes
     #: ICMP Extension Structure after the original datagram field.
-    extension: 'Optional[Extension]'
+    extension: Optional[Extension]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     pointer: 'int', datagram_length: 'int', unused: 'bytes', data: 'bytes',  # pylint: disable=unused-argument
-                     extension: 'Optional[Extension]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     pointer: int, datagram_length: int, unused: bytes, data: bytes,  # pylint: disable=unused-argument
+                     extension: Optional[Extension]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -351,22 +352,22 @@ class Timestamp(ICMPv4):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Originate timestamp, in milliseconds since midnight UT.
-    originate: 'int'
+    originate: int
     #: Receive timestamp.
-    receive: 'int'
+    receive: int
     #: Transmit timestamp.
-    transmit: 'int'
+    transmit: int
     #: Octets after the timestamps, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', originate: 'int', receive: 'int', transmit: 'int',  # pylint: disable=redefined-builtin,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, originate: int, receive: int, transmit: int,  # pylint: disable=redefined-builtin,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -384,15 +385,15 @@ class Information(ICMPv4):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Octets after the sequence number, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,unused-argument
 
 
 @info_final
@@ -410,17 +411,17 @@ class AddressMask(ICMPv4):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Address mask.
-    mask: 'IPv4Address'
+    mask: IPv4Address
     #: Octets after the address mask, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', mask: 'IPv4Address', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, mask: IPv4Address, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,unused-argument
 
 
 @info_final
@@ -432,24 +433,24 @@ class Traceroute(ICMPv4):
     """
 
     #: ID number, copied from the IP Traceroute option of the outbound packet.
-    id: 'int'
+    id: int
     #: Unused, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Outbound hop count.
-    outbound_hop: 'int'
+    outbound_hop: int
     #: Return hop count.
-    return_hop: 'int'
+    return_hop: int
     #: Output link speed, in bytes per second.
-    output_link_speed: 'int'
+    output_link_speed: int
     #: Output link MTU, in bytes.
-    output_link_mtu: 'int'
+    output_link_mtu: int
     #: Octets after the output link MTU, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', unused: 'bytes', outbound_hop: 'int', return_hop: 'int',  # pylint: disable=redefined-builtin,unused-argument
-                     output_link_speed: 'int', output_link_mtu: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, unused: bytes, outbound_hop: int, return_hop: int,  # pylint: disable=redefined-builtin,unused-argument
+                     output_link_speed: int, output_link_mtu: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -461,13 +462,13 @@ class DatagramConversionError(ICMPv4):
     """
 
     #: Pointer to the problem area, in octets from the start of :attr:`data`.
-    pointer: 'int'
+    pointer: int
     #: Copy of the datagram that could not be converted, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     pointer: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     pointer: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -479,15 +480,15 @@ class DiscoveryExtension(Data):
     """
 
     #: Extension type.
-    type: 'int'
+    type: int
     #: Octets of :attr:`data`; :data:`None` for a Single Pad (type ``0``),
     #: which has no length.
-    length: 'Optional[int]'
+    length: Optional[int]
     #: Extension data, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: int, length: Optional[int], data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -499,15 +500,15 @@ class WhereAreYou(ICMPv4):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Extensions; none where they are not decoded.
-    extensions: 'tuple[DiscoveryExtension, ...]'
+    extensions: tuple[DiscoveryExtension, ...]
     #: Octets of the extensions where they are not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'bytes', extensions: 'tuple[DiscoveryExtension, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: bytes, extensions: tuple[DiscoveryExtension, ...], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -519,18 +520,18 @@ class IAmHere(ICMPv4):
     """
 
     #: Sequence number, the advertisements sent since the node was initialised.
-    seq: 'int'
+    seq: int
     #: Lifetime, in hundredths of seconds.
-    lifetime: 'int'
+    lifetime: int
     #: Extensions; none where they are not decoded.
-    extensions: 'tuple[DiscoveryExtension, ...]'
+    extensions: tuple[DiscoveryExtension, ...]
     #: Octets of the extensions where they are not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     seq: 'int', lifetime: 'int', extensions: 'tuple[DiscoveryExtension, ...]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     seq: int, lifetime: int, extensions: tuple[DiscoveryExtension, ...],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -542,25 +543,25 @@ class MobileRegistrationRequest(ICMPv4):
     """
 
     #: Unused, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Lifetime, in seconds.
-    lifetime: 'int'
+    lifetime: int
     #: Identification, matching a reply to its request.
-    identification: 'int'
+    identification: int
     #: Home agent.
-    home_agent: 'IPv6Address'
+    home_agent: IPv6Address
     #: Care-of address.
-    care_of_address: 'IPv6Address'
+    care_of_address: IPv6Address
     #: Extensions; none where they are not decoded.
-    extensions: 'tuple[DiscoveryExtension, ...]'
+    extensions: tuple[DiscoveryExtension, ...]
     #: Octets of the extensions where they are not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     unused: 'bytes', lifetime: 'int', identification: 'int', home_agent: 'IPv6Address',  # pylint: disable=unused-argument
-                     care_of_address: 'IPv6Address', extensions: 'tuple[DiscoveryExtension, ...]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     unused: bytes, lifetime: int, identification: int, home_agent: IPv6Address,  # pylint: disable=unused-argument
+                     care_of_address: IPv6Address, extensions: tuple[DiscoveryExtension, ...],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -572,20 +573,20 @@ class MobileRegistrationReply(ICMPv4):
     """
 
     #: Unused, as captured.
-    unused: 'bytes'
+    unused: bytes
     #: Lifetime, in seconds.
-    lifetime: 'int'
+    lifetime: int
     #: Identification, copied from the request.
-    identification: 'int'
+    identification: int
     #: Extensions; none where they are not decoded.
-    extensions: 'tuple[DiscoveryExtension, ...]'
+    extensions: tuple[DiscoveryExtension, ...]
     #: Octets of the extensions where they are not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     unused: 'bytes', lifetime: 'int', identification: 'int',  # pylint: disable=unused-argument
-                     extensions: 'tuple[DiscoveryExtension, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     unused: bytes, lifetime: int, identification: int,  # pylint: disable=unused-argument
+                     extensions: tuple[DiscoveryExtension, ...], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -597,15 +598,15 @@ class DomainNameRequest(ICMPv4):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Octets after the sequence number, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,unused-argument
 
 
 @info_final
@@ -617,18 +618,18 @@ class DomainName(Data):
     """
 
     #: Name in presentation form (:rfc:`1035#section-5.1`), the pointer followed.
-    name: 'str'
+    name: str
     #: Every label of the name, the root's left out, the pointer followed.
-    labels: 'tuple[bytes, ...]'
+    labels: tuple[bytes, ...]
     #: How many of :attr:`labels` are written in full before the pointer.
-    literal: 'int'
+    literal: int
     #: Offset the compression pointer ending the name points to, from the
     #: message's Type field; :data:`None` where the root label ends it.
-    pointer: 'Optional[int]'
+    pointer: Optional[int]
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'str', labels: 'tuple[bytes, ...]', literal: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     pointer: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, name: str, labels: tuple[bytes, ...], literal: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     pointer: Optional[int]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -640,19 +641,19 @@ class DomainNameReply(ICMPv4):
     """
 
     #: Identifier, copied from the request.
-    id: 'int'
+    id: int
     #: Sequence number, copied from the request.
-    seq: 'int'
+    seq: int
     #: Time-to-live, in seconds the names may be cached, signed.
-    ttl: 'int'
+    ttl: int
     #: Names; none where they are not decoded.
-    names: 'tuple[DomainName, ...]'
+    names: tuple[DomainName, ...]
     #: Octets of the names where they are not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', ttl: 'int', names: 'tuple[DomainName, ...]', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, ttl: int, names: tuple[DomainName, ...], data: bytes) -> None: ...  # pylint: disable=redefined-builtin,unused-argument
 
 
 @info_final
@@ -664,32 +665,32 @@ class SKIP(ICMPv4):
     """
 
     #: Version, ``1``.
-    version: 'int'
+    version: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Protocol of the communications end-point; zero for none.
-    protocol: 'int'
+    protocol: int
     #: Port number of the communications end-point.
-    port: 'int'
+    port: int
     #: Kij algorithms, most desirable first; :data:`None` where the lists are
     #: not decoded.
-    kij: 'Optional[tuple[int, ...]]'
+    kij: Optional[tuple[int, ...]]
     #: Crypt algorithms.
-    crypt: 'Optional[tuple[int, ...]]'
+    crypt: Optional[tuple[int, ...]]
     #: MAC algorithms.
-    mac: 'Optional[tuple[int, ...]]'
+    mac: Optional[tuple[int, ...]]
     #: Compression algorithms.
-    compression: 'Optional[tuple[int, ...]]'
+    compression: Optional[tuple[int, ...]]
     #: Octets after the lists, or all of them where they are not decoded, as
     #: captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     version: 'int', reserved: 'int', protocol: 'int', port: 'int',  # pylint: disable=unused-argument
-                     kij: 'Optional[tuple[int, ...]]', crypt: 'Optional[tuple[int, ...]]',  # pylint: disable=unused-argument
-                     mac: 'Optional[tuple[int, ...]]', compression: 'Optional[tuple[int, ...]]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     version: int, reserved: int, protocol: int, port: int,  # pylint: disable=unused-argument
+                     kij: Optional[tuple[int, ...]], crypt: Optional[tuple[int, ...]],  # pylint: disable=unused-argument
+                     mac: Optional[tuple[int, ...]], compression: Optional[tuple[int, ...]],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -705,15 +706,15 @@ class Photuris(ICMPv4):
     """
 
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Pointer, the offset of the Security Parameters Index in the original datagram.
-    pointer: 'int'
+    pointer: int
     #: Original internet headers plus the first eight octets of the payload, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'bytes', pointer: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: bytes, pointer: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -725,18 +726,18 @@ class ExperimentalMobility(ICMPv4):
     """
 
     #: Subtype (:rfc:`4065#section-8`).
-    subtype: 'Enum_MobilitySubtype'
+    subtype: Enum_MobilitySubtype
     #: Reserved, as captured, which an FMIPv4 :attr:`body` lays out (:rfc:`4988#section-5`).
-    reserved: 'bytes'
+    reserved: bytes
     #: Body, as its subtype lays it out; :data:`None` where it is not decoded.
-    body: 'Optional[MobilityMessage]'
+    body: Optional[MobilityMessage]
     #: Octets after the body, or all of it where it is not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     subtype: 'Enum_MobilitySubtype', reserved: 'bytes', body: 'Optional[MobilityMessage]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     subtype: Enum_MobilitySubtype, reserved: bytes, body: Optional[MobilityMessage],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -752,23 +753,23 @@ class ExtendedEchoRequest(ICMPv4):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Sequence number.
-    seq: 'int'
+    seq: int
     #: Reserved, the seven bits before :attr:`local`.
-    reserved: 'int'
+    reserved: int
     #: L bit, set when the probed interface resides on the proxy node.
-    local: 'bool'
+    local: bool
     #: ICMP Extension Structure identifying the probed interface; :data:`None`
     #: where it is not decoded.
-    extension: 'Optional[Extension]'
+    extension: Optional[Extension]
     #: Octets of the extension structure where it is not decoded, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', reserved: 'int', local: 'bool', extension: 'Optional[Extension]',  # pylint: disable=redefined-builtin,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, reserved: int, local: bool, extension: Optional[Extension],  # pylint: disable=redefined-builtin,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -784,23 +785,23 @@ class ExtendedEchoReply(ICMPv4):
     """
 
     #: Identifier, copied from the request.
-    id: 'int'
+    id: int
     #: Sequence number, copied from the request.
-    seq: 'int'
+    seq: int
     #: State of the ARP table entry for the probed interface.
-    state: 'int'
+    state: int
     #: Reserved, the two bits after :attr:`state`.
-    reserved: 'int'
+    reserved: int
     #: A bit, set when the probed interface is active.
-    active: 'bool'
+    active: bool
     #: 4 bit, set when IPv4 runs on the probed interface.
-    ipv4: 'bool'
+    ipv4: bool
     #: 6 bit, set when IPv6 runs on the probed interface.
-    ipv6: 'bool'
+    ipv6: bool
     #: Octets after the second word, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', seq: 'int', state: 'int', reserved: 'int', active: 'bool', ipv4: 'bool',  # pylint: disable=redefined-builtin,unused-argument
-                     ipv6: 'bool', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes, length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     id: int, seq: int, state: int, reserved: int, active: bool, ipv4: bool,  # pylint: disable=redefined-builtin,unused-argument
+                     ipv6: bool, data: bytes) -> None: ...  # pylint: disable=unused-argument

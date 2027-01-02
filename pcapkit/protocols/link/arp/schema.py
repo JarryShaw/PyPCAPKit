@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for (inverse) address resolution protocol family"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,27 +24,27 @@ class ARP(Schema):
     """Header schema for ARP packet."""
 
     #: Hardware type.
-    htype: 'Enum_Hardware' = EnumField(length=2, namespace=Enum_Hardware)
+    htype: Enum_Hardware = EnumField(length=2, namespace=Enum_Hardware)
     #: Protocol type.
-    ptype: 'Enum_EtherType' = EnumField(length=2, namespace=Enum_EtherType)
+    ptype: Enum_EtherType = EnumField(length=2, namespace=Enum_EtherType)
     #: Hardware address length.
-    hlen: 'int' = UInt8Field()
+    hlen: int = UInt8Field()
     #: Protocol address length.
-    plen: 'int' = UInt8Field()
+    plen: int = UInt8Field()
     #: Operation code.
-    oper: 'Enum_Operation' = EnumField(length=2, namespace=Enum_Operation)
+    oper: Enum_Operation = EnumField(length=2, namespace=Enum_Operation)
     #: Sender hardware address.
-    sha: 'bytes' = BytesField(length=lambda pkt: pkt['hlen'])
+    sha: bytes = BytesField(length=lambda pkt: pkt['hlen'])
     #: Sender protocol address.
-    spa: 'bytes' = BytesField(length=lambda pkt: pkt['plen'])
+    spa: bytes = BytesField(length=lambda pkt: pkt['plen'])
     #: Target hardware address.
-    tha: 'bytes' = BytesField(length=lambda pkt: pkt['hlen'])
+    tha: bytes = BytesField(length=lambda pkt: pkt['hlen'])
     #: Target protocol address.
-    tpa: 'bytes' = BytesField(length=lambda pkt: pkt['plen'])
+    tpa: bytes = BytesField(length=lambda pkt: pkt['plen'])
     #: Payload.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, htype: 'int', ptype: 'int', hlen: 'int', plen: 'int',
-                     oper: 'int', sha: 'bytes', spa: 'bytes', tha: 'bytes',
-                     tpa: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, htype: int, ptype: int, hlen: int, plen: int,
+                     oper: int, sha: bytes, spa: bytes, tha: bytes,
+                     tpa: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...

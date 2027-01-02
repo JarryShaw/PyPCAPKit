@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """value rules declared on fields"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -24,17 +25,17 @@ class MustBeZero(NamedTuple):
 
     #: Subfields of a :class:`~pcapkit.corekit.fields.strings.BitField`, each
     #: reserved whole and reported alone; empty for a mask.
-    keys: 'tuple[str, ...]'
+    keys: tuple[str, ...]
     #: The reserved bits of the field's value, a
     #: :class:`~pcapkit.corekit.fields.strings.BitField`'s as packed,
     #: :obj:`bytes` masking its leading octets, or :data:`None` where the whole
     #: field is reserved.
-    mask: 'Optional[int | bytes]'
+    mask: Optional[int | bytes]
     #: Whether the field is reserved, given the schema, or :data:`None` where it
     #: always is.
-    where: 'Optional[Callable[[Mapping[str, Any]], bool]]'
+    where: Optional[Callable[[Mapping[str, Any]], bool]]
 
-    def bind(self, field: 'FieldBase') -> 'None':
+    def bind(self, field: FieldBase) -> None:
         """Check the rule fits the field it is declared on.
 
         A :class:`~pcapkit.corekit.fields.misc.ConditionalField` is checked by the
@@ -76,7 +77,7 @@ class MustBeZero(NamedTuple):
         if missing:
             raise ValueError(f'must_be_zero: no subfields {missing!r} in {sorted(namespace)!r}')
 
-    def found(self, value: 'Any', field: 'FieldBase', packet: 'Mapping[str, Any]') -> 'dict[str, int]':
+    def found(self, value: Any, field: FieldBase, packet: Mapping[str, Any]) -> dict[str, int]:
         """The reserved bits set in a value read, by the name each reports under.
 
         Args:
@@ -105,8 +106,8 @@ class MustBeZero(NamedTuple):
         return {'': bits} if bits else {}
 
 
-def must_be_zero(*keys: 'str', mask: 'Optional[int | bytes]' = None,
-                 where: 'Optional[Callable[[Mapping[str, Any]], bool]]' = None) -> 'MustBeZero':
+def must_be_zero(*keys: str, mask: Optional[int | bytes] = None,
+                 where: Optional[Callable[[Mapping[str, Any]], bool]] = None) -> MustBeZero:
     """Declare reserved bits of a field, given to it as ``rule=``.
 
     A sender zeroes them, so one set breaks a value rule: a parse and a rebuild
@@ -148,7 +149,7 @@ def must_be_zero(*keys: 'str', mask: 'Optional[int | bytes]' = None,
     return MustBeZero(keys, mask, where)
 
 
-def _holds(field: 'FieldBase', schema: 'Schema') -> 'bool':
+def _holds(field: FieldBase, schema: Schema) -> bool:
     """Whether the packet holds a field: each conditional field wrapping it holds on the schema's values.
 
     Args:
@@ -166,8 +167,8 @@ def _holds(field: 'FieldBase', schema: 'Schema') -> 'bool':
     return True
 
 
-def check_rules(schema: 'Schema', *, alias: 'str', verdict: 'Optional[ReportVerdict | Verdict]' = None,
-                tag: 'str' = '') -> 'None':
+def check_rules(schema: Schema, *, alias: str, verdict: Optional[ReportVerdict | Verdict] = None,
+                tag: str = '') -> None:
     """Report the reserved bits a schema's fields hold set, as their rules declare them.
 
     Each field of the schema's own declaration given ``rule=``

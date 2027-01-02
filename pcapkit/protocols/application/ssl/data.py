@@ -6,6 +6,7 @@
 a family's shared pieces live in its base's package (:issue:`2534`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -104,12 +105,12 @@ class Extension(Data):
     """
 
     #: Extension type.
-    type: 'Enum_ExtensionType'
+    type: Enum_ExtensionType
     #: Extension data -- decoded, or the raw octets.
-    data: 'Union[ExtensionData, bytes]'
+    data: Union[ExtensionData, bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ExtensionType', data: 'Union[ExtensionData, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_ExtensionType, data: Union[ExtensionData, bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
@@ -117,12 +118,12 @@ class ServerName(Data):
     """Data model for one ``ServerName`` of a ``server_name`` extension (:rfc:`6066#section-3`)."""
 
     #: Name type; ``0`` is ``host_name``, the only one defined.
-    name_type: 'int'
+    name_type: int
     #: Name, i.e. the ``HostName`` octets.
-    name: 'bytes'
+    name: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, name_type: 'int', name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, name_type: int, name: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -135,10 +136,10 @@ class ServerNameList(ExtensionData):
     """
 
     #: Server names.
-    server_name_list: 'tuple[ServerName, ...]'
+    server_name_list: tuple[ServerName, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, server_name_list: 'tuple[ServerName, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, server_name_list: tuple[ServerName, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -146,10 +147,10 @@ class NamedGroupList(ExtensionData):
     """Data model for the ``supported_groups`` extension (:rfc:`9846#section-4.3.7`)."""
 
     #: ``NamedGroup`` values, most preferred first.
-    named_group_list: 'tuple[int, ...]'
+    named_group_list: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, named_group_list: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, named_group_list: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -157,10 +158,10 @@ class SignatureSchemeList(ExtensionData):
     """Data model for the ``signature_algorithms`` extension (:rfc:`9846#section-4.3.3`)."""
 
     #: ``SignatureScheme`` values, most preferred first.
-    supported_signature_algorithms: 'tuple[int, ...]'
+    supported_signature_algorithms: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, supported_signature_algorithms: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, supported_signature_algorithms: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -169,10 +170,10 @@ class ProtocolNameList(ExtensionData):
     (:rfc:`7301#section-3.1`)."""
 
     #: ``ProtocolName`` octet strings, e.g. ``b'h2'``.
-    protocol_name_list: 'tuple[bytes, ...]'
+    protocol_name_list: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, protocol_name_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, protocol_name_list: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -181,10 +182,10 @@ class SupportedVersionsClientHello(ExtensionData):
     (:rfc:`9846#section-4.3.1`)."""
 
     #: ``ProtocolVersion`` values, most preferred first.
-    versions: 'tuple[int, ...]'
+    versions: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, versions: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, versions: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -193,10 +194,10 @@ class SupportedVersionsServerHello(ExtensionData):
     ``supported_versions`` extension (:rfc:`9846#section-4.3.1`)."""
 
     #: The ``ProtocolVersion`` selected.
-    selected_version: 'int'
+    selected_version: int
 
     if TYPE_CHECKING:
-        def __init__(self, selected_version: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, selected_version: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -204,12 +205,12 @@ class KeyShareEntry(Data):
     """Data model for one ``KeyShareEntry`` of a ``key_share`` extension (:rfc:`9846#section-4.3.8`)."""
 
     #: ``NamedGroup`` of the key.
-    group: 'int'
+    group: int
     #: Key exchange information.
-    key_exchange: 'bytes'
+    key_exchange: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, group: 'int', key_exchange: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, group: int, key_exchange: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -217,10 +218,10 @@ class KeyShareClientHello(ExtensionData):
     """Data model for a ``ClientHello``'s ``key_share`` extension (:rfc:`9846#section-4.3.8`)."""
 
     #: Key shares offered, most preferred first.
-    client_shares: 'tuple[KeyShareEntry, ...]'
+    client_shares: tuple[KeyShareEntry, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, client_shares: 'tuple[KeyShareEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, client_shares: tuple[KeyShareEntry, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -228,10 +229,10 @@ class KeyShareHelloRetryRequest(ExtensionData):
     """Data model for a ``HelloRetryRequest``'s ``key_share`` extension (:rfc:`9846#section-4.3.8`)."""
 
     #: ``NamedGroup`` the server asks a retried ``ClientHello`` to share.
-    selected_group: 'int'
+    selected_group: int
 
     if TYPE_CHECKING:
-        def __init__(self, selected_group: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, selected_group: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -254,10 +255,10 @@ class KeyShareServerHello(ExtensionData):
     """
 
     #: The server's key share.
-    server_share: 'KeyShareEntry'
+    server_share: KeyShareEntry
 
     if TYPE_CHECKING:
-        def __init__(self, server_share: 'KeyShareEntry') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, server_share: KeyShareEntry) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -270,10 +271,10 @@ class ConnectionId(ExtensionData):
     """
 
     #: The connection ID its sender wants to receive; empty when it wants none.
-    cid: 'bytes'
+    cid: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, cid: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, cid: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -301,7 +302,7 @@ class Empty(ExtensionData):
     """
 
     if TYPE_CHECKING:
-        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+        def __init__(self) -> None: ...  # pylint: disable=super-init-not-called,multiple-statements
 
 
 @info_final
@@ -334,14 +335,14 @@ class OCSPStatusRequest(Data):
     #:
     #:    The octets of a list that is not ``ResponderID`` items (:issue:`3336`,
     #:    :issue:`3351`).
-    responder_id_list: 'tuple[bytes, ...] | bytes'
+    responder_id_list: tuple[bytes, ...] | bytes
     #: DER-encoded OCSP request ``Extensions``; empty for none. With
     #: :data:`~pcapkit.utilities.config.MIMIC` at ``'scapy'``, the octets left in the
     #: request, as Scapy reads them whatever their length says.
-    request_extensions: 'bytes'
+    request_extensions: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, responder_id_list: 'tuple[bytes, ...] | bytes', request_extensions: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, responder_id_list: tuple[bytes, ...] | bytes, request_extensions: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -358,12 +359,12 @@ class CertificateStatusRequest(ExtensionData):
     """
 
     #: Status type.
-    status_type: 'Enum_CertificateStatusType'
+    status_type: Enum_CertificateStatusType
     #: The OCSP request.
-    request: 'OCSPStatusRequest'
+    request: OCSPStatusRequest
 
     if TYPE_CHECKING:
-        def __init__(self, status_type: 'Enum_CertificateStatusType', request: 'OCSPStatusRequest') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, status_type: Enum_CertificateStatusType, request: OCSPStatusRequest) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -387,12 +388,12 @@ class CertificateStatus(ExtensionData, HandshakeBody):
     """
 
     #: Status type.
-    status_type: 'Enum_CertificateStatusType'
+    status_type: Enum_CertificateStatusType
     #: DER-encoded OCSP response for ``ocsp``, or the responses for ``ocsp_multi``.
-    response: 'bytes | OCSPResponseList'
+    response: bytes | OCSPResponseList
 
     if TYPE_CHECKING:
-        def __init__(self, status_type: 'Enum_CertificateStatusType', response: 'bytes | OCSPResponseList') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, status_type: Enum_CertificateStatusType, response: bytes | OCSPResponseList) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -405,10 +406,10 @@ class OCSPResponseList(Data):
     """
 
     #: DER-encoded ``OCSPResponse`` values; an empty one for a certificate with no response.
-    ocsp_response_list: 'tuple[bytes, ...]'
+    ocsp_response_list: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, ocsp_response_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, ocsp_response_list: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -421,15 +422,15 @@ class CertificateStatusRequestItemV2(Data):
     """
 
     #: Status type.
-    status_type: 'Enum_CertificateStatusType'
+    status_type: Enum_CertificateStatusType
     #: The ``request_length`` declared, which Wireshark reads but does not check.
-    request_length: 'int'
+    request_length: int
     #: The OCSP request for ``ocsp`` and ``ocsp_multi``; :data:`None` for another
     #: type, whose request Wireshark reads nothing of.
-    request: 'Optional[OCSPStatusRequest]'
+    request: Optional[OCSPStatusRequest]
 
     if TYPE_CHECKING:
-        def __init__(self, status_type: 'Enum_CertificateStatusType', request_length: 'int', request: 'Optional[OCSPStatusRequest]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, status_type: Enum_CertificateStatusType, request_length: int, request: Optional[OCSPStatusRequest]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -445,10 +446,10 @@ class CertificateStatusRequestListV2(ExtensionData):
     """
 
     #: The request items, in order.
-    certificate_status_req_list: 'tuple[CertificateStatusRequestItemV2, ...]'
+    certificate_status_req_list: tuple[CertificateStatusRequestItemV2, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_status_req_list: 'tuple[CertificateStatusRequestItemV2, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_status_req_list: tuple[CertificateStatusRequestItemV2, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -460,10 +461,10 @@ class ECPointFormatList(ExtensionData):
     """
 
     #: Point formats, most preferred first.
-    ec_point_format_list: 'tuple[Enum_ECPointFormat, ...]'
+    ec_point_format_list: tuple[Enum_ECPointFormat, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, ec_point_format_list: 'tuple[Enum_ECPointFormat, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ec_point_format_list: tuple[Enum_ECPointFormat, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -476,10 +477,10 @@ class SignedCertificateTimestampList(ExtensionData):
     """
 
     #: ``SerializedSCT`` octet strings.
-    sct_list: 'tuple[bytes, ...]'
+    sct_list: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, sct_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, sct_list: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -491,10 +492,10 @@ class Padding(ExtensionData):
     """
 
     #: Padding octets as captured, which :rfc:`7685#section-3` requires to be zero.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -506,10 +507,10 @@ class CertificateCompressionAlgorithms(ExtensionData):
     """
 
     #: Compression algorithms, most preferred first.
-    algorithms: 'tuple[Enum_CertificateCompressionAlgorithm, ...]'
+    algorithms: tuple[Enum_CertificateCompressionAlgorithm, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, algorithms: 'tuple[Enum_CertificateCompressionAlgorithm, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, algorithms: tuple[Enum_CertificateCompressionAlgorithm, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -521,10 +522,10 @@ class RecordSizeLimit(ExtensionData):
     """
 
     #: Largest record, in octets, the sender is willing to receive.
-    record_size_limit: 'int'
+    record_size_limit: int
 
     if TYPE_CHECKING:
-        def __init__(self, record_size_limit: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, record_size_limit: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -536,10 +537,10 @@ class SessionTicket(ExtensionData):
     """
 
     #: The ticket; empty when the client has none to offer, and in a ``ServerHello``.
-    ticket: 'bytes'
+    ticket: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, ticket: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, ticket: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -551,12 +552,12 @@ class PskIdentity(Data):
     """
 
     #: Label of the key, e.g. a ticket.
-    identity: 'bytes'
+    identity: bytes
     #: Obfuscated age of the key.
-    obfuscated_ticket_age: 'int'
+    obfuscated_ticket_age: int
 
     if TYPE_CHECKING:
-        def __init__(self, identity: 'bytes', obfuscated_ticket_age: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, identity: bytes, obfuscated_ticket_age: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -568,12 +569,12 @@ class OfferedPsks(ExtensionData):
     """
 
     #: Identities offered.
-    identities: 'tuple[PskIdentity, ...]'
+    identities: tuple[PskIdentity, ...]
     #: ``PskBinderEntry`` HMAC values, one per identity.
-    binders: 'tuple[bytes, ...]'
+    binders: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, identities: 'tuple[PskIdentity, ...]', binders: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, identities: tuple[PskIdentity, ...], binders: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -585,10 +586,10 @@ class PreSharedKeyServerHello(ExtensionData):
     """
 
     #: Index of the identity selected, into the ``ClientHello``'s list.
-    selected_identity: 'int'
+    selected_identity: int
 
     if TYPE_CHECKING:
-        def __init__(self, selected_identity: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, selected_identity: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -600,10 +601,10 @@ class EarlyDataNewSessionTicket(ExtensionData):
     """
 
     #: Largest amount of 0-RTT data, in octets, the client may send under the ticket.
-    max_early_data_size: 'int'
+    max_early_data_size: int
 
     if TYPE_CHECKING:
-        def __init__(self, max_early_data_size: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, max_early_data_size: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -615,10 +616,10 @@ class Cookie(ExtensionData):
     """
 
     #: The cookie, which a ``ClientHello`` copies from the ``HelloRetryRequest``.
-    cookie: 'bytes'
+    cookie: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, cookie: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, cookie: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -630,10 +631,10 @@ class PskKeyExchangeModes(ExtensionData):
     """
 
     #: Key exchange modes the client supports with a PSK.
-    ke_modes: 'tuple[Enum_PskKeyExchangeMode, ...]'
+    ke_modes: tuple[Enum_PskKeyExchangeMode, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, ke_modes: 'tuple[Enum_PskKeyExchangeMode, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ke_modes: tuple[Enum_PskKeyExchangeMode, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -645,12 +646,12 @@ class HpkeSymmetricCipherSuite(Data):
     """
 
     #: HPKE KDF identifier (:rfc:`9180#section-7.2`).
-    kdf_id: 'Enum_HpkeKdfId'
+    kdf_id: Enum_HpkeKdfId
     #: HPKE AEAD identifier (:rfc:`9180#section-7.3`).
-    aead_id: 'Enum_HpkeAeadId'
+    aead_id: Enum_HpkeAeadId
 
     if TYPE_CHECKING:
-        def __init__(self, kdf_id: 'Enum_HpkeKdfId', aead_id: 'Enum_HpkeAeadId') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, kdf_id: Enum_HpkeKdfId, aead_id: Enum_HpkeAeadId) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -663,16 +664,16 @@ class ECHClientHelloOuter(ExtensionData):
     """
 
     #: Cipher suite encrypting the inner ``ClientHello``.
-    cipher_suite: 'HpkeSymmetricCipherSuite'
+    cipher_suite: HpkeSymmetricCipherSuite
     #: ``config_id`` of the ``ECHConfig`` chosen.
-    config_id: 'int'
+    config_id: int
     #: HPKE encapsulated key; empty after a ``HelloRetryRequest``.
-    enc: 'bytes'
+    enc: bytes
     #: Encrypted ``EncodedClientHelloInner``.
-    payload: 'bytes'
+    payload: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, cipher_suite: 'HpkeSymmetricCipherSuite', config_id: 'int', enc: 'bytes', payload: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, cipher_suite: HpkeSymmetricCipherSuite, config_id: int, enc: bytes, payload: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -685,7 +686,7 @@ class ECHClientHelloInner(ExtensionData):
     """
 
     if TYPE_CHECKING:
-        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+        def __init__(self) -> None: ...  # pylint: disable=super-init-not-called,multiple-statements
 
 
 @info_final
@@ -698,10 +699,10 @@ class ECHHelloRetryRequest(ExtensionData):
     """
 
     #: Acceptance confirmation (8 octets).
-    confirmation: 'bytes'
+    confirmation: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, confirmation: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, confirmation: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -713,12 +714,12 @@ class ECHConfigExtension(Data):
     """
 
     #: ``ECHConfigExtensionType``.
-    type: 'int'
+    type: int
     #: Extension data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, type: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @info_final
@@ -730,16 +731,16 @@ class HpkeKeyConfig(Data):
     """
 
     #: Identifier of the configuration.
-    config_id: 'int'
+    config_id: int
     #: HPKE KEM identifier (:rfc:`9180#section-7.1`).
-    kem_id: 'Enum_HpkeKemId'
+    kem_id: Enum_HpkeKemId
     #: HPKE public key.
-    public_key: 'bytes'
+    public_key: bytes
     #: Cipher suites a client may encrypt with.
-    cipher_suites: 'tuple[HpkeSymmetricCipherSuite, ...]'
+    cipher_suites: tuple[HpkeSymmetricCipherSuite, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, config_id: 'int', kem_id: 'Enum_HpkeKemId', public_key: 'bytes', cipher_suites: 'tuple[HpkeSymmetricCipherSuite, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, config_id: int, kem_id: Enum_HpkeKemId, public_key: bytes, cipher_suites: tuple[HpkeSymmetricCipherSuite, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -751,16 +752,16 @@ class ECHConfigContents(Data):
     """
 
     #: HPKE key configuration.
-    key_config: 'HpkeKeyConfig'
+    key_config: HpkeKeyConfig
     #: Longest name of a backend server, or ``0`` if not known.
-    maximum_name_length: 'int'
+    maximum_name_length: int
     #: DNS name of the client-facing server.
-    public_name: 'bytes'
+    public_name: bytes
     #: Configuration extensions.
-    extensions: 'tuple[ECHConfigExtension, ...]'
+    extensions: tuple[ECHConfigExtension, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, key_config: 'HpkeKeyConfig', maximum_name_length: 'int', public_name: 'bytes', extensions: 'tuple[ECHConfigExtension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, key_config: HpkeKeyConfig, maximum_name_length: int, public_name: bytes, extensions: tuple[ECHConfigExtension, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -772,13 +773,13 @@ class ECHConfig(Data):
     """
 
     #: ECH version of the configuration.
-    version: 'int'
+    version: int
     #: The decoded contents for the version :rfc:`9849` defines, ``0xFE0D``, and
     #: the raw octets for any other, which a client skips.
-    contents: 'Union[ECHConfigContents, bytes]'
+    contents: Union[ECHConfigContents, bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', contents: 'Union[ECHConfigContents, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, version: int, contents: Union[ECHConfigContents, bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -791,10 +792,10 @@ class ECHEncryptedExtensions(ExtensionData):
     """
 
     #: The server's retry configurations, most preferred first.
-    retry_configs: 'tuple[ECHConfig, ...]'
+    retry_configs: tuple[ECHConfig, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, retry_configs: 'tuple[ECHConfig, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, retry_configs: tuple[ECHConfig, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -806,10 +807,10 @@ class RenegotiationInfo(ExtensionData):
     """
 
     #: ``verify_data`` of the previous handshake; empty on an initial one.
-    renegotiated_connection: 'bytes'
+    renegotiated_connection: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, renegotiated_connection: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, renegotiated_connection: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -821,10 +822,10 @@ class MaxFragmentLength(ExtensionData):
     """
 
     #: ``MaxFragmentLength`` code, ``1`` to ``4`` for 2^9 to 2^12 octets.
-    max_fragment_length: 'int'
+    max_fragment_length: int
 
     if TYPE_CHECKING:
-        def __init__(self, max_fragment_length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, max_fragment_length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -837,13 +838,13 @@ class TrustedAuthority(Data):
     """
 
     #: ``IdentifierType``.
-    identifier_type: 'int'
+    identifier_type: int
     #: The ``SHA1Hash`` or ``DistinguishedName``; :data:`None` for
     #: ``pre_agreed``, and for a type :rfc:`6066#section-6` does not define.
-    identifier: 'Optional[bytes]'
+    identifier: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, identifier_type: 'int', identifier: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, identifier_type: int, identifier: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -856,10 +857,10 @@ class TrustedAuthorities(ExtensionData):
     """
 
     #: The authorities the client trusts.
-    trusted_authorities_list: 'tuple[TrustedAuthority, ...]'
+    trusted_authorities_list: tuple[TrustedAuthority, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, trusted_authorities_list: 'tuple[TrustedAuthority, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, trusted_authorities_list: tuple[TrustedAuthority, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -871,10 +872,10 @@ class UserMappingTypeList(ExtensionData):
     """
 
     #: ``UserMappingType`` values.
-    user_mapping_types: 'tuple[int, ...]'
+    user_mapping_types: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, user_mapping_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, user_mapping_types: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -887,10 +888,10 @@ class AuthzDataFormats(ExtensionData):
     """
 
     #: ``AuthzDataFormat`` values.
-    authz_format_list: 'tuple[int, ...]'
+    authz_format_list: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, authz_format_list: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, authz_format_list: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -902,10 +903,10 @@ class CertificateTypeList(ExtensionData):
     """
 
     #: ``CertificateType`` values, most preferred first.
-    certificate_types: 'tuple[int, ...]'
+    certificate_types: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_types: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -918,10 +919,10 @@ class CertificateTypeSelection(ExtensionData):
     """
 
     #: ``CertificateType`` selected.
-    certificate_type: 'int'
+    certificate_type: int
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_type: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -934,10 +935,10 @@ class ScapyCertificateTypeList(ExtensionData):
     """
 
     #: ``CertificateType`` values, behind a two-octet length.
-    certificate_types: 'tuple[int, ...]'
+    certificate_types: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_types: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -949,10 +950,10 @@ class SRPIdentity(ExtensionData):
     """
 
     #: ``srp_I``, the user name.
-    identity: 'bytes'
+    identity: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, identity: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, identity: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -965,12 +966,12 @@ class UseSRTPData(ExtensionData):
 
     #: ``SRTPProtectionProfile`` values, each its two octets as an
     #: integer.
-    protection_profiles: 'tuple[int, ...]'
+    protection_profiles: tuple[int, ...]
     #: ``srtp_mki``, empty for no MKI.
-    srtp_mki: 'bytes'
+    srtp_mki: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, protection_profiles: 'tuple[int, ...]', srtp_mki: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, protection_profiles: tuple[int, ...], srtp_mki: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -983,10 +984,10 @@ class HeartbeatMode(ExtensionData):
 
     #: ``HeartbeatMode``; ``1`` is ``peer_allowed_to_send``, ``2``
     #: ``peer_not_allowed_to_send``.
-    mode: 'int'
+    mode: int
 
     if TYPE_CHECKING:
-        def __init__(self, mode: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, mode: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -999,10 +1000,10 @@ class ClientCertificateTypeList(ExtensionData):
     """
 
     #: ``CertificateType`` values, most preferred first.
-    client_certificate_types: 'tuple[int, ...]'
+    client_certificate_types: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, client_certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, client_certificate_types: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1015,10 +1016,10 @@ class ClientCertificateTypeSelection(ExtensionData):
     """
 
     #: ``CertificateType`` selected.
-    client_certificate_type: 'int'
+    client_certificate_type: int
 
     if TYPE_CHECKING:
-        def __init__(self, client_certificate_type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, client_certificate_type: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1031,10 +1032,10 @@ class ServerCertificateTypeList(ExtensionData):
     """
 
     #: ``CertificateType`` values, most preferred first.
-    server_certificate_types: 'tuple[int, ...]'
+    server_certificate_types: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, server_certificate_types: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, server_certificate_types: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1047,10 +1048,10 @@ class ServerCertificateTypeSelection(ExtensionData):
     """
 
     #: ``CertificateType`` selected.
-    server_certificate_type: 'int'
+    server_certificate_type: int
 
     if TYPE_CHECKING:
-        def __init__(self, server_certificate_type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, server_certificate_type: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1062,14 +1063,14 @@ class TokenBindingParameters(ExtensionData):
     """
 
     #: ``major`` of the ``token_binding_version``.
-    major: 'int'
+    major: int
     #: ``minor`` of the ``token_binding_version``.
-    minor: 'int'
+    minor: int
     #: ``TokenBindingKeyParameters`` values, most preferred first.
-    key_parameters_list: 'tuple[int, ...]'
+    key_parameters_list: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, major: 'int', minor: 'int', key_parameters_list: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, major: int, minor: int, key_parameters_list: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1081,12 +1082,12 @@ class CachedObject(Data):
     """
 
     #: ``CachedInformationType``; ``1`` is ``cert``, ``2`` ``cert_req``.
-    type: 'int'
+    type: int
     #: Fingerprint of the cached message.
-    hash_value: 'bytes'
+    hash_value: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', hash_value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, type: int, hash_value: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1099,10 +1100,10 @@ class CachedInformationClient(ExtensionData):
     """
 
     #: The objects the client has cached.
-    cached_info: 'tuple[CachedObject, ...]'
+    cached_info: tuple[CachedObject, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, cached_info: 'tuple[CachedObject, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, cached_info: tuple[CachedObject, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1115,10 +1116,10 @@ class CachedInformationServer(ExtensionData):
 
     #: ``CachedInformationType`` values the server will replace by
     #: fingerprint.
-    cached_info: 'tuple[int, ...]'
+    cached_info: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, cached_info: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, cached_info: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1132,10 +1133,10 @@ class PwdName(ExtensionData):
 
     #: The name of the password; protected for ``pwd_protect``
     #: (:rfc:`8492#section-4.3.1`), a UTF-8 string for ``pwd_clear``.
-    pwd_name: 'bytes'
+    pwd_name: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, pwd_name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, pwd_name: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1147,10 +1148,10 @@ class PasswordSalt(ExtensionData):
     """
 
     #: The salt of the password.
-    pwd_salt: 'bytes'
+    pwd_salt: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, pwd_salt: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, pwd_salt: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1163,10 +1164,10 @@ class PinningTicketClient(ExtensionData):
     """
 
     #: ``pinning_ticket`` values, none on the first connection.
-    ticket: 'tuple[bytes, ...]'
+    ticket: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, ticket: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ticket: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1179,14 +1180,14 @@ class PinningTicketServer(ExtensionData):
     """
 
     #: ``pinning_proof`` values, none on the first connection.
-    proof: 'tuple[bytes, ...]'
+    proof: tuple[bytes, ...]
     #: ``pinning_ticket`` values, none on ramp-down.
-    ticket: 'tuple[bytes, ...]'
+    ticket: tuple[bytes, ...]
     #: Seconds the server commits to accept the ticket for.
-    lifetime: 'int'
+    lifetime: int
 
     if TYPE_CHECKING:
-        def __init__(self, proof: 'tuple[bytes, ...]', ticket: 'tuple[bytes, ...]', lifetime: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, proof: tuple[bytes, ...], ticket: tuple[bytes, ...], lifetime: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1199,14 +1200,14 @@ class Credential(Data):
     """
 
     #: Seconds from the certificate's ``notBefore`` the credential is valid for.
-    valid_time: 'int'
+    valid_time: int
     #: ``SignatureScheme`` of the ``CertificateVerify`` it signs.
-    dc_cert_verify_algorithm: 'int'
+    dc_cert_verify_algorithm: int
     #: DER-encoded ``SubjectPublicKeyInfo``.
-    asn1_subject_public_key_info: 'bytes'
+    asn1_subject_public_key_info: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, valid_time: 'int', dc_cert_verify_algorithm: 'int', asn1_subject_public_key_info: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, valid_time: int, dc_cert_verify_algorithm: int, asn1_subject_public_key_info: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1219,14 +1220,14 @@ class DelegatedCredential(ExtensionData):
     """
 
     #: The credential.
-    cred: 'Credential'
+    cred: Credential
     #: ``SignatureScheme`` of :attr:`signature`.
-    algorithm: 'int'
+    algorithm: int
     #: The delegation signature.
-    signature: 'bytes'
+    signature: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, cred: 'Credential', algorithm: 'int', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, cred: Credential, algorithm: int, signature: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1240,15 +1241,15 @@ class TLMSPAddress(Data):
 
     #: Address type, ``uri`` (0), ``fqdn`` (1), ``ipv4_adr`` (2), ``ipv6_adr`` (3)
     #: or ``mac_adr`` (4).
-    type: 'int'
+    type: int
     #: The address.
-    primary: 'bytes'
+    primary: bytes
     #: The TCP port, for ``fqdn``, ``ipv4_adr`` and ``ipv6_adr``;
     #: :data:`None` for the others.
-    secondary: 'Optional[bytes]'
+    secondary: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', primary: 'bytes', secondary: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, type: int, primary: bytes, secondary: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
@@ -1261,13 +1262,13 @@ class TLMSPContextAccess(Data):
     """
 
     #: ID of the context.
-    context_id: 'int'
+    context_id: int
     #: Privilege level, ``none`` (0), ``read`` (1), ``delete`` (2) or
     #: ``write`` (3).
-    authorization: 'int'
+    authorization: int
 
     if TYPE_CHECKING:
-        def __init__(self, context_id: 'int', authorization: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, context_id: int, authorization: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1280,14 +1281,14 @@ class TLMSPMboxAlternativeCipherSuite(Data):
     """
 
     #: Key exchange method, ``anon`` (0), ``psk`` (1) or ``gba`` (2).
-    method_id: 'int'
+    method_id: int
     #: Hint to the credential to use.
-    credential_hint: 'bytes'
+    credential_hint: bytes
     #: Whether the middlebox authenticates itself with a certificate.
-    use_certificate: 'int'
+    use_certificate: int
 
     if TYPE_CHECKING:
-        def __init__(self, method_id: 'int', credential_hint: 'bytes', use_certificate: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, method_id: int, credential_hint: bytes, use_certificate: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1300,27 +1301,27 @@ class TLMSPMiddleboxInfo(Data):
     """
 
     #: ``entity_id`` of the ``Middlebox``.
-    entity_id: 'int'
+    entity_id: int
     #: ``address`` of the ``Middlebox``.
-    address: 'TLMSPAddress'
+    address: TLMSPAddress
     #: How the middlebox was added, ``static`` (0), ``dynamic`` (1) or
     #: ``forbidden`` (2).
-    inserted: 'int'
+    inserted: int
     #: Whether the middlebox is transparent.
-    transparency: 'int'
+    transparency: int
     #: Session ticket, for resumption.
-    ticket: 'bytes'
+    ticket: bytes
     #: The contexts for the middlebox; :data:`None` in a list whose
     #: ``is_client_resumption_req`` is true.
-    contexts: 'Optional[tuple[TLMSPContextAccess, ...]]'
+    contexts: Optional[tuple[TLMSPContextAccess, ...]]
     #: Cipher suites, ``standard`` (0) or ``alternative`` (1); :data:`None`
     #: as :attr:`contexts` is.
-    cipher_suite_options: 'Optional[int]'
+    cipher_suite_options: Optional[int]
     #: The alternative cipher suite, for ``alternative``.
-    alt_cs: 'Optional[TLMSPMboxAlternativeCipherSuite]'
+    alt_cs: Optional[TLMSPMboxAlternativeCipherSuite]
 
     if TYPE_CHECKING:
-        def __init__(self, entity_id: 'int', address: 'TLMSPAddress', inserted: 'int', transparency: 'int', ticket: 'bytes', contexts: 'Optional[tuple[TLMSPContextAccess, ...]]', cipher_suite_options: 'Optional[int]', alt_cs: 'Optional[TLMSPMboxAlternativeCipherSuite]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, entity_id: int, address: TLMSPAddress, inserted: int, transparency: int, ticket: bytes, contexts: Optional[tuple[TLMSPContextAccess, ...]], cipher_suite_options: Optional[int], alt_cs: Optional[TLMSPMboxAlternativeCipherSuite]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1333,14 +1334,14 @@ class TLMSPContextDescription(Data):
     """
 
     #: ID of the context.
-    context_id: 'int'
+    context_id: int
     #: Audit, ``unconfirmed`` (0), ``audit_info`` (1) or ``audit_trail`` (2).
-    audit: 'int'
+    audit: int
     #: Purpose string, meaningful only to the application.
-    purpose: 'bytes'
+    purpose: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, context_id: 'int', audit: 'int', purpose: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, context_id: int, audit: int, purpose: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1353,40 +1354,40 @@ class TLMSPClient(ExtensionData):
     """
 
     #: ``tlmsp_version``, its ``major`` and ``minor``.
-    tlmsp_version: 'int'
+    tlmsp_version: int
     #: TLMSP ``CipherSuite`` values.
-    tlmsp_cipher_suites: 'tuple[int, ...]'
+    tlmsp_cipher_suites: tuple[int, ...]
     #: Whether the client accepts a server that does not authenticate.
-    server_anon: 'int'
+    server_anon: int
     #: ``HopID``.
-    hbh_id: 'bytes'
+    hbh_id: bytes
     #: The entity forwarding the ``ClientHello``.
-    previous_entity_id: 'int'
+    previous_entity_id: int
     #: Whether the hello follows a dynamic discovery of middleboxes.
-    discovery_ack: 'int'
+    discovery_ack: int
     #: ``HandshakeID``, where :attr:`discovery_ack` is true.
-    hs_id: 'Optional[bytes]'
+    hs_id: Optional[bytes]
     #: Hash of the messages before the hello, where :attr:`discovery_ack`
     #: is true.
-    pre_discovery: 'Optional[bytes]'
+    pre_discovery: Optional[bytes]
     #: The middleboxes authorized, where :attr:`discovery_ack` is true.
-    ml_d: 'Optional[tuple[TLMSPMiddleboxInfo, ...]]'
+    ml_d: Optional[tuple[TLMSPMiddleboxInfo, ...]]
     #: The client's ``Address``.
-    client_address: 'TLMSPAddress'
+    client_address: TLMSPAddress
     #: The server's ``Address``.
-    server_address: 'TLMSPAddress'
+    server_address: TLMSPAddress
     #: Whether the client requests a resumption.
-    is_client_resumption_req: 'int'
+    is_client_resumption_req: int
     #: ``HandshakeID`` of the session resumed, where
     #: :attr:`is_client_resumption_req` is true.
-    resumption_hs_id: 'Optional[bytes]'
+    resumption_hs_id: Optional[bytes]
     #: ``ContextList``, where :attr:`is_client_resumption_req` is false.
-    context_list: 'Optional[tuple[TLMSPContextDescription, ...]]'
+    context_list: Optional[tuple[TLMSPContextDescription, ...]]
     #: The middleboxes known.
-    ml_i: 'tuple[TLMSPMiddleboxInfo, ...]'
+    ml_i: tuple[TLMSPMiddleboxInfo, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, tlmsp_version: 'int', tlmsp_cipher_suites: 'tuple[int, ...]', server_anon: 'int', hbh_id: 'bytes', previous_entity_id: 'int', discovery_ack: 'int', hs_id: 'Optional[bytes]', pre_discovery: 'Optional[bytes]', ml_d: 'Optional[tuple[TLMSPMiddleboxInfo, ...]]', client_address: 'TLMSPAddress', server_address: 'TLMSPAddress', is_client_resumption_req: 'int', resumption_hs_id: 'Optional[bytes]', context_list: 'Optional[tuple[TLMSPContextDescription, ...]]', ml_i: 'tuple[TLMSPMiddleboxInfo, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, tlmsp_version: int, tlmsp_cipher_suites: tuple[int, ...], server_anon: int, hbh_id: bytes, previous_entity_id: int, discovery_ack: int, hs_id: Optional[bytes], pre_discovery: Optional[bytes], ml_d: Optional[tuple[TLMSPMiddleboxInfo, ...]], client_address: TLMSPAddress, server_address: TLMSPAddress, is_client_resumption_req: int, resumption_hs_id: Optional[bytes], context_list: Optional[tuple[TLMSPContextDescription, ...]], ml_i: tuple[TLMSPMiddleboxInfo, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1399,33 +1400,33 @@ class TLMSPServer(ExtensionData):
     """
 
     #: ``tlmsp_version``, its ``major`` and ``minor``.
-    tlmsp_version: 'int'
+    tlmsp_version: int
     #: TLMSP ``CipherSuite`` selected.
-    tlmsp_cipher_suites: 'tuple[int, ...]'
+    tlmsp_cipher_suites: tuple[int, ...]
     #: Whether the server does not authenticate.
-    server_anon: 'int'
+    server_anon: int
     #: ``HopID``.
-    hbh_id: 'bytes'
+    hbh_id: bytes
     #: ``HandshakeID`` the server assigns.
-    hs_id: 'bytes'
+    hs_id: bytes
     #: ``SignatureAndHashAlgorithm`` values the server supports.
-    supported_sig_algs: 'tuple[int, ...]'
+    supported_sig_algs: tuple[int, ...]
     #: The client's ``Address``.
-    client_address: 'TLMSPAddress'
+    client_address: TLMSPAddress
     #: The server's ``Address``.
-    server_address: 'TLMSPAddress'
+    server_address: TLMSPAddress
     #: Whether the session resumes.
-    is_client_resumption_req: 'int'
+    is_client_resumption_req: int
     #: ``HandshakeID`` of the session resumed, where
     #: :attr:`is_client_resumption_req` is true.
-    resumption_hs_id: 'Optional[bytes]'
+    resumption_hs_id: Optional[bytes]
     #: ``ContextList``, where :attr:`is_client_resumption_req` is false.
-    context_list: 'Optional[tuple[TLMSPContextDescription, ...]]'
+    context_list: Optional[tuple[TLMSPContextDescription, ...]]
     #: The middleboxes.
-    ml_i: 'tuple[TLMSPMiddleboxInfo, ...]'
+    ml_i: tuple[TLMSPMiddleboxInfo, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, tlmsp_version: 'int', tlmsp_cipher_suites: 'tuple[int, ...]', server_anon: 'int', hbh_id: 'bytes', hs_id: 'bytes', supported_sig_algs: 'tuple[int, ...]', client_address: 'TLMSPAddress', server_address: 'TLMSPAddress', is_client_resumption_req: 'int', resumption_hs_id: 'Optional[bytes]', context_list: 'Optional[tuple[TLMSPContextDescription, ...]]', ml_i: 'tuple[TLMSPMiddleboxInfo, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, tlmsp_version: int, tlmsp_cipher_suites: tuple[int, ...], server_anon: int, hbh_id: bytes, hs_id: bytes, supported_sig_algs: tuple[int, ...], client_address: TLMSPAddress, server_address: TLMSPAddress, is_client_resumption_req: int, resumption_hs_id: Optional[bytes], context_list: Optional[tuple[TLMSPContextDescription, ...]], ml_i: tuple[TLMSPMiddleboxInfo, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1438,10 +1439,10 @@ class TLMSPHandshakeID(ExtensionData):
     """
 
     #: The ``HandshakeID``.
-    hs_id: 'bytes'
+    hs_id: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, hs_id: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, hs_id: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1454,12 +1455,12 @@ class TLMSPDelegateToken(ExtensionData):
     """
 
     #: ``HandshakeID``.
-    hs_id: 'bytes'
+    hs_id: bytes
     #: The token.
-    token_value: 'bytes'
+    token_value: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, hs_id: 'bytes', token_value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, hs_id: bytes, token_value: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1472,10 +1473,10 @@ class SupportedEKTCiphers(ExtensionData):
     """
 
     #: ``EKTCipherType`` values.
-    supported_ciphers: 'tuple[int, ...]'
+    supported_ciphers: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, supported_ciphers: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, supported_ciphers: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1488,10 +1489,10 @@ class SelectedEKTCipher(ExtensionData):
     """
 
     #: ``EKTCipherType`` selected.
-    selected_cipher: 'int'
+    selected_cipher: int
 
     if TYPE_CHECKING:
-        def __init__(self, selected_cipher: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, selected_cipher: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1504,10 +1505,10 @@ class CertificateAuthorities(ExtensionData):
     """
 
     #: DER-encoded ``DistinguishedName`` values.
-    authorities: 'tuple[bytes, ...]'
+    authorities: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, authorities: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, authorities: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1520,12 +1521,12 @@ class OIDFilter(Data):
     """
 
     #: DER-encoded certificate extension OID.
-    certificate_extension_oid: 'bytes'
+    certificate_extension_oid: bytes
     #: DER-encoded values the extension is allowed.
-    certificate_extension_values: 'bytes'
+    certificate_extension_values: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_extension_oid: 'bytes', certificate_extension_values: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_extension_oid: bytes, certificate_extension_values: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1537,10 +1538,10 @@ class OIDFilterExtension(ExtensionData):
     """
 
     #: The filters.
-    filters: 'tuple[OIDFilter, ...]'
+    filters: tuple[OIDFilter, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, filters: 'tuple[OIDFilter, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, filters: tuple[OIDFilter, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1552,10 +1553,10 @@ class TransItemList(ExtensionData):
     """
 
     #: ``SerializedTransItem`` octet strings.
-    trans_item_list: 'tuple[bytes, ...]'
+    trans_item_list: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, trans_item_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, trans_item_list: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1567,10 +1568,10 @@ class ExternalIdentityHash(ExtensionData):
     """
 
     #: SHA-256 hash of the identity assertion; empty for none.
-    binding_hash: 'bytes'
+    binding_hash: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, binding_hash: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, binding_hash: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1582,10 +1583,10 @@ class ExternalSessionId(ExtensionData):
     """
 
     #: The ``tls-id`` of the session description.
-    session_id: 'bytes'
+    session_id: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, session_id: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, session_id: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1598,12 +1599,12 @@ class ClientTicketRequest(ExtensionData):
     """
 
     #: Tickets the client wants for a new connection.
-    new_session_count: 'int'
+    new_session_count: int
     #: Tickets the client wants for a resumed connection.
-    resumption_count: 'int'
+    resumption_count: int
 
     if TYPE_CHECKING:
-        def __init__(self, new_session_count: 'int', resumption_count: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, new_session_count: int, resumption_count: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1616,10 +1617,10 @@ class ServerTicketRequestHint(ExtensionData):
     """
 
     #: Tickets the server expects to send.
-    expected_count: 'int'
+    expected_count: int
 
     if TYPE_CHECKING:
-        def __init__(self, expected_count: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, expected_count: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1632,10 +1633,10 @@ class DnssecChainClient(ExtensionData):
     """
 
     #: ``PortNumber`` the client connects to.
-    port_number: 'int'
+    port_number: int
 
     if TYPE_CHECKING:
-        def __init__(self, port_number: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, port_number: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1647,16 +1648,16 @@ class DnssecChainServer(ExtensionData):
     """
 
     #: ``ExtSupportLifetime``, in hours.
-    ext_support_lifetime: 'int'
+    ext_support_lifetime: int
     #: ``AuthenticationChain``, the DNSSEC records.
-    authentication_chain: 'bytes'
+    authentication_chain: bytes
     #: Whether :attr:`authentication_chain` is led by the two-octet length
     #: :rfc:`9102#section-2.3` gives it, rather than bare, as in the vector of
     #: :rfc:`9102#appendix-A.1`.
-    prefixed: 'bool'
+    prefixed: bool
 
     if TYPE_CHECKING:
-        def __init__(self, ext_support_lifetime: 'int', authentication_chain: 'bytes', prefixed: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ext_support_lifetime: int, authentication_chain: bytes, prefixed: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1669,10 +1670,10 @@ class SupportedSeqNumEncAlgs(ExtensionData):
     """
 
     #: ``SeqNumEncAlgs`` values, most preferred first.
-    supported_algs: 'tuple[int, ...]'
+    supported_algs: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, supported_algs: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, supported_algs: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1685,10 +1686,10 @@ class SelectedSeqNumEncAlg(ExtensionData):
     """
 
     #: ``SeqNumEncAlgs`` selected.
-    selected_alg: 'int'
+    selected_alg: int
 
     if TYPE_CHECKING:
-        def __init__(self, selected_alg: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, selected_alg: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1701,10 +1702,10 @@ class FlagExtensions(ExtensionData):
 
     #: The flags, 8 in each octet, the first the least significant bit of
     #: the first octet.
-    flags: 'bytes'
+    flags: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, flags: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1718,10 +1719,10 @@ class ClientName(ExtensionData):
 
     #: Owner name of the client's TLSA record, without the trailing dot;
     #: empty in a ``CertificateRequest``.
-    client_name: 'bytes'
+    client_name: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, client_name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, client_name: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1734,10 +1735,10 @@ class RequestedTrustAnchorList(ExtensionData):
     """
 
     #: ``TrustAnchorID`` values.
-    trust_anchors: 'tuple[bytes, ...]'
+    trust_anchors: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, trust_anchors: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, trust_anchors: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1750,10 +1751,10 @@ class AvailableTrustAnchorList(ExtensionData):
     """
 
     #: ``TrustAnchorID`` values, most preferred first.
-    trust_anchors: 'tuple[bytes, ...]'
+    trust_anchors: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, trust_anchors: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, trust_anchors: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1766,10 +1767,10 @@ class OuterExtensions(ExtensionData):
 
     #: Types of the extensions copied from the
     #: ``ClientHelloOuter``.
-    outer_extensions: 'tuple[Enum_ExtensionType, ...]'
+    outer_extensions: tuple[Enum_ExtensionType, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, outer_extensions: 'tuple[Enum_ExtensionType, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, outer_extensions: tuple[Enum_ExtensionType, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1777,32 +1778,32 @@ class ClientHello(HandshakeBody):
     """Data model for a TLS/DTLS ``ClientHello`` handshake message body."""
 
     #: Client (legacy) version.
-    version: 'int'
+    version: int
     #: Client random (32 octets).
-    random: 'bytes'
+    random: bytes
     #: Session ID.
-    session_id: 'bytes'
+    session_id: bytes
     #: DTLS's ``cookie`` (:rfc:`6347#section-4.2.1`; carried forward as
     #: ``legacy_cookie`` by :rfc:`9147#section-5.3`), or :data:`None` for
     #: TLS, whose ``ClientHello`` carries no cookie field at all -- distinct
     #: from DTLS's *empty* cookie, which is ``b''``.
-    cookie: 'Optional[bytes]'
+    cookie: Optional[bytes]
     #: Cipher suites offered; the octets as sent where their vector holds an odd
     #: number of octets, which no 2-octet ``CipherSuite`` tiles (:rfc:`9846#section-4.2.2`).
     #:
     #: .. versionchanged:: 1.10.0
     #:
     #:    The octets of an odd vector, which was refused (:issue:`3272`).
-    cipher_suites: 'tuple[int, ...] | bytes'
+    cipher_suites: tuple[int, ...] | bytes
     #: Compression methods offered.
-    compression_methods: 'tuple[int, ...]'
+    compression_methods: tuple[int, ...]
     #: Extensions, or :data:`None` when the message carries no extensions
     #: field at all -- distinct from an *empty* extension list, which is
     #: ``()``.
-    extensions: 'Optional[tuple[Extension, ...]]'
+    extensions: Optional[tuple[Extension, ...]]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', random: 'bytes', session_id: 'bytes', cookie: 'Optional[bytes]', cipher_suites: 'tuple[int, ...] | bytes', compression_methods: 'tuple[int, ...]', extensions: 'Optional[tuple[Extension, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, version: int, random: bytes, session_id: bytes, cookie: Optional[bytes], cipher_suites: tuple[int, ...] | bytes, compression_methods: tuple[int, ...], extensions: Optional[tuple[Extension, ...]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1816,22 +1817,22 @@ class ServerHello(HandshakeBody):
     """
 
     #: Server (legacy) version.
-    version: 'int'
+    version: int
     #: Server random (32 octets).
-    random: 'bytes'
+    random: bytes
     #: Session ID.
-    session_id: 'bytes'
+    session_id: bytes
     #: Cipher suite selected.
-    cipher_suite: 'int'
+    cipher_suite: int
     #: Compression method selected.
-    compression_method: 'int'
+    compression_method: int
     #: Extensions, or :data:`None` when the message carries no extensions
     #: field at all -- distinct from an *empty* extension list, which is
     #: ``()``.
-    extensions: 'Optional[tuple[Extension, ...]]'
+    extensions: Optional[tuple[Extension, ...]]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', random: 'bytes', session_id: 'bytes', cipher_suite: 'int', compression_method: 'int', extensions: 'Optional[tuple[Extension, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, version: int, random: bytes, session_id: bytes, cipher_suite: int, compression_method: int, extensions: Optional[tuple[Extension, ...]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1840,10 +1841,10 @@ class EncryptedExtensions(HandshakeBody):
     (:rfc:`9846#section-4.4.1`)."""
 
     #: Extensions.
-    extensions: 'tuple[Extension, ...]'
+    extensions: tuple[Extension, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, extensions: tuple[Extension, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -1856,7 +1857,7 @@ class HelloRequest(HandshakeBody):
     """
 
     if TYPE_CHECKING:
-        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+        def __init__(self) -> None: ...  # pylint: disable=super-init-not-called,multiple-statements
 
 
 @info_final
@@ -1869,12 +1870,12 @@ class HelloVerifyRequest(HandshakeBody):
     """
 
     #: Server version.
-    server_version: 'int'
+    server_version: int
     #: Cookie the client echoes in its next ``ClientHello``.
-    cookie: 'bytes'
+    cookie: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, server_version: 'int', cookie: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, server_version: int, cookie: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1887,12 +1888,12 @@ class NewSessionTicket(HandshakeBody):
     """
 
     #: Lifetime hint of the ticket, in seconds; 0 for none.
-    ticket_lifetime_hint: 'int'
+    ticket_lifetime_hint: int
     #: Ticket.
-    ticket: 'bytes'
+    ticket: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, ticket_lifetime_hint: 'int', ticket: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ticket_lifetime_hint: int, ticket: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1905,18 +1906,18 @@ class NewSessionTicket13(HandshakeBody):
     """
 
     #: Lifetime of the ticket, in seconds.
-    ticket_lifetime: 'int'
+    ticket_lifetime: int
     #: Value obscuring the age of the ticket.
-    ticket_age_add: 'int'
+    ticket_age_add: int
     #: Nonce of the ticket, unique on its connection.
-    ticket_nonce: 'bytes'
+    ticket_nonce: bytes
     #: Ticket, the PSK identity.
-    ticket: 'bytes'
+    ticket: bytes
     #: Extensions.
-    extensions: 'tuple[Extension, ...]'
+    extensions: tuple[Extension, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, ticket_lifetime: 'int', ticket_age_add: 'int', ticket_nonce: 'bytes', ticket: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ticket_lifetime: int, ticket_age_add: int, ticket_nonce: bytes, ticket: bytes, extensions: tuple[Extension, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1929,7 +1930,7 @@ class EndOfEarlyData(HandshakeBody):
     """
 
     if TYPE_CHECKING:
-        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+        def __init__(self) -> None: ...  # pylint: disable=super-init-not-called,multiple-statements
 
 
 @info_final
@@ -1942,10 +1943,10 @@ class RequestConnectionId(HandshakeBody):
     """
 
     #: Number of connection IDs desired.
-    num_cids: 'int'
+    num_cids: int
 
     if TYPE_CHECKING:
-        def __init__(self, num_cids: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, num_cids: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1958,13 +1959,13 @@ class NewConnectionId(HandshakeBody):
     """
 
     #: Connection IDs the sender wishes its peer to use.
-    cids: 'tuple[bytes, ...]'
+    cids: tuple[bytes, ...]
     #: How the connection IDs are used, a ``ConnectionIdUsage`` value, ``cid_immediate`` (0) or
     #: ``cid_spare`` (1).
-    usage: 'int'
+    usage: int
 
     if TYPE_CHECKING:
-        def __init__(self, cids: 'tuple[bytes, ...]', usage: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, cids: tuple[bytes, ...], usage: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1978,10 +1979,10 @@ class Certificate(HandshakeBody):
 
     #: Certificates, each the DER octets of an X.509 certificate, the sender's
     #: first.
-    certificate_list: 'tuple[bytes, ...]'
+    certificate_list: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_list: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_list: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -1995,12 +1996,12 @@ class CertificateEntry(Data):
 
     #: The DER octets of an X.509 certificate, or of a raw public key's
     #: ``subjectPublicKeyInfo`` (:rfc:`7250#section-3`).
-    cert_data: 'bytes'
+    cert_data: bytes
     #: Extensions.
-    extensions: 'tuple[Extension, ...]'
+    extensions: tuple[Extension, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, cert_data: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, cert_data: bytes, extensions: tuple[Extension, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2013,12 +2014,12 @@ class Certificate13(HandshakeBody):
     """
 
     #: Context of the ``CertificateRequest`` answered; empty for a server's.
-    certificate_request_context: 'bytes'
+    certificate_request_context: bytes
     #: Certificate entries, the sender's first.
-    certificate_list: 'tuple[CertificateEntry, ...]'
+    certificate_list: tuple[CertificateEntry, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_request_context: 'bytes', certificate_list: 'tuple[CertificateEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_request_context: bytes, certificate_list: tuple[CertificateEntry, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2031,14 +2032,14 @@ class ServerDHParams(Data):
     """
 
     #: Prime modulus, ``dh_p``.
-    dh_p: 'bytes'
+    dh_p: bytes
     #: Generator, ``dh_g``.
-    dh_g: 'bytes'
+    dh_g: bytes
     #: Server's Diffie-Hellman public value, ``dh_Ys``.
-    dh_ys: 'bytes'
+    dh_ys: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, dh_p: 'bytes', dh_g: 'bytes', dh_ys: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, dh_p: bytes, dh_g: bytes, dh_ys: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2051,12 +2052,12 @@ class ServerECDHParams(Data):
     """
 
     #: ``NamedCurve`` value of ``curve_params``.
-    named_curve: 'int'
+    named_curve: int
     #: The ``point`` of ``public``, the server's ephemeral ECDH public key.
-    public: 'bytes'
+    public: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, named_curve: 'int', public: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, named_curve: int, public: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2070,19 +2071,19 @@ class ServerKeyExchange(HandshakeBody):
     """
 
     #: ``psk_identity_hint``, or :data:`None` for a key exchange with no PSK.
-    psk_identity_hint: 'Optional[bytes]'
+    psk_identity_hint: Optional[bytes]
     #: ``params``, or :data:`None` for ``psk`` and ``rsa_psk``, which carry none.
-    params: 'Optional[Union[ServerDHParams, ServerECDHParams]]'
+    params: Optional[Union[ServerDHParams, ServerECDHParams]]
     #: ``SignatureAndHashAlgorithm`` of ``signed_params``, or :data:`None` before
     #: TLS 1.2 and DTLS 1.2, whose ``digitally-signed`` element names none
     #: (:rfc:`4346#section-4.7`), and for a key exchange that signs nothing.
-    algorithm: 'Optional[int]'
+    algorithm: Optional[int]
     #: Signature of ``signed_params``, or :data:`None` for an anonymous or PSK key
     #: exchange, which signs nothing.
-    signature: 'Optional[bytes]'
+    signature: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, psk_identity_hint: 'Optional[bytes]', params: 'Optional[Union[ServerDHParams, ServerECDHParams]]', algorithm: 'Optional[int]', signature: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, psk_identity_hint: Optional[bytes], params: Optional[Union[ServerDHParams, ServerECDHParams]], algorithm: Optional[int], signature: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2095,16 +2096,16 @@ class CertificateRequest(HandshakeBody):
     """
 
     #: ``ClientCertificateType`` values.
-    certificate_types: 'tuple[int, ...]'
+    certificate_types: tuple[int, ...]
     #: ``SignatureAndHashAlgorithm`` values, or :data:`None` before TLS 1.2 and
     #: DTLS 1.2, whose message has no such field.
-    supported_signature_algorithms: 'Optional[tuple[int, ...]]'
+    supported_signature_algorithms: Optional[tuple[int, ...]]
     #: Distinguished names of the acceptable certificate authorities, each its
     #: DER octets.
-    certificate_authorities: 'tuple[bytes, ...]'
+    certificate_authorities: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_types: 'tuple[int, ...]', supported_signature_algorithms: 'Optional[tuple[int, ...]]', certificate_authorities: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_types: tuple[int, ...], supported_signature_algorithms: Optional[tuple[int, ...]], certificate_authorities: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2117,12 +2118,12 @@ class CertificateRequest13(HandshakeBody):
     """
 
     #: Context the client echoes in its ``Certificate``.
-    certificate_request_context: 'bytes'
+    certificate_request_context: bytes
     #: Extensions.
-    extensions: 'tuple[Extension, ...]'
+    extensions: tuple[Extension, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_request_context: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_request_context: bytes, extensions: tuple[Extension, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2135,7 +2136,7 @@ class ServerHelloDone(HandshakeBody):
     """
 
     if TYPE_CHECKING:
-        def __init__(self) -> 'None': ...  # pylint: disable=super-init-not-called,multiple-statements
+        def __init__(self) -> None: ...  # pylint: disable=super-init-not-called,multiple-statements
 
 
 @info_final
@@ -2150,12 +2151,12 @@ class CertificateVerify(HandshakeBody):
     #: ``SignatureAndHashAlgorithm`` or ``SignatureScheme``, or :data:`None` before
     #: TLS 1.2 and DTLS 1.2, whose ``digitally-signed`` element names none
     #: (:rfc:`4346#section-4.7`).
-    algorithm: 'Optional[int]'
+    algorithm: Optional[int]
     #: Signature.
-    signature: 'bytes'
+    signature: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, algorithm: 'Optional[int]', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, algorithm: Optional[int], signature: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2169,20 +2170,20 @@ class ClientKeyExchange(HandshakeBody):
     """
 
     #: ``psk_identity``, or :data:`None` for a key exchange with no PSK.
-    psk_identity: 'Optional[bytes]'
+    psk_identity: Optional[bytes]
     #: ``pre_master_secret`` of an ``EncryptedPreMasterSecret``, as the client
     #: encrypted it, or :data:`None` for a key exchange that sends none.
-    pre_master_secret: 'Optional[bytes]'
+    pre_master_secret: Optional[bytes]
     #: ``dh_Yc`` of a ``ClientDiffieHellmanPublic``, or :data:`None` where it is
     #: implicit, in the client's certificate, or the key exchange sends none
     #: (:rfc:`5246#section-7.4.7.2`).
-    dh_yc: 'Optional[bytes]'
+    dh_yc: Optional[bytes]
     #: ``point`` of a ``ClientECDiffieHellmanPublic``'s ``ecdh_Yc``, or
     #: :data:`None` for a key exchange that sends none.
-    ecdh_yc: 'Optional[bytes]'
+    ecdh_yc: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, psk_identity: 'Optional[bytes]', pre_master_secret: 'Optional[bytes]', dh_yc: 'Optional[bytes]', ecdh_yc: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, psk_identity: Optional[bytes], pre_master_secret: Optional[bytes], dh_yc: Optional[bytes], ecdh_yc: Optional[bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2195,10 +2196,10 @@ class Finished(HandshakeBody):
     """
 
     #: ``verify_data``, as long as the message.
-    verify_data: 'bytes'
+    verify_data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, verify_data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, verify_data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2212,10 +2213,10 @@ class KeyUpdate(HandshakeBody):
 
     #: Whether the peer is to update its keys too, a ``KeyUpdateRequest`` value,
     #: ``update_not_requested`` (0) or ``update_requested`` (1).
-    request_update: 'int'
+    request_update: int
 
     if TYPE_CHECKING:
-        def __init__(self, request_update: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, request_update: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2228,12 +2229,12 @@ class ClientCertificateRequest(HandshakeBody):
     """
 
     #: Context the authenticator echoes.
-    certificate_request_context: 'bytes'
+    certificate_request_context: bytes
     #: Extensions, as a TLS 1.3 ``CertificateRequest`` carries, and ``server_name``.
-    extensions: 'tuple[Extension, ...]'
+    extensions: tuple[Extension, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, certificate_request_context: 'bytes', extensions: 'tuple[Extension, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, certificate_request_context: bytes, extensions: tuple[Extension, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2245,14 +2246,14 @@ class URLAndHash(Data):
     """
 
     #: Absolute URI reference of a certificate or certificate chain.
-    url: 'bytes'
+    url: bytes
     #: ``padding``, which is 1.
-    padding: 'int'
+    padding: int
     #: SHA-1 hash of the certificate or chain the URL refers to.
-    sha1_hash: 'bytes'
+    sha1_hash: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, url: 'bytes', padding: 'int', sha1_hash: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, url: bytes, padding: int, sha1_hash: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2266,12 +2267,12 @@ class CertificateURL(HandshakeBody):
 
     #: Kind of the URLs, a ``CertChainType`` value, ``individual_certs`` (0) or
     #: ``pkipath`` (1).
-    type: 'int'
+    type: int
     #: URLs and hashes.
-    url_and_hash_list: 'tuple[URLAndHash, ...]'
+    url_and_hash_list: tuple[URLAndHash, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', url_and_hash_list: 'tuple[URLAndHash, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: int, url_and_hash_list: tuple[URLAndHash, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -2284,12 +2285,12 @@ class SupplementalDataEntry(Data):
     """
 
     #: Kind of the data.
-    supp_data_type: 'Enum_SupplementalDataType'
+    supp_data_type: Enum_SupplementalDataType
     #: Data, of the structure :attr:`supp_data_type` names, as its octets.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, supp_data_type: 'Enum_SupplementalDataType', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, supp_data_type: Enum_SupplementalDataType, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2301,10 +2302,10 @@ class SupplementalData(HandshakeBody):
     """
 
     #: Entries.
-    supp_data: 'tuple[SupplementalDataEntry, ...]'
+    supp_data: tuple[SupplementalDataEntry, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, supp_data: 'tuple[SupplementalDataEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, supp_data: tuple[SupplementalDataEntry, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2317,14 +2318,14 @@ class CompressedCertificate(HandshakeBody):
     """
 
     #: Compression algorithm.
-    algorithm: 'Enum_CertificateCompressionAlgorithm'
+    algorithm: Enum_CertificateCompressionAlgorithm
     #: Length of the ``Certificate`` once decompressed.
-    uncompressed_length: 'int'
+    uncompressed_length: int
     #: The ``Certificate`` compressed, as its octets.
-    compressed_certificate_message: 'bytes'
+    compressed_certificate_message: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, algorithm: 'Enum_CertificateCompressionAlgorithm', uncompressed_length: 'int', compressed_certificate_message: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, algorithm: Enum_CertificateCompressionAlgorithm, uncompressed_length: int, compressed_certificate_message: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2336,16 +2337,16 @@ class EKTKey(HandshakeBody):
     """
 
     #: Key the recipient generates ``EKTCiphertext`` values with.
-    ekt_key_value: 'bytes'
+    ekt_key_value: bytes
     #: SRTP master salt of any master key the key encrypts.
-    srtp_master_salt: 'bytes'
+    srtp_master_salt: bytes
     #: SPI the EKT tags reference the key and salt by.
-    ekt_spi: 'int'
+    ekt_spi: int
     #: Longest time, in seconds, the key may be used for.
-    ekt_ttl: 'int'
+    ekt_ttl: int
 
     if TYPE_CHECKING:
-        def __init__(self, ekt_key_value: 'bytes', srtp_master_salt: 'bytes', ekt_spi: 'int', ekt_ttl: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ekt_key_value: bytes, srtp_master_salt: bytes, ekt_spi: int, ekt_ttl: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 class Handshake(Data):
@@ -2379,14 +2380,14 @@ class Handshake(Data):
     """
 
     #: Handshake message type.
-    msg_type: 'Enum_HandshakeType'
+    msg_type: Enum_HandshakeType
     #: Message length (24-bit), the 4-octet handshake header excluded.
-    length: 'int'
+    length: int
     #: Message body.
-    body: 'Union[HandshakeBody, bytes]'
+    body: Union[HandshakeBody, bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, msg_type: 'Enum_HandshakeType', length: 'int', body: 'Union[HandshakeBody, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, msg_type: Enum_HandshakeType, length: int, body: Union[HandshakeBody, bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2405,10 +2406,10 @@ class ServerShareTail(Data):
     """
 
     #: The octets, which the hello's ``length`` counts where read.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -2416,12 +2417,12 @@ class Alert(Data):
     """Data model for a TLS/DTLS ``Alert`` record."""
 
     #: Alert level.
-    level: 'int'
+    level: int
     #: Alert description.
-    description: 'int'
+    description: int
 
     if TYPE_CHECKING:
-        def __init__(self, level: 'int', description: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, level: int, description: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -2429,10 +2430,10 @@ class ChangeCipherSpec(Data):
     """Data model for a TLS/DTLS ``ChangeCipherSpec`` record."""
 
     #: ``change_cipher_spec`` message, ``1`` (:rfc:`5246#section-7.1`).
-    msg: 'int'
+    msg: int
 
     if TYPE_CHECKING:
-        def __init__(self, msg: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, msg: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -2445,14 +2446,14 @@ class HeartbeatMessage(Data):
 
     #: Message type, a ``HeartbeatMessageType`` value, ``heartbeat_request`` (1) or
     #: ``heartbeat_response`` (2).
-    type: 'int'
+    type: int
     #: Payload, which a response echoes.
-    payload: 'bytes'
+    payload: bytes
     #: Padding after the payload.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', payload: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, type: int, payload: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
@@ -2464,12 +2465,12 @@ class RecordNumber(Data):
     """
 
     #: Epoch.
-    epoch: 'int'
+    epoch: int
     #: Sequence number within :attr:`epoch`.
-    sequence_number: 'int'
+    sequence_number: int
 
     if TYPE_CHECKING:
-        def __init__(self, epoch: 'int', sequence_number: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, epoch: int, sequence_number: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -2481,7 +2482,7 @@ class ACK(Data):
     """
 
     #: Records holding the handshake messages received.
-    record_numbers: 'tuple[RecordNumber, ...]'
+    record_numbers: tuple[RecordNumber, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, record_numbers: 'tuple[RecordNumber, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, record_numbers: tuple[RecordNumber, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

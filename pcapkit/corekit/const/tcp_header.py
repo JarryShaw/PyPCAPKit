@@ -23,6 +23,7 @@ topic of :mod:`pcapkit.corekit.const`; see :ref:`utilities-or-corekit`.
    :mod:`pcapkit.corekit.const.tcp_header` (:issue:`3153`).
 
 """
+from __future__ import annotations
 
 __all__ = ['TCP_MIN_HEADER_LEN', 'TCP_DATA_OFFSET_OCTET']
 

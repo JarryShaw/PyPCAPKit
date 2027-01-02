@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Radiotap EHT Known Flags**,
 which is automatically generated from :class:`pcapkit.vendor.radiotap.eht_known.EHTKnown`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -90,7 +91,7 @@ class EHTKnown(EnumRegistry, IntFlag):
     EHT_KNOWN_PRIMARY_80 = 1 << 25
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -112,7 +113,7 @@ class EHTKnown(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'EHTKnown':
+    def _missing_(cls, value: int) -> EHTKnown:
         """Lookup function used when value is not found.
 
         Args:

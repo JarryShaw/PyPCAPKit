@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Suite IDs**,
 which is automatically generating :class:`pcapkit.const.hip.suite.Suite`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

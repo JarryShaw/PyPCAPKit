@@ -9,6 +9,7 @@ This module contains the constant enumeration for **TLS Key Log Labels**,
 which is automatically generated from :class:`pcapkit.vendor.pcapng.tls_key_label.TLSKeyLabel`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -65,7 +66,7 @@ class TLSKeyLabel(EnumRegistry, StrEnum):
     ECH_CONFIG = 'ECH_CONFIG'
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, this registry's member type.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value` so

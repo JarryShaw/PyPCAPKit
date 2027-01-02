@@ -12,6 +12,8 @@ application-layer payload of a TCP datagram that
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
@@ -28,10 +30,10 @@ if TYPE_CHECKING:
 __all__ = ['tcp_datagram']
 
 
-def tcp_datagram(datagram: 'TCP_Datagram', *,
-                 layer: 'Optional[str]' = None,
-                 protocol: 'Optional[str | ProtocolBase | Type[ProtocolBase]]' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None) -> 'Optional[ProtocolBase]':  # pylint: disable=line-too-long
+def tcp_datagram(datagram: TCP_Datagram, *,
+                 layer: Optional[str] = None,
+                 protocol: Optional[str | ProtocolBase | Type[ProtocolBase]] = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None) -> Optional[ProtocolBase]:  # pylint: disable=line-too-long
     """Parse the payload of a TCP datagram reassembled by
     :class:`~pcapkit.foundation.reassembly.tcp.reassembly.TCP`.
 
@@ -86,8 +88,8 @@ def tcp_datagram(datagram: 'TCP_Datagram', *,
     return _analyze_payload(TCP, ports, datagram.payload, **kwargs)
 
 
-def _analyze_payload(protocol: 'Type[TCP]', ports: 'tuple[AppType_TCP, AppType_TCP]',
-                     payload: 'bytes', /, **kwargs: 'Any') -> 'ProtocolBase':
+def _analyze_payload(protocol: Type[TCP], ports: tuple[AppType_TCP, AppType_TCP],
+                     payload: bytes, /, **kwargs: Any) -> ProtocolBase:
     """Parse a reassembled payload by its datagram's ports.
 
     :func:`tcp_datagram` runs this, and so does the

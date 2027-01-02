@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Dual Stack MIPv6 (DSMIPv6) I
 which is automatically generated from :class:`pcapkit.vendor.mh.dsmipv6_home_address.DSMIPv6HomeAddress`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -48,7 +49,7 @@ class DSMIPv6HomeAddress(EnumRegistry, IntEnum):
     Prefix_allocation_unauthorized = 133
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -72,7 +73,7 @@ class DSMIPv6HomeAddress(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'DSMIPv6HomeAddress':
+    def _missing_(cls, value: int) -> DSMIPv6HomeAddress:
         """Lookup function used when value is not found.
 
         Args:

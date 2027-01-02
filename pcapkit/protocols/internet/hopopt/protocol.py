@@ -21,6 +21,8 @@ Octets      Bits        Name                    Description
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet#Hop-by-hop_options_and_destination_options
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import datetime
@@ -135,7 +137,7 @@ if TYPE_CHECKING:
 __all__ = ['HOPOPT']
 
 
-def _verify_calipso(alias: 'str', data: 'bytes', field: 'bytes') -> 'ChecksumStatus':  # pylint: disable=unused-argument
+def _verify_calipso(alias: str, data: bytes, field: bytes) -> ChecksumStatus:  # pylint: disable=unused-argument
     """Verify the Checksum of a CALIPSO option.
 
     Args:
@@ -150,7 +152,7 @@ def _verify_calipso(alias: 'str', data: 'bytes', field: 'bytes') -> 'ChecksumSta
     return verify_calipso(alias, data)
 
 
-def _calipso_cover(layer: 'HOPOPT', octets: 'bytes', schema: 'Schema_CALIPSOOption', context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+def _calipso_cover(layer: HOPOPT, octets: bytes, schema: Schema_CALIPSOOption, context: Context) -> Cover:  # pylint: disable=unused-argument
     """Give the octets a parse verifies the checksum of a CALIPSO option over.
 
     Args:
@@ -343,12 +345,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["IPv6 Hop-by-Hop Options"]':
+    def name(self) -> Literal["IPv6 Hop-by-Hop Options"]:
         """Name of current protocol."""
         return 'IPv6 Hop-by-Hop Options'
 
     @property
-    def alias(self) -> 'Literal["HOPOPT"]':
+    def alias(self) -> Literal["HOPOPT"]:
         """Acronym of corresponding protocol.
 
         Spelled out rather than left to
@@ -366,12 +368,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return 'HOPOPT'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.length
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -383,7 +385,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return self._next
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -395,7 +397,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return super().protocol
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -410,7 +412,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, extension: 'bool' = False, **kwargs: 'Any') -> 'Data_HOPOPT':  # pylint: disable=arguments-differ,unused-argument
+    def read(self, length: Optional[int] = None, *, extension: bool = False, **kwargs: Any) -> Data_HOPOPT:  # pylint: disable=arguments-differ,unused-argument
         """Read IPv6 Hop-by-Hop Options.
 
         Structure of HOPOPT header [:rfc:`8200`]:
@@ -455,11 +457,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return self._decode_next_layer(hopopt, schema.next, length - hopopt.length, packet=kwargs.get('packet'))
 
     def make(self, *,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,
-             options: 'Optional[list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option]' = None,  # pylint: disable=line-too-long
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             len: 'Optional[int]' = None,  # pylint: disable=redefined-builtin
-             **kwargs: 'Any') -> 'Schema_HOPOPT':
+             next: Enum_TransType | int = Enum_TransType.UDP,
+             options: Optional[list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option] = None,  # pylint: disable=line-too-long
+             payload: bytes | ProtocolBase | Schema = b'',
+             len: Optional[int] = None,  # pylint: disable=redefined-builtin
+             **kwargs: Any) -> Schema_HOPOPT:
         """Make (construct) packet data.
 
         Args:
@@ -518,7 +520,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -543,7 +545,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         cls.__option__[code] = meth
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HOPOPT"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["HOPOPT"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -553,7 +555,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return ('HOPOPT',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -582,14 +584,14 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
     __rebuild_aliases__ = {}
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      extension: bool = ..., **kwargs: Any) -> None: ...
 
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      extension: bool = False, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -608,7 +610,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         # call super __post_init__
         super().__post_init__(file, length, extension=extension, **kwargs)  # type: ignore[arg-type]
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object.
 
         Eight octets: the two fixed ones and the options that
@@ -622,7 +624,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_HOPOPT') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_HOPOPT) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -643,7 +645,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         # do not fill, and is rebuilt with the Hdr Ext Len it declared (#2694).
         return {**super()._make_data(data), 'len': octets_to_ext_len(data.length) if cut_at(data) is not None else None}
 
-    def _read_hopopt_options(self, length: 'int') -> 'Option':
+    def _read_hopopt_options(self, length: int) -> Option:
         """Read HOPOPT options.
 
         Args:
@@ -715,7 +717,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             raise ProtocolError('HOPOPT: invalid format')
         return options
 
-    def _make_hopopt_options(self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option') -> 'tuple[list[Schema_Option | bytes], int]':  # pylint: disable=line-too-long
+    def _make_hopopt_options(self, options: list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option) -> tuple[list[Schema_Option | bytes], int]:  # pylint: disable=line-too-long
         """Make options for HOPOPT.
 
         Args:
@@ -885,7 +887,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         total_length += pad_len
         return options_list, total_length
 
-    def _read_opt_none(self, schema: 'Schema_UnassignedOption', *, options: 'Option') -> 'Data_UnassignedOption':  # pylint: disable=unused-argument
+    def _read_opt_none(self, schema: Schema_UnassignedOption, *, options: Option) -> Data_UnassignedOption:  # pylint: disable=unused-argument
         """Read HOPOPT unassigned options.
 
         Structure of HOPOPT unassigned options [:rfc:`8200`]:
@@ -913,7 +915,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_pad(self, schema: 'Schema_PadOption', *, options: 'Option') -> 'Data_PadOption':  # pylint: disable=unused-argument
+    def _read_opt_pad(self, schema: Schema_PadOption, *, options: Option) -> Data_PadOption:  # pylint: disable=unused-argument
         """Read HOPOPT padding options.
 
         Structure of HOPOPT padding options [:rfc:`8200`]:
@@ -995,7 +997,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_tun(self, schema: 'Schema_TunnelEncapsulationLimitOption', *, options: 'Option') -> 'Data_TunnelEncapsulationLimitOption':  # pylint: disable=unused-argument
+    def _read_opt_tun(self, schema: Schema_TunnelEncapsulationLimitOption, *, options: Option) -> Data_TunnelEncapsulationLimitOption:  # pylint: disable=unused-argument
         """Read HOPOPT Tunnel Encapsulation Limit option.
 
         Structure of HOPOPT Tunnel Encapsulation Limit option [:rfc:`2473`]:
@@ -1025,7 +1027,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_ra(self, schema: 'Schema_RouterAlertOption', *, options: 'Option') -> 'Data_RouterAlertOption':  # pylint: disable=unused-argument
+    def _read_opt_ra(self, schema: Schema_RouterAlertOption, *, options: Option) -> Data_RouterAlertOption:  # pylint: disable=unused-argument
         """Read HOPOPT Router Alert option.
 
         Structure of HOPOPT Router Alert option [:rfc:`2711`]:
@@ -1053,7 +1055,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_calipso(self, schema: 'Schema_CALIPSOOption', *, options: 'Option') -> 'Data_CALIPSOOption':  # pylint: disable=unused-argument
+    def _read_opt_calipso(self, schema: Schema_CALIPSOOption, *, options: Option) -> Data_CALIPSOOption:  # pylint: disable=unused-argument
         """Read HOPOPT Common Architecture Label IPv6 Security Option (CALIPSO) option.
 
         Structure of HOPOPT CALIPSO option [:rfc:`5570`]:
@@ -1120,7 +1122,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         verify_declared(self, opt, spec=_CALIPSO_CHECKSUM, schema=schema)
         return opt
 
-    def _read_opt_smf_dpd(self, schema: 'Schema_SMFDPDOption', *, options: 'Option') -> 'Data_SMFDPDOption':  # pylint: disable=unused-argument,line-too-long
+    def _read_opt_smf_dpd(self, schema: Schema_SMFDPDOption, *, options: Option) -> Data_SMFDPDOption:  # pylint: disable=unused-argument,line-too-long
         """Read HOPOPT Simplified Multicast Forwarding Duplicate Packet Detection (``SMF_DPD``) option.
 
         Structure of HOPOPT ``SMF_DPD`` option [:rfc:`6621`]:
@@ -1231,7 +1233,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid DPD mode: {mode}')
         return opt
 
-    def _read_opt_pdm(self, schema: 'Schema_PDMOption', *, options: 'Option') -> 'Data_PDMOption':  # pylint: disable=unused-argument
+    def _read_opt_pdm(self, schema: Schema_PDMOption, *, options: Option) -> Data_PDMOption:  # pylint: disable=unused-argument
         """Read HOPOPT Performance and Diagnostic Metrics (PDM) option.
 
         Structure of HOPOPT PDM option [:rfc:`8250`]:
@@ -1270,7 +1272,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_rpl(self, schema: 'Schema_RPLOption', *, options: 'Option') -> 'Data_RPLOption':  # pylint: disable=unused-argument
+    def _read_opt_rpl(self, schema: Schema_RPLOption, *, options: Option) -> Data_RPLOption:  # pylint: disable=unused-argument
         """Read HOPOPT Routing Protocol for Low-Power and Lossy Networks (RPL) option.
 
         Structure of HOPOPT RPL option [:rfc:`6553`]:
@@ -1315,7 +1317,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_qs(self, schema: 'Schema_QuickStartOption', *, options: 'Option') -> 'Data_QuickStartOption':  # pylint: disable=unused-argument
+    def _read_opt_qs(self, schema: Schema_QuickStartOption, *, options: Option) -> Data_QuickStartOption:  # pylint: disable=unused-argument
         """Read HOPOPT Quick Start option.
 
         Structure of HOPOPT Quick-Start option [:rfc:`4782`]:
@@ -1404,7 +1406,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] unknown QS function: {func}')
         return opt
 
-    def _read_opt_mpl(self, schema: 'Schema_MPLOption', *, options: 'Option') -> 'Data_MPLOption':  # pylint: disable=unused-argument
+    def _read_opt_mpl(self, schema: Schema_MPLOption, *, options: Option) -> Data_MPLOption:  # pylint: disable=unused-argument
         """Read HOPOPT Multicast Protocol for Low-Power and Lossy Networks (MPL) option.
 
         Structure of HOPOPT MPL option [:rfc:`7731`]:
@@ -1485,7 +1487,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_ilnp(self, schema: 'Schema_ILNPOption', *, options: 'Option') -> 'Data_ILNPOption':  # pylint: disable=unused-argument
+    def _read_opt_ilnp(self, schema: Schema_ILNPOption, *, options: Option) -> Data_ILNPOption:  # pylint: disable=unused-argument
         """Read HOPOPT Identifier-Locator Network Protocol (ILNP) Nonce option.
 
         Structure of HOPOPT ILNP Nonce option [:rfc:`6744`]:
@@ -1517,7 +1519,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_lio(self, schema: 'Schema_LineIdentificationOption', *, options: 'Option') -> 'Data_LineIdentificationOption':  # pylint: disable=unused-argument
+    def _read_opt_lio(self, schema: Schema_LineIdentificationOption, *, options: Option) -> Data_LineIdentificationOption:  # pylint: disable=unused-argument
         """Read HOPOPT Line-Identification option.
 
         Structure of HOPOPT Line-Identification option [:rfc:`6788`]:
@@ -1550,7 +1552,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_jumbo(self, schema: 'Schema_JumboPayloadOption', *, options: 'Option') -> 'Data_JumboPayloadOption':  # pylint: disable=unused-argument
+    def _read_opt_jumbo(self, schema: Schema_JumboPayloadOption, *, options: Option) -> Data_JumboPayloadOption:  # pylint: disable=unused-argument
         """Read HOPOPT Jumbo Payload option.
 
         Structure of HOPOPT Jumbo Payload option [:rfc:`2675`]:
@@ -1580,7 +1582,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_home(self, schema: 'Schema_HomeAddressOption', *, options: 'Option') -> 'Data_HomeAddressOption':  # pylint: disable=unused-argument
+    def _read_opt_home(self, schema: Schema_HomeAddressOption, *, options: Option) -> Data_HomeAddressOption:  # pylint: disable=unused-argument
         """Read HOPOPT Home Address option.
 
         Structure of HOPOPT Home Address option [:rfc:`6275`]:
@@ -1618,7 +1620,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _read_opt_ip_dff(self, schema: 'Schema_IPDFFOption', *, options: 'Option') -> 'Data_IPDFFOption':  # pylint: disable=unused-argument
+    def _read_opt_ip_dff(self, schema: Schema_IPDFFOption, *, options: Option) -> Data_IPDFFOption:  # pylint: disable=unused-argument
         """Read HOPOPT Depth-First Forwarding (``IP_DFF``) option.
 
         Structure of HOPOPT ``IP_DFF`` option [:rfc:`6971`]:
@@ -1659,9 +1661,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
         return opt
 
-    def _make_opt_none(self, code: 'Enum_Option', opt: 'Optional[Data_UnassignedOption]' = None, *,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_UnassignedOption':
+    def _make_opt_none(self, code: Enum_Option, opt: Optional[Data_UnassignedOption] = None, *,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_UnassignedOption:
         """Make HOPOPT unassigned option.
 
         Args:
@@ -1687,10 +1689,10 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             data=data,
         )
 
-    def _make_opt_pad(self, code: 'Enum_Option', opt: 'Optional[Data_PadOption]' = None, *,
-                      length: 'Optional[int]' = None,
-                      pad: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_PadOption':
+    def _make_opt_pad(self, code: Enum_Option, opt: Optional[Data_PadOption] = None, *,
+                      length: Optional[int] = None,
+                      pad: bytes = b'',
+                      **kwargs: Any) -> Schema_PadOption:
         """Make HOPOPT pad option.
 
         Args:
@@ -1756,9 +1758,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             pad=pad,
         )
 
-    def _make_opt_tun(self, code: 'Enum_Option', opt: 'Optional[Data_TunnelEncapsulationLimitOption]' = None, *,
-                      limit: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_TunnelEncapsulationLimitOption':
+    def _make_opt_tun(self, code: Enum_Option, opt: Optional[Data_TunnelEncapsulationLimitOption] = None, *,
+                      limit: int = 0,
+                      **kwargs: Any) -> Schema_TunnelEncapsulationLimitOption:
         """Make HOPOPT tunnel encapsulation limit option.
 
         Args:
@@ -1784,9 +1786,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     @keyword_aliases({'value': 'alert'})
-    def _make_opt_ra(self, code: 'Enum_Option', opt: 'Optional[Data_RouterAlertOption]' = None, *,
-                     alert: 'Enum_RouterAlert | int' = Enum_RouterAlert.Datagram_contains_a_Multicast_Listener_Discovery_message,  # pylint: disable=line-too-long
-                     **kwargs: 'Any') -> 'Schema_RouterAlertOption':
+    def _make_opt_ra(self, code: Enum_Option, opt: Optional[Data_RouterAlertOption] = None, *,
+                     alert: Enum_RouterAlert | int = Enum_RouterAlert.Datagram_contains_a_Multicast_Listener_Discovery_message,  # pylint: disable=line-too-long
+                     **kwargs: Any) -> Schema_RouterAlertOption:
         """Make HOPOPT router alert option.
 
         Args:
@@ -1818,13 +1820,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     @keyword_aliases({'cmpt_bitmap': 'bitmap'})
-    def _make_opt_calipso(self, code: 'Enum_Option', opt: 'Optional[Data_CALIPSOOption]' = None, *,
-                          domain: 'int' = 0,
-                          level: 'int' = 0,
-                          checksum: 'Optional[bytes]' = None,
-                          bitmap: 'Optional[bytes | tuple[int, ...]]' = None,
-                          pad: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_CALIPSOOption':
+    def _make_opt_calipso(self, code: Enum_Option, opt: Optional[Data_CALIPSOOption] = None, *,
+                          domain: int = 0,
+                          level: int = 0,
+                          checksum: Optional[bytes] = None,
+                          bitmap: Optional[bytes | tuple[int, ...]] = None,
+                          pad: bytes = b'',
+                          **kwargs: Any) -> Schema_CALIPSOOption:
         """Make HOPOPT calipso option.
 
         Args:
@@ -1924,13 +1926,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
     @_layout(lambda opt: Data_SMFHashBasedDPDOption if opt.get('mode', opt.get('dpd_type')) == Enum_SMFDPDMode.H_DPD
              else Data_SMFIdentificationBasedDPDOption)
     @keyword_aliases({'dpd_type': 'mode'})
-    def _make_opt_smf_dpd(self, code: 'Enum_Option', opt: 'Optional[Data_SMFIdentificationBasedDPDOption | Data_SMFHashBasedDPDOption]' = None, *,
-                          mode: 'Enum_SMFDPDMode | int' = Enum_SMFDPDMode.I_DPD,
-                          tid_type: 'Optional[Enum_TaggerID | int]' = None,
-                          tid: 'Optional[bytes | IPv4Address | IPv6Address]' = None,
-                          id: 'bytes' = b'',
-                          hav: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_SMFDPDOption':
+    def _make_opt_smf_dpd(self, code: Enum_Option, opt: Optional[Data_SMFIdentificationBasedDPDOption | Data_SMFHashBasedDPDOption] = None, *,
+                          mode: Enum_SMFDPDMode | int = Enum_SMFDPDMode.I_DPD,
+                          tid_type: Optional[Enum_TaggerID | int] = None,
+                          tid: Optional[bytes | IPv4Address | IPv6Address] = None,
+                          id: bytes = b'',
+                          hav: bytes = b'',
+                          **kwargs: Any) -> Schema_SMFDPDOption:
         """Make HOPOPT SMF DPD option.
 
         Args:
@@ -2049,14 +2051,14 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             )
         return schema
 
-    def _make_opt_pdm(self, code: 'Enum_Option', opt: 'Optional[Data_PDMOption]' = None, *,
-                      psntp: 'int' = 0,
-                      psnlr: 'int' = 0,
-                      deltatlr: 'int' = 0,
-                      deltatls: 'int' = 0,
-                      scaledtlr: 'Optional[int]' = None,
-                      scaledtls: 'Optional[int]' = None,
-                      **kwargs: 'Any') -> 'Schema_PDMOption':
+    def _make_opt_pdm(self, code: Enum_Option, opt: Optional[Data_PDMOption] = None, *,
+                      psntp: int = 0,
+                      psnlr: int = 0,
+                      deltatlr: int = 0,
+                      deltatls: int = 0,
+                      scaledtlr: Optional[int] = None,
+                      scaledtls: Optional[int] = None,
+                      **kwargs: Any) -> Schema_PDMOption:
         """Make HOPOPT PDM option.
 
         Args:
@@ -2118,15 +2120,15 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
 
     @keyword_aliases({'flags': {'down': 'down', 'rank_err': 'rank_err', 'fwd_err': 'fwd_err',
                                 'reserved': 'reserved'}})
-    def _make_opt_rpl(self, code: 'Enum_Option', opt: 'Optional[Data_RPLOption]' = None, *,
-                      down: 'bool' = False,
-                      rank_err: 'bool' = False,
-                      fwd_err: 'bool' = False,
-                      id: 'int' = 0,
-                      rank: 'int' = 0,
-                      reserved: 'int' = 0,
-                      sub_tlvs: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_RPLOption':
+    def _make_opt_rpl(self, code: Enum_Option, opt: Optional[Data_RPLOption] = None, *,
+                      down: bool = False,
+                      rank_err: bool = False,
+                      fwd_err: bool = False,
+                      id: int = 0,
+                      rank: int = 0,
+                      reserved: int = 0,
+                      sub_tlvs: bytes = b'',
+                      **kwargs: Any) -> Schema_RPLOption:
         """Make HOPOPT RPL option.
 
         Args:
@@ -2187,14 +2189,14 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
 
     @_layout(lambda opt: Data_QuickStartReportOption if opt.get('func') == Enum_QSFunction.Report_of_Approved_Rate
              else Data_QuickStartRequestOption, unpicked=(Data_UnassignedOption,))
-    def _make_opt_qs(self, code: 'Enum_Option', opt: 'Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption]' = None, *,  # pylint: disable=line-too-long
-                     func: 'Enum_QSFunction | int' = Enum_QSFunction.Quick_Start_Request,
-                     rate: 'int' = 0,
-                     ttl: 'timedelta | int' = 0,
-                     nonce: 'int' = 0,
-                     reserved: 'int' = 0,
-                     unused: 'bytes' = b'\x00',
-                     **kwargs: 'Any') -> 'Schema_QuickStartOption | Schema_UnassignedOption':
+    def _make_opt_qs(self, code: Enum_Option, opt: Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption] = None, *,  # pylint: disable=line-too-long
+                     func: Enum_QSFunction | int = Enum_QSFunction.Quick_Start_Request,
+                     rate: int = 0,
+                     ttl: timedelta | int = 0,
+                     nonce: int = 0,
+                     reserved: int = 0,
+                     unused: bytes = b'\x00',
+                     **kwargs: Any) -> Schema_QuickStartOption | Schema_UnassignedOption:
         """Make HOPOPT QS option.
 
         Args:
@@ -2272,14 +2274,14 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return self._make_opt_none(code, data=data)
 
     @keyword_aliases({'flags': {'max': 'max', 'drop': 'drop', 'reserved': 'reserved'}, 'seed_id': 'seed'})
-    def _make_opt_mpl(self, code: 'Enum_Option', opt: 'Optional[Data_MPLOption]' = None, *,
-                      seed_type: 'Optional[Enum_SeedID | int]' = None,
-                      max: 'bool' = False,
-                      drop: 'bool' = False,
-                      reserved: 'int' = 0,
-                      seq: 'int' = 0,
-                      seed: 'Optional[int | IPv6Address]' = None,
-                      **kwargs: 'Any') -> 'Schema_MPLOption':
+    def _make_opt_mpl(self, code: Enum_Option, opt: Optional[Data_MPLOption] = None, *,
+                      seed_type: Optional[Enum_SeedID | int] = None,
+                      max: bool = False,
+                      drop: bool = False,
+                      reserved: int = 0,
+                      seq: int = 0,
+                      seed: Optional[int | IPv6Address] = None,
+                      **kwargs: Any) -> Schema_MPLOption:
         """Make HOPOPT MPL option.
 
         Args:
@@ -2386,9 +2388,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             seed=seed_id,
         )
 
-    def _make_opt_ilnp(self, code: 'Enum_Option', opt: 'Optional[Data_ILNPOption]' = None, *,
-                       nonce: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_ILNPOption':
+    def _make_opt_ilnp(self, code: Enum_Option, opt: Optional[Data_ILNPOption] = None, *,
+                       nonce: int = 0,
+                       **kwargs: Any) -> Schema_ILNPOption:
         """Make HOPOPT ILNP option.
 
         Args:
@@ -2431,9 +2433,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     @keyword_aliases({'line_id': 'id'})
-    def _make_opt_lio(self, code: 'Enum_Option', opt: 'Optional[Data_LineIdentificationOption]' = None, *,
-                      id: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_LineIdentificationOption':
+    def _make_opt_lio(self, code: Enum_Option, opt: Optional[Data_LineIdentificationOption] = None, *,
+                      id: bytes = b'',
+                      **kwargs: Any) -> Schema_LineIdentificationOption:
         """Make HOPOPT LIO option.
 
         Args:
@@ -2467,9 +2469,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     @keyword_aliases({'jumbo_len': 'len'})
-    def _make_opt_jumbo(self, code: 'Enum_Option', opt: 'Optional[Data_JumboPayloadOption]' = None, *,
-                        len: 'int' = 0,
-                        **kwargs: 'Any') -> 'Schema_JumboPayloadOption':
+    def _make_opt_jumbo(self, code: Enum_Option, opt: Optional[Data_JumboPayloadOption] = None, *,
+                        len: int = 0,
+                        **kwargs: Any) -> Schema_JumboPayloadOption:
         """Make HOPOPT Jumbo Payload option.
 
         Args:
@@ -2501,9 +2503,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     @keyword_aliases({'address': 'addr'})
-    def _make_opt_home(self, code: 'Enum_Option', opt: 'Optional[Data_HomeAddressOption]' = None, *,
-                       addr: 'IPv6Address | str | bytes | int' = '::',
-                       **kwargs: 'Any') -> 'Schema_HomeAddressOption':
+    def _make_opt_home(self, code: Enum_Option, opt: Optional[Data_HomeAddressOption] = None, *,
+                       addr: IPv6Address | str | bytes | int = '::',
+                       **kwargs: Any) -> Schema_HomeAddressOption:
         """Make HOPOPT Home Address option.
 
         Args:
@@ -2532,13 +2534,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         )
 
     @keyword_aliases({'flags': {'dup': 'dup', 'ret': 'ret', 'reserved': 'reserved'}})
-    def _make_opt_ip_dff(self, code: 'Enum_Option', opt: 'Optional[Data_IPDFFOption]' = None, *,
-                         version: 'int' = 0,
-                         dup: 'bool' = False,
-                         ret: 'bool' = False,
-                         reserved: 'int' = 0,
-                         seq: 'int' = 0,
-                         **kwargs: 'Any') -> 'Schema_IPDFFOption':
+    def _make_opt_ip_dff(self, code: Enum_Option, opt: Optional[Data_IPDFFOption] = None, *,
+                         version: int = 0,
+                         dup: bool = False,
+                         ret: bool = False,
+                         reserved: int = 0,
+                         seq: int = 0,
+                         **kwargs: Any) -> Schema_IPDFFOption:
         """Make HOPOPT IP DFF option.
 
         Args:
@@ -2586,7 +2588,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             seq=self._make_uint(seq, bits=16, name='DFF sequence number'),
         )
 
-    def _read_opt_type(self, kind: 'int') -> 'tuple[int, bool]':
+    def _read_opt_type(self, kind: int) -> tuple[int, bool]:
         """Read option type field.
 
         Arguments:
@@ -2601,7 +2603,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return int(bin_[:2], base=2), bool(int(bin_[2], base=2))
 
     @staticmethod
-    def _hopopt_option_length(schema_len: 'int') -> 'int':
+    def _hopopt_option_length(schema_len: int) -> int:
         """Compute a HOPOPT option's whole-option length from its on-the-wire ``Opt Data Len``.
 
         Per :rfc:`8200#section-4.2`, ``Opt Data Len`` (each ``Schema_*Option.len``)
@@ -2627,7 +2629,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         """
         return schema_len + 2
 
-    def _make_pad_options(self, offset: 'int') -> 'tuple[list[Schema_PadOption], int]':
+    def _make_pad_options(self, offset: int) -> tuple[list[Schema_PadOption], int]:
         """Make the padding options that align the header to 8 octets.
 
         Args:
@@ -2645,7 +2647,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return make_pad_options(offset, 8, lambda: self._make_opt_pad(Enum_Option.Pad1),  # type: ignore[arg-type]
                                 lambda n: self._make_opt_pad(Enum_Option.PadN, length=n))  # type: ignore[arg-type]
 
-    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+    def _reread_option(self, octets: bytes) -> Optional[Data_Option]:
         """Read the octets of one option as a header holding them alone reads them.
 
         Args:

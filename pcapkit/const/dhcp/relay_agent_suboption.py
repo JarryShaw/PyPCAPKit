@@ -9,6 +9,7 @@ This module contains the constant enumeration for **DHCP Relay Agent Sub-Option 
 which is automatically generated from :class:`pcapkit.vendor.dhcp.relay_agent_suboption.RelayAgentSubOption`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -92,7 +93,7 @@ class RelayAgentSubOption(EnumRegistry, IntEnum):
     DHCPv4_Virtual_Subnet_Selection_Control_Sub_Option = 152
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -116,7 +117,7 @@ class RelayAgentSubOption(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'RelayAgentSubOption':
+    def _missing_(cls, value: int) -> RelayAgentSubOption:
         """Lookup function used when value is not found.
 
         Args:

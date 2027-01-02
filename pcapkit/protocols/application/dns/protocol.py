@@ -39,6 +39,8 @@ moves two octets on (:rfc:`1035#section-4.2.2`, :rfc:`7766#section-8`).
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
+
 import collections
 from typing import TYPE_CHECKING, cast, overload
 
@@ -121,10 +123,10 @@ __all__ = ['DNS']
 
 #: UDP's AppType registry, named lazily so that importing this module does not
 #: import it.
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
-def _opens_whole_message(octets: 'bytes') -> 'bool':
+def _opens_whole_message(octets: bytes) -> bool:
     """Whether ``octets`` open with a whole message behind a TCP length field.
 
     Args:
@@ -141,7 +143,7 @@ def _opens_whole_message(octets: 'bytes') -> 'bool':
     return length >= HEADER_LENGTH and len(octets) >= 2 + length
 
 
-def _sections_end(message: 'bytes') -> 'Optional[int]':
+def _sections_end(message: bytes) -> Optional[int]:
     """Where the sections the header of ``message`` counts end, if they fit in it.
 
     Args:
@@ -176,7 +178,7 @@ def _sections_end(message: 'bytes') -> 'Optional[int]':
     return pos
 
 
-def _frames_message(octets: 'bytes') -> 'bool':
+def _frames_message(octets: bytes) -> bool:
     """Whether ``octets`` are a message behind the TCP length field.
 
     Args:
@@ -284,7 +286,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     """
     #: Octets of the message with its TCP length field, as :meth:`read` measures
     #: them; :attr:`length` reads it.
-    _length: 'int'
+    _length: int
 
     ##########################################################################
     # Defaults.
@@ -333,17 +335,17 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Domain Name System"]':
+    def name(self) -> Literal["Domain Name System"]:
         """Name of current protocol."""
         return 'Domain Name System'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, i.e. the message with its TCP length field."""
         return self._length
 
     @property
-    def rcode(self) -> 'Enum_RCode | int':
+    def rcode(self) -> Enum_RCode | int:
         """Response code, extended by the OPT pseudo-record's upper bits if any
         (:rfc:`6891#section-6.1.3`)."""
         code = int(self._info.flags['rcode'])
@@ -357,7 +359,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_DNS':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_DNS:
         """Read Domain Name System.
 
         Structure of DNS header [:rfc:`1035`]:
@@ -471,27 +473,27 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return self._decode_next_layer(dns, -1, rest)
 
     def make(self, *,  # pylint: disable=redefined-builtin
-             id: 'int' = 0,
-             qr: 'bool' = False,
-             opcode: 'Enum_Opcode | int' = Enum_Opcode.Query,
-             aa: 'bool' = False,
-             tc: 'bool' = False,
-             rd: 'bool' = False,
-             ra: 'bool' = False,
-             z: 'int' = 0,
-             ad: 'bool' = False,
-             cd: 'bool' = False,
-             rcode: 'Enum_RCode | int' = Enum_RCode.NoError,
-             question: 'Iterable[Mapping[str, Any]]' = (),
-             answer: 'Iterable[Mapping[str, Any]]' = (),
-             authority: 'Iterable[Mapping[str, Any]]' = (),
-             additional: 'Iterable[Mapping[str, Any]]' = (),
-             framed: 'bool' = False,
-             message_length: 'Optional[int]' = None,
-             compress: 'bool' = False,
-             trailer: 'bytes' = b'',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_DNS':
+             id: int = 0,
+             qr: bool = False,
+             opcode: Enum_Opcode | int = Enum_Opcode.Query,
+             aa: bool = False,
+             tc: bool = False,
+             rd: bool = False,
+             ra: bool = False,
+             z: int = 0,
+             ad: bool = False,
+             cd: bool = False,
+             rcode: Enum_RCode | int = Enum_RCode.NoError,
+             question: Iterable[Mapping[str, Any]] = (),
+             answer: Iterable[Mapping[str, Any]] = (),
+             authority: Iterable[Mapping[str, Any]] = (),
+             additional: Iterable[Mapping[str, Any]] = (),
+             framed: bool = False,
+             message_length: Optional[int] = None,
+             compress: bool = False,
+             trailer: bytes = b'',
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_DNS:
         """Make (construct) packet data.
 
         The section counts are those of the entries given. A question entry
@@ -600,7 +602,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         )
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an EDNS(0) option parser.
 
         Args:
@@ -623,7 +625,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         cls.__option__[code] = meth
 
     @classmethod
-    def register_rdata(cls, code: 'Enum_RRType', meth: 'str | tuple[RDataParser, RDataConstructor]') -> 'None':
+    def register_rdata(cls, code: Enum_RRType, meth: str | tuple[RDataParser, RDataConstructor]) -> None:
         """Register an RDATA parser.
 
         Args:
@@ -646,7 +648,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         cls.__rdata__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -688,30 +690,30 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         'question': ('question', tuple),
     }
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object."""
         return HEADER_LENGTH
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 framed: 'Optional[bool]' = ...,
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 framed: Optional[bool] = ...,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, framed: 'Optional[bool]' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, framed: Optional[bool] = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 framed: 'Optional[bool]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 framed: Optional[bool] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -752,8 +754,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
-    def __post_init__(self, file: 'Optional[Any]' = None, length: 'Optional[int]' = None,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[Any] = None, length: Optional[int] = None,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -791,7 +793,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_DNS') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_DNS) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -814,7 +816,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         # NOTE: ``framed`` is whether ``data`` holds the TCP length field, which no entry of the table can name (#4407).
         return {**super()._make_data(data), 'framed': 'length' in data}
 
-    def _read_dns_question(self, message: 'bytes', pos: 'int') -> 'tuple[Data_Question, int]':
+    def _read_dns_question(self, message: bytes, pos: int) -> tuple[Data_Question, int]:
         """Read a question section entry.
 
         Structure of a question entry [:rfc:`1035#section-4.1.2`]:
@@ -852,8 +854,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             'class': Enum_RRClass.get(self._read_uint(message, pos + 2, size=2, what='question class')),
         }), pos + 4
 
-    def _make_dns_question(self, entry: 'Mapping[str, Any]', *, offset: 'int',
-                           table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_dns_question(self, entry: Mapping[str, Any], *, offset: int,
+                           table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make a question section entry.
 
         Args:
@@ -879,7 +881,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                                   name='question class')
         return name + self._make_pack(int(qtype), size=2) + self._make_pack(int(qclass), size=2)
 
-    def _read_dns_record(self, message: 'bytes', pos: 'int') -> 'tuple[Data_ResourceRecord | Data_OPT, int]':
+    def _read_dns_record(self, message: bytes, pos: int) -> tuple[Data_ResourceRecord | Data_OPT, int]:
         """Read a resource record.
 
         Structure of a resource record [:rfc:`1035#section-4.1.3`]:
@@ -962,8 +964,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     # NOTE: An OPT pseudo-record given a ``class`` takes the generic form of a resource record.
     @_layout(lambda record: Data_OPT if record.get('type') == Enum_RRType.OPT and 'class' not in record
              else Data_ResourceRecord)
-    def _make_dns_record(self, record: 'Mapping[str, Any]', *, offset: 'int',
-                         table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_dns_record(self, record: Mapping[str, Any], *, offset: int,
+                         table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make a resource record, or the OPT pseudo-record.
 
         Args:
@@ -1009,8 +1011,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return (name + self._make_pack(int(rr_type), size=2) + self._make_pack(rr_class, size=2)
                 + self._make_pack(ttl, size=4) + self._make_pack(size, size=2) + rdata)
 
-    def _read_rdata_unknown(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                            message: 'bytes', offset: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_rdata_unknown(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                            message: bytes, offset: int) -> bytes:  # pylint: disable=unused-argument
         """Read an RDATA with no decoder registered: its raw octets.
 
         Args:
@@ -1025,8 +1027,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return data
 
-    def _read_rdata_a(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                      message: 'bytes', offset: 'int') -> 'Data_A':  # pylint: disable=unused-argument
+    def _read_rdata_a(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                      message: bytes, offset: int) -> Data_A:  # pylint: disable=unused-argument
         """Read an ``A`` RDATA (:rfc:`1035#section-3.4.1`).
 
         Args:
@@ -1047,8 +1049,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return Data_A(address=cast('IPv4Address', parse_ip_address(data, f'{self.alias}: A record address',
                                                                     version=4)))
 
-    def _read_rdata_ns(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                       message: 'bytes', offset: 'int') -> 'Data_NS':
+    def _read_rdata_ns(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                       message: bytes, offset: int) -> Data_NS:
         """Read an ``NS`` RDATA (:rfc:`1035#section-3.3.11`).
 
         Args:
@@ -1063,8 +1065,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return Data_NS(nsdname=self._read_rdata_name(data, message, offset))
 
-    def _read_rdata_cname(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                          message: 'bytes', offset: 'int') -> 'Data_CNAME':
+    def _read_rdata_cname(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                          message: bytes, offset: int) -> Data_CNAME:
         """Read a ``CNAME`` RDATA (:rfc:`1035#section-3.3.1`).
 
         Args:
@@ -1079,8 +1081,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return Data_CNAME(cname=self._read_rdata_name(data, message, offset))
 
-    def _read_rdata_soa(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                        message: 'bytes', offset: 'int') -> 'Data_SOA':
+    def _read_rdata_soa(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                        message: bytes, offset: int) -> Data_SOA:
         """Read an ``SOA`` RDATA (:rfc:`1035#section-3.3.13`).
 
         Args:
@@ -1107,8 +1109,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return Data_SOA(mname=mname, rname=rname, serial=serial, refresh=refresh, retry=retry,
                         expire=expire, minimum=minimum)
 
-    def _read_rdata_ptr(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                        message: 'bytes', offset: 'int') -> 'Data_PTR':
+    def _read_rdata_ptr(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                        message: bytes, offset: int) -> Data_PTR:
         """Read a ``PTR`` RDATA (:rfc:`1035#section-3.3.12`).
 
         Args:
@@ -1123,8 +1125,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return Data_PTR(ptrdname=self._read_rdata_name(data, message, offset))
 
-    def _read_rdata_mx(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                       message: 'bytes', offset: 'int') -> 'Data_MX':
+    def _read_rdata_mx(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                       message: bytes, offset: int) -> Data_MX:
         """Read an ``MX`` RDATA (:rfc:`1035#section-3.3.9`).
 
         Args:
@@ -1140,8 +1142,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         preference = self._read_uint(data, 0, size=2, what='MX preference')
         return Data_MX(preference=preference, exchange=self._read_rdata_name(data, message, offset, skip=2))
 
-    def _read_rdata_txt(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                        message: 'bytes', offset: 'int') -> 'Data_TXT':  # pylint: disable=unused-argument
+    def _read_rdata_txt(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                        message: bytes, offset: int) -> Data_TXT:  # pylint: disable=unused-argument
         """Read a ``TXT`` RDATA (:rfc:`1035#section-3.3.14`).
 
         Args:
@@ -1166,8 +1168,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             strings.append(string)
         return Data_TXT(strings=tuple(strings))
 
-    def _read_rdata_aaaa(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                         message: 'bytes', offset: 'int') -> 'Data_AAAA':  # pylint: disable=unused-argument
+    def _read_rdata_aaaa(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                         message: bytes, offset: int) -> Data_AAAA:  # pylint: disable=unused-argument
         """Read an ``AAAA`` RDATA (:rfc:`3596#section-2.2`).
 
         Args:
@@ -1188,8 +1190,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return Data_AAAA(address=cast('IPv6Address', parse_ip_address(data, f'{self.alias}: AAAA record address',
                                                                        version=6)))
 
-    def _read_rdata_srv(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                        message: 'bytes', offset: 'int') -> 'Data_SRV':
+    def _read_rdata_srv(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                        message: bytes, offset: int) -> Data_SRV:
         """Read an ``SRV`` RDATA (:rfc:`2782`).
 
         Args:
@@ -1206,8 +1208,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return Data_SRV(priority=priority, weight=weight, port=port,
                         target=self._read_rdata_name(data, message, offset, skip=6))
 
-    def _read_rdata_caa(self, rr_type: 'Enum_RRType', data: 'bytes', *,  # pylint: disable=unused-argument
-                        message: 'bytes', offset: 'int') -> 'Data_CAA':  # pylint: disable=unused-argument
+    def _read_rdata_caa(self, rr_type: Enum_RRType, data: bytes, *,  # pylint: disable=unused-argument
+                        message: bytes, offset: int) -> Data_CAA:  # pylint: disable=unused-argument
         """Read a ``CAA`` RDATA (:rfc:`8659#section-4.1`).
 
         Args:
@@ -1229,7 +1231,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid CAA record: empty tag')
         return Data_CAA(flags=flags, critical=bool(flags & 0x80), tag=tag, value=data[pos:])
 
-    def _read_opt_unknown(self, code: 'Enum_Option', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_opt_unknown(self, code: Enum_Option, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read an EDNS(0) option with no decoder registered: its raw octets.
 
         Args:
@@ -1242,7 +1244,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return data
 
-    def _read_opt_client_subnet(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientSubnet':  # pylint: disable=unused-argument
+    def _read_opt_client_subnet(self, code: Enum_Option, data: bytes) -> Data_ClientSubnet:  # pylint: disable=unused-argument
         """Read an ``edns-client-subnet`` option (:rfc:`7871#section-6`).
 
         Args:
@@ -1260,7 +1262,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             address=data[4:],
         )
 
-    def _read_opt_cookie(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Cookie':  # pylint: disable=unused-argument
+    def _read_opt_cookie(self, code: Enum_Option, data: bytes) -> Data_Cookie:  # pylint: disable=unused-argument
         """Read a ``COOKIE`` option (:rfc:`7873#section-4`).
 
         Args:
@@ -1279,7 +1281,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid COOKIE option length: {len(data)}')
         return Data_Cookie(client=data[:8], server=data[8:])
 
-    def _read_opt_tcp_keepalive(self, code: 'Enum_Option', data: 'bytes') -> 'Data_TCPKeepalive':  # pylint: disable=unused-argument
+    def _read_opt_tcp_keepalive(self, code: Enum_Option, data: bytes) -> Data_TCPKeepalive:  # pylint: disable=unused-argument
         """Read an ``edns-tcp-keepalive`` option (:rfc:`7828#section-3.1`).
 
         Args:
@@ -1297,7 +1299,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid edns-tcp-keepalive option length: {len(data)}')
         return Data_TCPKeepalive(timeout=int.from_bytes(data, 'big') if data else None)
 
-    def _read_opt_extended_error(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ExtendedError':  # pylint: disable=unused-argument
+    def _read_opt_extended_error(self, code: Enum_Option, data: bytes) -> Data_ExtendedError:  # pylint: disable=unused-argument
         """Read an ``Extended DNS Error`` option (:rfc:`8914#section-2`).
 
         Args:
@@ -1311,8 +1313,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return Data_ExtendedError(info_code=self._read_uint(data, 0, size=2, what='extended error INFO-CODE'),
                                   extra_text=data[2:])
 
-    def _make_rdata_unknown(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,
-                            offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_rdata_unknown(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,
+                            offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:  # pylint: disable=unused-argument
         """Make an RDATA with no constructor registered.
 
         Args:
@@ -1332,8 +1334,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: no RDATA constructor for type {rr_type!r}; give its octets')
         return b''
 
-    def _make_rdata_a(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                      offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_rdata_a(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                      offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:  # pylint: disable=unused-argument
         """Make an ``A`` RDATA.
 
         Args:
@@ -1349,8 +1351,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return parse_ip_address(data.get('address', '0.0.0.0'),  # nosec: B104
                                 f'{self.alias}: A record address', version=4).packed
 
-    def _make_rdata_ns(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                       offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_rdata_ns(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                       offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make an ``NS`` RDATA.
 
         Args:
@@ -1365,8 +1367,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return self._make_dns_name(data.get('nsdname', '.'), offset=offset, table=table)
 
-    def _make_rdata_cname(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                          offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_rdata_cname(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                          offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make a ``CNAME`` RDATA.
 
         Args:
@@ -1381,8 +1383,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return self._make_dns_name(data.get('cname', '.'), offset=offset, table=table)
 
-    def _make_rdata_soa(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                        offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_rdata_soa(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                        offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make an ``SOA`` RDATA.
 
         Args:
@@ -1402,8 +1404,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             self._make_pack(self._make_uint(data.get(key, 0), bits=32, name=f'SOA {key}'), size=4)
             for key in ('serial', 'refresh', 'retry', 'expire', 'minimum'))
 
-    def _make_rdata_ptr(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                        offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_rdata_ptr(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                        offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make a ``PTR`` RDATA.
 
         Args:
@@ -1418,8 +1420,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return self._make_dns_name(data.get('ptrdname', '.'), offset=offset, table=table)
 
-    def _make_rdata_mx(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                       offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_rdata_mx(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                       offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make an ``MX`` RDATA.
 
         Args:
@@ -1436,8 +1438,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return self._make_pack(preference, size=2) + self._make_dns_name(
             data.get('exchange', '.'), offset=offset + 2, table=table)
 
-    def _make_rdata_txt(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                        offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_rdata_txt(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                        offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:  # pylint: disable=unused-argument
         """Make a ``TXT`` RDATA.
 
         Args:
@@ -1460,8 +1462,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             out += self._make_vector(bytes(string), size=1)
         return bytes(out)
 
-    def _make_rdata_aaaa(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                         offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_rdata_aaaa(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                         offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:  # pylint: disable=unused-argument
         """Make an ``AAAA`` RDATA.
 
         Args:
@@ -1476,8 +1478,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         """
         return parse_ip_address(data.get('address', '::'), f'{self.alias}: AAAA record address', version=6).packed
 
-    def _make_rdata_srv(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                        offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_rdata_srv(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                        offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:  # pylint: disable=unused-argument
         """Make an ``SRV`` RDATA; its target is never compressed (:rfc:`2782`).
 
         Args:
@@ -1495,8 +1497,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                         for key in ('priority', 'weight', 'port'))
         return head + self._make_dns_name(data.get('target', '.'), offset=offset + 6, table=None)
 
-    def _make_rdata_caa(self, rr_type: 'Enum_RRType', data: 'Mapping[str, Any]', *,  # pylint: disable=unused-argument
-                        offset: 'int', table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_rdata_caa(self, rr_type: Enum_RRType, data: Mapping[str, Any], *,  # pylint: disable=unused-argument
+                        offset: int, table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:  # pylint: disable=unused-argument
         """Make a ``CAA`` RDATA.
 
         Args:
@@ -1522,7 +1524,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid CAA value: {value!r}')
         return self._make_pack(flags, size=1) + self._make_vector(bytes(tag), size=1) + bytes(value)
 
-    def _make_opt_unknown(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_opt_unknown(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:
         """Make an EDNS(0) option with no constructor registered.
 
         Args:
@@ -1540,7 +1542,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: no OPTION-DATA constructor for option {code!r}; give its octets')
         return b''
 
-    def _make_opt_client_subnet(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_client_subnet(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an ``edns-client-subnet`` option.
 
         Args:
@@ -1565,7 +1567,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                                                   name='client subnet scope prefix length'), size=1)
                 + bytes(address))
 
-    def _make_opt_cookie(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_cookie(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make a ``COOKIE`` option.
 
         Args:
@@ -1586,7 +1588,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid server cookie: {server!r}')
         return client + bytes(server)
 
-    def _make_opt_tcp_keepalive(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_tcp_keepalive(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an ``edns-tcp-keepalive`` option.
 
         Args:
@@ -1602,7 +1604,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             return b''
         return self._make_pack(self._make_uint(timeout, bits=16, name='keepalive timeout'), size=2)
 
-    def _make_opt_extended_error(self, code: 'Enum_Option', data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_opt_extended_error(self, code: Enum_Option, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make an ``Extended DNS Error`` option.
 
         Args:
@@ -1622,8 +1624,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return self._make_pack(self._make_uint(data.get('info_code', 0), bits=16,
                                                name='extended error INFO-CODE'), size=2) + bytes(text)
 
-    def _read_dns_name(self, message: 'bytes', pos: 'int', *,
-                       limit: 'Optional[int]' = None) -> 'tuple[Data_Name, int]':
+    def _read_dns_name(self, message: bytes, pos: int, *,
+                       limit: Optional[int] = None) -> tuple[Data_Name, int]:
         """Read a domain name, following its compression pointers.
 
         It is read by
@@ -1663,8 +1665,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the record data')
         return name, end
 
-    def _read_rdata_name(self, data: 'bytes', message: 'bytes', offset: 'int', *,
-                         skip: 'int' = 0) -> 'Data_Name':
+    def _read_rdata_name(self, data: bytes, message: bytes, offset: int, *,
+                         skip: int = 0) -> Data_Name:
         """Read the domain name that ends an RDATA.
 
         Args:
@@ -1687,8 +1689,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             raise ProtocolError(f'{self.alias}: invalid format: record data carries excess octets')
         return name
 
-    def _make_dns_name(self, name: 'NameLike', *, offset: 'int',
-                       table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
+    def _make_dns_name(self, name: NameLike, *, offset: int,
+                       table: Optional[dict[tuple[bytes, ...], int]]) -> bytes:
         """Make a domain name.
 
         Args:
@@ -1728,7 +1730,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
                 literal, pointer = compress_name(labels, table, offset)
         return make_name(labels, literal=literal, pointer=pointer, alias=self.alias)
 
-    def _check_dns_name(self, name: 'Data_Name') -> 'None':
+    def _check_dns_name(self, name: Data_Name) -> None:
         """Check a domain name's pointers and its length.
 
         Each compression pointer refers to a prior offset
@@ -1774,8 +1776,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         report(f'{self.alias}: invalid domain name: {size} octets, over {NAME_LIMIT}',
                verdict=engine_verdict(MIMIC_RULES.name_length, size))
 
-    def _read_dns_opt(self, name: 'Data_Name', udp_payload_size: 'int', ttl: 'int',
-                      rdata: 'bytes') -> 'Data_OPT':
+    def _read_dns_opt(self, name: Data_Name, udp_payload_size: int, ttl: int,
+                      rdata: bytes) -> Data_OPT:
         """Read the OPT pseudo-record of EDNS(0).
 
         Structure of the OPT record's TTL field [:rfc:`6891#section-6.1.3`]:
@@ -1817,7 +1819,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             options=options,
         )
 
-    def _make_dns_opt(self, record: 'Mapping[str, Any]') -> 'tuple[int, int, bytes]':
+    def _make_dns_opt(self, record: Mapping[str, Any]) -> tuple[int, int, bytes]:
         """Make the CLASS, TTL and RDATA fields of the OPT pseudo-record.
 
         Args:
@@ -1837,7 +1839,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             return udp_payload_size, ttl, bytes(options)
         return udp_payload_size, ttl, self._make_dns_options(options)
 
-    def _read_dns_options(self, data: 'bytes') -> 'tuple[Data_Option, ...]':
+    def _read_dns_options(self, data: bytes) -> tuple[Data_Option, ...]:
         """Read the options of the OPT pseudo-record.
 
         Structure of an option [:rfc:`6891#section-6.1.2`]:
@@ -1886,7 +1888,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             options.append(Data_Option(code=code, length=len(value), data=body))
         return tuple(options)
 
-    def _make_dns_options(self, options: 'Iterable[Mapping[str, Any]]') -> 'bytes':
+    def _make_dns_options(self, options: Iterable[Mapping[str, Any]]) -> bytes:
         """Make the options of the OPT pseudo-record.
 
         Args:
@@ -1928,8 +1930,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             out += self._make_pack(int(code), size=2) + self._make_pack(size, size=2) + body
         return bytes(out)
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further whole message, or the rest undissected.
 
         Over TCP, a segment may carry several messages, each behind its
@@ -1959,8 +1961,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_message(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                             packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_message(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                             packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further message :meth:`_import_next_layer` found.
 
         Arguments:

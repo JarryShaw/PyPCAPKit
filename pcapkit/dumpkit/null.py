@@ -8,6 +8,8 @@
 dumper for an unsupported output format, which writes nothing.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.dumpkit.common import DumperBase
@@ -26,7 +28,7 @@ class NotImplementedIO(DumperBase):
     ##########################################################################
 
     @property
-    def kind(self) -> 'Literal["null"]':
+    def kind(self) -> Literal["null"]:
         """File format of current dumper."""
         return 'null'
 
@@ -34,7 +36,7 @@ class NotImplementedIO(DumperBase):
     # Methods.
     ##########################################################################
 
-    def write_block(self, value: 'dict[str, Any]', file: 'IO[str]', *, name: 'object') -> 'None':  # pylint: disable=unused-argument
+    def write_block(self, value: dict[str, Any], file: IO[str], *, name: object) -> None:  # pylint: disable=unused-argument
         """Call this function to write contents.
 
         Args:
@@ -48,7 +50,7 @@ class NotImplementedIO(DumperBase):
     # Data models.
     ##########################################################################
 
-    def __call__(self, value: 'dict[str, Any]', *, name: 'object' = None) -> 'NotImplementedIO':  # pylint: disable=unused-argument
+    def __call__(self, value: dict[str, Any], *, name: object = None) -> NotImplementedIO:  # pylint: disable=unused-argument
         """Dump a new frame.
 
         Args:
@@ -65,5 +67,5 @@ class NotImplementedIO(DumperBase):
     # Utilities.
     ##########################################################################
 
-    def _dump_header(self) -> 'None':
+    def _dump_header(self) -> None:
         """Initially dump file heads and tails."""

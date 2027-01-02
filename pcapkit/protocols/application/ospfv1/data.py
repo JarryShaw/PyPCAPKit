@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for OSPFv1 protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -25,29 +26,29 @@ class OSPFv1(Protocol):
     """
 
     #: Version number.
-    version: 'int'
+    version: int
     #: Type.
-    type: 'Packet'
+    type: Packet
     #: Packet length (header included).
-    len: 'int'
+    len: int
     #: Router ID.
-    router_id: 'IPv4Address'
+    router_id: IPv4Address
     #: Area ID.
-    area_id: 'IPv4Address'
+    area_id: IPv4Address
     #: Checksum.
-    chksum: 'bytes'
+    chksum: bytes
     #: Authentication type.
-    autype: 'Authentication'
+    autype: Authentication
     #: Authentication, the 64-bit field as captured.
-    auth: 'bytes'
+    auth: bytes
 
     if TYPE_CHECKING:
         #: Octets captured past the Packet Length, present only when there are
         #: any.
-        trailer: 'bytes'
+        trailer: bytes
         #: Outcome of verifying :attr:`chksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, version: 'int', type: 'Packet', len: 'int', router_id: 'IPv4Address',
-                     area_id: 'IPv4Address', chksum: 'bytes', autype: 'Authentication', auth: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,line-too-long,multiple-statements,redefined-builtin
+        def __init__(self, version: int, type: Packet, len: int, router_id: IPv4Address,
+                     area_id: IPv4Address, chksum: bytes, autype: Authentication, auth: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,line-too-long,multiple-statements,redefined-builtin

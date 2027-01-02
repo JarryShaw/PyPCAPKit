@@ -506,8 +506,8 @@ class ConstEnumGetDefaultTests(unittest.TestCase):
         generated = pathlib.Path(generated_module.__file__).read_text(encoding='utf-8')
 
         removed_signatures = (
-            "def get(key: 'int | str'",
-            "def register(cls, value: 'int', name: 'str')",
+            "def get(key: int | str",
+            "def register(cls, value: int, name: str)",
             'def _unregistered_member(',
         )
         for label, rendering in (('template', rendered), ('generated module', generated)):

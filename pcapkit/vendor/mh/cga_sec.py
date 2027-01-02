@@ -8,6 +8,7 @@ This module contains the vendor crawler for **CGA SEC**,
 which is automatically generating :class:`pcapkit.const.mh.cga_sec.CGASec`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class CGASec(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/cga-message-types/cga-message-types-3.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

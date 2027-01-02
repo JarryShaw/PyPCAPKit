@@ -13,6 +13,7 @@
    :data:`pcapkit.corekit.const.ip_header.IP_MAX_LENGTH` (:issue:`2883`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -70,7 +71,7 @@ class IPv6(Schema):
     #: Flow Label (bits 12-31), so the flow label starts at bit 12 -- reading it
     #: as ``(8, 20)`` would overlap the low nibble of the traffic class and drop
     #: the low nibble of the label.
-    hextet: 'IPv6Hextet' = BitField(length=4, namespace={
+    hextet: IPv6Hextet = BitField(length=4, namespace={
         'version': (0, 4),
         'class': (4, 8),
         'label': (12, 20),
@@ -78,21 +79,21 @@ class IPv6(Schema):
     #: Payload length.
     length: int = UInt16Field()
     #: Next header.
-    next: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    next: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Hop limit.
     limit: int = UInt8Field()
     #: Source address.
-    src: 'IPv6Address' = IPv6AddressField()
+    src: IPv6Address = IPv6AddressField()
     #: Destination address.
-    dst: 'IPv6Address' = IPv6AddressField()
+    dst: IPv6Address = IPv6AddressField()
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'])
+    payload: bytes = PayloadField(length=lambda pkt: pkt['length'])
     #: Octets captured past the Payload Length (or a jumbogram's Jumbo Payload
     #: Length, see :meth:`post_process`), such as Ethernet minimum-frame
     #: padding, see :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = Extent('length', Covers.REST, 0)
+    trailer: bytes = Extent('length', Covers.REST, 0)
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         A jumbogram [:rfc:`2675`] declares a Payload Length of zero and
@@ -124,15 +125,15 @@ class IPv6(Schema):
         return self
 
     if TYPE_CHECKING:
-        def __init__(self, hextet: 'IPv6Hextet', length: 'int', next: 'Enum_TransType',
-                     limit: 'int', src: 'IPv6Address | bytes | str | int',
-                     dst: 'IPv6Address | bytes | str | int',
-                     payload: 'bytes | ProtocolBase | Schema',
-                     trailer: 'bytes' = b'') -> None: ...
+        def __init__(self, hextet: IPv6Hextet, length: int, next: Enum_TransType,
+                     limit: int, src: IPv6Address | bytes | str | int,
+                     dst: IPv6Address | bytes | str | int,
+                     payload: bytes | ProtocolBase | Schema,
+                     trailer: bytes = b'') -> None: ...
 
 
-def jumbogram_error(length: 'int', next: 'int', data: 'bytes',  # pylint: disable=redefined-builtin
-                    fragment: 'Optional[Callable[[], bool]]' = None) -> 'Optional[str]':
+def jumbogram_error(length: int, next: int, data: bytes,  # pylint: disable=redefined-builtin
+                    fragment: Optional[Callable[[], bool]] = None) -> Optional[str]:
     """Name the first error :rfc:`2675#section-3` has a receiver detect in an IPv6 packet, if any.
 
     Args:
@@ -150,8 +151,8 @@ def jumbogram_error(length: 'int', next: 'int', data: 'bytes',  # pylint: disabl
     return errors[0] if errors else None
 
 
-def jumbogram_errors(length: 'int', next: 'int', data: 'bytes',  # pylint: disable=redefined-builtin
-                     fragment: 'Optional[Callable[[], bool]]' = None, cut: 'bool' = False) -> 'tuple[str, ...]':
+def jumbogram_errors(length: int, next: int, data: bytes,  # pylint: disable=redefined-builtin
+                     fragment: Optional[Callable[[], bool]] = None, cut: bool = False) -> tuple[str, ...]:
     """Name each error :rfc:`2675#section-3` has a receiver detect in an IPv6 packet.
 
     The four errors that section lists for a node that understands the Jumbo

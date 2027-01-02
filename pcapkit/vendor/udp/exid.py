@@ -16,6 +16,7 @@ with ``, per [RFC 9868]``, which is moved to its references.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -32,7 +33,7 @@ class ExID(TCP_ExID):
     FLAG = 'isinstance(value, int) and 0 <= value <= 0xFFFF'
 
     @staticmethod
-    def rows(data: 'list[str]') -> 'list[tuple[str, str, str]]':
+    def rows(data: list[str]) -> list[tuple[str, str, str]]:
         """The registry's rows for UDP.
 
         Args:

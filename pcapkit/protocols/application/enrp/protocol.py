@@ -15,6 +15,8 @@ its UDP port is not.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.rserpool.enrp_message_type import ENRPMessageType as Enum_ENRPMessageType
@@ -41,7 +43,7 @@ __all__ = ['ENRP']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_SCTP: 'ModuleDescriptor[AppType_SCTP]' = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
+_SCTP: ModuleDescriptor[AppType_SCTP] = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
 
 
 class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
@@ -73,12 +75,12 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Endpoint Handlespace Redundancy Protocol"]':
+    def name(self) -> Literal["Endpoint Handlespace Redundancy Protocol"]:
         """Name of current protocol."""
         return 'Endpoint Handlespace Redundancy Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its message and padding."""
         return len(self.__header__.data)
 
@@ -87,7 +89,7 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ENRP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["ENRP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -96,7 +98,7 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
         """
         return ('ENRP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_ENRP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_ENRP:  # pylint: disable=unused-argument
         """Read Endpoint Handlespace Redundancy Protocol (ENRP).
 
         Args:
@@ -156,16 +158,16 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
         return enrp
 
     def make(self, *,
-             type: 'Optional[Enum_ENRPMessageType | int]' = None,  # pylint: disable=redefined-builtin
-             flags: 'int' = 0,
-             sender: 'int' = 0,
-             receiver: 'int' = 0,
-             update_action: 'Optional[Enum_UpdateAction | int]' = None,
-             reserved: 'Optional[int]' = None,
-             target: 'Optional[int]' = None,
-             parameters: 'Optional[Iterable[Mapping[str, Any]]]' = None,
-             padding: 'Optional[bytes | bytearray]' = None,
-             **kwargs: 'Any') -> 'Schema_ENRP':
+             type: Optional[Enum_ENRPMessageType | int] = None,  # pylint: disable=redefined-builtin
+             flags: int = 0,
+             sender: int = 0,
+             receiver: int = 0,
+             update_action: Optional[Enum_UpdateAction | int] = None,
+             reserved: Optional[int] = None,
+             target: Optional[int] = None,
+             parameters: Optional[Iterable[Mapping[str, Any]]] = None,
+             padding: Optional[bytes | bytearray] = None,
+             **kwargs: Any) -> Schema_ENRP:
         """Make (construct) packet data.
 
         Args:
@@ -217,7 +219,7 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
         return Schema_ENRP(data=self._make_message(code, flags, fixed, parameters, padding))
 
     @classmethod
-    def index_member(cls) -> 'AppType_SCTP':
+    def index_member(cls) -> AppType_SCTP:
         """Registry member of the protocol.
 
         Returns:
@@ -240,7 +242,7 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[12]':
+    def __length_hint__(self) -> Literal[12]:
         """Return an estimated length for the object, the octets of the message
         header and the server IDs every message carries."""
         return 12

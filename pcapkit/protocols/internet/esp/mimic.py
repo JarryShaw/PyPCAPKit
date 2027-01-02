@@ -9,6 +9,8 @@ those it shares with AH are :mod:`pcapkit.protocols.internet.ipsec.mimic`'s.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.esp.cipher import Cipher
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
@@ -16,7 +18,7 @@ from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 __all__ = ['MIMIC_RULES']
 
 
-def _wireshark_esn(high: 'int', first: 'int', seq: 'int') -> 'int':
+def _wireshark_esn(high: int, first: int, seq: int) -> int:
     """The full sequence number of a packet, as Wireshark's ``dissect_esp`` works it out.
 
     Args:

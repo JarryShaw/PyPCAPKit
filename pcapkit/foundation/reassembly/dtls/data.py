@@ -7,6 +7,7 @@
    (:issue:`2882`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -33,7 +34,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: number resets on every change of cipher state (:rfc:`6347#section-4.1`), so
 #: a fragment from a new epoch belongs to a fresh buffer rather than the one
 #: its 4-tuple would otherwise name.
-BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int, int]
+BufferID: TypeAlias = tuple[_AT, int, _AT, int, int]
 
 
 @info_final
@@ -42,29 +43,29 @@ class Packet(Info, Generic[_AT]):
     representation."""
 
     #: Buffer ID.
-    bufid: 'BufferID'
+    bufid: BufferID
     #: Original packet range number.
-    num: 'int'
+    num: int
     #: Handshake message type.
-    msg_type: 'Enum_HandshakeType'
+    msg_type: Enum_HandshakeType
     #: Total message length (:rfc:`6347#section-4.2.2`'s ``length``), fragment
     #: headers and bodies excluded -- the same on every fragment of one
     #: message.
-    length: 'int'
+    length: int
     #: Message sequence number, the datagram key within :attr:`bufid`.
-    message_seq: 'int'
+    message_seq: int
     #: Fragment offset into the reassembled message.
-    fragment_offset: 'int'
+    fragment_offset: int
     #: Length of this fragment.
-    fragment_length: 'int'
+    fragment_length: int
     #: Raw fragment payload.
-    payload: 'bytes'
+    payload: bytes
     #: Capture timestamp of the fragment, in seconds since the Unix epoch,
     #: i.e. the *capture's* clock. Recorded only; it does not expire anything.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, bufid: 'tuple[_AT, int, _AT, int, int]', num: 'int', msg_type: 'Enum_HandshakeType', length: 'int', message_seq: 'int', fragment_offset: 'int', fragment_length: 'int', payload: 'bytes', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, bufid: tuple[_AT, int, _AT, int, int], num: int, msg_type: Enum_HandshakeType, length: int, message_seq: int, fragment_offset: int, fragment_length: int, payload: bytes, timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -73,18 +74,18 @@ class DatagramID(Info, Generic[_AT]):
     identifier."""
 
     #: Source address.
-    src: '_AT'
+    src: _AT
     #: Source port.
-    sport: 'int'
+    sport: int
     #: Destination address.
-    dst: '_AT'
+    dst: _AT
     #: Destination port.
-    dport: 'int'
+    dport: int
     #: Epoch the message was reassembled under.
-    epoch: 'int'
+    epoch: int
 
     if TYPE_CHECKING:
-        def __init__(self, src: '_AT', sport: 'int', dst: '_AT', dport: 'int', epoch: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, src: _AT, sport: int, dst: _AT, dport: int, epoch: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -101,19 +102,19 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
 
     #: How completely the message was reassembled, and why reassembly
     #: stopped; see :class:`~pcapkit.foundation.reassembly.data.Completion`.
-    completed: 'Completion'
+    completed: Completion
     #: Original packet identifier.
-    id: 'DatagramID[_AT]'
+    id: DatagramID[_AT]
     #: Packet numbers of the fragments that built this message.
-    index: 'tuple[int, ...]'
+    index: tuple[int, ...]
     #: Message sequence number.
-    message_seq: 'int'
+    message_seq: int
     #: Handshake message type.
-    msg_type: 'Enum_HandshakeType'
+    msg_type: Enum_HandshakeType
     #: Total message length, as declared by its fragments.
-    length: 'int'
+    length: int
     #: Reassembled message body, undecoded.
-    body: 'bytes | tuple[bytes, ...]'
+    body: bytes | tuple[bytes, ...]
     #: Decoded message, as :func:`~pcapkit.foundation.analysis.dtls.dtls_handshake`
     #: returns it unless the reassembly's ``__protocol_type__`` names another
     #: protocol, whose ``analyze_handshake`` then decodes it. Decoded on first
@@ -121,10 +122,10 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: message. A :class:`~pcapkit.foundation.reassembly.data.Deferred` may
     #: be passed in its place, and reading this attribute then runs it and keeps
     #: the result.
-    packet: 'Optional[Data_DTLSHandshake]'
+    packet: Optional[Data_DTLSHandshake]
 
     if TYPE_CHECKING:
-        def __init__(self, completed: 'Completion', id: 'DatagramID[_AT]', index: 'tuple[int, ...]', message_seq: 'int', msg_type: 'Enum_HandshakeType', length: 'int', body: 'bytes | tuple[bytes, ...]', packet: 'Optional[Data_DTLSHandshake | Deferred[tuple[Enum_HandshakeType, int, int]]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, completed: Completion, id: DatagramID[_AT], index: tuple[int, ...], message_seq: int, msg_type: Enum_HandshakeType, length: int, body: bytes | tuple[bytes, ...], packet: Optional[Data_DTLSHandshake | Deferred[tuple[Enum_HandshakeType, int, int]]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -140,12 +141,12 @@ class HoleDescriptor(Info):
     """
 
     #: Offset of the first missing octet.
-    first: 'int'
+    first: int
     #: Offset of the last missing octet, inclusive.
-    last: 'int'
+    last: int
 
     if TYPE_CHECKING:
-        def __init__(self, first: 'int', last: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, first: int, last: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -155,19 +156,19 @@ class Fragment(Info):
     :data:`BufferID`."""
 
     #: Numbers of the packets merged into this fragment.
-    ind: 'list[int]'
+    ind: list[int]
     #: Handshake message type -- read off the first-arriving fragment and
     #: trusted from there, same as :attr:`length`.
-    msg_type: 'Enum_HandshakeType'
+    msg_type: Enum_HandshakeType
     #: Total message length, read off the first-arriving fragment.
-    length: 'int'
+    length: int
     #: Reassembled payload, holes left zero-filled.
-    raw: 'bytearray'
+    raw: bytearray
     #: Hole descriptor list; empty once the message is whole.
-    hdl: 'list[HoleDescriptor]'
+    hdl: list[HoleDescriptor]
 
     if TYPE_CHECKING:
-        def __init__(self, ind: 'list[int]', msg_type: 'Enum_HandshakeType', length: 'int', raw: 'bytearray', hdl: 'list[HoleDescriptor]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, ind: list[int], msg_type: Enum_HandshakeType, length: int, raw: bytearray, hdl: list[HoleDescriptor]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -180,11 +181,11 @@ class Buffer(Info):
     #: may be in flight at once: a ``Certificate``, a ``ServerKeyExchange``
     #: and a ``ServerHelloDone`` can each fragment independently in the same
     #: flight.
-    msg: 'dict[int, Fragment]'
+    msg: dict[int, Fragment]
     #: Capture timestamp of the first fragment buffered under this buffer ID,
     #: in seconds since the Unix epoch. Recorded only: the buffer has no
     #: time-based deadline, so it is never expired by time.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, msg: 'dict[int, Fragment]', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, msg: dict[int, Fragment], timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

@@ -19,6 +19,8 @@ family base describes.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.apptype.sctp import SCTP as Enum_SCTP
@@ -50,7 +52,7 @@ class RUA(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["RANAP User Adaption"]':
+    def name(self) -> Literal["RANAP User Adaption"]:
         """Name of current protocol."""
         return 'RANAP User Adaption'
 
@@ -59,7 +61,7 @@ class RUA(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["RUA"]]':
+    def id(cls) -> tuple[Literal["RUA"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -69,7 +71,7 @@ class RUA(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
         return ('RUA',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_SCTP':
+    def index_member(cls) -> Enum_SCTP:
         """Registry member of the protocol.
 
         Returns:

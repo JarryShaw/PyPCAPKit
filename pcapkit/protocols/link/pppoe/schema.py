@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for PPP over Ethernet"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -33,7 +34,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         type: int
 
 
-def pppoe_payload_length(pkt: 'dict[str, Any]') -> 'int':
+def pppoe_payload_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`PPPoE.payload` field.
 
     Args:
@@ -54,14 +55,14 @@ class Tag(Schema):
     """Header schema for PPPoE discovery tags."""
 
     #: Tag type.
-    type: 'Enum_Tag' = EnumField(length=2, namespace=Enum_Tag)
+    type: Enum_Tag = EnumField(length=2, namespace=Enum_Tag)
     #: Tag length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Tag value.
-    value: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    value: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Tag | int', length: 'int', value: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin
+        def __init__(self, type: Enum_Tag | int, length: int, value: bytes) -> None: ...  # pylint: disable=redefined-builtin
 
 
 class TagListField(ListField[Schema]):
@@ -72,7 +73,7 @@ class TagListField(ListField[Schema]):
 
     """
 
-    def _refuses_overrun(self, cut: 'bool') -> 'bool':  # pylint: disable=unused-argument
+    def _refuses_overrun(self, cut: bool) -> bool:  # pylint: disable=unused-argument
         """Whether :class:`~pcapkit.protocols.link.pppoe.protocol.PPPoE` refuses a
         tag running past the list's octets.
 
@@ -93,18 +94,18 @@ class PPPoE(Schema):
     """Header schema for PPPoE packets."""
 
     #: Version and type.
-    info: 'VersionType' = BitField(length=1, namespace={
+    info: VersionType = BitField(length=1, namespace={
         'ver': (0, 4),
         'type': (4, 4),
     })
     #: Code.
-    code: 'Enum_Code' = EnumField(length=1, namespace=Enum_Code)
+    code: Enum_Code = EnumField(length=1, namespace=Enum_Code)
     #: Session ID.
-    session_id: 'int' = UInt16Field()
+    session_id: int = UInt16Field()
     #: Length of the payload.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Tags, in the discovery stage.
-    tags: 'list[Tag]' = ConditionalField(
+    tags: list[Tag] = ConditionalField(
         TagListField(
             length=lambda pkt: pkt['length'],
             item_type=SchemaField(schema=Tag),
@@ -112,12 +113,12 @@ class PPPoE(Schema):
         lambda pkt: pkt['code'] != Enum_Code.PPP_Session_Stage,
     )
     #: Payload, in the session stage.
-    payload: 'bytes' = PayloadField(length=pppoe_payload_length)
+    payload: bytes = PayloadField(length=pppoe_payload_length)
     #: Octets captured past the Length field, see
     #: :attr:`L2TP.trailer <pcapkit.protocols.link.l2tp.schema.L2TP.trailer>`.
-    trailer: 'bytes' = Extent('length', Covers.PAYLOAD, 0)
+    trailer: bytes = Extent('length', Covers.PAYLOAD, 0)
 
     if TYPE_CHECKING:
-        def __init__(self, info: 'VersionType', code: 'Enum_Code | int', session_id: 'int',
-                     length: 'int', tags: 'Optional[list[Tag]]',
-                     payload: 'bytes | ProtocolBase | Schema', trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, info: VersionType, code: Enum_Code | int, session_id: int,
+                     length: int, tags: Optional[list[Tag]],
+                     payload: bytes | ProtocolBase | Schema, trailer: bytes = b'') -> None: ...

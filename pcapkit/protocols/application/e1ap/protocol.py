@@ -20,6 +20,8 @@ the family base describes.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.e1ap.procedure_code import ProcedureCode as Enum_ProcedureCode
@@ -51,7 +53,7 @@ class E1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["E1 Application Protocol"]':
+    def name(self) -> Literal["E1 Application Protocol"]:
         """Name of current protocol."""
         return 'E1 Application Protocol'
 
@@ -60,7 +62,7 @@ class E1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["E1AP"]]':
+    def id(cls) -> tuple[Literal["E1AP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -70,7 +72,7 @@ class E1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
         return ('E1AP',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_SCTP':
+    def index_member(cls) -> Enum_SCTP:
         """Registry member of the protocol.
 
         Returns:

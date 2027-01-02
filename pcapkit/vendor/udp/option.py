@@ -13,6 +13,7 @@ Length and its Meaning, so the TCP crawler reads it.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.tcp.option import Option as TCP_Option
 

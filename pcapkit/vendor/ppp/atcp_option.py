@@ -13,6 +13,7 @@ A value is the Type of a Configuration Option of the AppleTalk Control Protocol
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption
 

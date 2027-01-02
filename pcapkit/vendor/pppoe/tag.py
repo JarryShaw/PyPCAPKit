@@ -8,6 +8,7 @@ This module contains the vendor crawler for **PPPoE TAG Values**,
 which is automatically generating :class:`pcapkit.const.pppoe.tag.Tag`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.pppoe.code import Code
 

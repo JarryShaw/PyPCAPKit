@@ -20,6 +20,8 @@ nothing from :mod:`pcapkit.protocols`, which builds on it (:issue:`2580`).
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import dataclasses
 import types
 from enum import auto
@@ -51,12 +53,12 @@ class Algorithm(NamedTuple):
     #: the :attr:`Cover.options`, as
     #: :func:`~pcapkit.corekit.checksum.internet.verify_checksum` does a
     #: :class:`bytes` one.
-    verify: 'Callable[..., ChecksumStatus]'
+    verify: Callable[..., ChecksumStatus]
     #: Computes a checksum field as the header schema holds it, :class:`bytes` or
     #: an :class:`int`, given the octets covered and the :attr:`Cover.options`, as
     #: :func:`~pcapkit.corekit.checksum.internet.compute_checksum` does a
     #: :class:`bytes` one.
-    compute: 'Callable[..., Union[bytes, int]]'
+    compute: Callable[..., Union[bytes, int]]
 
 
 #: The one's-complement Internet checksum (:rfc:`1071`).
@@ -81,11 +83,11 @@ class Context(NamedTuple):
     #: Pseudo-header of the enclosing IP layer, an
     #: :class:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo`
     #: carrying the upper-layer length it gives; :data:`None` where it gives none.
-    pseudo: 'Any' = None
+    pseudo: Any = None
     #: Octets the enclosing layer gives the layer; :data:`None` where it gives none.
-    length: 'Optional[int]' = None
+    length: Optional[int] = None
 
-    def prefix(self, length: 'Optional[int]' = None) -> 'bytes':
+    def prefix(self, length: Optional[int] = None) -> bytes:
         """Octets of :attr:`pseudo`, carrying ``length`` as its upper-layer length.
 
         Made anew where it carries another, as
@@ -133,12 +135,12 @@ class Cover(NamedTuple):
 
     #: Octets the checksum covers, the field as read on a parse and zeroed on a
     #: construction.
-    data: 'bytes'
+    data: bytes
     #: Keyword arguments for the algorithm, over those a pseudo-header gives, see
     #: :attr:`Checksum.pseudo`.
-    options: 'Mapping[str, Any]' = types.MappingProxyType({})
+    options: Mapping[str, Any] = types.MappingProxyType({})
     #: Name the algorithm warns under; the layer's alias where :data:`None`.
-    alias: 'Optional[str]' = None
+    alias: Optional[str] = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -155,9 +157,9 @@ class Checksum:
     """
 
     #: Name of the header schema's field holding the checksum.
-    field: 'str'
+    field: str
     #: Algorithm computing and verifying the checksum.
-    algorithm: 'Algorithm' = INTERNET
+    algorithm: Algorithm = INTERNET
     #: Whether the checksum covers the enclosing IP layer's pseudo-header. Unless a
     #: hook's :attr:`Cover.options` give them, a parse covers the ``length`` the
     #: pseudo-header carries, and either takes as ``prefix`` the pseudo-header
@@ -165,30 +167,30 @@ class Checksum:
     #: none records
     #: :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
     #: and a construction handed none leaves the checksum to the IP layer.
-    pseudo: 'bool' = False
+    pseudo: bool = False
     #: Whether an all-zero field means that no checksum was sent, as UDP's
     #: (:rfc:`768`) and RSVP's (:rfc:`2205#section-3.1.1`), so that a construction
     #: sends a computed zero as all ones. A parse records such a field as
     #: :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`;
     #: over a pseudo-header, an IPv4 one alone, as IPv6 makes the checksum
     #: mandatory (:rfc:`8200#section-8.1`).
-    absent: 'bool' = False
+    absent: bool = False
     #: Field values checksum offload leaves on the sending host, which a parse
     #: records as
     #: :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`
     #: unless the checksum is right.
-    offload: 'tuple[Offload, ...]' = ()
+    offload: tuple[Offload, ...] = ()
     #: Gives what a parse verifies, or the status it records instead; all the
     #: octets parsed where :data:`None`.
-    read: 'Optional[Callable[[Any, bytes, Any, Context], Union[Cover, ChecksumStatus]]]' = None
+    read: Optional[Callable[[Any, bytes, Any, Context], Union[Cover, ChecksumStatus]]] = None
     #: Gives what a construction computes, or :data:`None` where it computes
     #: none; all the octets of the header built where :data:`None`.
-    make: 'Optional[Callable[[Any, bytes, Any, Context], Optional[Cover]]]' = None
+    make: Optional[Callable[[Any, bytes, Any, Context], Optional[Cover]]] = None
 
 
-def verify_declared(layer: 'Any', info: 'Any', context: 'Context' = Context(), *,
-                    spec: 'Optional[Checksum]' = None, octets: 'Optional[bytes]' = None,
-                    schema: 'Any' = None) -> 'None':
+def verify_declared(layer: Any, info: Any, context: Context = Context(), *,
+                    spec: Optional[Checksum] = None, octets: Optional[bytes] = None,
+                    schema: Any = None) -> None:
     """Record on ``info`` the outcome of verifying the checksum ``layer`` declares.
 
     Only under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, as
@@ -242,8 +244,8 @@ def verify_declared(layer: 'Any', info: 'Any', context: 'Context' = Context(), *
     ])
 
 
-def compute_declared(layer: 'Any', schema: 'Any', checksum: 'Optional[bytes]',
-                     context: 'Context' = Context(), *, spec: 'Optional[Checksum]' = None) -> 'None':
+def compute_declared(layer: Any, schema: Any, checksum: Optional[bytes],
+                     context: Context = Context(), *, spec: Optional[Checksum] = None) -> None:
     """Fill in the checksum ``layer`` declares on the header its ``make()`` built.
 
     Only where ``make()`` was given no checksum and
@@ -281,7 +283,7 @@ def compute_declared(layer: 'Any', schema: 'Any', checksum: 'Optional[bytes]',
         setattr(schema, spec.field, spec.algorithm.compute(cover.data, **options))
 
 
-def no_ipv6_pseudo(context: 'Context', *, verdict: 'Verdict | None' = None) -> 'bool':
+def no_ipv6_pseudo(context: Context, *, verdict: Verdict | None = None) -> bool:
     """Whether ``context`` lacks the pseudo-header of a checksum defined over IPv6's alone.
 
     As ICMPv6's (:rfc:`4443#section-2.3`) and OSPFv3's

@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def bgp_message_length(pkt: 'dict[str, Any]') -> 'int':
+def bgp_message_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`BGPv4.message` field.
 
     Args:
@@ -42,16 +43,16 @@ class BGPv4(Schema):
     """Header schema for BGP-4 messages."""
 
     #: Marker.
-    marker: 'bytes' = BytesField(length=16)
+    marker: bytes = BytesField(length=16)
     #: Length of the message, the header included.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Type.
-    type: 'Enum_MessageType' = EnumField(length=1, namespace=Enum_MessageType)
+    type: Enum_MessageType = EnumField(length=1, namespace=Enum_MessageType)
     #: Octets of the message past its header.
-    message: 'bytes' = BytesField(length=bgp_message_length)
+    message: bytes = BytesField(length=bgp_message_length)
     #: Octets after the message, e.g. the next one.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, marker: 'bytes', length: 'int', type: 'Enum_MessageType | int', message: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema' = b'') -> 'None': ...
+        def __init__(self, marker: bytes, length: int, type: Enum_MessageType | int, message: bytes,
+                     payload: bytes | ProtocolBase | Schema = b'') -> None: ...

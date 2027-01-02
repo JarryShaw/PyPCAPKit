@@ -16,6 +16,7 @@ field are :class:`~pcapkit.const.icmp.interface_role.InterfaceRole`.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -41,6 +42,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -61,7 +63,7 @@ class {NAME}(EnumRegistry, IntFlag):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -83,7 +85,7 @@ class {NAME}(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -105,7 +107,7 @@ class InterfaceInformationSubtype(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/icmp-parameters/icmp-parameters-ext-class-2.csv'
 
-    def process(self, data: 'list[str]') -> 'list[str]':  # type: ignore[override]
+    def process(self, data: list[str]) -> list[str]:  # type: ignore[override]
         """Process CSV data.
 
         Args:
@@ -145,7 +147,7 @@ class InterfaceInformationSubtype(Vendor):
             enum.append(f'#: {desc}\n    {renm} = {mask} << {7 - int(stop or start)}')
         return enum
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

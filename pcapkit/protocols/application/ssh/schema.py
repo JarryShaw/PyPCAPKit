@@ -5,6 +5,7 @@
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def ssh_packet_length(data: 'bytes') -> 'Optional[int]':
+def ssh_packet_length(data: bytes) -> Optional[int]:
     """The octets of the cleartext binary packet ``data`` opens with.
 
     A binary packet (:rfc:`4253#section-6`) opens ``data`` when its
@@ -50,7 +51,7 @@ def ssh_packet_length(data: 'bytes') -> 'Optional[int]':
     return length
 
 
-def ssh_exchange_length(data: 'bytes') -> 'Optional[int]':
+def ssh_exchange_length(data: bytes) -> Optional[int]:
     """The octets of the protocol version exchange ``data`` opens with.
 
     That is the lines before the identification string, and the string itself,
@@ -78,7 +79,7 @@ def ssh_exchange_length(data: 'bytes') -> 'Optional[int]':
     return None
 
 
-def ssh_layer_length(packet: 'dict[str, Any]') -> 'int':
+def ssh_layer_length(packet: dict[str, Any]) -> int:
     """Compute :attr:`SSH.data`'s length.
 
     Args:
@@ -105,11 +106,11 @@ class SSH(Schema):
 
     #: The octets from here on, matched forward, which :attr:`data` takes its
     #: length from.
-    test: 'bytes' = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
+    test: bytes = ForwardMatchField(BytesField(length=lambda pkt: pkt['__length__']))
     #: Packet data, a binary packet or a protocol version exchange.
-    data: 'bytes' = BytesField(length=ssh_layer_length)
+    data: bytes = BytesField(length=ssh_layer_length)
     #: Payload, the octets after :attr:`data`.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, data: bytes, payload: bytes | ProtocolBase | Schema) -> None: ...

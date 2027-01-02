@@ -15,6 +15,7 @@ alone takes, so in the MSTI Flags it is Master; in the CIST Flags of an RST or
 MST BPDU it is Unknown, as :ieee:`802.1D-2004` names it.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -45,7 +46,7 @@ class PortRole(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0x00 <= value <= 0x03'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -55,7 +56,7 @@ class PortRole(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -67,7 +68,7 @@ class PortRole(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

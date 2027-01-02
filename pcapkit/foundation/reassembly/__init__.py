@@ -11,6 +11,8 @@ in :rfc:`791`, :rfc:`815`, :rfc:`6347`, :rfc:`9260`, :rfc:`8260`, :rfc:`9846` an
 handshake messages, SCTP user messages, TLS records and UDP FRAG fragments.
 
 """
+from __future__ import annotations
+
 # Reassembly for DTLS handshake messages
 from pcapkit.foundation.reassembly.dtls.reassembly import DTLS as DTLS_Reassembly
 from pcapkit.foundation.reassembly.ip.reassembly import IP as IP_Reassembly
@@ -70,8 +72,8 @@ class ReassemblyManager(Info):
 
     """
 
-    def __init__(self, dict_: 'Optional[Mapping[str, Optional[ReassemblyBase]] | Iterable[tuple[str, Optional[ReassemblyBase]]]]' = None,  # pylint: disable=line-too-long,super-init-not-called
-                 **kwargs: 'Optional[ReassemblyBase]') -> 'None':
+    def __init__(self, dict_: Optional[Mapping[str, Optional[ReassemblyBase]] | Iterable[tuple[str, Optional[ReassemblyBase]]]] = None,  # pylint: disable=line-too-long,super-init-not-called
+                 **kwargs: Optional[ReassemblyBase]) -> None:
         given = dict(dict_ or (), **kwargs)
         held = {name: reasm for (name, reasm) in given.items() if reasm is not None}
         self.__update__(held)

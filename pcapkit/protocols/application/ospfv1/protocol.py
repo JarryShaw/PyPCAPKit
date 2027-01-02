@@ -40,6 +40,8 @@ authentication of :rfc:`2328#appendix-D.3` is OSPFv2's.
 .. versionadded:: 1.8.1
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ospfv1.authentication import Authentication as Enum_Authentication
@@ -75,7 +77,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
     ##########################################################################
 
     @property
-    def length(self) -> 'Literal[24]':
+    def length(self) -> Literal[24]:
         """Header length of current protocol."""
         return 24
 
@@ -84,7 +86,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["OSPFv1"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["OSPFv1"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -93,7 +95,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
         """
         return ('OSPFv1',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_OSPFv1':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_OSPFv1:
         """Read Open Shortest Path First version 1.
 
         Structure of OSPFv1 header [:rfc:`1131`]:
@@ -165,17 +167,17 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
         return self._decode_next_layer(ospf, -1, length - self.length)
 
     def make(self, *,
-             version: 'int' = 1,
-             type: 'Enum_Packet | int' = Enum_Packet.Hello,
-             packet_length: 'Optional[int]' = None,
-             router_id: 'IPv4Address | str | bytes' = '0.0.0.0',  # nosec: B104
-             area_id: 'IPv4Address | str | bytes' = '0.0.0.0',  # nosec: B104
-             checksum: 'Optional[bytes]' = None,
-             auth_type: 'Enum_Authentication | int' = Enum_Authentication.No_authentication,
-             auth_data: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_OSPFv1':
+             version: int = 1,
+             type: Enum_Packet | int = Enum_Packet.Hello,
+             packet_length: Optional[int] = None,
+             router_id: IPv4Address | str | bytes = '0.0.0.0',  # nosec: B104
+             area_id: IPv4Address | str | bytes = '0.0.0.0',  # nosec: B104
+             checksum: Optional[bytes] = None,
+             auth_type: Enum_Authentication | int = Enum_Authentication.No_authentication,
+             auth_data: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_OSPFv1:
         """Make (construct) packet data.
 
         Args:
@@ -245,7 +247,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
         'len': 'packet_length',
     }
 
-    def __length_hint__(self) -> 'Literal[24]':
+    def __length_hint__(self) -> Literal[24]:
         """Return an estimated length for the object."""
         return 24
 
@@ -254,7 +256,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_OSPFv1') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_OSPFv1) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:

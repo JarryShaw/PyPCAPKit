@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Revocation Trigger Values**,
 which is automatically generating :class:`pcapkit.const.mh.revocation_trigger.RevocationTrigger`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class RevocationTrigger(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/revocation-trigger-values.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -7,6 +7,8 @@
 :mod:`pcapkit.dumpkit.pcapng` holds the PCAP-NG file dumper, :class:`PCAPNGIO`.
 
 """
+from __future__ import annotations
+
 import sys
 from typing import TYPE_CHECKING, cast
 
@@ -64,7 +66,7 @@ class PCAPNGIO(DumperBase):
     """
     if TYPE_CHECKING:
         #: Section context of the output, holding the interfaces written so far.
-        _ctx: 'Context'
+        _ctx: Context
 
     #: Output file :meth:`open` keeps open, or :data:`None` while each call
     #: opens it.
@@ -75,7 +77,7 @@ class PCAPNGIO(DumperBase):
     ##########################################################################
 
     @property
-    def kind(self) -> 'Literal["pcapng"]':
+    def kind(self) -> Literal["pcapng"]:
         """File format of current dumper."""
         return 'pcapng'
 
@@ -83,10 +85,10 @@ class PCAPNGIO(DumperBase):
     # Data models.
     ##########################################################################
 
-    def __init__(self, fname: 'str', *,
-                 protocol: 'Optional[Enum_LinkType | StdlibIntEnum | AenumIntEnum | str | int]' = None,
-                 byteorder: 'Literal["big", "little"]' = sys.byteorder, nanosecond: 'bool' = False,
-                 snaplen: 'int' = 0, **kwargs: 'Any') -> 'None':  # pylint: disable=arguments-differ
+    def __init__(self, fname: str, *,
+                 protocol: Optional[Enum_LinkType | StdlibIntEnum | AenumIntEnum | str | int] = None,
+                 byteorder: Literal["big", "little"] = sys.byteorder, nanosecond: bool = False,
+                 snaplen: int = 0, **kwargs: Any) -> None:  # pylint: disable=arguments-differ
         """Initialise dumper.
 
         Args:
@@ -118,7 +120,7 @@ class PCAPNGIO(DumperBase):
 
         super().__init__(fname)
 
-    def __call__(self, value: 'P_PCAPNG | Data_Frame', *, name: 'object' = None) -> 'PCAPNGIO':  # type: ignore[override]
+    def __call__(self, value: P_PCAPNG | Data_Frame, *, name: object = None) -> PCAPNGIO:  # type: ignore[override]
         """Dump a new frame.
 
         Args:
@@ -147,18 +149,18 @@ class PCAPNGIO(DumperBase):
     # Methods.
     ##########################################################################
 
-    def open(self) -> 'None':
+    def open(self) -> None:
         """Keep the output file open for the calls that follow, until :meth:`close`."""
         if self._handle is None:
             self._handle = open(self._file, 'ab')  # pylint: disable=consider-using-with
 
-    def close(self) -> 'None':
+    def close(self) -> None:
         """Close the file :meth:`open` kept open; later calls open it themselves."""
         file, self._handle = self._handle, None
         if file is not None:
             file.close()
 
-    def write_block(self, value: 'P_PCAPNG | Data_Frame', file: 'IO[bytes]', *, name: 'object') -> 'None':  # type: ignore[override] # pylint: disable=unused-argument,arguments-renamed
+    def write_block(self, value: P_PCAPNG | Data_Frame, file: IO[bytes], *, name: object) -> None:  # type: ignore[override] # pylint: disable=unused-argument,arguments-renamed
         """Call this function to write contents.
 
         Args:
@@ -239,7 +241,7 @@ class PCAPNGIO(DumperBase):
     # Utilities.
     ##########################################################################
 
-    def _dump_header(self) -> 'None':
+    def _dump_header(self) -> None:
         """Initially dump file heads and tails.
 
         The Section Header Block is written in the ``byteorder``
@@ -257,7 +259,7 @@ class PCAPNGIO(DumperBase):
         self._ctx = Context(cast('Data_SectionHeaderBlock', header.info))
 
     @staticmethod
-    def _epb_options(options: 'Any') -> 'Any':
+    def _epb_options(options: Any) -> Any:
         """Options of a packet block, as an EPB holds them.
 
         Args:
@@ -279,7 +281,7 @@ class PCAPNGIO(DumperBase):
             for code, option in options.items(multi=True)
         )
 
-    def _interface_id(self, file: 'IO[bytes]', interface: 'Optional[Data_InterfaceDescriptionBlock]') -> 'int':
+    def _interface_id(self, file: IO[bytes], interface: Optional[Data_InterfaceDescriptionBlock]) -> int:
         """Interface ID of an interface in the output, writing its IDB if new.
 
         Args:

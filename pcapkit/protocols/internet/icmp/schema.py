@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -122,7 +123,7 @@ if TYPE_CHECKING:
         ttl: int
 
 
-def _address_length(pkt: 'dict[str, Any]') -> 'int':
+def _address_length(pkt: dict[str, Any]) -> int:
     """Octets of the address an IP Address Sub-Object's AFI gives (:rfc:`5837#section-4.2`).
 
     Args:
@@ -137,7 +138,7 @@ def _address_length(pkt: 'dict[str, Any]') -> 'int':
     return 4 if afi == 1 else 16 if afi == 2 else 0
 
 
-def _cxtp_address_length(pkt: 'dict[str, Any]') -> 'int':
+def _cxtp_address_length(pkt: dict[str, Any]) -> int:
     """Octets of an address of a CXTP message, as its V flag gives them (:rfc:`4067#section-2.5`).
 
     Args:
@@ -159,18 +160,18 @@ class Extension(Schema):
     """
 
     #: Version and reserved bits.
-    version: 'ExtensionVersion' = BitField(length=2, namespace={
+    version: ExtensionVersion = BitField(length=2, namespace={
         'version': (0, 4),
         'reserved': (4, 12),
     })
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Extension objects, each read by the :class:`ExtensionObject` its
     #: Class-Num registers.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'ExtensionVersion', checksum: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, version: ExtensionVersion, checksum: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 class ExtensionObject(EnumSchema[Enum_ExtensionClass]):
@@ -183,11 +184,11 @@ class ExtensionObject(EnumSchema[Enum_ExtensionClass]):
     __default__ = lambda: UnknownObject
 
     #: Length of the object, in octets, object header included.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Object class.
-    class_num: 'Enum_ExtensionClass' = EnumField(length=1, namespace=Enum_ExtensionClass)
+    class_num: Enum_ExtensionClass = EnumField(length=1, namespace=Enum_ExtensionClass)
     #: Object sub-type.
-    c_type: 'int' = UInt8Field()
+    c_type: int = UInt8Field()
 
 
 @schema_final
@@ -199,10 +200,10 @@ class UnknownObject(ExtensionObject):
     """
 
     #: Object payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -214,7 +215,7 @@ class LabelStackEntry(Schema):
     """
 
     #: Label, Exp, S and TTL.
-    entry: 'LabelStackEntryBits' = BitField(length=4, namespace={
+    entry: LabelStackEntryBits = BitField(length=4, namespace={
         'label': (0, 20),
         'exp': (20, 3),
         's': (23, 1),
@@ -222,7 +223,7 @@ class LabelStackEntry(Schema):
     })
 
     if TYPE_CHECKING:
-        def __init__(self, entry: 'LabelStackEntryBits') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, entry: LabelStackEntryBits) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -234,16 +235,16 @@ class MPLSLabelStackObject(ExtensionObject, code=Enum_ExtensionClass.MPLS_Label_
     """
 
     #: Label stack entries.
-    entries: 'list[LabelStackEntry]' = ListField(
+    entries: list[LabelStackEntry] = ListField(
         length=lambda pkt: pkt['__length__'] // 4 * 4,
         item_type=SchemaField(length=4, schema=LabelStackEntry),
     )
     #: Octets past the last whole entry.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int',  # pylint: disable=super-init-not-called,unused-argument
-                     entries: 'list[LabelStackEntry]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int,  # pylint: disable=super-init-not-called,unused-argument
+                     entries: list[LabelStackEntry], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -259,29 +260,29 @@ class InterfaceInformationObject(ExtensionObject, code=[Enum_ExtensionClass.Inte
     """
 
     #: ifIndex.
-    if_index: 'Optional[int]' = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] & 0x08)
+    if_index: Optional[int] = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] & 0x08)
     #: Address family identifier of the IP Address Sub-Object.
-    afi: 'Optional[int]' = ConditionalField(UInt16Field(), lambda pkt: pkt['c_type'] & 0x04)
+    afi: Optional[int] = ConditionalField(UInt16Field(), lambda pkt: pkt['c_type'] & 0x04)
     #: Reserved octets of the IP Address Sub-Object.
-    afi_reserved: 'Optional[bytes]' = ConditionalField(BytesField(length=2), lambda pkt: pkt['c_type'] & 0x04)
+    afi_reserved: Optional[bytes] = ConditionalField(BytesField(length=2), lambda pkt: pkt['c_type'] & 0x04)
     #: IP address of the IP Address Sub-Object.
-    address: 'Optional[bytes]' = ConditionalField(BytesField(length=_address_length),
+    address: Optional[bytes] = ConditionalField(BytesField(length=_address_length),
                                                   lambda pkt: pkt['c_type'] & 0x04)
     #: Length of the Interface Name Sub-Object.
-    name_length: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] & 0x02)
+    name_length: Optional[int] = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] & 0x02)
     #: Name octets of the Interface Name Sub-Object.
-    name: 'Optional[bytes]' = ConditionalField(BytesField(length=lambda pkt: max(pkt['name_length'] - 1, 0)),
+    name: Optional[bytes] = ConditionalField(BytesField(length=lambda pkt: max(pkt['name_length'] - 1, 0)),
                                                lambda pkt: pkt['c_type'] & 0x02)
     #: MTU.
-    mtu: 'Optional[int]' = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] & 0x01)
+    mtu: Optional[int] = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] & 0x01)
     #: Octets after the pieces present.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', if_index: 'Optional[int]',  # pylint: disable=super-init-not-called,unused-argument
-                     afi: 'Optional[int]', afi_reserved: 'Optional[bytes]', address: 'Optional[bytes]',  # pylint: disable=unused-argument
-                     name_length: 'Optional[int]', name: 'Optional[bytes]', mtu: 'Optional[int]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, if_index: Optional[int],  # pylint: disable=super-init-not-called,unused-argument
+                     afi: Optional[int], afi_reserved: Optional[bytes], address: Optional[bytes],  # pylint: disable=unused-argument
+                     name_length: Optional[int], name: Optional[bytes], mtu: Optional[int],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -295,24 +296,24 @@ class NodeIdentificationObject(ExtensionObject, code=Enum_ExtensionClass.Node_Id
     """
 
     #: Address family identifier of the Node IP Address Sub-Object.
-    afi: 'Optional[int]' = ConditionalField(UInt16Field(), lambda pkt: pkt['c_type'] & 0x04)
+    afi: Optional[int] = ConditionalField(UInt16Field(), lambda pkt: pkt['c_type'] & 0x04)
     #: Reserved octets of the Node IP Address Sub-Object.
-    afi_reserved: 'Optional[bytes]' = ConditionalField(BytesField(length=2), lambda pkt: pkt['c_type'] & 0x04)
+    afi_reserved: Optional[bytes] = ConditionalField(BytesField(length=2), lambda pkt: pkt['c_type'] & 0x04)
     #: IP address of the Node IP Address Sub-Object.
-    address: 'Optional[bytes]' = ConditionalField(BytesField(length=_address_length),
+    address: Optional[bytes] = ConditionalField(BytesField(length=_address_length),
                                                   lambda pkt: pkt['c_type'] & 0x04)
     #: Length of the Node Name Sub-Object.
-    name_length: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] & 0x02)
+    name_length: Optional[int] = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] & 0x02)
     #: Name octets of the Node Name Sub-Object.
-    name: 'Optional[bytes]' = ConditionalField(BytesField(length=lambda pkt: max(pkt['name_length'] - 1, 0)),
+    name: Optional[bytes] = ConditionalField(BytesField(length=lambda pkt: max(pkt['name_length'] - 1, 0)),
                                                lambda pkt: pkt['c_type'] & 0x02)
     #: Octets after the pieces present.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', afi: 'Optional[int]',  # pylint: disable=super-init-not-called,unused-argument
-                     afi_reserved: 'Optional[bytes]', address: 'Optional[bytes]', name_length: 'Optional[int]',  # pylint: disable=unused-argument
-                     name: 'Optional[bytes]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, afi: Optional[int],  # pylint: disable=super-init-not-called,unused-argument
+                     afi_reserved: Optional[bytes], address: Optional[bytes], name_length: Optional[int],  # pylint: disable=unused-argument
+                     name: Optional[bytes], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -327,26 +328,26 @@ class InterfaceIdentificationObject(ExtensionObject, code=Enum_ExtensionClass.In
     """
 
     #: Interface name, with its padding.
-    name: 'Optional[bytes]' = ConditionalField(BytesField(length=lambda pkt: pkt['__length__']),
+    name: Optional[bytes] = ConditionalField(BytesField(length=lambda pkt: pkt['__length__']),
                                                lambda pkt: pkt['c_type'] == 1)
     #: if-index.
-    if_index: 'Optional[int]' = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] == 2)
+    if_index: Optional[int] = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] == 2)
     #: Address family identifier.
-    afi: 'Optional[int]' = ConditionalField(UInt16Field(), lambda pkt: pkt['c_type'] == 3)
+    afi: Optional[int] = ConditionalField(UInt16Field(), lambda pkt: pkt['c_type'] == 3)
     #: Number of significant octets of :attr:`address`.
-    address_length: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] == 3)
+    address_length: Optional[int] = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] == 3)
     #: Reserved.
-    reserved: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] == 3)
+    reserved: Optional[int] = ConditionalField(UInt8Field(), lambda pkt: pkt['c_type'] == 3)
     #: Address, with its padding.
-    address: 'Optional[bytes]' = ConditionalField(BytesField(length=lambda pkt: pkt['__length__']),
+    address: Optional[bytes] = ConditionalField(BytesField(length=lambda pkt: pkt['__length__']),
                                                   lambda pkt: pkt['c_type'] == 3)
     #: Octets past what the C-Type lays out.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', name: 'Optional[bytes]',  # pylint: disable=super-init-not-called,unused-argument
-                     if_index: 'Optional[int]', afi: 'Optional[int]', address_length: 'Optional[int]',  # pylint: disable=unused-argument
-                     reserved: 'Optional[int]', address: 'Optional[bytes]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, name: Optional[bytes],  # pylint: disable=super-init-not-called,unused-argument
+                     if_index: Optional[int], afi: Optional[int], address_length: Optional[int],  # pylint: disable=unused-argument
+                     reserved: Optional[int], address: Optional[bytes], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -358,13 +359,13 @@ class ExtendedInformationObject(ExtensionObject, code=Enum_ExtensionClass.Extend
     """
 
     #: Pointer, of the Pointer sub-type (C-Type 1).
-    pointer: 'Optional[int]' = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] == 1)
+    pointer: Optional[int] = ConditionalField(UInt32Field(), lambda pkt: pkt['c_type'] == 1)
     #: Octets past what the C-Type lays out.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int',  # pylint: disable=super-init-not-called,unused-argument
-                     pointer: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int,  # pylint: disable=super-init-not-called,unused-argument
+                     pointer: Optional[int], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -376,10 +377,10 @@ class ReflectAllObject(ExtensionObject, code=Enum_ExtensionClass.Reflect_All):
     """
 
     #: Object payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 class CARDOption(EnumSchema[Enum_CARDOptionType]):
@@ -392,9 +393,9 @@ class CARDOption(EnumSchema[Enum_CARDOptionType]):
     __default__ = lambda: UnknownCARDOption
 
     #: Option type.
-    type: 'Enum_CARDOptionType' = EnumField(length=1, namespace=Enum_CARDOptionType)
+    type: Enum_CARDOptionType = EnumField(length=1, namespace=Enum_CARDOptionType)
     #: Length of the option, in units of 8 octets, type and length included.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
 
 
 @schema_final
@@ -406,10 +407,10 @@ class UnknownCARDOption(CARDOption):
     """
 
     #: Option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, type: Enum_CARDOptionType, length: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -422,15 +423,15 @@ class CARDSignatureOption(CARDOption, code=Enum_CARDOptionType.CARD_MN_AR_signat
     """
 
     #: Reserved.
-    reserved: 'int' = UInt16Field()
+    reserved: int = UInt16Field()
     #: Key Hash.
-    key_hash: 'bytes' = BytesField(length=16)
+    key_hash: bytes = BytesField(length=16)
     #: Digital Signature, with its padding.
-    signature: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    signature: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', reserved: 'int',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     key_hash: 'bytes', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_CARDOptionType, length: int, reserved: int,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     key_hash: bytes, signature: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -442,7 +443,7 @@ class CARDRequestOption(CARDOption, code=Enum_CARDOptionType.CARD_Request_option
     """
 
     #: Version and flags.
-    flags: 'CARDRequestFlags' = BitField(length=2, namespace={
+    flags: CARDRequestFlags = BitField(length=2, namespace={
         'version': (0, 3),
         'p': (3, 1),
         'c': (4, 1),
@@ -451,13 +452,13 @@ class CARDRequestOption(CARDOption, code=Enum_CARDOptionType.CARD_Request_option
         'reserved': (7, 9),
     })
     #: Sequence number.
-    sequence: 'int' = UInt32Field()
+    sequence: int = UInt32Field()
     #: Sub-options.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', flags: 'CARDRequestFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     sequence: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_CARDOptionType, length: int, flags: CARDRequestFlags,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     sequence: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -469,7 +470,7 @@ class CARDReplyOption(CARDOption, code=Enum_CARDOptionType.CARD_Reply_option):
     """
 
     #: Version and flags.
-    flags: 'CARDReplyFlags' = BitField(length=2, namespace={
+    flags: CARDReplyFlags = BitField(length=2, namespace={
         'version': (0, 3),
         'p': (3, 1),
         'u': (4, 1),
@@ -477,13 +478,13 @@ class CARDReplyOption(CARDOption, code=Enum_CARDOptionType.CARD_Reply_option):
         'reserved': (6, 10),
     })
     #: Sequence number.
-    sequence: 'int' = UInt32Field()
+    sequence: int = UInt32Field()
     #: Sub-options.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', flags: 'CARDReplyFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     sequence: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_CARDOptionType, length: int, flags: CARDReplyFlags,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     sequence: int, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -495,14 +496,14 @@ class CARDSubOption(Schema):
     """
 
     #: Sub-option type.
-    type: 'int' = UInt8Field()
+    type: int = UInt8Field()
     #: Length of the sub-option, in units of 8 octets, type and length included.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Sub-option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, type: int, length: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 class CXTPMessage(EnumSchema[Enum_CXTPMessageType]):
@@ -515,14 +516,14 @@ class CXTPMessage(EnumSchema[Enum_CXTPMessageType]):
     __default__ = lambda: UnknownCXTPMessage
 
     #: Version, message type, V flag and the other bits.
-    header: 'CXTPHeader' = BitField(length=2, namespace={
+    header: CXTPHeader = BitField(length=2, namespace={
         'version': (0, 3),
         'type': (3, 5),
         'v': (8, 1),
         'flags': (9, 7),
     })
     #: Message length, in octets.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
 
 
 @schema_final
@@ -534,10 +535,10 @@ class UnknownCXTPMessage(CXTPMessage):
     """
 
     #: Message body.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, header: 'CXTPHeader', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, header: CXTPHeader, length: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -549,19 +550,19 @@ class CTARMessage(CXTPMessage, code=Enum_CXTPMessageType.CTAR):
     """
 
     #: MN's previous IP address.
-    previous_address: 'bytes' = BytesField(length=_cxtp_address_length)
+    previous_address: bytes = BytesField(length=_cxtp_address_length)
     #: Previous or new AR IP address.
-    ar_address: 'bytes' = BytesField(length=_cxtp_address_length)
+    ar_address: bytes = BytesField(length=_cxtp_address_length)
     #: Sequence number.
-    sequence: 'int' = UInt32Field()
+    sequence: int = UInt32Field()
     #: MN authorization token.
-    token: 'bytes' = BytesField(length=4)
+    token: bytes = BytesField(length=4)
     #: Requested context data blocks.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, header: 'CXTPHeader', length: 'int', previous_address: 'bytes', ar_address: 'bytes',  # pylint: disable=super-init-not-called,unused-argument
-                     sequence: 'int', token: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, header: CXTPHeader, length: int, previous_address: bytes, ar_address: bytes,  # pylint: disable=super-init-not-called,unused-argument
+                     sequence: int, token: bytes, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -573,13 +574,13 @@ class CTAAMessage(CXTPMessage, code=Enum_CXTPMessageType.CTAA):
     """
 
     #: MN's previous IP address.
-    previous_address: 'bytes' = BytesField(length=_cxtp_address_length)
+    previous_address: bytes = BytesField(length=_cxtp_address_length)
     #: FPTs and their status codes.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, header: 'CXTPHeader', length: 'int', previous_address: 'bytes',  # pylint: disable=super-init-not-called,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, header: CXTPHeader, length: int, previous_address: bytes,  # pylint: disable=super-init-not-called,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -591,22 +592,22 @@ class ContextDataBlock(Schema):
     """
 
     #: Feature profile type.
-    fpt: 'int' = UInt16Field()
+    fpt: int = UInt16Field()
     #: Length of the block, in units of 8 octets, its first four octets included.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Presence vector flag and reserved bits.
-    flags: 'ContextDataBlockFlags' = BitField(length=1, namespace={
+    flags: ContextDataBlockFlags = BitField(length=1, namespace={
         'p': (0, 1),
         'reserved': (1, 7),
     })
     #: Presence vector.
-    presence_vector: 'Optional[int]' = ConditionalField(UInt32Field(), lambda pkt: pkt['flags']['p'])
+    presence_vector: Optional[int] = ConditionalField(UInt32Field(), lambda pkt: pkt['flags']['p'])
     #: Context data, with its padding.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, fpt: 'int', length: 'int', flags: 'ContextDataBlockFlags',  # pylint: disable=super-init-not-called,unused-argument
-                     presence_vector: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, fpt: int, length: int, flags: ContextDataBlockFlags,  # pylint: disable=super-init-not-called,unused-argument
+                     presence_vector: Optional[int], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -618,14 +619,14 @@ class ContextStatus(Schema):
     """
 
     #: Feature profile type.
-    fpt: 'int' = UInt16Field()
+    fpt: int = UInt16Field()
     #: Status code.
-    status: 'int' = UInt8Field()
+    status: int = UInt8Field()
     #: Reserved.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, fpt: 'int', status: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, fpt: int, status: int, reserved: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -637,14 +638,14 @@ class RtSolPrMessage(Schema):
     """
 
     #: Reserved.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Options.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, reserved: int, id: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -656,14 +657,14 @@ class PrRtAdvMessage(Schema):
     """
 
     #: Reserved.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Options.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, reserved: int, id: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -675,18 +676,18 @@ class HIMessage(Schema):
     """
 
     #: Flags and reserved bits.
-    flags: 'HIFlags' = BitField(length=1, namespace={
+    flags: HIFlags = BitField(length=1, namespace={
         's': (0, 1),
         'u': (1, 1),
         'reserved': (2, 6),
     })
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Options.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'HIFlags', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, flags: HIFlags, id: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -698,14 +699,14 @@ class HAckMessage(Schema):
     """
 
     #: Reserved.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Options.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, reserved: int, id: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 class FMIPv4Option(EnumSchema[Enum_FMIPv4OptionType]):
@@ -718,9 +719,9 @@ class FMIPv4Option(EnumSchema[Enum_FMIPv4OptionType]):
     __default__ = lambda: UnknownFMIPv4Option
 
     #: Option type.
-    type: 'Enum_FMIPv4OptionType' = EnumField(length=1, namespace=Enum_FMIPv4OptionType)
+    type: Enum_FMIPv4OptionType = EnumField(length=1, namespace=Enum_FMIPv4OptionType)
     #: Length of the option, in units of 8 octets, type and length included.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
 
 
 @schema_final
@@ -732,10 +733,10 @@ class UnknownFMIPv4Option(FMIPv4Option):
     """
 
     #: Option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
 
 
 @schema_final
@@ -747,13 +748,13 @@ class FMIPv4LinkLayerAddressOption(FMIPv4Option, code=Enum_FMIPv4OptionType.Link
     """
 
     #: Option-Code.
-    code: 'Enum_LLACode' = EnumField(length=1, namespace=Enum_LLACode)
+    code: Enum_LLACode = EnumField(length=1, namespace=Enum_LLACode)
     #: Link-layer address, and its padding.
-    lla: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    lla: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_LLACode',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     lla: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, code: Enum_LLACode,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     lla: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -765,15 +766,15 @@ class FMIPv4NewIPv4AddressOption(FMIPv4Option, code=Enum_FMIPv4OptionType.New_IP
     """
 
     #: Option-Code.
-    code: 'Enum_FMIPv4AddressCode' = EnumField(length=1, namespace=Enum_FMIPv4AddressCode)
+    code: Enum_FMIPv4AddressCode = EnumField(length=1, namespace=Enum_FMIPv4AddressCode)
     #: Reserved.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
     #: New IPv4 address.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_FMIPv4AddressCode',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     reserved: 'int', address: 'IPv4Address | bytes | str | int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, code: Enum_FMIPv4AddressCode,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     reserved: int, address: IPv4Address | bytes | str | int) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -786,12 +787,12 @@ class FMIPv4NewRouterPrefixInformationOption(FMIPv4Option,
     """
 
     #: Option-Code.
-    code: 'int' = UInt8Field()
+    code: int = UInt8Field()
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Reserved.
-    reserved: 'int' = UInt32Field()
+    reserved: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'int',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     prefix_length: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, code: int,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     prefix_length: int, reserved: int) -> None: ...  # pylint: disable=unused-argument

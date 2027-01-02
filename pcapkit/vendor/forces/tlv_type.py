@@ -13,6 +13,7 @@ established for the TLV Type, two octets, of a TLV outside an OPER-TLV
 (:rfc:`5810#section-6.2.2`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.forces.message_type import MessageType
 

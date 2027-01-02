@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for NTP control messages"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -47,33 +48,33 @@ class NTPControl(Schema):
     """
 
     #: Leap Indicator, Version Number and Mode.
-    flags: 'Flags' = BitField(length=1, namespace={
+    flags: Flags = BitField(length=1, namespace={
         'li': (0, 2),
         'vn': (2, 3),
         'mode': (5, 3),
     })
     #: Response, Error and More bits and the Opcode.
-    control: 'ControlFlags' = BitField(length=1, namespace={
+    control: ControlFlags = BitField(length=1, namespace={
         'response': (0, 1),
         'error': (1, 1),
         'more': (2, 1),
         'opcode': (3, 5),
     })
     #: Sequence Number.
-    sequence: 'int' = UInt16Field(default=0)
+    sequence: int = UInt16Field(default=0)
     #: Status.
-    status: 'int' = UInt16Field(default=0)
+    status: int = UInt16Field(default=0)
     #: Association ID.
-    association_id: 'int' = UInt16Field(default=0)
+    association_id: int = UInt16Field(default=0)
     #: Offset.
-    offset: 'int' = UInt16Field(default=0)
+    offset: int = UInt16Field(default=0)
     #: Count.
-    count: 'int' = UInt16Field(default=0)
+    count: int = UInt16Field(default=0)
     # NOTE: Not an Extent: the Count covers only the data, not the padding or authenticator (#4323).
     #: The octets after the header to the end of the datagram, holding the data, the
     #: padding and an authenticator.
-    trailer: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    trailer: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'Flags', control: 'ControlFlags', sequence: 'int', status: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     association_id: 'int', offset: 'int', count: 'int', trailer: 'bytes') -> 'None': ...
+        def __init__(self, flags: Flags, control: ControlFlags, sequence: int, status: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     association_id: int, offset: int, count: int, trailer: bytes) -> None: ...

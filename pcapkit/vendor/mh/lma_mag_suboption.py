@@ -8,6 +8,7 @@ This module contains the vendor crawler for **LMA-Controlled MAG Parameters Sub-
 which is automatically generating :class:`pcapkit.const.mh.lma_mag_suboption.LMAControlledMAGSuboption`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class LMAControlledMAGSuboption(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/lma-controlled-mag-parameters-sub-option-type.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

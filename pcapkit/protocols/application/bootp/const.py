@@ -4,6 +4,7 @@
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
 
 __all__ = ['VENDOR_EXTENSIONS']
 

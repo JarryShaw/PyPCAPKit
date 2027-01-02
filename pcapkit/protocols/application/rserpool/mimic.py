@@ -8,6 +8,8 @@ tables for RSerPool, which :func:`~pcapkit.utilities.conformance.engine_verdict`
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 

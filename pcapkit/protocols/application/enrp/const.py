@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 __all__ = ['ENRP_TYPES', 'ENRP_FLAGS', 'ENRP_UPDATE', 'ENRP_TARGET', 'ENRP_LENGTHS', 'ENRP_UPDATE_ACTIONS',
            'ENRP_REJECT']

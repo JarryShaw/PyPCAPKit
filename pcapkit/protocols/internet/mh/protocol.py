@@ -75,6 +75,8 @@ Octets      Bits        Name                    Description
    old paths only as MH's own imports of them.
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import datetime
@@ -614,10 +616,10 @@ _T = TypeVar('_T')
 
 #: The class an option payload is parsed as where :attr:`MH.__selector__` or
 #: :attr:`MH.__multicast__` holds no dissector for its format.
-_RAW: 'ModuleDescriptor[ProtocolBase]' = ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw')
+_RAW: ModuleDescriptor[ProtocolBase] = ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw')
 
 
-def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., _T]]':
+def _reads_fields(where: str) -> Callable[[Callable[..., _T]], Callable[..., _T]]:
     """Have a sub-option maker refuse a field it never reads.
 
     The maker reads the fields of its sub-option's type out of a mapping, which
@@ -634,9 +636,9 @@ def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., 
         which gives the decorated maker the signature it is called with.
 
     """
-    def decorator(func: 'Callable[..., _T]') -> 'Callable[..., _T]':
+    def decorator(func: Callable[..., _T]) -> Callable[..., _T]:
         @functools.wraps(func)
-        def maker(self: 'MH', code: 'Any', option: 'Any' = None, /, **kwargs: 'Any') -> '_T':
+        def maker(self: MH, code: Any, option: Any = None, /, **kwargs: Any) -> _T:
             with self._read_fields(kwargs, types.MethodType(func, self),  # pylint: disable=protected-access
                                    name=f'[{where} {code}]') as fields:
                 return func(self, code, option, fields)
@@ -650,8 +652,8 @@ def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., 
     return decorator
 
 
-def _read_cover(layer: 'MH', octets: 'bytes', schema: 'Schema_MH',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':
+def _read_cover(layer: MH, octets: bytes, schema: Schema_MH,  # pylint: disable=unused-argument
+                context: Context) -> Cover | ChecksumStatus:
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -672,8 +674,8 @@ def _read_cover(layer: 'MH', octets: 'bytes', schema: 'Schema_MH',  # pylint: di
     return Cover(octets, {'length': layer.length})
 
 
-def _make_cover(layer: 'MH', octets: 'bytes', schema: 'Schema_MH',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':
+def _make_cover(layer: MH, octets: bytes, schema: Schema_MH,  # pylint: disable=unused-argument
+                context: Context) -> Optional[Cover]:
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -694,7 +696,7 @@ def _make_cover(layer: 'MH', octets: 'bytes', schema: 'Schema_MH',  # pylint: di
     return Cover(octets[:size], {'prefix': context.prefix(size)})
 
 
-def _octets(value: '_T') -> '_T | bytes':
+def _octets(value: _T) -> _T | bytes:
     """Give padding given as a :obj:`bytearray` or a :class:`memoryview` as :obj:`bytes`.
 
     A padding field packs a :obj:`bytearray` as its octets and a :class:`memoryview`
@@ -768,7 +770,7 @@ class FastBindingAcknowledgmentStatus(EnumLookup, IntEnum):
     Incorrect_interface_identifier_length = 131
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NoReturn':
+    def _missing_(cls, value: int) -> NoReturn:
         """Lookup function used when value is not found.
 
         Args:
@@ -830,7 +832,7 @@ class IPv6AddressPrefixCode(EnumLookup, IntEnum):
     NAR_Prefix = 4
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NoReturn':
+    def _missing_(cls, value: int) -> NoReturn:
         """Lookup function used when value is not found.
 
         Args:
@@ -887,7 +889,7 @@ class LocalizedRoutingStatus(EnumLookup, IntEnum):
     MN_Not_Attached = 129
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NoReturn':
+    def _missing_(cls, value: int) -> NoReturn:
         """Lookup function used when value is not found.
 
         Args:
@@ -940,7 +942,7 @@ class LMAAddressCode(EnumLookup, IntEnum):
     IPv4_LMAA = 2
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NoReturn':
+    def _missing_(cls, value: int) -> NoReturn:
         """Lookup function used when value is not found.
 
         Args:
@@ -1590,12 +1592,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Mobility Header"]':
+    def name(self) -> Literal["Mobility Header"]:
         """Name of current protocol."""
         return 'Mobility Header'
 
     @property
-    def alias(self) -> 'Literal["MH"]':
+    def alias(self) -> Literal["MH"]:
         """Acronym of corresponding protocol.
 
         Spelled out rather than left to
@@ -1614,12 +1616,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return 'MH'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.length
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -1631,7 +1633,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return super().payload
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -1643,7 +1645,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return super().protocol
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -1658,8 +1660,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, version: 'Literal[4, 6]' = 4,  # pylint: disable=arguments-differ,unused-argument
-             extension: bool = False, **kwargs: 'Any') -> 'Data_MH':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, version: Literal[4, 6] = 4,  # pylint: disable=arguments-differ,unused-argument
+             extension: bool = False, **kwargs: Any) -> Data_MH:  # pylint: disable=unused-argument
         """Read Mobility Header.
 
         Structure of MH header [:rfc:`6275`]:
@@ -1727,14 +1729,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return self._decode_next_layer(mh, schema.next, length - mh.length, packet=kwargs.get('packet'))
 
     def make(self, *,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,
-             type: 'Enum_Packet | int' = Enum_Packet.Binding_Refresh_Request,
-             reserved: 'int' = 0,
-             checksum: 'Optional[bytes]' = None,
-             data: 'bytes | Data_MH | Schema_Packet | dict[str, Any]' = b'\x00\x00',  # minimum length
-             payload: 'ProtocolBase | Schema | bytes' = b'',
-             pseudo: 'Optional[IP_Pseudo]' = None,
-             **kwargs: 'Any') -> 'Schema_MH':
+             next: Enum_TransType | int = Enum_TransType.UDP,
+             type: Enum_Packet | int = Enum_Packet.Binding_Refresh_Request,
+             reserved: int = 0,
+             checksum: Optional[bytes] = None,
+             data: bytes | Data_MH | Schema_Packet | dict[str, Any] = b'\x00\x00',  # minimum length
+             payload: ProtocolBase | Schema | bytes = b'',
+             pseudo: Optional[IP_Pseudo] = None,
+             **kwargs: Any) -> Schema_MH:
         """Make (construct) packet data.
 
         Args:
@@ -1828,7 +1830,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return schema
 
     @classmethod
-    def register_message(cls, code: 'Enum_Packet', meth: 'str | tuple[PacketParser, PacketConstructor]') -> 'None':
+    def register_message(cls, code: Enum_Packet, meth: str | tuple[PacketParser, PacketConstructor]) -> None:
         """Register a message parser.
 
         Args:
@@ -1853,7 +1855,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         cls.__message__[code] = meth
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -1878,7 +1880,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         cls.__option__[code] = meth
 
     @classmethod
-    def register_extension(cls, code: 'Enum_CGAExtension', meth: 'str | tuple[ExtensionParser, ExtensionConstructor]') -> 'None':
+    def register_extension(cls, code: Enum_CGAExtension, meth: str | tuple[ExtensionParser, ExtensionConstructor]) -> None:
         """Register a CGA extension parser.
 
         Args:
@@ -1903,8 +1905,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         cls.__extension__[code] = meth
 
     @classmethod
-    def register_selector(cls, code: 'Enum_TrafficSelector',
-                          protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register_selector(cls, code: Enum_TrafficSelector,
+                          protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         """Register the protocol class a traffic selector format is parsed as.
 
         Args:
@@ -1930,8 +1932,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         cls._register_payload(cls.__selector__, code, protocol, f'TS format {code}')
 
     @classmethod
-    def register_multicast(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
-                           option: 'Enum_Option') -> 'None':
+    def register_multicast(cls, code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase], *,
+                           option: Enum_Option) -> None:
         """Register the protocol class a multicast option's payload format is parsed as.
 
         Args:
@@ -1960,7 +1962,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         cls._register_payload(cls.__multicast__, (option, code), protocol, f'option {option} format {code}')
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["MH"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["MH"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -1970,7 +1972,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return ('MH',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -1991,14 +1993,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     }
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      extension: bool = ..., **kwargs: Any) -> None: ...
 
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      extension: bool = False, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -2017,7 +2019,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         # call super __post_init__
         super().__post_init__(file, length, extension=extension, **kwargs)  # type: ignore[arg-type]
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object.
 
         Eight octets: the six fixed ones and the message data that
@@ -2031,7 +2033,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_MH') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_MH) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -2052,7 +2054,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         # NOTE: ``make`` takes the message data whole, which no entry of the table can name (#4407).
         return {**super()._make_data(data), 'data': data}
 
-    def _pad_mh_message(self, data: 'Schema_Packet | bytes') -> 'Schema_Packet | bytes':
+    def _pad_mh_message(self, data: Schema_Packet | bytes) -> Schema_Packet | bytes:
         """Pad an MH message so that the Mobility Header aligns to 8 octets.
 
         Args:
@@ -2115,8 +2117,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         data.options = list(options) + pad_opts
         return data
 
-    def _read_msg_unknown(self, schema: 'Schema_UnknownMessage', *,
-                          header: 'Schema_MH') -> 'Data_UnknownMessage':
+    def _read_msg_unknown(self, schema: Schema_UnknownMessage, *,
+                          header: Schema_MH) -> Data_UnknownMessage:
         """Read unknown MH message type.
 
         Args:
@@ -2137,8 +2139,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_brr(self, schema: 'Schema_BindingRefreshRequestMessage', *,
-                      header: 'Schema_MH') -> 'Data_BindingRefreshRequestMessage':
+    def _read_msg_brr(self, schema: Schema_BindingRefreshRequestMessage, *,
+                      header: Schema_MH) -> Data_BindingRefreshRequestMessage:
         """Read MH binding refresh request (BRR) message type.
 
         Structure of MH Binding Refresh Request Message [:rfc:`6275`]:
@@ -2174,8 +2176,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_hoti(self, schema: 'Schema_HomeTestInitMessage', *,
-                       header: 'Schema_MH') -> 'Data_HomeTestInitMessage':
+    def _read_msg_hoti(self, schema: Schema_HomeTestInitMessage, *,
+                       header: Schema_MH) -> Data_HomeTestInitMessage:
         """Read MH home test initiation (HoTI) message type.
 
         Structure of MH Home Test Initiation Message [:rfc:`6275`]:
@@ -2216,8 +2218,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_coti(self, schema: 'Schema_CareofTestInitMessage', *,
-                       header: 'Schema_MH') -> 'Data_CareofTestInitMessage':
+    def _read_msg_coti(self, schema: Schema_CareofTestInitMessage, *,
+                       header: Schema_MH) -> Data_CareofTestInitMessage:
         """Read MH care-of test initiation (CoTI) message type.
 
         Structure of MH Care-of Test Initiation Message [:rfc:`6275`]:
@@ -2258,8 +2260,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_hot(self, schema: 'Schema_HomeTestMessage', *,
-                      header: 'Schema_MH') -> 'Data_HomeTestMessage':
+    def _read_msg_hot(self, schema: Schema_HomeTestMessage, *,
+                      header: Schema_MH) -> Data_HomeTestMessage:
         """Read MH home test (HoT) message type.
 
         Structure of MH Home Test Message [:rfc:`6275`]:
@@ -2305,8 +2307,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_cot(self, schema: 'Schema_CareofTestMessage', *,
-                      header: 'Schema_MH') -> 'Data_CareofTestMessage':
+    def _read_msg_cot(self, schema: Schema_CareofTestMessage, *,
+                      header: Schema_MH) -> Data_CareofTestMessage:
         """Read MH care-of test (CoT) message type.
 
         Structure of MH Care-of Test Message [:rfc:`6275`]:
@@ -2352,8 +2354,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_bu(self, schema: 'Schema_BindingUpdateMessage', *,
-                     header: 'Schema_MH') -> 'Data_BindingUpdateMessage':
+    def _read_msg_bu(self, schema: Schema_BindingUpdateMessage, *,
+                     header: Schema_MH) -> Data_BindingUpdateMessage:
         """Read MH binding update (BU) message type.
 
         Structure of MH Binding Update Message [:rfc:`6275`]:
@@ -2409,8 +2411,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_ba(self, schema: 'Schema_BindingAcknowledgementMessage', *,
-                     header: 'Schema_MH') -> 'Data_BindingAcknowledgementMessage':
+    def _read_msg_ba(self, schema: Schema_BindingAcknowledgementMessage, *,
+                     header: Schema_MH) -> Data_BindingAcknowledgementMessage:
         """Read MH binding acknowledgement (BA) message type.
 
         Structure of MH Binding Acknowledgement Message [:rfc:`6275`]:
@@ -2462,8 +2464,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_be(self, schema: 'Schema_BindingErrorMessage', *,
-                     header: 'Schema_MH') -> 'Data_BindingErrorMessage':
+    def _read_msg_be(self, schema: Schema_BindingErrorMessage, *,
+                     header: Schema_MH) -> Data_BindingErrorMessage:
         """Read MH binding error (BE) message type.
 
         Structure of MH Binding Error Message [:rfc:`6275`]:
@@ -2508,8 +2510,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_fbu(self, schema: 'Schema_FastBindingUpdateMessage', *,
-                      header: 'Schema_MH') -> 'Data_FastBindingUpdateMessage':
+    def _read_msg_fbu(self, schema: Schema_FastBindingUpdateMessage, *,
+                      header: Schema_MH) -> Data_FastBindingUpdateMessage:
         """Read MH fast binding update (FBU) message type.
 
         Structure of MH Fast Binding Update Message [:rfc:`5568#section-6.2.2`]:
@@ -2561,8 +2563,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_fback(self, schema: 'Schema_FastBindingAcknowledgmentMessage', *,
-                        header: 'Schema_MH') -> 'Data_FastBindingAcknowledgmentMessage':
+    def _read_msg_fback(self, schema: Schema_FastBindingAcknowledgmentMessage, *,
+                        header: Schema_MH) -> Data_FastBindingAcknowledgmentMessage:
         """Read MH fast binding acknowledgment (FBack) message type.
 
         Structure of MH Fast Binding Acknowledgment Message [:rfc:`5568#section-6.2.3`]:
@@ -2626,8 +2628,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_fna(self, schema: 'Schema_FastNeighborAdvertisementMessage', *,
-                      header: 'Schema_MH') -> 'Data_FastNeighborAdvertisementMessage':
+    def _read_msg_fna(self, schema: Schema_FastNeighborAdvertisementMessage, *,
+                      header: Schema_MH) -> Data_FastNeighborAdvertisementMessage:
         """Read MH fast neighbor advertisement (FNA) message type.
 
         Structure of MH Fast Neighbor Advertisement Message [:rfc:`4068#section-6.3.3`]:
@@ -2669,8 +2671,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_emh(self, schema: 'Schema_ExperimentalMessage', *,
-                      header: 'Schema_MH') -> 'Data_ExperimentalMessage':
+    def _read_msg_emh(self, schema: Schema_ExperimentalMessage, *,
+                      header: Schema_MH) -> Data_ExperimentalMessage:
         """Read MH experimental mobility header message type.
 
         Structure of MH Experimental Mobility Header Message [:rfc:`5096#section-3`]:
@@ -2713,8 +2715,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_has(self, schema: 'Schema_HomeAgentSwitchMessage', *,
-                      header: 'Schema_MH') -> 'Data_HomeAgentSwitchMessage':
+    def _read_msg_has(self, schema: Schema_HomeAgentSwitchMessage, *,
+                      header: Schema_MH) -> Data_HomeAgentSwitchMessage:
         """Read MH home agent switch (HAS) message type.
 
         Structure of MH Home Agent Switch Message [:rfc:`5142#section-4`]:
@@ -2786,8 +2788,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data.__update__([('count', schema.count)])
         return data
 
-    def _read_msg_hb(self, schema: 'Schema_HeartbeatMessage', *,
-                     header: 'Schema_MH') -> 'Data_HeartbeatMessage':
+    def _read_msg_hb(self, schema: Schema_HeartbeatMessage, *,
+                     header: Schema_MH) -> Data_HeartbeatMessage:
         """Read MH heartbeat message type.
 
         Structure of MH Heartbeat Message [:rfc:`5847#section-3.3`]:
@@ -2834,8 +2836,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_hi(self, schema: 'Schema_HandoverInitiateMessage', *,
-                     header: 'Schema_MH') -> 'Data_HandoverInitiateMessage':
+    def _read_msg_hi(self, schema: Schema_HandoverInitiateMessage, *,
+                     header: Schema_MH) -> Data_HandoverInitiateMessage:
         """Read MH handover initiate (HI) message type.
 
         Structure of MH Handover Initiate Message [:rfc:`5568#section-6.2.1.1`,
@@ -2885,8 +2887,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_hack(self, schema: 'Schema_HandoverAcknowledgeMessage', *,
-                       header: 'Schema_MH') -> 'Data_HandoverAcknowledgeMessage':
+    def _read_msg_hack(self, schema: Schema_HandoverAcknowledgeMessage, *,
+                       header: Schema_MH) -> Data_HandoverAcknowledgeMessage:
         """Read MH handover acknowledge (HAck) message type.
 
         Structure of MH Handover Acknowledge Message [:rfc:`5568#section-6.2.1.2`,
@@ -2936,8 +2938,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_brm(self, schema: 'Schema_BindingRevocationMessage', *,
-                      header: 'Schema_MH') -> 'Data_BindingRevocationMessage':
+    def _read_msg_brm(self, schema: Schema_BindingRevocationMessage, *,
+                      header: Schema_MH) -> Data_BindingRevocationMessage:
         """Read MH binding revocation (BRM) message type.
 
         Structure of MH Binding Revocation Indication Message
@@ -3008,8 +3010,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_lri(self, schema: 'Schema_LocalizedRoutingInitiationMessage', *,
-                      header: 'Schema_MH') -> 'Data_LocalizedRoutingInitiationMessage':
+    def _read_msg_lri(self, schema: Schema_LocalizedRoutingInitiationMessage, *,
+                      header: Schema_MH) -> Data_LocalizedRoutingInitiationMessage:
         """Read MH localized routing initiation (LRI) message type.
 
         Structure of MH Localized Routing Initiation Message
@@ -3055,8 +3057,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_lra(self, schema: 'Schema_LocalizedRoutingAcknowledgmentMessage', *,
-                      header: 'Schema_MH') -> 'Data_LocalizedRoutingAcknowledgmentMessage':
+    def _read_msg_lra(self, schema: Schema_LocalizedRoutingAcknowledgmentMessage, *,
+                      header: Schema_MH) -> Data_LocalizedRoutingAcknowledgmentMessage:
         """Read MH localized routing acknowledgment (LRA) message type.
 
         Structure of MH Localized Routing Acknowledgment Message
@@ -3113,8 +3115,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_upn(self, schema: 'Schema_UpdateNotificationMessage', *,
-                      header: 'Schema_MH') -> 'Data_UpdateNotificationMessage':
+    def _read_msg_upn(self, schema: Schema_UpdateNotificationMessage, *,
+                      header: Schema_MH) -> Data_UpdateNotificationMessage:
         """Read MH update notification (UPN) message type.
 
         Structure of MH Update Notification Message [:rfc:`7077#section-4.1`]:
@@ -3160,8 +3162,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_upa(self, schema: 'Schema_UpdateNotificationAcknowledgementMessage', *,
-                      header: 'Schema_MH') -> 'Data_UpdateNotificationAcknowledgementMessage':
+    def _read_msg_upa(self, schema: Schema_UpdateNotificationAcknowledgementMessage, *,
+                      header: Schema_MH) -> Data_UpdateNotificationAcknowledgementMessage:
         """Read MH update notification acknowledgement (UPA) message type.
 
         Structure of MH Update Notification Acknowledgement Message
@@ -3202,8 +3204,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_fbm(self, schema: 'Schema_FlowBindingMessage', *,
-                      header: 'Schema_MH') -> 'Data_FlowBindingMessage':
+    def _read_msg_fbm(self, schema: Schema_FlowBindingMessage, *,
+                      header: Schema_MH) -> Data_FlowBindingMessage:
         """Read MH flow binding (FB) message type.
 
         Structure of MH Flow Binding Indication Message
@@ -3268,8 +3270,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_sq(self, schema: 'Schema_SubscriptionQueryMessage', *,
-                     header: 'Schema_MH') -> 'Data_SubscriptionQueryMessage':
+    def _read_msg_sq(self, schema: Schema_SubscriptionQueryMessage, *,
+                     header: Schema_MH) -> Data_SubscriptionQueryMessage:
         """Read MH subscription query (SQ) message type.
 
         Structure of MH Subscription Query Message [:rfc:`7161#section-4.3.1.2`]:
@@ -3311,8 +3313,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_msg_sr(self, schema: 'Schema_SubscriptionResponseMessage', *,
-                     header: 'Schema_MH') -> 'Data_SubscriptionResponseMessage':
+    def _read_msg_sr(self, schema: Schema_SubscriptionResponseMessage, *,
+                     header: Schema_MH) -> Data_SubscriptionResponseMessage:
         """Read MH subscription response (SR) message type.
 
         Structure of MH Subscription Response Message
@@ -3351,8 +3353,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_none(self, schema: 'Schema_UnassignedOption', *,
-                             options: 'Option') -> 'Data_UnassignedOption':
+    def _read_opt_none(self, schema: Schema_UnassignedOption, *,
+                             options: Option) -> Data_UnassignedOption:
         """Read MH unassigned option.
 
         Args:
@@ -3370,8 +3372,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_pad(self, schema: 'Schema_PadOption', *,
-                      options: 'Option') -> 'Data_PadOption':
+    def _read_opt_pad(self, schema: Schema_PadOption, *,
+                      options: Option) -> Data_PadOption:
         """Read MH padding option.
 
         Structure of MH padding option [:rfc:`6275`]:
@@ -3459,8 +3461,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_bra(self, schema: 'Schema_BindingRefreshAdviceOption', *,
-                      options: 'Option') -> 'Data_BindingRefreshAdviceOption':
+    def _read_opt_bra(self, schema: Schema_BindingRefreshAdviceOption, *,
+                      options: Option) -> Data_BindingRefreshAdviceOption:
         """Read MH binding refresh advice option.
 
         Structure of MH Binding Refresh Advice option [:rfc:`6275`]:
@@ -3495,8 +3497,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_aca(self, schema: 'Schema_AlternateCareofAddressOption', *,
-                      options: 'Option') -> 'Data_AlternateCareofAddressOption':
+    def _read_opt_aca(self, schema: Schema_AlternateCareofAddressOption, *,
+                      options: Option) -> Data_AlternateCareofAddressOption:
         """Read MH alternate care-of address option.
 
         Structure of MH Alternate Care-of Address option [:rfc:`6275`]:
@@ -3532,8 +3534,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ni(self, schema: 'Schema_NonceIndicesOption', *,
-                     options: 'Option') -> 'Data_NonceIndicesOption':
+    def _read_opt_ni(self, schema: Schema_NonceIndicesOption, *,
+                     options: Option) -> Data_NonceIndicesOption:
         """Read MH nonce indices option.
 
         Structure of MH Nonce Indices option [:rfc:`6275`]:
@@ -3564,8 +3566,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_bad(self, schema: 'Schema_AuthorizationDataOption', *,
-                      options: 'Option') -> 'Data_AuthorizationDataOption':
+    def _read_opt_bad(self, schema: Schema_AuthorizationDataOption, *,
+                      options: Option) -> Data_AuthorizationDataOption:
         """Read MH binding authorization data option.
 
         Structure of MH Binding Authorization Data option [:rfc:`6275`]:
@@ -3612,8 +3614,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mnp(self, schema: 'Schema_MobileNetworkPrefixOption', *,
-                      options: 'Option') -> 'Data_MobileNetworkPrefixOption':
+    def _read_opt_mnp(self, schema: Schema_MobileNetworkPrefixOption, *,
+                      options: Option) -> Data_MobileNetworkPrefixOption:
         """Read MH mobile network prefix option.
 
         Structure of MH Mobile Network Prefix option [:rfc:`3963`]:
@@ -3653,8 +3655,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_lla(self, schema: 'Schema_LinkLayerAddressOption', *,
-                      options: 'Option') -> 'Data_LinkLayerAddressOption':
+    def _read_opt_lla(self, schema: Schema_LinkLayerAddressOption, *,
+                      options: Option) -> Data_LinkLayerAddressOption:
         """Read MH link-layer address (MH-LLA) option.
 
         Structure of MH Link-Layer Address option [:rfc:`5568`]:
@@ -3697,8 +3699,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mn_id(self, schema: 'Schema_MNIDOption', *,
-                       options: 'Option') -> 'Data_MNIDOption':
+    def _read_opt_mn_id(self, schema: Schema_MNIDOption, *,
+                       options: Option) -> Data_MNIDOption:
         """Read MH mobile node identifier option.
 
         Structure of MH Mobile Node Identifier option [:rfc:`4283`]:
@@ -3729,8 +3731,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_auth(self, schema: 'Schema_AuthOption', *,
-                       options: 'Option') -> 'Data_AuthOption':
+    def _read_opt_auth(self, schema: Schema_AuthOption, *,
+                       options: Option) -> Data_AuthOption:
         """Read MH mobility message authentication option.
 
         Structure of MH Mobility Message Authentication option [:rfc:`4285`]:
@@ -3780,8 +3782,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mesg_id(self, schema: 'Schema_MesgIDOption', *,
-                          options: 'Option') -> 'Data_MesgIDOption':
+    def _read_opt_mesg_id(self, schema: Schema_MesgIDOption, *,
+                          options: Option) -> Data_MesgIDOption:
         """Read MH mobility message replay protection option.
 
         Structure of MH Mobility Message Replay Protection option [:rfc:`4285`]:
@@ -3814,8 +3816,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_cga_pr(self, schema: 'Schema_CGAParametersRequestOption', *,
-                         options: 'Option') -> 'Data_CGAParametersRequestOption':
+    def _read_opt_cga_pr(self, schema: Schema_CGAParametersRequestOption, *,
+                         options: Option) -> Data_CGAParametersRequestOption:
         """Read MH CGA parameters request option.
 
         Structure of MH CGA Parameters Request option [:rfc:`4866`]:
@@ -3842,8 +3844,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_cga_param(self, schema: 'Schema_CGAParametersOption', *,
-                            options: 'Option') -> 'Data_CGAParametersOption':
+    def _read_opt_cga_param(self, schema: Schema_CGAParametersOption, *,
+                            options: Option) -> Data_CGAParametersOption:
         """Read MH CGA parameters option.
 
         Structure of MH CGA Parameters option [:rfc:`4866`]:
@@ -3917,8 +3919,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_signature(self, schema: 'Schema_SignatureOption', *,
-                            options: 'Option') -> 'Data_SignatureOption':
+    def _read_opt_signature(self, schema: Schema_SignatureOption, *,
+                            options: Option) -> Data_SignatureOption:
         """Read MH signature option.
 
         Structure of MH Signature option [:rfc:`4866`]:
@@ -3952,8 +3954,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_phkt(self, schema: 'Schema_PermanentHomeKeygenTokenOption', *,
-                       options: 'Option') -> 'Data_PermanentHomeKeygenTokenOption':
+    def _read_opt_phkt(self, schema: Schema_PermanentHomeKeygenTokenOption, *,
+                       options: Option) -> Data_PermanentHomeKeygenTokenOption:
         """Read MH permanent home keygen token option.
 
         Structure of MH Permanent Home Keygen Token option [:rfc:`4866`]:
@@ -3987,8 +3989,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ct_init(self, schema: 'Schema_CareofTestInitOption', *,
-                          options: 'Option') -> 'Data_CareofTestInitOption':
+    def _read_opt_ct_init(self, schema: Schema_CareofTestInitOption, *,
+                          options: Option) -> Data_CareofTestInitOption:
         """Read MH Care-of Test Init option.
 
         Structure of MH Care-of Test Init option [:rfc:`4866`]:
@@ -4015,8 +4017,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ct(self, schema: 'Schema_CareofTestOption', *,
-                     options: 'Option') -> 'Data_CareofTestOption':
+    def _read_opt_ct(self, schema: Schema_CareofTestOption, *,
+                     options: Option) -> Data_CareofTestOption:
         """Read MH Care-of Test option.
 
         Structure of MH Care-of Test option [:rfc:`4866`]:
@@ -4048,8 +4050,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_dns(self, schema: 'Schema_DNSUpdateOption', *,
-                      options: 'Option') -> 'Data_DNSUpdateOption':
+    def _read_opt_dns(self, schema: Schema_DNSUpdateOption, *,
+                      options: Option) -> Data_DNSUpdateOption:
         """Read MH DNS-UPDATE-TYPE option.
 
         Structure of MH DNS-UPDATE-TYPE option [:rfc:`5026#section-8.1`]:
@@ -4093,8 +4095,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_exp(self, schema: 'Schema_ExperimentalMobilityOption', *,
-                      options: 'Option') -> 'Data_ExperimentalMobilityOption':
+    def _read_opt_exp(self, schema: Schema_ExperimentalMobilityOption, *,
+                      options: Option) -> Data_ExperimentalMobilityOption:
         """Read MH experimental mobility option.
 
         Structure of MH Experimental Mobility option [:rfc:`5096#section-4`]:
@@ -4122,8 +4124,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_vendor(self, schema: 'Schema_VendorSpecificOption', *,
-                         options: 'Option') -> 'Data_VendorSpecificOption':
+    def _read_opt_vendor(self, schema: Schema_VendorSpecificOption, *,
+                         options: Option) -> Data_VendorSpecificOption:
         """Read MH vendor specific mobility option.
 
         Structure of MH Vendor Specific mobility option [:rfc:`5094#section-3`]:
@@ -4163,8 +4165,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_service(self, schema: 'Schema_ServiceSelectionOption', *,
-                          options: 'Option') -> 'Data_ServiceSelectionOption':
+    def _read_opt_service(self, schema: Schema_ServiceSelectionOption, *,
+                          options: Option) -> Data_ServiceSelectionOption:
         """Read MH service selection mobility option.
 
         Structure of MH Service Selection mobility option [:rfc:`5149#section-3`]:
@@ -4202,8 +4204,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_badf(self, schema: 'Schema_BADFOption', *,
-                       options: 'Option') -> 'Data_BADFOption':
+    def _read_opt_badf(self, schema: Schema_BADFOption, *,
+                       options: Option) -> Data_BADFOption:
         """Read MH binding authorization data for FMIPv6 (BADF) option.
 
         Structure of MH Binding Authorization Data for FMIPv6 option
@@ -4257,8 +4259,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_hnp(self, schema: 'Schema_HomeNetworkPrefixOption', *,
-                      options: 'Option') -> 'Data_HomeNetworkPrefixOption':
+    def _read_opt_hnp(self, schema: Schema_HomeNetworkPrefixOption, *,
+                      options: Option) -> Data_HomeNetworkPrefixOption:
         """Read MH home network prefix option.
 
         Structure of MH Home Network Prefix option [:rfc:`5213#section-8.3`]:
@@ -4298,8 +4300,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_hi(self, schema: 'Schema_HandoffIndicatorOption', *,
-                     options: 'Option') -> 'Data_HandoffIndicatorOption':
+    def _read_opt_hi(self, schema: Schema_HandoffIndicatorOption, *,
+                     options: Option) -> Data_HandoffIndicatorOption:
         """Read MH handoff indicator option.
 
         Structure of MH Handoff Indicator option [:rfc:`5213#section-8.4`]:
@@ -4328,8 +4330,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_att(self, schema: 'Schema_AccessTechnologyTypeOption', *,
-                      options: 'Option') -> 'Data_AccessTechnologyTypeOption':
+    def _read_opt_att(self, schema: Schema_AccessTechnologyTypeOption, *,
+                      options: Option) -> Data_AccessTechnologyTypeOption:
         """Read MH access technology type option.
 
         Structure of MH Access Technology Type option [:rfc:`5213#section-8.5`]:
@@ -4364,8 +4366,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mn_lli(self, schema: 'Schema_MNLLIdentifierOption', *,
-                         options: 'Option') -> 'Data_MNLLIdentifierOption':
+    def _read_opt_mn_lli(self, schema: Schema_MNLLIdentifierOption, *,
+                         options: Option) -> Data_MNLLIdentifierOption:
         """Read MH mobile node link-layer identifier option.
 
         Structure of MH Mobile Node Link-layer Identifier option
@@ -4407,8 +4409,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_lla_addr(self, schema: 'Schema_LinkLocalAddressOption', *,
-                           options: 'Option') -> 'Data_LinkLocalAddressOption':
+    def _read_opt_lla_addr(self, schema: Schema_LinkLocalAddressOption, *,
+                           options: Option) -> Data_LinkLocalAddressOption:
         """Read MH link-local address option.
 
         Structure of MH Link-local Address option [:rfc:`5213#section-8.7`]:
@@ -4450,8 +4452,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_timestamp(self, schema: 'Schema_TimestampOption', *,
-                            options: 'Option') -> 'Data_TimestampOption':
+    def _read_opt_timestamp(self, schema: Schema_TimestampOption, *,
+                            options: Option) -> Data_TimestampOption:
         """Read MH timestamp option.
 
         Structure of MH Timestamp option [:rfc:`5213#section-8.8`]:
@@ -4506,8 +4508,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_restart(self, schema: 'Schema_RestartCounterOption', *,
-                          options: 'Option') -> 'Data_RestartCounterOption':
+    def _read_opt_restart(self, schema: Schema_RestartCounterOption, *,
+                          options: Option) -> Data_RestartCounterOption:
         """Read MH restart counter option.
 
         Structure of MH Restart Counter option [:rfc:`5847#section-3.4`]:
@@ -4543,8 +4545,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv4_hoa(self, schema: 'Schema_IPv4HomeAddressOption', *,
-                           options: 'Option') -> 'Data_IPv4HomeAddressOption':
+    def _read_opt_ipv4_hoa(self, schema: Schema_IPv4HomeAddressOption, *,
+                           options: Option) -> Data_IPv4HomeAddressOption:
         """Read MH IPv4 home address option.
 
         Structure of MH IPv4 Home Address option [:rfc:`5555#section-3.1.1`]:
@@ -4598,8 +4600,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv4_ack(self, schema: 'Schema_IPv4AddressAcknowledgementOption', *,
-                           options: 'Option') -> 'Data_IPv4AddressAcknowledgementOption':
+    def _read_opt_ipv4_ack(self, schema: Schema_IPv4AddressAcknowledgementOption, *,
+                           options: Option) -> Data_IPv4AddressAcknowledgementOption:
         """Read MH IPv4 address acknowledgement option.
 
         Structure of MH IPv4 Address Acknowledgement option
@@ -4643,8 +4645,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_nat(self, schema: 'Schema_NATDetectionOption', *,
-                      options: 'Option') -> 'Data_NATDetectionOption':
+    def _read_opt_nat(self, schema: Schema_NATDetectionOption, *,
+                      options: Option) -> Data_NATDetectionOption:
         """Read MH NAT detection option.
 
         Structure of MH NAT Detection option [:rfc:`5555#section-3.2.2`]:
@@ -4682,8 +4684,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv4_coa(self, schema: 'Schema_IPv4CareofAddressOption', *,
-                           options: 'Option') -> 'Data_IPv4CareofAddressOption':
+    def _read_opt_ipv4_coa(self, schema: Schema_IPv4CareofAddressOption, *,
+                           options: Option) -> Data_IPv4CareofAddressOption:
         """Read MH IPv4 care-of address option.
 
         Structure of MH IPv4 Care-of Address option [:rfc:`5555#section-3.1.2`]:
@@ -4719,8 +4721,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_gre(self, schema: 'Schema_GREKeyOption', *,
-                      options: 'Option') -> 'Data_GREKeyOption':
+    def _read_opt_gre(self, schema: Schema_GREKeyOption, *,
+                      options: Option) -> Data_GREKeyOption:
         """Read MH GRE key option.
 
         Structure of MH GRE Key option [:rfc:`5845#section-6.1`]:
@@ -4757,8 +4759,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv6_ap(self, schema: 'Schema_IPv6AddressPrefixOption', *,
-                          options: 'Option') -> 'Data_IPv6AddressPrefixOption':
+    def _read_opt_ipv6_ap(self, schema: Schema_IPv6AddressPrefixOption, *,
+                          options: Option) -> Data_IPv6AddressPrefixOption:
         """Read MH mobility header IPv6 address/prefix option.
 
         Structure of MH Mobility Header IPv6 Address/Prefix option
@@ -4823,8 +4825,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_bid(self, schema: 'Schema_BindingIdentifierOption', *,
-                      options: 'Option') -> 'Data_BindingIdentifierOption':
+    def _read_opt_bid(self, schema: Schema_BindingIdentifierOption, *,
+                      options: Option) -> Data_BindingIdentifierOption:
         """Read MH binding identifier (BID) option.
 
         Structure of MH Binding Identifier option [:rfc:`5648#section-4.3`, as
@@ -4877,8 +4879,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv4_hoa_req(self, schema: 'Schema_IPv4HomeAddressRequestOption', *,
-                               options: 'Option') -> 'Data_IPv4HomeAddressRequestOption':
+    def _read_opt_ipv4_hoa_req(self, schema: Schema_IPv4HomeAddressRequestOption, *,
+                               options: Option) -> Data_IPv4HomeAddressRequestOption:
         """Read MH IPv4 home address request option.
 
         Structure of MH IPv4 Home Address Request option
@@ -4916,8 +4918,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv4_hoa_rep(self, schema: 'Schema_IPv4HomeAddressReplyOption', *,
-                               options: 'Option') -> 'Data_IPv4HomeAddressReplyOption':
+    def _read_opt_ipv4_hoa_rep(self, schema: Schema_IPv4HomeAddressReplyOption, *,
+                               options: Option) -> Data_IPv4HomeAddressReplyOption:
         """Read MH IPv4 home address reply option.
 
         Structure of MH IPv4 Home Address Reply option [:rfc:`5844#section-3.3.2`]:
@@ -4956,8 +4958,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv4_router(self, schema: 'Schema_IPv4DefaultRouterAddressOption', *,
-                              options: 'Option') -> 'Data_IPv4DefaultRouterAddressOption':
+    def _read_opt_ipv4_router(self, schema: Schema_IPv4DefaultRouterAddressOption, *,
+                              options: Option) -> Data_IPv4DefaultRouterAddressOption:
         """Read MH IPv4 default-router address option.
 
         Structure of MH IPv4 Default-Router Address option
@@ -4989,8 +4991,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ipv4_dhcp(self, schema: 'Schema_IPv4DHCPSupportModeOption', *,
-                            options: 'Option') -> 'Data_IPv4DHCPSupportModeOption':
+    def _read_opt_ipv4_dhcp(self, schema: Schema_IPv4DHCPSupportModeOption, *,
+                            options: Option) -> Data_IPv4DHCPSupportModeOption:
         """Read MH IPv4 DHCP support mode option.
 
         Structure of MH IPv4 DHCP Support Mode option [:rfc:`5844#section-3.3.4`]:
@@ -5024,8 +5026,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_cr(self, schema: 'Schema_ContextRequestOption', *,
-                     options: 'Option') -> 'Data_ContextRequestOption':
+    def _read_opt_cr(self, schema: Schema_ContextRequestOption, *,
+                     options: Option) -> Data_ContextRequestOption:
         """Read MH context request option.
 
         Structure of MH Context Request option [:rfc:`5949#section-6.2.1`]:
@@ -5086,8 +5088,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_lmaa(self, schema: 'Schema_LMAAddressOption', *,
-                       options: 'Option') -> 'Data_LMAAddressOption':
+    def _read_opt_lmaa(self, schema: Schema_LMAAddressOption, *,
+                       options: Option) -> Data_LMAAddressOption:
         """Read MH local mobility anchor address option.
 
         Structure of MH Local Mobility Anchor Address option
@@ -5137,8 +5139,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mn_lla_iid(self, schema: 'Schema_MNLLAIIDOption', *,
-                             options: 'Option') -> 'Data_MNLLAIIDOption':
+    def _read_opt_mn_lla_iid(self, schema: Schema_MNLLAIIDOption, *,
+                             options: Option) -> Data_MNLLAIIDOption:
         """Read MH mobile node link-local address interface identifier option.
 
         Structure of MH Mobile Node Link-local Address Interface Identifier option
@@ -5172,8 +5174,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_transient(self, schema: 'Schema_TransientBindingOption', *,
-                            options: 'Option') -> 'Data_TransientBindingOption':
+    def _read_opt_transient(self, schema: Schema_TransientBindingOption, *,
+                            options: Option) -> Data_TransientBindingOption:
         """Read MH transient binding option.
 
         Structure of MH Transient Binding option [:rfc:`6058#section-5.1`]:
@@ -5209,8 +5211,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_fs(self, schema: 'Schema_FlowSummaryOption', *,
-                     options: 'Option') -> 'Data_FlowSummaryOption':
+    def _read_opt_fs(self, schema: Schema_FlowSummaryOption, *,
+                     options: Option) -> Data_FlowSummaryOption:
         """Read MH flow summary mobility option.
 
         Structure of MH Flow Summary mobility option [:rfc:`6089#section-4.2.2`]:
@@ -5247,8 +5249,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_fid(self, schema: 'Schema_FlowIdentificationOption', *,
-                      options: 'Option') -> 'Data_FlowIdentificationOption':
+    def _read_opt_fid(self, schema: Schema_FlowIdentificationOption, *,
+                      options: Option) -> Data_FlowIdentificationOption:
         """Read MH flow identification mobility option.
 
         Structure of MH Flow Identification mobility option
@@ -5291,8 +5293,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_rc(self, schema: 'Schema_RedirectCapabilityOption', *,
-                     options: 'Option') -> 'Data_RedirectCapabilityOption':
+    def _read_opt_rc(self, schema: Schema_RedirectCapabilityOption, *,
+                     options: Option) -> Data_RedirectCapabilityOption:
         """Read MH redirect-capability mobility option.
 
         Structure of MH Redirect-Capability mobility option
@@ -5321,8 +5323,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_redirect(self, schema: 'Schema_RedirectOption', *,
-                           options: 'Option') -> 'Data_RedirectOption':
+    def _read_opt_redirect(self, schema: Schema_RedirectOption, *,
+                           options: Option) -> Data_RedirectOption:
         """Read MH redirect mobility option.
 
         Structure of MH Redirect mobility option [:rfc:`6463#section-4.2`]:
@@ -5380,8 +5382,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_load(self, schema: 'Schema_LoadInformationOption', *,
-                       options: 'Option') -> 'Data_LoadInformationOption':
+    def _read_opt_load(self, schema: Schema_LoadInformationOption, *,
+                       options: Option) -> Data_LoadInformationOption:
         """Read MH load information mobility option.
 
         Structure of MH Load Information mobility option [:rfc:`6463#section-4.3`]:
@@ -5426,8 +5428,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_alt_ipv4_coa(self, schema: 'Schema_AlternateIPv4CareofAddressOption', *,
-                               options: 'Option') -> 'Data_AlternateIPv4CareofAddressOption':
+    def _read_opt_alt_ipv4_coa(self, schema: Schema_AlternateIPv4CareofAddressOption, *,
+                               options: Option) -> Data_AlternateIPv4CareofAddressOption:
         """Read MH alternate IPv4 care-of address option.
 
         Structure of MH Alternate IPv4 Care-of Address option
@@ -5457,8 +5459,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mn_group(self, schema: 'Schema_MNGroupIdentifierOption', *,
-                           options: 'Option') -> 'Data_MNGroupIdentifierOption':
+    def _read_opt_mn_group(self, schema: Schema_MNGroupIdentifierOption, *,
+                           options: Option) -> Data_MNGroupIdentifierOption:
         """Read MH mobile node group identifier option.
 
         Structure of MH Mobile Node Group Identifier option
@@ -5491,8 +5493,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mag_addr(self, schema: 'Schema_MAGIPv6AddressOption', *,
-                           options: 'Option') -> 'Data_MAGIPv6AddressOption':
+    def _read_opt_mag_addr(self, schema: Schema_MAGIPv6AddressOption, *,
+                           options: Option) -> Data_MAGIPv6AddressOption:
         """Read MH MAG IPv6 address option.
 
         Structure of MH MAG IPv6 Address option [:rfc:`6705#section-11.1`]:
@@ -5535,8 +5537,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ani(self, schema: 'Schema_AccessNetworkIdentifierOption', *,
-                      options: 'Option') -> 'Data_AccessNetworkIdentifierOption':
+    def _read_opt_ani(self, schema: Schema_AccessNetworkIdentifierOption, *,
+                      options: Option) -> Data_AccessNetworkIdentifierOption:
         """Read MH access network identifier option.
 
         Structure of MH Access Network Identifier option [:rfc:`6757#section-3`]:
@@ -5577,8 +5579,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_offload(self, schema: 'Schema_IPv4TrafficOffloadSelectorOption', *,
-                          options: 'Option') -> 'Data_IPv4TrafficOffloadSelectorOption':
+    def _read_opt_offload(self, schema: Schema_IPv4TrafficOffloadSelectorOption, *,
+                          options: Option) -> Data_IPv4TrafficOffloadSelectorOption:
         """Read MH IPv4 traffic offload selector option.
 
         Structure of MH IPv4 Traffic Offload Selector option
@@ -5620,8 +5622,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mcast_sel(self, schema: 'Schema_DynamicIPMulticastSelectorOption', *,
-                            options: 'Option') -> 'Data_DynamicIPMulticastSelectorOption':
+    def _read_opt_mcast_sel(self, schema: Schema_DynamicIPMulticastSelectorOption, *,
+                            options: Option) -> Data_DynamicIPMulticastSelectorOption:
         """Read MH dynamic IP multicast selector option.
 
         Structure of MH Dynamic IP Multicast Selector option
@@ -5677,8 +5679,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_dmnp(self, schema: 'Schema_DelegatedMNPOption', *,
-                       options: 'Option') -> 'Data_DelegatedMNPOption':
+    def _read_opt_dmnp(self, schema: Schema_DelegatedMNPOption, *,
+                       options: Option) -> Data_DelegatedMNPOption:
         """Read MH delegated mobile network prefix option.
 
         Structure of MH Delegated Mobile Network Prefix option
@@ -5728,8 +5730,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ams4(self, schema: 'Schema_ActiveMulticastSubscriptionIPv4Option', *,
-                       options: 'Option') -> 'Data_ActiveMulticastSubscriptionIPv4Option':
+    def _read_opt_ams4(self, schema: Schema_ActiveMulticastSubscriptionIPv4Option, *,
+                       options: Option) -> Data_ActiveMulticastSubscriptionIPv4Option:
         """Read MH active multicast subscription IPv4 option.
 
         Structure of MH Active Multicast Subscription IPv4 option
@@ -5772,8 +5774,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_ams6(self, schema: 'Schema_ActiveMulticastSubscriptionIPv6Option', *,
-                       options: 'Option') -> 'Data_ActiveMulticastSubscriptionIPv6Option':
+    def _read_opt_ams6(self, schema: Schema_ActiveMulticastSubscriptionIPv6Option, *,
+                       options: Option) -> Data_ActiveMulticastSubscriptionIPv6Option:
         """Read MH active multicast subscription IPv6 option.
 
         Structure of MH Active Multicast Subscription IPv6 option
@@ -5815,8 +5817,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_qos(self, schema: 'Schema_QualityOfServiceOption', *,
-                      options: 'Option') -> 'Data_QualityOfServiceOption':
+    def _read_opt_qos(self, schema: Schema_QualityOfServiceOption, *,
+                      options: Option) -> Data_QualityOfServiceOption:
         """Read MH quality-of-service option.
 
         Structure of MH Quality-of-Service option [:rfc:`7222#section-4.1`]:
@@ -5864,8 +5866,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_lma_up(self, schema: 'Schema_LMAUserPlaneAddressOption', *,
-                         options: 'Option') -> 'Data_LMAUserPlaneAddressOption':
+    def _read_opt_lma_up(self, schema: Schema_LMAUserPlaneAddressOption, *,
+                         options: Option) -> Data_LMAUserPlaneAddressOption:
         """Read MH LMA user-plane address option.
 
         Structure of MH LMA User-Plane Address option [:rfc:`7389#section-4`]:
@@ -5913,8 +5915,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mcast(self, schema: 'Schema_MulticastMobilityOption', *,
-                        options: 'Option') -> 'Data_MulticastMobilityOption':
+    def _read_opt_mcast(self, schema: Schema_MulticastMobilityOption, *,
+                        options: Option) -> Data_MulticastMobilityOption:
         """Read MH multicast mobility option.
 
         Structure of MH Multicast Mobility option [:rfc:`7411#section-5.3`]:
@@ -5961,8 +5963,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mcast_ack(self, schema: 'Schema_MulticastAcknowledgementOption', *,
-                            options: 'Option') -> 'Data_MulticastAcknowledgementOption':
+    def _read_opt_mcast_ack(self, schema: Schema_MulticastAcknowledgementOption, *,
+                            options: Option) -> Data_MulticastAcknowledgementOption:
         """Read MH multicast acknowledgement option.
 
         Structure of MH Multicast Acknowledgement option [:rfc:`7411#section-5.4`]:
@@ -6002,8 +6004,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_lcmp(self, schema: 'Schema_LMAControlledMAGParametersOption', *,
-                       options: 'Option') -> 'Data_LMAControlledMAGParametersOption':
+    def _read_opt_lcmp(self, schema: Schema_LMAControlledMAGParametersOption, *,
+                       options: Option) -> Data_LMAControlledMAGParametersOption:
         """Read MH LMA-controlled MAG parameters option.
 
         Structure of MH LMA-Controlled MAG Parameters option
@@ -6043,8 +6045,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mag_mp(self, schema: 'Schema_MAGMultipathBindingOption', *,
-                         options: 'Option') -> 'Data_MAGMultipathBindingOption':
+    def _read_opt_mag_mp(self, schema: Schema_MAGMultipathBindingOption, *,
+                         options: Option) -> Data_MAGMultipathBindingOption:
         """Read MH MAG multipath binding option.
 
         Structure of MH MAG Multipath Binding option [:rfc:`8278#section-4.1`]:
@@ -6097,8 +6099,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_mag_id(self, schema: 'Schema_MAGIdentifierOption', *,
-                         options: 'Option') -> 'Data_MAGIdentifierOption':
+    def _read_opt_mag_id(self, schema: Schema_MAGIdentifierOption, *,
+                         options: Option) -> Data_MAGIdentifierOption:
         """Read MH MAG identifier option.
 
         Structure of MH MAG Identifier option [:rfc:`8278#section-4.2`]:
@@ -6136,8 +6138,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_anchored(self, schema: 'Schema_AnchoredPrefixOption', *,
-                           options: 'Option') -> 'Data_AnchoredPrefixOption':
+    def _read_opt_anchored(self, schema: Schema_AnchoredPrefixOption, *,
+                           options: Option) -> Data_AnchoredPrefixOption:
         """Read MH anchored prefix option.
 
         Structure of MH Anchored Prefix option [:rfc:`8885#section-4.3`]:
@@ -6183,8 +6185,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_local_prefix(self, schema: 'Schema_LocalPrefixOption', *,
-                               options: 'Option') -> 'Data_LocalPrefixOption':
+    def _read_opt_local_prefix(self, schema: Schema_LocalPrefixOption, *,
+                               options: Option) -> Data_LocalPrefixOption:
         """Read MH local prefix option.
 
         Structure of MH Local Prefix option [:rfc:`8885#section-4.4`]:
@@ -6230,8 +6232,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_prev_maar(self, schema: 'Schema_PreviousMAAROption', *,
-                            options: 'Option') -> 'Data_PreviousMAAROption':
+    def _read_opt_prev_maar(self, schema: Schema_PreviousMAAROption, *,
+                            options: Option) -> Data_PreviousMAAROption:
         """Read MH previous MAAR option.
 
         Structure of MH Previous MAAR option [:rfc:`8885#section-4.5`]:
@@ -6291,8 +6293,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_serv_maar(self, schema: 'Schema_ServingMAAROption', *,
-                            options: 'Option') -> 'Data_ServingMAAROption':
+    def _read_opt_serv_maar(self, schema: Schema_ServingMAAROption, *,
+                            options: Option) -> Data_ServingMAAROption:
         """Read MH serving MAAR option.
 
         Structure of MH Serving MAAR option [:rfc:`8885#section-4.6`]:
@@ -6333,8 +6335,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_dlif_lla(self, schema: 'Schema_DLIFLinkLocalAddressOption', *,
-                           options: 'Option') -> 'Data_DLIFLinkLocalAddressOption':
+    def _read_opt_dlif_lla(self, schema: Schema_DLIFLinkLocalAddressOption, *,
+                           options: Option) -> Data_DLIFLinkLocalAddressOption:
         """Read MH DLIF link-local address option.
 
         Structure of MH DLIF Link-Local Address option [:rfc:`8885#section-4.7`]:
@@ -6370,8 +6372,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_opt_dlif_lladdr(self, schema: 'Schema_DLIFLinkLayerAddressOption', *,
-                              options: 'Option') -> 'Data_DLIFLinkLayerAddressOption':
+    def _read_opt_dlif_lladdr(self, schema: Schema_DLIFLinkLayerAddressOption, *,
+                              options: Option) -> Data_DLIFLinkLayerAddressOption:
         """Read MH DLIF link-layer address option.
 
         Structure of MH DLIF Link-Layer Address option [:rfc:`8885#section-4.8`]:
@@ -6411,8 +6413,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
         return data
 
-    def _read_ext_none(self, schema: 'Schema_UnknownExtension', *,
-                       extensions: 'Extension') -> 'Data_UnknownExtension':
+    def _read_ext_none(self, schema: Schema_UnknownExtension, *,
+                       extensions: Extension) -> Data_UnknownExtension:
         """Read unknown CGA extension.
 
         Args:
@@ -6425,8 +6427,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return read_unknown_extension(schema)
 
-    def _read_ext_multiprefix(self, schema: 'Schema_MultiPrefixExtension', *,
-                                extensions: 'Extension') -> 'Data_MultiPrefixExtension':
+    def _read_ext_multiprefix(self, schema: Schema_MultiPrefixExtension, *,
+                                extensions: Extension) -> Data_MultiPrefixExtension:
         """Read multi-prefix CGA extension.
 
         Structure of Multi-Prefix CGA extension [:rfc:`5535`]:
@@ -6467,8 +6469,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return read_multiprefix_extension(schema)
 
-    def _read_ext_exp(self, schema: 'Schema_ExperimentalExtension', *,
-                      extensions: 'Extension') -> 'Data_ExperimentalExtension':
+    def _read_ext_exp(self, schema: Schema_ExperimentalExtension, *,
+                      extensions: Extension) -> Data_ExperimentalExtension:
         """Read experimental CGA extension.
 
         Structure of an experimental CGA extension [:rfc:`4581#section-2`,
@@ -6506,9 +6508,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return read_experimental_extension(schema)
 
-    def _make_msg_unknown(self, message: 'Optional[Data_UnknownMessage]' = None, *,
-                          data: 'bytes' = b'',
-                          **kwargs: 'Any') -> 'Schema_UnknownMessage':
+    def _make_msg_unknown(self, message: Optional[Data_UnknownMessage] = None, *,
+                          data: bytes = b'',
+                          **kwargs: Any) -> Schema_UnknownMessage:
         """Make MH unknown message type.
 
         Args:
@@ -6527,10 +6529,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_msg_brr(self, message: 'Optional[Data_BindingRefreshRequestMessage]' = None, *,
-                      msg_reserved: 'int' = 0,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      **kwargs: 'Any') -> 'Schema_BindingRefreshRequestMessage':
+    def _make_msg_brr(self, message: Optional[Data_BindingRefreshRequestMessage] = None, *,
+                      msg_reserved: int = 0,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      **kwargs: Any) -> Schema_BindingRefreshRequestMessage:
         """Make MH binding refresh request (BRR) message type.
 
         Args:
@@ -6557,11 +6559,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_hoti(self, message: 'Optional[Data_HomeTestInitMessage]' = None, *,
-                       cookie: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-                       options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                       msg_reserved: 'bytes' = b'\x00\x00',
-                       **kwargs: 'Any') -> 'Schema_HomeTestInitMessage':
+    def _make_msg_hoti(self, message: Optional[Data_HomeTestInitMessage] = None, *,
+                       cookie: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+                       options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                       msg_reserved: bytes = b'\x00\x00',
+                       **kwargs: Any) -> Schema_HomeTestInitMessage:
         """Make MH home test init (HoTI) message type.
 
         Args:
@@ -6593,11 +6595,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_coti(self, message: 'Optional[Data_CareofTestInitMessage]' = None, *,
-                       cookie: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-                       options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                       msg_reserved: 'bytes' = b'\x00\x00',
-                       **kwargs: 'Any') -> 'Schema_CareofTestInitMessage':
+    def _make_msg_coti(self, message: Optional[Data_CareofTestInitMessage] = None, *,
+                       cookie: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+                       options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                       msg_reserved: bytes = b'\x00\x00',
+                       **kwargs: Any) -> Schema_CareofTestInitMessage:
         """Make MH care-of test init (CoTI) message type.
 
         Args:
@@ -6629,12 +6631,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_hot(self, message: 'Optional[Data_HomeTestMessage]' = None, *,
-                      nonce_index: 'int' = 0,
-                      cookie: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-                      token: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      **kwargs: 'Any') -> 'Schema_HomeTestMessage':
+    def _make_msg_hot(self, message: Optional[Data_HomeTestMessage] = None, *,
+                      nonce_index: int = 0,
+                      cookie: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+                      token: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      **kwargs: Any) -> Schema_HomeTestMessage:
         """Make MH home test (HoT) message type.
 
         Args:
@@ -6668,12 +6670,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_cot(self, message: 'Optional[Data_CareofTestMessage]' = None, *,
-                      nonce_index: 'int' = 0,
-                      cookie: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-                      token: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      **kwargs: 'Any') -> 'Schema_CareofTestMessage':
+    def _make_msg_cot(self, message: Optional[Data_CareofTestMessage] = None, *,
+                      nonce_index: int = 0,
+                      cookie: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+                      token: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      **kwargs: Any) -> Schema_CareofTestMessage:
         """Make MH care-of test (CoT) message type.
 
         Args:
@@ -6707,24 +6709,24 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_bu(self, message: 'Optional[Data_BindingUpdateMessage]' = None, *,
-                     seq: 'int' = 0,
-                     ack: 'bool' = False,
-                     home: 'bool' = False,
-                     lla_compat: 'bool' = False,
-                     key_mngt: 'bool' = False,
-                     map_reg: 'bool' = False,
-                     mobile_router: 'bool' = False,
-                     proxy_reg: 'bool' = False,
-                     udp_encap: 'bool' = False,
-                     tlv_format: 'bool' = False,
-                     bulk_binding: 'bool' = False,
-                     multicast: 'bool' = False,
-                     dmm: 'bool' = False,
-                     flags_reserved: 'int' = 0,
-                     lifetime: 'int | timedelta' = 4,  # reasonable default value
-                     options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                     **kwargs: 'Any') -> 'Schema_BindingUpdateMessage':
+    def _make_msg_bu(self, message: Optional[Data_BindingUpdateMessage] = None, *,
+                     seq: int = 0,
+                     ack: bool = False,
+                     home: bool = False,
+                     lla_compat: bool = False,
+                     key_mngt: bool = False,
+                     map_reg: bool = False,
+                     mobile_router: bool = False,
+                     proxy_reg: bool = False,
+                     udp_encap: bool = False,
+                     tlv_format: bool = False,
+                     bulk_binding: bool = False,
+                     multicast: bool = False,
+                     dmm: bool = False,
+                     flags_reserved: int = 0,
+                     lifetime: int | timedelta = 4,  # reasonable default value
+                     options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                     **kwargs: Any) -> Schema_BindingUpdateMessage:
         """Make MH binding update (BU) message type.
 
         Args:
@@ -6803,20 +6805,20 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_ba(self, message: 'Optional[Data_BindingAcknowledgementMessage]' = None, *,
-                     status: 'Enum_StatusCode | int' = Enum_StatusCode.Binding_Update_accepted_Proxy_Binding_Update_accepted,  # pylint: disable=line-too-long
-                     key_mngt: 'bool' = False,
-                     mobile_router: 'bool' = False,
-                     proxy_reg: 'bool' = False,
-                     tlv_format: 'bool' = False,
-                     bulk_binding: 'bool' = False,
-                     multicast: 'bool' = False,
-                     dmm: 'bool' = False,
-                     flags_reserved: 'int' = 0,
-                     seq: 'int' = 0,
-                     lifetime: 'int | timedelta' = 4,  # reasonable default value
-                     options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                     **kwargs: 'Any') -> 'Schema_BindingAcknowledgementMessage':
+    def _make_msg_ba(self, message: Optional[Data_BindingAcknowledgementMessage] = None, *,
+                     status: Enum_StatusCode | int = Enum_StatusCode.Binding_Update_accepted_Proxy_Binding_Update_accepted,  # pylint: disable=line-too-long
+                     key_mngt: bool = False,
+                     mobile_router: bool = False,
+                     proxy_reg: bool = False,
+                     tlv_format: bool = False,
+                     bulk_binding: bool = False,
+                     multicast: bool = False,
+                     dmm: bool = False,
+                     flags_reserved: int = 0,
+                     seq: int = 0,
+                     lifetime: int | timedelta = 4,  # reasonable default value
+                     options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                     **kwargs: Any) -> Schema_BindingAcknowledgementMessage:
         """Make MH binding acknowledge (BA) message type.
 
         Args:
@@ -6885,12 +6887,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_be(self, message: 'Optional[Data_BindingErrorMessage]' = None, *,
-                     status: 'Enum_BindingError | int' = 0,
-                     home: 'IPv6Address | int | str | bytes' = '::',
-                     options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                     msg_reserved: 'bytes' = b'\x00',
-                     **kwargs: 'Any') -> 'Schema_BindingErrorMessage':
+    def _make_msg_be(self, message: Optional[Data_BindingErrorMessage] = None, *,
+                     status: Enum_BindingError | int = 0,
+                     home: IPv6Address | int | str | bytes = '::',
+                     options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                     msg_reserved: bytes = b'\x00',
+                     **kwargs: Any) -> Schema_BindingErrorMessage:
         """Make MH binding error (BE) message type.
 
         Args:
@@ -6927,16 +6929,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_fbu(self, message: 'Optional[Data_FastBindingUpdateMessage]' = None, *,
-                      seq: 'int' = 0,
-                      ack: 'bool' = True,  # MUST be set, see RFC 5568, section 6.2.2
-                      home: 'bool' = True,  # MUST be set, see RFC 5568, section 6.2.2
-                      lla_compat: 'bool' = False,
-                      key_mngt: 'bool' = False,
-                      lifetime: 'int | timedelta' = 4,  # reasonable default value
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      flags_reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_FastBindingUpdateMessage':
+    def _make_msg_fbu(self, message: Optional[Data_FastBindingUpdateMessage] = None, *,
+                      seq: int = 0,
+                      ack: bool = True,  # MUST be set, see RFC 5568, section 6.2.2
+                      home: bool = True,  # MUST be set, see RFC 5568, section 6.2.2
+                      lla_compat: bool = False,
+                      key_mngt: bool = False,
+                      lifetime: int | timedelta = 4,  # reasonable default value
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      flags_reserved: int = 0,
+                      **kwargs: Any) -> Schema_FastBindingUpdateMessage:
         """Make MH fast binding update (FBU) message type.
 
         Args:
@@ -6988,14 +6990,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_fback(self, message: 'Optional[Data_FastBindingAcknowledgmentMessage]' = None, *,
-                        status: 'FastBindingAcknowledgmentStatus | int' = FastBindingAcknowledgmentStatus.Fast_Binding_Update_accepted,  # pylint: disable=line-too-long
-                        key_mngt: 'bool' = False,
-                        seq: 'int' = 0,
-                        lifetime: 'int | timedelta' = 4,  # reasonable default value
-                        options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        flags_reserved: 'int' = 0,
-                        **kwargs: 'Any') -> 'Schema_FastBindingAcknowledgmentMessage':
+    def _make_msg_fback(self, message: Optional[Data_FastBindingAcknowledgmentMessage] = None, *,
+                        status: FastBindingAcknowledgmentStatus | int = FastBindingAcknowledgmentStatus.Fast_Binding_Update_accepted,  # pylint: disable=line-too-long
+                        key_mngt: bool = False,
+                        seq: int = 0,
+                        lifetime: int | timedelta = 4,  # reasonable default value
+                        options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        flags_reserved: int = 0,
+                        **kwargs: Any) -> Schema_FastBindingAcknowledgmentMessage:
         """Make MH fast binding acknowledgment (FBack) message type.
 
         Args:
@@ -7053,10 +7055,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_fna(self, message: 'Optional[Data_FastNeighborAdvertisementMessage]' = None, *,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      msg_reserved: 'bytes' = b'\x00\x00',
-                      **kwargs: 'Any') -> 'Schema_FastNeighborAdvertisementMessage':
+    def _make_msg_fna(self, message: Optional[Data_FastNeighborAdvertisementMessage] = None, *,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      msg_reserved: bytes = b'\x00\x00',
+                      **kwargs: Any) -> Schema_FastNeighborAdvertisementMessage:
         """Make MH fast neighbor advertisement (FNA) message type.
 
         Args:
@@ -7084,9 +7086,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_emh(self, message: 'Optional[Data_ExperimentalMessage]' = None, *,
-                      data: 'bytes' = b'\x00\x00',  # 2 bytes of padding, see RFC 5096, section 3
-                      **kwargs: 'Any') -> 'Schema_ExperimentalMessage':
+    def _make_msg_emh(self, message: Optional[Data_ExperimentalMessage] = None, *,
+                      data: bytes = b'\x00\x00',  # 2 bytes of padding, see RFC 5096, section 3
+                      **kwargs: Any) -> Schema_ExperimentalMessage:
         """Make MH experimental mobility header message type.
 
         Args:
@@ -7105,11 +7107,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_msg_has(self, message: 'Optional[Data_HomeAgentSwitchMessage]' = None, *,
-                      addresses: 'Optional[list[IPv6Address | bytes | str | int]]' = None,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      msg_reserved: 'bytes' = b'\x00',
-                      **kwargs: 'Any') -> 'Schema_HomeAgentSwitchMessage':
+    def _make_msg_has(self, message: Optional[Data_HomeAgentSwitchMessage] = None, *,
+                      addresses: Optional[list[IPv6Address | bytes | str | int]] = None,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      msg_reserved: bytes = b'\x00',
+                      **kwargs: Any) -> Schema_HomeAgentSwitchMessage:
         """Make MH home agent switch (HAS) message type.
 
         Args:
@@ -7153,13 +7155,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_hb(self, message: 'Optional[Data_HeartbeatMessage]' = None, *,
-                     unsolicited: 'bool' = False,
-                     response: 'bool' = False,
-                     seq: 'int' = 0,
-                     options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                     flags_reserved: 'int' = 0,
-                     **kwargs: 'Any') -> 'Schema_HeartbeatMessage':
+    def _make_msg_hb(self, message: Optional[Data_HeartbeatMessage] = None, *,
+                     unsolicited: bool = False,
+                     response: bool = False,
+                     seq: int = 0,
+                     options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                     flags_reserved: int = 0,
+                     **kwargs: Any) -> Schema_HeartbeatMessage:
         """Make MH heartbeat message type.
 
         Args:
@@ -7197,16 +7199,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_hi(self, message: 'Optional[Data_HandoverInitiateMessage]' = None, *,
-                     seq: 'int' = 0,
-                     assign: 'bool' = False,
-                     buffer: 'bool' = False,
-                     proxy: 'bool' = False,
-                     forward: 'bool' = False,
-                     code: 'Enum_HandoverInitiateStatus | int' = Enum_HandoverInitiateStatus.FBU_with_the_PCoA_as_source_IP_address,  # pylint: disable=line-too-long
-                     options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                     flags_reserved: 'int' = 0,
-                     **kwargs: 'Any') -> 'Schema_HandoverInitiateMessage':
+    def _make_msg_hi(self, message: Optional[Data_HandoverInitiateMessage] = None, *,
+                     seq: int = 0,
+                     assign: bool = False,
+                     buffer: bool = False,
+                     proxy: bool = False,
+                     forward: bool = False,
+                     code: Enum_HandoverInitiateStatus | int = Enum_HandoverInitiateStatus.FBU_with_the_PCoA_as_source_IP_address,  # pylint: disable=line-too-long
+                     options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                     flags_reserved: int = 0,
+                     **kwargs: Any) -> Schema_HandoverInitiateMessage:
         """Make MH handover initiate (HI) message type.
 
         Args:
@@ -7256,15 +7258,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_hack(self, message: 'Optional[Data_HandoverAcknowledgeMessage]' = None, *,
-                       seq: 'int' = 0,
-                       buffer: 'bool' = False,
-                       proxy: 'bool' = False,
-                       forward: 'bool' = False,
-                       code: 'Enum_HandoverACKStatus | int' = Enum_HandoverACKStatus.Handover_Accepted_with_NCoA_valid,
-                       options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                       flags_reserved: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_HandoverAcknowledgeMessage':
+    def _make_msg_hack(self, message: Optional[Data_HandoverAcknowledgeMessage] = None, *,
+                       seq: int = 0,
+                       buffer: bool = False,
+                       proxy: bool = False,
+                       forward: bool = False,
+                       code: Enum_HandoverACKStatus | int = Enum_HandoverACKStatus.Handover_Accepted_with_NCoA_valid,
+                       options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                       flags_reserved: int = 0,
+                       **kwargs: Any) -> Schema_HandoverAcknowledgeMessage:
         """Make MH handover acknowledge (HAck) message type.
 
         Args:
@@ -7311,16 +7313,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_brm(self, message: 'Optional[Data_BindingRevocationMessage]' = None, *,
-                      br_type: 'Enum_BindingRevocation | int' = Enum_BindingRevocation.Binding_Revocation_Indication,
-                      code: 'Enum_RevocationTrigger | Enum_RevocationStatusCode | int' = Enum_RevocationTrigger.Unspecified,  # pylint: disable=line-too-long
-                      seq: 'int' = 0,
-                      proxy: 'bool' = False,
-                      ipv4_hoa: 'bool' = False,
-                      global_revocation: 'bool' = False,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      flags_reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_BindingRevocationMessage':
+    def _make_msg_brm(self, message: Optional[Data_BindingRevocationMessage] = None, *,
+                      br_type: Enum_BindingRevocation | int = Enum_BindingRevocation.Binding_Revocation_Indication,
+                      code: Enum_RevocationTrigger | Enum_RevocationStatusCode | int = Enum_RevocationTrigger.Unspecified,  # pylint: disable=line-too-long
+                      seq: int = 0,
+                      proxy: bool = False,
+                      ipv4_hoa: bool = False,
+                      global_revocation: bool = False,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      flags_reserved: int = 0,
+                      **kwargs: Any) -> Schema_BindingRevocationMessage:
         """Make MH binding revocation (BRM) message type.
 
         Args:
@@ -7380,12 +7382,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_lri(self, message: 'Optional[Data_LocalizedRoutingInitiationMessage]' = None, *,
-                      seq: 'int' = 0,
-                      lifetime: 'int | timedelta' = 0,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      msg_reserved: 'bytes' = b'\x00\x00',
-                      **kwargs: 'Any') -> 'Schema_LocalizedRoutingInitiationMessage':
+    def _make_msg_lri(self, message: Optional[Data_LocalizedRoutingInitiationMessage] = None, *,
+                      seq: int = 0,
+                      lifetime: int | timedelta = 0,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      msg_reserved: bytes = b'\x00\x00',
+                      **kwargs: Any) -> Schema_LocalizedRoutingInitiationMessage:
         """Make MH localized routing initiation (LRI) message type.
 
         Args:
@@ -7424,14 +7426,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_lra(self, message: 'Optional[Data_LocalizedRoutingAcknowledgmentMessage]' = None, *,
-                      seq: 'int' = 0,
-                      unsolicited: 'bool' = False,
-                      status: 'LocalizedRoutingStatus | int' = LocalizedRoutingStatus.Success,
-                      lifetime: 'int | timedelta' = 0,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      flags_reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_LocalizedRoutingAcknowledgmentMessage':
+    def _make_msg_lra(self, message: Optional[Data_LocalizedRoutingAcknowledgmentMessage] = None, *,
+                      seq: int = 0,
+                      unsolicited: bool = False,
+                      status: LocalizedRoutingStatus | int = LocalizedRoutingStatus.Success,
+                      lifetime: int | timedelta = 0,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      flags_reserved: int = 0,
+                      **kwargs: Any) -> Schema_LocalizedRoutingAcknowledgmentMessage:
         """Make MH localized routing acknowledgment (LRA) message type.
 
         Args:
@@ -7486,14 +7488,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_upn(self, message: 'Optional[Data_UpdateNotificationMessage]' = None, *,
-                      seq: 'int' = 0,
-                      reason: 'Enum_UpdateNotificationReason | int' = Enum_UpdateNotificationReason.FORCE_REREGISTRATION,  # pylint: disable=line-too-long
-                      ack: 'bool' = False,
-                      retransmit: 'bool' = False,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      flags_reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_UpdateNotificationMessage':
+    def _make_msg_upn(self, message: Optional[Data_UpdateNotificationMessage] = None, *,
+                      seq: int = 0,
+                      reason: Enum_UpdateNotificationReason | int = Enum_UpdateNotificationReason.FORCE_REREGISTRATION,  # pylint: disable=line-too-long
+                      ack: bool = False,
+                      retransmit: bool = False,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      flags_reserved: int = 0,
+                      **kwargs: Any) -> Schema_UpdateNotificationMessage:
         """Make MH update notification (UPN) message type.
 
         Args:
@@ -7538,12 +7540,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_upa(self, message: 'Optional[Data_UpdateNotificationAcknowledgementMessage]' = None, *,
-                      seq: 'int' = 0,
-                      status: 'Enum_UpdateNotificationACKStatus | int' = Enum_UpdateNotificationACKStatus.SUCCESS,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      msg_reserved: 'bytes' = b'\x00\x00\x00',
-                      **kwargs: 'Any') -> 'Schema_UpdateNotificationAcknowledgementMessage':
+    def _make_msg_upa(self, message: Optional[Data_UpdateNotificationAcknowledgementMessage] = None, *,
+                      seq: int = 0,
+                      status: Enum_UpdateNotificationACKStatus | int = Enum_UpdateNotificationACKStatus.SUCCESS,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      msg_reserved: bytes = b'\x00\x00\x00',
+                      **kwargs: Any) -> Schema_UpdateNotificationAcknowledgementMessage:
         """Make MH update notification acknowledgement (UPA) message type.
 
         Args:
@@ -7581,14 +7583,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_fbm(self, message: 'Optional[Data_FlowBindingMessage]' = None, *,
-                      fb_type: 'Enum_FlowBindingType | int' = Enum_FlowBindingType.Indication,
-                      seq: 'int' = 0,
-                      code: 'Enum_FlowBindingIndicationTrigger | Enum_FlowBindingACKStatus | int' = Enum_FlowBindingIndicationTrigger.Unspecified,  # pylint: disable=line-too-long
-                      ack: 'bool' = False,
-                      options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      flags_reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_FlowBindingMessage':
+    def _make_msg_fbm(self, message: Optional[Data_FlowBindingMessage] = None, *,
+                      fb_type: Enum_FlowBindingType | int = Enum_FlowBindingType.Indication,
+                      seq: int = 0,
+                      code: Enum_FlowBindingIndicationTrigger | Enum_FlowBindingACKStatus | int = Enum_FlowBindingIndicationTrigger.Unspecified,  # pylint: disable=line-too-long
+                      ack: bool = False,
+                      options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      flags_reserved: int = 0,
+                      **kwargs: Any) -> Schema_FlowBindingMessage:
         """Make MH flow binding (FB) message type.
 
         Args:
@@ -7642,11 +7644,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_sq(self, message: 'Optional[Data_SubscriptionQueryMessage]' = None, *,
-                     seq: 'int' = 0,
-                     options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                     msg_reserved: 'bytes' = b'\x00',
-                     **kwargs: 'Any') -> 'Schema_SubscriptionQueryMessage':
+    def _make_msg_sq(self, message: Optional[Data_SubscriptionQueryMessage] = None, *,
+                     seq: int = 0,
+                     options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                     msg_reserved: bytes = b'\x00',
+                     **kwargs: Any) -> Schema_SubscriptionQueryMessage:
         """Make MH subscription query (SQ) message type.
 
         Args:
@@ -7678,12 +7680,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_msg_sr(self, message: 'Optional[Data_SubscriptionResponseMessage]' = None, *,
-                     seq: 'int' = 0,
-                     info: 'bool' = False,
-                     options: 'Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                     flags_reserved: 'int' = 0,
-                     **kwargs: 'Any') -> 'Schema_SubscriptionResponseMessage':
+    def _make_msg_sr(self, message: Optional[Data_SubscriptionResponseMessage] = None, *,
+                     seq: int = 0,
+                     info: bool = False,
+                     options: Optional[Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                     flags_reserved: int = 0,
+                     **kwargs: Any) -> Schema_SubscriptionResponseMessage:
         """Make MH subscription response (SR) message type.
 
         Args:
@@ -7718,9 +7720,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             options=self._make_mh_options(options),
         )
 
-    def _make_opt_none(self, type: 'Enum_Option', option: 'Optional[Data_UnassignedOption]' = None, /, *,
-                             data: 'bytes' = b'',
-                             **kwargs: 'Any') -> 'Schema_UnassignedOption':
+    def _make_opt_none(self, type: Enum_Option, option: Optional[Data_UnassignedOption] = None, /, *,
+                             data: bytes = b'',
+                             **kwargs: Any) -> Schema_UnassignedOption:
         """Make MH unassigned option.
 
         Args:
@@ -7751,10 +7753,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_pad(self, type: 'Enum_Option', option: 'Optional[Data_PadOption]' = None, /, *,
-                      length: 'Optional[int]' = None,
-                      data: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_PadOption':
+    def _make_opt_pad(self, type: Enum_Option, option: Optional[Data_PadOption] = None, /, *,
+                      length: Optional[int] = None,
+                      data: bytes = b'',
+                      **kwargs: Any) -> Schema_PadOption:
         """Make MH pad option.
 
         Args:
@@ -7839,9 +7841,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_bra(self, type: 'Enum_Option', option: 'Optional[Data_BindingRefreshAdviceOption]' = None, /, *,
-                      interval: 'int | timedelta' = 0,
-                      **kwargs: 'Any') -> 'Schema_BindingRefreshAdviceOption':
+    def _make_opt_bra(self, type: Enum_Option, option: Optional[Data_BindingRefreshAdviceOption] = None, /, *,
+                      interval: int | timedelta = 0,
+                      **kwargs: Any) -> Schema_BindingRefreshAdviceOption:
         """Make MH binding refresh advice option.
 
         Args:
@@ -7875,9 +7877,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             interval=self._make_uint(interval_val, bits=16, name='refresh interval'),
         )
 
-    def _make_opt_aca(self, type: 'Enum_Option', option: 'Optional[Data_AlternateCareofAddressOption]' = None, /, *,
-                      address: 'bytes | str | int | IPv6Address' = '::',
-                      **kwargs: 'Any') -> 'Schema_AlternateCareofAddressOption':
+    def _make_opt_aca(self, type: Enum_Option, option: Optional[Data_AlternateCareofAddressOption] = None, /, *,
+                      address: bytes | str | int | IPv6Address = '::',
+                      **kwargs: Any) -> Schema_AlternateCareofAddressOption:
         """Make MH alternate care-of address option.
 
         Args:
@@ -7904,10 +7906,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ni(self, type: 'Enum_Option', option: 'Optional[Data_NonceIndicesOption]' = None, /, *,
-                     home: 'int' = 0,
-                     careof: 'int' = 0,
-                     **kwargs: 'Any') -> 'Schema_NonceIndicesOption':
+    def _make_opt_ni(self, type: Enum_Option, option: Optional[Data_NonceIndicesOption] = None, /, *,
+                     home: int = 0,
+                     careof: int = 0,
+                     **kwargs: Any) -> Schema_NonceIndicesOption:
         """Make MH nonce indices option.
 
         Args:
@@ -7940,9 +7942,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             careof=self._make_uint(careof, bits=16, name='care-of nonce index'),
         )
 
-    def _make_opt_bad(self, type: 'Enum_Option', option: 'Optional[Data_AuthorizationDataOption]' = None, /, *,
-                      data: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_AuthorizationDataOption':
+    def _make_opt_bad(self, type: Enum_Option, option: Optional[Data_AuthorizationDataOption] = None, /, *,
+                      data: bytes = b'',
+                      **kwargs: Any) -> Schema_AuthorizationDataOption:
         """Make MH binding authorization data option.
 
         Args:
@@ -7978,11 +7980,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_mnp(self, type: 'Enum_Option', option: 'Optional[Data_MobileNetworkPrefixOption]' = None, /, *,
-                      prefix: 'bytes | str | int | IPv6Address | IPv6Network' = '::/0',
-                      prefix_length: 'Optional[int]' = None,
-                      reserved: 'bytes' = b'\x00',
-                      **kwargs: 'Any') -> 'Schema_MobileNetworkPrefixOption':
+    def _make_opt_mnp(self, type: Enum_Option, option: Optional[Data_MobileNetworkPrefixOption] = None, /, *,
+                      prefix: bytes | str | int | IPv6Address | IPv6Network = '::/0',
+                      prefix_length: Optional[int] = None,
+                      reserved: bytes = b'\x00',
+                      **kwargs: Any) -> Schema_MobileNetworkPrefixOption:
         """Make MH mobile network prefix option.
 
         Args:
@@ -8061,10 +8063,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     @keyword_aliases({'lla': 'address'})
-    def _make_opt_lla(self, type: 'Enum_Option', option: 'Optional[Data_LinkLayerAddressOption]' = None, /, *,
-                      code: 'Enum_LLACode | int' = Enum_LLACode.MN,
-                      address: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_LinkLayerAddressOption':
+    def _make_opt_lla(self, type: Enum_Option, option: Optional[Data_LinkLayerAddressOption] = None, /, *,
+                      code: Enum_LLACode | int = Enum_LLACode.MN,
+                      address: bytes = b'',
+                      **kwargs: Any) -> Schema_LinkLayerAddressOption:
         """Make MH link-layer address option.
 
         Args:
@@ -8113,10 +8115,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lla=address,
         )
 
-    def _make_opt_mn_id(self, type: 'Enum_Option', option: 'Optional[Data_MNIDOption]' = None, /, *,
-                       subtype: 'Enum_MNIDSubtype | int' = Enum_MNIDSubtype.IPv6_Address,
-                       identifier: 'bytes | str | IPv6Address | int' = '::',
-                       **kwargs: 'Any') -> 'Schema_MNIDOption':
+    def _make_opt_mn_id(self, type: Enum_Option, option: Optional[Data_MNIDOption] = None, /, *,
+                       subtype: Enum_MNIDSubtype | int = Enum_MNIDSubtype.IPv6_Address,
+                       identifier: bytes | str | IPv6Address | int = '::',
+                       **kwargs: Any) -> Schema_MNIDOption:
         """Make MH mobile node identifier option.
 
         Args:
@@ -8254,11 +8256,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identifier=identifier,
         )
 
-    def _make_opt_auth(self, type: 'Enum_Option', option: 'Optional[Data_AuthOption]' = None, /, *,
-                       subtype: 'Enum_AuthSubtype | int' = Enum_AuthSubtype.MN_HA,
-                       spi: 'int' = 0,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_AuthOption':
+    def _make_opt_auth(self, type: Enum_Option, option: Optional[Data_AuthOption] = None, /, *,
+                       subtype: Enum_AuthSubtype | int = Enum_AuthSubtype.MN_HA,
+                       spi: int = 0,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_AuthOption:
         """Make MH authentication option.
 
         Args:
@@ -8305,10 +8307,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     @keyword_aliases({'ntp_timestamp': 'timestamp'}, overrides=('ntp_timestamp',))
-    def _make_opt_mesg_id(self, type: 'Enum_Option', option: 'Optional[Data_MesgIDOption]' = None, /, *,
-                          timestamp: 'Optional[Data_NTPTimestamp]' = None,
-                          interval: 'Optional[dt_type]' = None,
-                          **kwargs: 'Any') -> 'Schema_MesgIDOption':
+    def _make_opt_mesg_id(self, type: Enum_Option, option: Optional[Data_MesgIDOption] = None, /, *,
+                          timestamp: Optional[Data_NTPTimestamp] = None,
+                          interval: Optional[dt_type] = None,
+                          **kwargs: Any) -> Schema_MesgIDOption:
         """Make MH mobility message replay protection option.
 
         Args:
@@ -8359,8 +8361,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             fraction=timestamp.fraction,
         )
 
-    def _make_opt_cga_pr(self, type: 'Enum_Option', option: 'Optional[Data_CGAParametersRequestOption]' = None, /,
-                         **kwargs: 'Any') -> 'Schema_CGAParametersRequestOption':
+    def _make_opt_cga_pr(self, type: Enum_Option, option: Optional[Data_CGAParametersRequestOption] = None, /,
+                         **kwargs: Any) -> Schema_CGAParametersRequestOption:
         """Make MH CGA parameters request option.
 
         Args:
@@ -8382,9 +8384,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             length=0,
         )
 
-    def _make_opt_cga_param(self, type: 'Enum_Option', option: 'Optional[Data_CGAParametersOption]' = None, /, *,
-                            parameters: 'Optional[list[Schema_CGAParameter | Data_CGAParameter | bytes]]' = None,
-                            **kwargs: 'Any') -> 'Schema_CGAParametersOption':
+    def _make_opt_cga_param(self, type: Enum_Option, option: Optional[Data_CGAParametersOption] = None, /, *,
+                            parameters: Optional[list[Schema_CGAParameter | Data_CGAParameter | bytes]] = None,
+                            **kwargs: Any) -> Schema_CGAParametersOption:
         """Make MH CGA parameters option.
 
         Args:
@@ -8467,9 +8469,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             parameters=param,
         )
 
-    def _make_opt_signature(self, type: 'Enum_Option', option: 'Optional[Data_SignatureOption]' = None, /, *,
-                            signature: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_SignatureOption':
+    def _make_opt_signature(self, type: Enum_Option, option: Optional[Data_SignatureOption] = None, /, *,
+                            signature: bytes = b'',
+                            **kwargs: Any) -> Schema_SignatureOption:
         """Make MH signature option.
 
         Args:
@@ -8500,9 +8502,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             signature=signature,
         )
 
-    def _make_opt_phkt(self, type: 'Enum_Option', option: 'Optional[Data_PermanentHomeKeygenTokenOption]' = None, /, *,
-                       token: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_PermanentHomeKeygenTokenOption':
+    def _make_opt_phkt(self, type: Enum_Option, option: Optional[Data_PermanentHomeKeygenTokenOption] = None, /, *,
+                       token: bytes = b'',
+                       **kwargs: Any) -> Schema_PermanentHomeKeygenTokenOption:
         """Make MH permanent home keygen token option.
 
         Args:
@@ -8533,8 +8535,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             token=token,
         )
 
-    def _make_opt_ct_init(self, type: 'Enum_Option', option: 'Optional[Data_CareofTestInitOption]' = None, /,
-                          **kwargs: 'Any') -> 'Schema_CareofTestInitOption':
+    def _make_opt_ct_init(self, type: Enum_Option, option: Optional[Data_CareofTestInitOption] = None, /,
+                          **kwargs: Any) -> Schema_CareofTestInitOption:
         """Make MH Care-of Test Init option.
 
         Args:
@@ -8556,9 +8558,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             length=0,
         )
 
-    def _make_opt_ct(self, type: 'Enum_Option', option: 'Optional[Data_CareofTestOption]' = None, /,
-                     token: 'bytes' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-                     **kwargs: 'Any') -> 'Schema_CareofTestOption':
+    def _make_opt_ct(self, type: Enum_Option, option: Optional[Data_CareofTestOption] = None, /,
+                     token: bytes = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+                     **kwargs: Any) -> Schema_CareofTestOption:
         """Make MH Care-of Test option.
 
         Args:
@@ -8588,12 +8590,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             token=self._make_octets(token, size=8, name='token'),
         )
 
-    def _make_opt_dns(self, type: 'Enum_Option', option: 'Optional[Data_DNSUpdateOption]' = None, /, *,
-                      status: 'Enum_DNSStatusCode | int' = Enum_DNSStatusCode.DNS_update_performed,
-                      remove: 'bool' = False,
-                      identity: 'bytes' = b'',
-                      reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_DNSUpdateOption':
+    def _make_opt_dns(self, type: Enum_Option, option: Optional[Data_DNSUpdateOption] = None, /, *,
+                      status: Enum_DNSStatusCode | int = Enum_DNSStatusCode.DNS_update_performed,
+                      remove: bool = False,
+                      identity: bytes = b'',
+                      reserved: int = 0,
+                      **kwargs: Any) -> Schema_DNSUpdateOption:
         """Make MH DNS-UPDATE-TYPE option.
 
         Args:
@@ -8638,9 +8640,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identity=identity,
         )
 
-    def _make_opt_exp(self, type: 'Enum_Option', option: 'Optional[Data_ExperimentalMobilityOption]' = None, /, *,
-                      data: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_ExperimentalMobilityOption':
+    def _make_opt_exp(self, type: Enum_Option, option: Optional[Data_ExperimentalMobilityOption] = None, /, *,
+                      data: bytes = b'',
+                      **kwargs: Any) -> Schema_ExperimentalMobilityOption:
         """Make MH experimental mobility option.
 
         Args:
@@ -8671,11 +8673,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_vendor(self, type: 'Enum_Option', option: 'Optional[Data_VendorSpecificOption]' = None, /, *,
-                         vendor: 'int' = 0,
-                         subtype: 'int' = 0,
-                         data: 'bytes' = b'',
-                         **kwargs: 'Any') -> 'Schema_VendorSpecificOption':
+    def _make_opt_vendor(self, type: Enum_Option, option: Optional[Data_VendorSpecificOption] = None, /, *,
+                         vendor: int = 0,
+                         subtype: int = 0,
+                         data: bytes = b'',
+                         **kwargs: Any) -> Schema_VendorSpecificOption:
         """Make MH vendor specific mobility option.
 
         Args:
@@ -8713,9 +8715,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_service(self, type: 'Enum_Option', option: 'Optional[Data_ServiceSelectionOption]' = None, /, *,
-                          identifier: 'str' = '',
-                          **kwargs: 'Any') -> 'Schema_ServiceSelectionOption':
+    def _make_opt_service(self, type: Enum_Option, option: Optional[Data_ServiceSelectionOption] = None, /, *,
+                          identifier: str = '',
+                          **kwargs: Any) -> Schema_ServiceSelectionOption:
         """Make MH service selection mobility option.
 
         Args:
@@ -8758,10 +8760,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identifier=identifier,
         )
 
-    def _make_opt_badf(self, type: 'Enum_Option', option: 'Optional[Data_BADFOption]' = None, /, *,
-                       spi: 'int' = 0,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_BADFOption':
+    def _make_opt_badf(self, type: Enum_Option, option: Optional[Data_BADFOption] = None, /, *,
+                       spi: int = 0,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_BADFOption:
         """Make MH binding authorization data for FMIPv6 (BADF) option.
 
         Args:
@@ -8805,11 +8807,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_hnp(self, type: 'Enum_Option', option: 'Optional[Data_HomeNetworkPrefixOption]' = None, /, *,
-                      prefix_length: 'int' = 64,
-                      prefix: 'bytes | str | int | IPv6Address' = '::',
-                      reserved: 'bytes' = b'\x00',
-                      **kwargs: 'Any') -> 'Schema_HomeNetworkPrefixOption':
+    def _make_opt_hnp(self, type: Enum_Option, option: Optional[Data_HomeNetworkPrefixOption] = None, /, *,
+                      prefix_length: int = 64,
+                      prefix: bytes | str | int | IPv6Address = '::',
+                      reserved: bytes = b'\x00',
+                      **kwargs: Any) -> Schema_HomeNetworkPrefixOption:
         """Make MH home network prefix option.
 
         Args:
@@ -8859,10 +8861,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_hi(self, type: 'Enum_Option', option: 'Optional[Data_HandoffIndicatorOption]' = None, /, *,
-                     hi: 'Enum_HandoffType | int' = Enum_HandoffType.Attachment_over_a_new_interface,
-                     reserved: 'int' = 0,
-                     **kwargs: 'Any') -> 'Schema_HandoffIndicatorOption':
+    def _make_opt_hi(self, type: Enum_Option, option: Optional[Data_HandoffIndicatorOption] = None, /, *,
+                     hi: Enum_HandoffType | int = Enum_HandoffType.Attachment_over_a_new_interface,
+                     reserved: int = 0,
+                     **kwargs: Any) -> Schema_HandoffIndicatorOption:
         """Make MH handoff indicator option.
 
         Args:
@@ -8900,10 +8902,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             hi=hi_val,
         )
 
-    def _make_opt_att(self, type: 'Enum_Option', option: 'Optional[Data_AccessTechnologyTypeOption]' = None, /, *,
-                      att: 'Enum_AccessType | int' = Enum_AccessType.Virtual,
-                      reserved: 'bytes' = b'\x00',
-                      **kwargs: 'Any') -> 'Schema_AccessTechnologyTypeOption':
+    def _make_opt_att(self, type: Enum_Option, option: Optional[Data_AccessTechnologyTypeOption] = None, /, *,
+                      att: Enum_AccessType | int = Enum_AccessType.Virtual,
+                      reserved: bytes = b'\x00',
+                      **kwargs: Any) -> Schema_AccessTechnologyTypeOption:
         """Make MH access technology type option.
 
         Args:
@@ -8941,10 +8943,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             att=att_val,
         )
 
-    def _make_opt_mn_lli(self, type: 'Enum_Option', option: 'Optional[Data_MNLLIdentifierOption]' = None, /, *,
-                         lli: 'bytes' = b'',
-                         reserved: 'bytes' = b'\x00\x00',
-                         **kwargs: 'Any') -> 'Schema_MNLLIdentifierOption':
+    def _make_opt_mn_lli(self, type: Enum_Option, option: Optional[Data_MNLLIdentifierOption] = None, /, *,
+                         lli: bytes = b'',
+                         reserved: bytes = b'\x00\x00',
+                         **kwargs: Any) -> Schema_MNLLIdentifierOption:
         """Make MH mobile node link-layer identifier option.
 
         Args:
@@ -8978,9 +8980,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lli=lli,
         )
 
-    def _make_opt_lla_addr(self, type: 'Enum_Option', option: 'Optional[Data_LinkLocalAddressOption]' = None, /, *,
-                           address: 'bytes | str | int | IPv6Address' = '::',
-                           **kwargs: 'Any') -> 'Schema_LinkLocalAddressOption':
+    def _make_opt_lla_addr(self, type: Enum_Option, option: Optional[Data_LinkLocalAddressOption] = None, /, *,
+                           address: bytes | str | int | IPv6Address = '::',
+                           **kwargs: Any) -> Schema_LinkLocalAddressOption:
         """Make MH link-local address option.
 
         Args:
@@ -9008,10 +9010,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     @keyword_aliases({'pmip_timestamp': {'seconds': 'seconds', 'fraction': 'fraction'}})
-    def _make_opt_timestamp(self, type: 'Enum_Option', option: 'Optional[Data_TimestampOption]' = None, /, *,
-                            seconds: 'int' = 0,
-                            fraction: 'int' = 0,
-                            **kwargs: 'Any') -> 'Schema_TimestampOption':
+    def _make_opt_timestamp(self, type: Enum_Option, option: Optional[Data_TimestampOption] = None, /, *,
+                            seconds: int = 0,
+                            fraction: int = 0,
+                            **kwargs: Any) -> Schema_TimestampOption:
         """Make MH timestamp option.
 
         Args:
@@ -9062,9 +9064,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             },
         )
 
-    def _make_opt_restart(self, type: 'Enum_Option', option: 'Optional[Data_RestartCounterOption]' = None, /, *,
-                          counter: 'int' = 0,
-                          **kwargs: 'Any') -> 'Schema_RestartCounterOption':
+    def _make_opt_restart(self, type: Enum_Option, option: Optional[Data_RestartCounterOption] = None, /, *,
+                          counter: int = 0,
+                          **kwargs: Any) -> Schema_RestartCounterOption:
         """Make MH restart counter option.
 
         Args:
@@ -9094,12 +9096,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             counter=self._make_uint(counter, bits=32, name='restart counter'),
         )
 
-    def _make_opt_ipv4_hoa(self, type: 'Enum_Option', option: 'Optional[Data_IPv4HomeAddressOption]' = None, /, *,
-                           prefix_length: 'int' = 32,
-                           address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
-                           request_prefix: 'bool' = False,
-                           reserved: 'int' = 0,
-                           **kwargs: 'Any') -> 'Schema_IPv4HomeAddressOption':
+    def _make_opt_ipv4_hoa(self, type: Enum_Option, option: Optional[Data_IPv4HomeAddressOption] = None, /, *,
+                           prefix_length: int = 32,
+                           address: bytes | str | int | IPv4Address = '0.0.0.0',  # nosec: B104  # not a bind
+                           request_prefix: bool = False,
+                           reserved: int = 0,
+                           **kwargs: Any) -> Schema_IPv4HomeAddressOption:
         """Make MH IPv4 home address option.
 
         Args:
@@ -9148,13 +9150,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ipv4_ack(self, type: 'Enum_Option',
-                                                      option: 'Optional[Data_IPv4AddressAcknowledgementOption]' = None, /, *,
-                           status: 'Enum_DSMIPv6HomeAddress | int' = Enum_DSMIPv6HomeAddress.Success,
-                           prefix_length: 'int' = 32,
-                           address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
-                           reserved: 'int' = 0,
-                           **kwargs: 'Any') -> 'Schema_IPv4AddressAcknowledgementOption':
+    def _make_opt_ipv4_ack(self, type: Enum_Option,
+                                                      option: Optional[Data_IPv4AddressAcknowledgementOption] = None, /, *,
+                           status: Enum_DSMIPv6HomeAddress | int = Enum_DSMIPv6HomeAddress.Success,
+                           prefix_length: int = 32,
+                           address: bytes | str | int | IPv4Address = '0.0.0.0',  # nosec: B104  # not a bind
+                           reserved: int = 0,
+                           **kwargs: Any) -> Schema_IPv4AddressAcknowledgementOption:
         """Make MH IPv4 address acknowledgement option.
 
         Args:
@@ -9211,11 +9213,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_nat(self, type: 'Enum_Option', option: 'Optional[Data_NATDetectionOption]' = None, /, *,
-                      force: 'bool' = False,
-                      refresh: 'int | timedelta' = 0,
-                      reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_NATDetectionOption':
+    def _make_opt_nat(self, type: Enum_Option, option: Optional[Data_NATDetectionOption] = None, /, *,
+                      force: bool = False,
+                      refresh: int | timedelta = 0,
+                      reserved: int = 0,
+                      **kwargs: Any) -> Schema_NATDetectionOption:
         """Make MH NAT detection option.
 
         Args:
@@ -9255,10 +9257,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             refresh=self._make_uint(refresh_val, bits=32, name='refresh interval'),
         )
 
-    def _make_opt_ipv4_coa(self, type: 'Enum_Option', option: 'Optional[Data_IPv4CareofAddressOption]' = None, /, *,
-                           address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
-                           reserved: 'bytes' = b'\x00\x00',
-                           **kwargs: 'Any') -> 'Schema_IPv4CareofAddressOption':
+    def _make_opt_ipv4_coa(self, type: Enum_Option, option: Optional[Data_IPv4CareofAddressOption] = None, /, *,
+                           address: bytes | str | int | IPv4Address = '0.0.0.0',  # nosec: B104  # not a bind
+                           reserved: bytes = b'\x00\x00',
+                           **kwargs: Any) -> Schema_IPv4CareofAddressOption:
         """Make MH IPv4 care-of address option.
 
         Args:
@@ -9291,10 +9293,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_gre(self, type: 'Enum_Option', option: 'Optional[Data_GREKeyOption]' = None, /, *,
-                      key: 'Optional[int]' = None,
-                      reserved: 'bytes' = b'\x00\x00',
-                      **kwargs: 'Any') -> 'Schema_GREKeyOption':
+    def _make_opt_gre(self, type: Enum_Option, option: Optional[Data_GREKeyOption] = None, /, *,
+                      key: Optional[int] = None,
+                      reserved: bytes = b'\x00\x00',
+                      **kwargs: Any) -> Schema_GREKeyOption:
         """Make MH GRE key option.
 
         Args:
@@ -9329,11 +9331,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             key=None if key is None else self._make_uint(key, bits=32, name='GRE key'),
         )
 
-    def _make_opt_ipv6_ap(self, type: 'Enum_Option', option: 'Optional[Data_IPv6AddressPrefixOption]' = None, /, *,
-                          code: 'IPv6AddressPrefixCode | int' = IPv6AddressPrefixCode.New_Care_of_Address,
-                          prefix_length: 'int' = 128,
-                          address: 'bytes | str | int | IPv6Address' = '::',
-                          **kwargs: 'Any') -> 'Schema_IPv6AddressPrefixOption':
+    def _make_opt_ipv6_ap(self, type: Enum_Option, option: Optional[Data_IPv6AddressPrefixOption] = None, /, *,
+                          code: IPv6AddressPrefixCode | int = IPv6AddressPrefixCode.New_Care_of_Address,
+                          prefix_length: int = 128,
+                          address: bytes | str | int | IPv6Address = '::',
+                          **kwargs: Any) -> Schema_IPv6AddressPrefixOption:
         """Make MH mobility header IPv6 address/prefix option.
 
         Args:
@@ -9383,13 +9385,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_bid(self, type: 'Enum_Option', option: 'Optional[Data_BindingIdentifierOption]' = None, /, *,
-                      bid: 'int' = 1,
-                      status: 'Enum_StatusCode | int' = Enum_StatusCode.Binding_Update_accepted_Proxy_Binding_Update_accepted,  # pylint: disable=line-too-long
-                      simultaneous: 'bool' = False,
-                      bid_pri: 'int' = 0,
-                      address: 'Optional[bytes | str | int | IPv4Address | IPv6Address]' = None,
-                      **kwargs: 'Any') -> 'Schema_BindingIdentifierOption':
+    def _make_opt_bid(self, type: Enum_Option, option: Optional[Data_BindingIdentifierOption] = None, /, *,
+                      bid: int = 1,
+                      status: Enum_StatusCode | int = Enum_StatusCode.Binding_Update_accepted_Proxy_Binding_Update_accepted,  # pylint: disable=line-too-long
+                      simultaneous: bool = False,
+                      bid_pri: int = 0,
+                      address: Optional[bytes | str | int | IPv4Address | IPv6Address] = None,
+                      **kwargs: Any) -> Schema_BindingIdentifierOption:
         """Make MH binding identifier (BID) option.
 
         Args:
@@ -9456,12 +9458,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ipv4_hoa_req(self, type: 'Enum_Option',
-                                                          option: 'Optional[Data_IPv4HomeAddressRequestOption]' = None, /, *,
-                               prefix_length: 'int' = 32,
-                               address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
-                               reserved: 'int' = 0,
-                               **kwargs: 'Any') -> 'Schema_IPv4HomeAddressRequestOption':
+    def _make_opt_ipv4_hoa_req(self, type: Enum_Option,
+                                                          option: Optional[Data_IPv4HomeAddressRequestOption] = None, /, *,
+                               prefix_length: int = 32,
+                               address: bytes | str | int | IPv4Address = '0.0.0.0',  # nosec: B104  # not a bind
+                               reserved: int = 0,
+                               **kwargs: Any) -> Schema_IPv4HomeAddressRequestOption:
         """Make MH IPv4 home address request option.
 
         Args:
@@ -9510,13 +9512,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ipv4_hoa_rep(self, type: 'Enum_Option',
-                               option: 'Optional[Data_IPv4HomeAddressReplyOption]' = None, /, *,
-                               status: 'Enum_HomeAddressReply | int' = Enum_HomeAddressReply.Success,
-                               prefix_length: 'int' = 32,
-                               address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
-                               reserved: 'int' = 0,
-                               **kwargs: 'Any') -> 'Schema_IPv4HomeAddressReplyOption':
+    def _make_opt_ipv4_hoa_rep(self, type: Enum_Option,
+                               option: Optional[Data_IPv4HomeAddressReplyOption] = None, /, *,
+                               status: Enum_HomeAddressReply | int = Enum_HomeAddressReply.Success,
+                               prefix_length: int = 32,
+                               address: bytes | str | int | IPv4Address = '0.0.0.0',  # nosec: B104  # not a bind
+                               reserved: int = 0,
+                               **kwargs: Any) -> Schema_IPv4HomeAddressReplyOption:
         """Make MH IPv4 home address reply option.
 
         Args:
@@ -9573,11 +9575,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ipv4_router(self, type: 'Enum_Option',
-                                                         option: 'Optional[Data_IPv4DefaultRouterAddressOption]' = None, /, *,
-                              address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
-                              reserved: 'bytes' = b'\x00\x00',
-                              **kwargs: 'Any') -> 'Schema_IPv4DefaultRouterAddressOption':
+    def _make_opt_ipv4_router(self, type: Enum_Option,
+                                                         option: Optional[Data_IPv4DefaultRouterAddressOption] = None, /, *,
+                              address: bytes | str | int | IPv4Address = '0.0.0.0',  # nosec: B104  # not a bind
+                              reserved: bytes = b'\x00\x00',
+                              **kwargs: Any) -> Schema_IPv4DefaultRouterAddressOption:
         """Make MH IPv4 default-router address option.
 
         Args:
@@ -9610,10 +9612,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ipv4_dhcp(self, type: 'Enum_Option', option: 'Optional[Data_IPv4DHCPSupportModeOption]' = None, /, *,
-                            mode: 'Enum_DHCPSupportMode | int' = Enum_DHCPSupportMode.Unassigned_0x0,
-                            reserved: 'int' = 0,
-                            **kwargs: 'Any') -> 'Schema_IPv4DHCPSupportModeOption':
+    def _make_opt_ipv4_dhcp(self, type: Enum_Option, option: Optional[Data_IPv4DHCPSupportModeOption] = None, /, *,
+                            mode: Enum_DHCPSupportMode | int = Enum_DHCPSupportMode.Unassigned_0x0,
+                            reserved: int = 0,
+                            **kwargs: Any) -> Schema_IPv4DHCPSupportModeOption:
         """Make MH IPv4 DHCP support mode option.
 
         Args:
@@ -9650,10 +9652,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                                                               name='reserved bits')},
         )
 
-    def _make_opt_cr(self, type: 'Enum_Option', option: 'Optional[Data_ContextRequestOption]' = None, /, *,
-                     requests: 'Optional[list[Data_ContextRequest | tuple[Enum_Option | int, bytes]]]' = None,
-                     reserved: 'bytes' = b'\x00\x00',
-                     **kwargs: 'Any') -> 'Schema_ContextRequestOption':
+    def _make_opt_cr(self, type: Enum_Option, option: Optional[Data_ContextRequestOption] = None, /, *,
+                     requests: Optional[list[Data_ContextRequest | tuple[Enum_Option | int, bytes]]] = None,
+                     reserved: bytes = b'\x00\x00',
+                     **kwargs: Any) -> Schema_ContextRequestOption:
         """Make MH context request option.
 
         Args:
@@ -9709,11 +9711,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             requests=bytes(buffer),
         )
 
-    def _make_opt_lmaa(self, type: 'Enum_Option', option: 'Optional[Data_LMAAddressOption]' = None, /, *,
-                       code: 'Optional[LMAAddressCode | int]' = None,
-                       address: 'bytes | str | int | IPv4Address | IPv6Address' = '::',
-                       reserved: 'bytes' = b'\x00',
-                       **kwargs: 'Any') -> 'Schema_LMAAddressOption':
+    def _make_opt_lmaa(self, type: Enum_Option, option: Optional[Data_LMAAddressOption] = None, /, *,
+                       code: Optional[LMAAddressCode | int] = None,
+                       address: bytes | str | int | IPv4Address | IPv6Address = '::',
+                       reserved: bytes = b'\x00',
+                       **kwargs: Any) -> Schema_LMAAddressOption:
         """Make MH local mobility anchor address option.
 
         Args:
@@ -9788,10 +9790,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=addr,
         )
 
-    def _make_opt_mn_lla_iid(self, type: 'Enum_Option', option: 'Optional[Data_MNLLAIIDOption]' = None, /, *,
-                             iid: 'bytes' = b'\x00' * 8,
-                             reserved: 'bytes' = b'\x00\x00',
-                             **kwargs: 'Any') -> 'Schema_MNLLAIIDOption':
+    def _make_opt_mn_lla_iid(self, type: Enum_Option, option: Optional[Data_MNLLAIIDOption] = None, /, *,
+                             iid: bytes = b'\x00' * 8,
+                             reserved: bytes = b'\x00\x00',
+                             **kwargs: Any) -> Schema_MNLLAIIDOption:
         """Make MH mobile node link-local address interface identifier option.
 
         Args:
@@ -9828,11 +9830,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             iid=iid,
         )
 
-    def _make_opt_transient(self, type: 'Enum_Option', option: 'Optional[Data_TransientBindingOption]' = None, /, *,
-                            late: 'bool' = False,
-                            lifetime: 'int | timedelta' = 0,
-                            reserved: 'int' = 0,
-                            **kwargs: 'Any') -> 'Schema_TransientBindingOption':
+    def _make_opt_transient(self, type: Enum_Option, option: Optional[Data_TransientBindingOption] = None, /, *,
+                            late: bool = False,
+                            lifetime: int | timedelta = 0,
+                            reserved: int = 0,
+                            **kwargs: Any) -> Schema_TransientBindingOption:
         """Make MH transient binding option.
 
         Args:
@@ -9875,9 +9877,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lifetime=lifetime_val,
         )
 
-    def _make_opt_fs(self, type: 'Enum_Option', option: 'Optional[Data_FlowSummaryOption]' = None, /, *,
-                     fid: 'Optional[list[int]]' = None,
-                     **kwargs: 'Any') -> 'Schema_FlowSummaryOption':
+    def _make_opt_fs(self, type: Enum_Option, option: Optional[Data_FlowSummaryOption] = None, /, *,
+                     fid: Optional[list[int]] = None,
+                     **kwargs: Any) -> Schema_FlowSummaryOption:
         """Make MH flow summary mobility option.
 
         Args:
@@ -9913,13 +9915,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             fid=fid,
         )
 
-    def _make_opt_fid(self, type: 'Enum_Option', option: 'Optional[Data_FlowIdentificationOption]' = None, /, *,
-                      fid: 'int' = 1,
-                      fid_pri: 'int' = 1,
-                      status: 'Enum_FlowIDStatus | int' = Enum_FlowIDStatus.Flow_binding_successful,
-                      suboptions: 'Optional[FlowIDSuboption | list[Schema_FlowIdentificationSuboption | tuple[Enum_FlowIDSuboption | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      reserved: 'bytes' = b'\x00',
-                      **kwargs: 'Any') -> 'Schema_FlowIdentificationOption':
+    def _make_opt_fid(self, type: Enum_Option, option: Optional[Data_FlowIdentificationOption] = None, /, *,
+                      fid: int = 1,
+                      fid_pri: int = 1,
+                      status: Enum_FlowIDStatus | int = Enum_FlowIDStatus.Flow_binding_successful,
+                      suboptions: Optional[FlowIDSuboption | list[Schema_FlowIdentificationSuboption | tuple[Enum_FlowIDSuboption | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      reserved: bytes = b'\x00',
+                      **kwargs: Any) -> Schema_FlowIdentificationOption:
         """Make MH flow identification mobility option.
 
         Args:
@@ -9973,9 +9975,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             suboptions=entries,
         )
 
-    def _make_opt_rc(self, type: 'Enum_Option', option: 'Optional[Data_RedirectCapabilityOption]' = None, /, *,
-                     reserved: 'bytes' = b'\x00\x00',
-                     **kwargs: 'Any') -> 'Schema_RedirectCapabilityOption':
+    def _make_opt_rc(self, type: Enum_Option, option: Optional[Data_RedirectCapabilityOption] = None, /, *,
+                     reserved: bytes = b'\x00\x00',
+                     **kwargs: Any) -> Schema_RedirectCapabilityOption:
         """Make MH redirect-capability mobility option.
 
         Args:
@@ -10005,11 +10007,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             reserved=self._make_octets(reserved, size=2, name='reserved octets'),
         )
 
-    def _make_opt_redirect(self, type: 'Enum_Option', option: 'Optional[Data_RedirectOption]' = None, /, *,
-                           ipv6: 'Optional[bytes | str | int | IPv6Address]' = None,
-                           ipv4: 'Optional[bytes | str | int | IPv4Address]' = None,
-                           reserved: 'int' = 0,
-                           **kwargs: 'Any') -> 'Schema_RedirectOption':
+    def _make_opt_redirect(self, type: Enum_Option, option: Optional[Data_RedirectOption] = None, /, *,
+                           ipv6: Optional[bytes | str | int | IPv6Address] = None,
+                           ipv4: Optional[bytes | str | int | IPv4Address] = None,
+                           reserved: int = 0,
+                           **kwargs: Any) -> Schema_RedirectOption:
         """Make MH redirect mobility option.
 
         Args:
@@ -10057,13 +10059,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ipv4=ipv4,
         )
 
-    def _make_opt_load(self, type: 'Enum_Option', option: 'Optional[Data_LoadInformationOption]' = None, /, *,
-                       priority: 'int' = 0,
-                       sessions_in_use: 'int' = 0,
-                       max_sessions: 'int' = 0,
-                       used_capacity: 'int' = 0,
-                       max_capacity: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_LoadInformationOption':
+    def _make_opt_load(self, type: Enum_Option, option: Optional[Data_LoadInformationOption] = None, /, *,
+                       priority: int = 0,
+                       sessions_in_use: int = 0,
+                       max_sessions: int = 0,
+                       used_capacity: int = 0,
+                       max_capacity: int = 0,
+                       **kwargs: Any) -> Schema_LoadInformationOption:
         """Make MH load information mobility option.
 
         Args:
@@ -10106,10 +10108,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             max_capacity=self._make_uint(max_capacity, bits=32, name='maximum capacity'),
         )
 
-    def _make_opt_alt_ipv4_coa(self, type: 'Enum_Option',
-                                                          option: 'Optional[Data_AlternateIPv4CareofAddressOption]' = None, /, *,
-                               address: 'bytes | str | int | IPv4Address' = '0.0.0.0',  # nosec: B104  # not a bind
-                               **kwargs: 'Any') -> 'Schema_AlternateIPv4CareofAddressOption':
+    def _make_opt_alt_ipv4_coa(self, type: Enum_Option,
+                                                          option: Optional[Data_AlternateIPv4CareofAddressOption] = None, /, *,
+                               address: bytes | str | int | IPv4Address = '0.0.0.0',  # nosec: B104  # not a bind
+                               **kwargs: Any) -> Schema_AlternateIPv4CareofAddressOption:
         """Make MH alternate IPv4 care-of address option.
 
         Args:
@@ -10136,11 +10138,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_mn_group(self, type: 'Enum_Option', option: 'Optional[Data_MNGroupIdentifierOption]' = None, /, *,
-                           subtype: 'Enum_MNGroupID | int' = Enum_MNGroupID.Bulk_Binding_Update_Group,
-                           group_id: 'int' = 1,
-                           reserved: 'bytes' = b'\x00',
-                           **kwargs: 'Any') -> 'Schema_MNGroupIdentifierOption':
+    def _make_opt_mn_group(self, type: Enum_Option, option: Optional[Data_MNGroupIdentifierOption] = None, /, *,
+                           subtype: Enum_MNGroupID | int = Enum_MNGroupID.Bulk_Binding_Update_Group,
+                           group_id: int = 1,
+                           reserved: bytes = b'\x00',
+                           **kwargs: Any) -> Schema_MNGroupIdentifierOption:
         """Make MH mobile node group identifier option.
 
         Args:
@@ -10183,11 +10185,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             group_id=self._make_uint(group_id, bits=32, name='group identifier'),
         )
 
-    def _make_opt_mag_addr(self, type: 'Enum_Option', option: 'Optional[Data_MAGIPv6AddressOption]' = None, /, *,
-                           address_length: 'int' = 128,
-                           address: 'bytes | str | int | IPv6Address' = '::',
-                           reserved: 'bytes' = b'\x00',
-                           **kwargs: 'Any') -> 'Schema_MAGIPv6AddressOption':
+    def _make_opt_mag_addr(self, type: Enum_Option, option: Optional[Data_MAGIPv6AddressOption] = None, /, *,
+                           address_length: int = 128,
+                           address: bytes | str | int | IPv6Address = '::',
+                           reserved: bytes = b'\x00',
+                           **kwargs: Any) -> Schema_MAGIPv6AddressOption:
         """Make MH MAG IPv6 address option.
 
         Args:
@@ -10225,9 +10227,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_ani(self, type: 'Enum_Option', option: 'Optional[Data_AccessNetworkIdentifierOption]' = None, /, *,
-                      suboptions: 'Optional[ANISuboption | list[Schema_ANISuboption | tuple[Enum_ANISuboption | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      **kwargs: 'Any') -> 'Schema_AccessNetworkIdentifierOption':
+    def _make_opt_ani(self, type: Enum_Option, option: Optional[Data_AccessNetworkIdentifierOption] = None, /, *,
+                      suboptions: Optional[ANISuboption | list[Schema_ANISuboption | tuple[Enum_ANISuboption | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      **kwargs: Any) -> Schema_AccessNetworkIdentifierOption:
         """Make MH access network identifier option.
 
         Args:
@@ -10267,12 +10269,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             suboptions=entries,
         )
 
-    def _make_opt_offload(self, type: 'Enum_Option',
-                                                     option: 'Optional[Data_IPv4TrafficOffloadSelectorOption]' = None, /, *,
-                          mode: 'bool' = False,
-                          selector: 'Optional[FlowIDSuboption | list[Schema_FlowIdentificationSuboption | tuple[Enum_FlowIDSuboption | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                          reserved: 'int' = 0,
-                          **kwargs: 'Any') -> 'Schema_IPv4TrafficOffloadSelectorOption':
+    def _make_opt_offload(self, type: Enum_Option,
+                                                     option: Optional[Data_IPv4TrafficOffloadSelectorOption] = None, /, *,
+                          mode: bool = False,
+                          selector: Optional[FlowIDSuboption | list[Schema_FlowIdentificationSuboption | tuple[Enum_FlowIDSuboption | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                          reserved: int = 0,
+                          **kwargs: Any) -> Schema_IPv4TrafficOffloadSelectorOption:
         """Make MH IPv4 traffic offload selector option.
 
         Args:
@@ -10315,14 +10317,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             selector=entries,
         )
 
-    def _make_opt_mcast_sel(self, type: 'Enum_Option',
-                                                       option: 'Optional[Data_DynamicIPMulticastSelectorOption]' = None, /, *,
-                            protocol: 'int' = 143,
-                            mode: 'bool' = False,
-                            records: 'int' = 0,
-                            data: 'bytes | ProtocolBase' = b'',
-                            reserved: 'int' = 0,
-                            **kwargs: 'Any') -> 'Schema_DynamicIPMulticastSelectorOption':
+    def _make_opt_mcast_sel(self, type: Enum_Option,
+                                                       option: Optional[Data_DynamicIPMulticastSelectorOption] = None, /, *,
+                            protocol: int = 143,
+                            mode: bool = False,
+                            records: int = 0,
+                            data: bytes | ProtocolBase = b'',
+                            reserved: int = 0,
+                            **kwargs: Any) -> Schema_DynamicIPMulticastSelectorOption:
         """Make MH dynamic IP multicast selector option.
 
         Args:
@@ -10368,11 +10370,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_dmnp(self, type: 'Enum_Option', option: 'Optional[Data_DelegatedMNPOption]' = None, /, *,
-                       prefix_length: 'int' = 64,
-                       prefix: 'bytes | str | int | IPv4Address | IPv6Address' = '::',
-                       reserved: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_DelegatedMNPOption':
+    def _make_opt_dmnp(self, type: Enum_Option, option: Optional[Data_DelegatedMNPOption] = None, /, *,
+                       prefix_length: int = 64,
+                       prefix: bytes | str | int | IPv4Address | IPv6Address = '::',
+                       reserved: int = 0,
+                       **kwargs: Any) -> Schema_DelegatedMNPOption:
         """Make MH delegated mobile network prefix option.
 
         Args:
@@ -10430,11 +10432,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=addr,
         )
 
-    def _make_opt_ams4(self, type: 'Enum_Option',
-                                                  option: 'Optional[Data_ActiveMulticastSubscriptionIPv4Option]' = None, /, *,
-                       igmp_type: 'int' = 0x22,
-                       context: 'bytes | ProtocolBase' = b'',
-                       **kwargs: 'Any') -> 'Schema_ActiveMulticastSubscriptionIPv4Option':
+    def _make_opt_ams4(self, type: Enum_Option,
+                                                  option: Optional[Data_ActiveMulticastSubscriptionIPv4Option] = None, /, *,
+                       igmp_type: int = 0x22,
+                       context: bytes | ProtocolBase = b'',
+                       **kwargs: Any) -> Schema_ActiveMulticastSubscriptionIPv4Option:
         """Make MH active multicast subscription IPv4 option.
 
         Args:
@@ -10470,11 +10472,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             context=context,
         )
 
-    def _make_opt_ams6(self, type: 'Enum_Option',
-                                                  option: 'Optional[Data_ActiveMulticastSubscriptionIPv6Option]' = None, /, *,
-                       mld_type: 'int' = 143,
-                       context: 'bytes | ProtocolBase' = b'',
-                       **kwargs: 'Any') -> 'Schema_ActiveMulticastSubscriptionIPv6Option':
+    def _make_opt_ams6(self, type: Enum_Option,
+                                                  option: Optional[Data_ActiveMulticastSubscriptionIPv6Option] = None, /, *,
+                       mld_type: int = 143,
+                       context: bytes | ProtocolBase = b'',
+                       **kwargs: Any) -> Schema_ActiveMulticastSubscriptionIPv6Option:
         """Make MH active multicast subscription IPv6 option.
 
         Args:
@@ -10510,14 +10512,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             context=context,
         )
 
-    def _make_opt_qos(self, type: 'Enum_Option', option: 'Optional[Data_QualityOfServiceOption]' = None, /, *,
-                      sr_id: 'int' = 0,
-                      dscp: 'int' = 0,
-                      oc: 'int' = 0,
-                      attributes: 'Optional[QoSAttribute | list[Schema_QoSAttribute | tuple[Enum_QoSAttribute | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                      reserved: 'bytes' = b'\x00\x00\x00',
-                      tc_reserved: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_QualityOfServiceOption':
+    def _make_opt_qos(self, type: Enum_Option, option: Optional[Data_QualityOfServiceOption] = None, /, *,
+                      sr_id: int = 0,
+                      dscp: int = 0,
+                      oc: int = 0,
+                      attributes: Optional[QoSAttribute | list[Schema_QoSAttribute | tuple[Enum_QoSAttribute | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                      reserved: bytes = b'\x00\x00\x00',
+                      tc_reserved: int = 0,
+                      **kwargs: Any) -> Schema_QualityOfServiceOption:
         """Make MH quality-of-service option.
 
         Args:
@@ -10578,10 +10580,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             attributes=entries,
         )
 
-    def _make_opt_lma_up(self, type: 'Enum_Option', option: 'Optional[Data_LMAUserPlaneAddressOption]' = None, /, *,
-                         address: 'Optional[bytes | str | int | IPv4Address | IPv6Address]' = None,
-                         reserved: 'bytes' = b'\x00\x00',
-                         **kwargs: 'Any') -> 'Schema_LMAUserPlaneAddressOption':
+    def _make_opt_lma_up(self, type: Enum_Option, option: Optional[Data_LMAUserPlaneAddressOption] = None, /, *,
+                         address: Optional[bytes | str | int | IPv4Address | IPv6Address] = None,
+                         reserved: bytes = b'\x00\x00',
+                         **kwargs: Any) -> Schema_LMAUserPlaneAddressOption:
         """Make MH LMA user-plane address option.
 
         Args:
@@ -10625,11 +10627,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=addr,
         )
 
-    def _make_opt_mcast(self, type: 'Enum_Option', option: 'Optional[Data_MulticastMobilityOption]' = None, /, *,
-                        code: 'int' = 2,
-                        data: 'bytes | ProtocolBase' = b'',
-                        reserved: 'bytes' = b'\x00',
-                        **kwargs: 'Any') -> 'Schema_MulticastMobilityOption':
+    def _make_opt_mcast(self, type: Enum_Option, option: Optional[Data_MulticastMobilityOption] = None, /, *,
+                        code: int = 2,
+                        data: bytes | ProtocolBase = b'',
+                        reserved: bytes = b'\x00',
+                        **kwargs: Any) -> Schema_MulticastMobilityOption:
         """Make MH multicast mobility option.
 
         Args:
@@ -10676,12 +10678,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_mcast_ack(self, type: 'Enum_Option',
-                                                       option: 'Optional[Data_MulticastAcknowledgementOption]' = None, /, *,
-                            code: 'int' = 0,
-                            status: 'int' = 1,
-                            data: 'bytes | ProtocolBase' = b'',
-                            **kwargs: 'Any') -> 'Schema_MulticastAcknowledgementOption':
+    def _make_opt_mcast_ack(self, type: Enum_Option,
+                                                       option: Optional[Data_MulticastAcknowledgementOption] = None, /, *,
+                            code: int = 0,
+                            status: int = 1,
+                            data: bytes | ProtocolBase = b'',
+                            **kwargs: Any) -> Schema_MulticastAcknowledgementOption:
         """Make MH multicast acknowledgement option.
 
         Args:
@@ -10725,10 +10727,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_opt_lcmp(self, type: 'Enum_Option',
-                       option: 'Optional[Data_LMAControlledMAGParametersOption]' = None, /, *,
-                       suboptions: 'Optional[LMAControlledMAGSuboption | list[Schema_LMAControlledMAGSuboption | tuple[Enum_LMAControlledMAGSuboption | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                       **kwargs: 'Any') -> 'Schema_LMAControlledMAGParametersOption':
+    def _make_opt_lcmp(self, type: Enum_Option,
+                       option: Optional[Data_LMAControlledMAGParametersOption] = None, /, *,
+                       suboptions: Optional[LMAControlledMAGSuboption | list[Schema_LMAControlledMAGSuboption | tuple[Enum_LMAControlledMAGSuboption | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                       **kwargs: Any) -> Schema_LMAControlledMAGParametersOption:
         """Make MH LMA-controlled MAG parameters option.
 
         Args:
@@ -10768,14 +10770,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             suboptions=entries,
         )
 
-    def _make_opt_mag_mp(self, type: 'Enum_Option', option: 'Optional[Data_MAGMultipathBindingOption]' = None, /, *,
-                         att: 'Enum_AccessType | int' = Enum_AccessType.Virtual,
-                         label: 'int' = 0,
-                         bid: 'int' = 1,
-                         bulk: 'bool' = False,
-                         overwrite: 'bool' = False,
-                         reserved: 'int' = 0,
-                         **kwargs: 'Any') -> 'Schema_MAGMultipathBindingOption':
+    def _make_opt_mag_mp(self, type: Enum_Option, option: Optional[Data_MAGMultipathBindingOption] = None, /, *,
+                         att: Enum_AccessType | int = Enum_AccessType.Virtual,
+                         label: int = 0,
+                         bid: int = 1,
+                         bulk: bool = False,
+                         overwrite: bool = False,
+                         reserved: int = 0,
+                         **kwargs: Any) -> Schema_MAGMultipathBindingOption:
         """Make MH MAG multipath binding option.
 
         Args:
@@ -10833,11 +10835,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             },
         )
 
-    def _make_opt_mag_id(self, type: 'Enum_Option', option: 'Optional[Data_MAGIdentifierOption]' = None, /, *,
-                         subtype: 'Enum_MNIDSubtype | int' = Enum_MNIDSubtype.NAI,
-                         identifier: 'bytes' = b'',
-                         reserved: 'bytes' = b'\x00',
-                         **kwargs: 'Any') -> 'Schema_MAGIdentifierOption':
+    def _make_opt_mag_id(self, type: Enum_Option, option: Optional[Data_MAGIdentifierOption] = None, /, *,
+                         subtype: Enum_MNIDSubtype | int = Enum_MNIDSubtype.NAI,
+                         identifier: bytes = b'',
+                         reserved: bytes = b'\x00',
+                         **kwargs: Any) -> Schema_MAGIdentifierOption:
         """Make MH MAG identifier option.
 
         Args:
@@ -10880,11 +10882,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             identifier=identifier,
         )
 
-    def _make_opt_anchored(self, type: 'Enum_Option', option: 'Optional[Data_AnchoredPrefixOption]' = None, /, *,
-                           prefix_length: 'int' = 64,
-                           prefix: 'bytes | str | int | IPv6Address' = '::',
-                           reserved: 'bytes' = b'\x00',
-                           **kwargs: 'Any') -> 'Schema_AnchoredPrefixOption':
+    def _make_opt_anchored(self, type: Enum_Option, option: Optional[Data_AnchoredPrefixOption] = None, /, *,
+                           prefix_length: int = 64,
+                           prefix: bytes | str | int | IPv6Address = '::',
+                           reserved: bytes = b'\x00',
+                           **kwargs: Any) -> Schema_AnchoredPrefixOption:
         """Make MH anchored prefix option.
 
         Args:
@@ -10928,11 +10930,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_local_prefix(self, type: 'Enum_Option', option: 'Optional[Data_LocalPrefixOption]' = None, /, *,
-                               prefix_length: 'int' = 64,
-                               prefix: 'bytes | str | int | IPv6Address' = '::',
-                               reserved: 'bytes' = b'\x00',
-                               **kwargs: 'Any') -> 'Schema_LocalPrefixOption':
+    def _make_opt_local_prefix(self, type: Enum_Option, option: Optional[Data_LocalPrefixOption] = None, /, *,
+                               prefix_length: int = 64,
+                               prefix: bytes | str | int | IPv6Address = '::',
+                               reserved: bytes = b'\x00',
+                               **kwargs: Any) -> Schema_LocalPrefixOption:
         """Make MH local prefix option.
 
         Args:
@@ -10976,12 +10978,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_prev_maar(self, type: 'Enum_Option', option: 'Optional[Data_PreviousMAAROption]' = None, /, *,
-                            prefix_length: 'int' = 64,
-                            maar: 'bytes | str | int | IPv6Address' = '::',
-                            prefix: 'bytes | str | int | IPv6Address' = '::',
-                            reserved: 'bytes' = b'\x00',
-                            **kwargs: 'Any') -> 'Schema_PreviousMAAROption':
+    def _make_opt_prev_maar(self, type: Enum_Option, option: Optional[Data_PreviousMAAROption] = None, /, *,
+                            prefix_length: int = 64,
+                            maar: bytes | str | int | IPv6Address = '::',
+                            prefix: bytes | str | int | IPv6Address = '::',
+                            reserved: bytes = b'\x00',
+                            **kwargs: Any) -> Schema_PreviousMAAROption:
         """Make MH previous MAAR option.
 
         Args:
@@ -11028,9 +11030,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefix=prefix,
         )
 
-    def _make_opt_serv_maar(self, type: 'Enum_Option', option: 'Optional[Data_ServingMAAROption]' = None, /, *,
-                            address: 'bytes | str | int | IPv6Address' = '::',
-                            **kwargs: 'Any') -> 'Schema_ServingMAAROption':
+    def _make_opt_serv_maar(self, type: Enum_Option, option: Optional[Data_ServingMAAROption] = None, /, *,
+                            address: bytes | str | int | IPv6Address = '::',
+                            **kwargs: Any) -> Schema_ServingMAAROption:
         """Make MH serving MAAR option.
 
         Args:
@@ -11057,9 +11059,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_dlif_lla(self, type: 'Enum_Option', option: 'Optional[Data_DLIFLinkLocalAddressOption]' = None, /, *,
-                           address: 'bytes | str | int | IPv6Address' = '::',
-                           **kwargs: 'Any') -> 'Schema_DLIFLinkLocalAddressOption':
+    def _make_opt_dlif_lla(self, type: Enum_Option, option: Optional[Data_DLIFLinkLocalAddressOption] = None, /, *,
+                           address: bytes | str | int | IPv6Address = '::',
+                           **kwargs: Any) -> Schema_DLIFLinkLocalAddressOption:
         """Make MH DLIF link-local address option.
 
         Args:
@@ -11086,11 +11088,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             address=address,
         )
 
-    def _make_opt_dlif_lladdr(self, type: 'Enum_Option',
-                              option: 'Optional[Data_DLIFLinkLayerAddressOption]' = None, /, *,
-                              lla: 'bytes' = b'',
-                              reserved: 'bytes' = b'\x00\x00',
-                              **kwargs: 'Any') -> 'Schema_DLIFLinkLayerAddressOption':
+    def _make_opt_dlif_lladdr(self, type: Enum_Option,
+                              option: Optional[Data_DLIFLinkLayerAddressOption] = None, /, *,
+                              lla: bytes = b'',
+                              reserved: bytes = b'\x00\x00',
+                              **kwargs: Any) -> Schema_DLIFLinkLayerAddressOption:
         """Make MH DLIF link-layer address option.
 
         Args:
@@ -11124,9 +11126,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             lla=lla,
         )
 
-    def _make_ext_none(self, type: 'Enum_CGAExtension', option: 'Optional[Data_UnknownExtension]' = None, /, *,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_UnknownExtension':
+    def _make_ext_none(self, type: Enum_CGAExtension, option: Optional[Data_UnknownExtension] = None, /, *,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_UnknownExtension:
         """Make CGA extension.
 
         Args:
@@ -11153,12 +11155,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data,
         )
 
-    def _make_ext_multiprefix(self, type: 'Enum_CGAExtension',
-                              option: 'Optional[Data_MultiPrefixExtension]' = None, /, *,
-                              flag: 'bool' = False,
-                              prefixes: 'Optional[list[int]]' = None,
-                              reserved: 'int' = 0,
-                              **kwargs: 'Any') -> 'Schema_MultiPrefixExtension':
+    def _make_ext_multiprefix(self, type: Enum_CGAExtension,
+                              option: Optional[Data_MultiPrefixExtension] = None, /, *,
+                              flag: bool = False,
+                              prefixes: Optional[list[int]] = None,
+                              reserved: int = 0,
+                              **kwargs: Any) -> Schema_MultiPrefixExtension:
         """Make CGA multi-prefix extension.
 
         Args:
@@ -11206,9 +11208,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             prefixes=prefixes,
         )
 
-    def _make_ext_exp(self, type: 'Enum_CGAExtension', option: 'Optional[Data_ExperimentalExtension]' = None, /, *,
-                      data: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_ExperimentalExtension':
+    def _make_ext_exp(self, type: Enum_CGAExtension, option: Optional[Data_ExperimentalExtension] = None, /, *,
+                      data: bytes = b'',
+                      **kwargs: Any) -> Schema_ExperimentalExtension:
         """Make experimental CGA extension.
 
         Args:
@@ -11236,7 +11238,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         )
 
     @staticmethod
-    def _mh_option_length(schema_length: 'int') -> 'int':
+    def _mh_option_length(schema_length: int) -> int:
         """Compute an MH option's whole-option length from its on-the-wire ``Option Length``.
 
         Per :rfc:`6275#section-6.2`, an MH option's ``Option Length`` field
@@ -11271,8 +11273,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return schema_length + 2
 
-    def _read_closed(self, namespace: 'Type[IntEnum]', schema: 'Schema', field: 'str', *,
-                     name: 'str') -> 'IntEnum | int':
+    def _read_closed(self, namespace: Type[IntEnum], schema: Schema, field: str, *,
+                     name: str) -> IntEnum | int:
         """Resolve a code read for one of this module's closed enumerations.
 
         Args:
@@ -11312,7 +11314,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                    verdict=engine_verdict(MIMIC_RULES.closed))
         return value
 
-    def _read_mh_options(self, options_schema: 'list[Schema_Option]') -> 'Option':
+    def _read_mh_options(self, options_schema: list[Schema_Option]) -> Option:
         """Read MH options.
 
         Structure of MH option [:rfc:`6275`]:
@@ -11393,8 +11395,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return options
 
     def _read_fid_suboptions(
-        self, suboptions_schema: 'list[Schema_FlowIdentificationSuboption]',
-    ) -> 'FlowIDSuboption':
+        self, suboptions_schema: list[Schema_FlowIdentificationSuboption],
+    ) -> FlowIDSuboption:
         """Read MH flow identification sub-options.
 
         Structure of MH flow identification sub-option [:rfc:`6089#section-4.2.1`]:
@@ -11527,8 +11529,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return suboptions
 
     def _read_ani_suboptions(
-        self, suboptions_schema: 'list[Schema_ANISuboption]',
-    ) -> 'ANISuboption':
+        self, suboptions_schema: list[Schema_ANISuboption],
+    ) -> ANISuboption:
         """Read MH access network identifier sub-options.
 
         Structure of MH access network identifier sub-option
@@ -11644,8 +11646,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return suboptions
 
     def _read_qos_attributes(
-        self, attributes_schema: 'list[Schema_QoSAttribute]',
-    ) -> 'QoSAttribute':
+        self, attributes_schema: list[Schema_QoSAttribute],
+    ) -> QoSAttribute:
         """Read MH quality-of-service attributes.
 
         Structure of MH quality-of-service attribute [:rfc:`7222#section-4.2`]:
@@ -11757,8 +11759,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return attributes
 
     def _read_lcmp_suboptions(
-        self, suboptions_schema: 'list[Schema_LMAControlledMAGSuboption]',
-    ) -> 'LMAControlledMAGSuboption':
+        self, suboptions_schema: list[Schema_LMAControlledMAGSuboption],
+    ) -> LMAControlledMAGSuboption:
         """Read MH LMA-controlled MAG parameters sub-options.
 
         Structure of MH LMA-controlled MAG parameters sub-option
@@ -11838,7 +11840,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return suboptions
 
     @staticmethod
-    def _mh_extension_length(schema_length: 'int') -> 'int':
+    def _mh_extension_length(schema_length: int) -> int:
         """Compute a CGA extension's whole-structure length from its on-the-wire ``Extension Data Length``.
 
         This is the CGA-extension counterpart of :meth:`_mh_option_length`, and
@@ -11870,7 +11872,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         return schema_length + 4
 
-    def _read_cga_extensions(self, extensions_schema: 'list[Schema_CGAExtension]') -> 'Extension':
+    def _read_cga_extensions(self, extensions_schema: list[Schema_CGAExtension]) -> Extension:
         """Read CGA extensions.
 
         Structure of CGA extensions [:rfc:`4581`]:
@@ -11907,7 +11909,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            (:issue:`3259`).
 
         """
-        def read(schema: 'Schema_CGAExtension', extensions: 'Extension') -> 'Data_CGAExtension':
+        def read(schema: Schema_CGAExtension, extensions: Extension) -> Data_CGAExtension:
             name = self._lookup_registry(self.__extension__, schema.type)
             if isinstance(name, str):
                 meth = cast('ExtensionParser', getattr(self, f'_read_ext_{name}', self._read_ext_none))
@@ -11917,7 +11919,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         return read_extensions(extensions_schema, read)
 
-    def _make_mh_options(self, options: 'Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]') -> 'list[Schema_Option | bytes]':  # pylint: disable=line-too-long
+    def _make_mh_options(self, options: Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]) -> list[Schema_Option | bytes]:  # pylint: disable=line-too-long
         """Make options for MH.
 
         Args:
@@ -12006,7 +12008,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 options_list.append(meth(code, **fields))
         return options_list
 
-    def _make_pad_options(self, offset: 'int') -> 'tuple[list[Schema_PadOption], int]':
+    def _make_pad_options(self, offset: int) -> tuple[list[Schema_PadOption], int]:
         """Make the padding options that align the header to 8 octets.
 
         Args:
@@ -12025,7 +12027,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return make_pad_options(offset, 8, lambda: self._make_opt_pad(Enum_Option.Pad1),  # type: ignore[arg-type]
                                 lambda n: self._make_opt_pad(Enum_Option.PadN, length=n))  # type: ignore[arg-type]
 
-    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+    def _reread_option(self, octets: bytes) -> Optional[Data_Option]:
         """Read the octets of one option as a Binding Refresh Request holding them alone reads them.
 
         Args:
@@ -12044,7 +12046,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         options = cast('Data_BindingRefreshRequestMessage', message.info).options
         return next((option for _, option in options.items(multi=True)), None)
 
-    def _reread_item(self, code: 'Enum_Option | int', field: 'str', octets: 'bytes') -> 'Any':
+    def _reread_item(self, code: Enum_Option | int, field: str, octets: bytes) -> Any:
         """Read the octets of one item of an option's list as that option holding them alone reads them.
 
         Args:
@@ -12066,8 +12068,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
     def _make_fid_suboptions(
         self,
-        suboptions: 'FlowIDSuboption | list[Schema_FlowIdentificationSuboption | tuple[Enum_FlowIDSuboption | int, dict[str, Any]] | bytes]',  # pylint: disable=line-too-long
-    ) -> 'list[Schema_FlowIdentificationSuboption | bytes]':
+        suboptions: FlowIDSuboption | list[Schema_FlowIdentificationSuboption | tuple[Enum_FlowIDSuboption | int, dict[str, Any]] | bytes],  # pylint: disable=line-too-long
+    ) -> list[Schema_FlowIdentificationSuboption | bytes]:
         """Make MH flow identification sub-options.
 
         Args:
@@ -12141,10 +12143,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     @_reads_fields('FID SubOpt')
     def _make_fid_suboption(
         self,
-        code: 'Enum_FlowIDSuboption',
-        option: 'Optional[Data_FlowIdentificationSuboption]' = None,
-        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
-    ) -> 'Schema_FlowIdentificationSuboption':
+        code: Enum_FlowIDSuboption,
+        option: Optional[Data_FlowIdentificationSuboption] = None,
+        kwargs: Mapping[str, Any] = types.MappingProxyType({}),
+    ) -> Schema_FlowIdentificationSuboption:
         """Make one MH flow identification sub-option.
 
         Args:
@@ -12280,8 +12282,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
     def _make_ani_suboptions(
         self,
-        suboptions: 'ANISuboption | list[Schema_ANISuboption | tuple[Enum_ANISuboption | int, dict[str, Any]] | bytes]',
-    ) -> 'list[Schema_ANISuboption | bytes]':
+        suboptions: ANISuboption | list[Schema_ANISuboption | tuple[Enum_ANISuboption | int, dict[str, Any]] | bytes],
+    ) -> list[Schema_ANISuboption | bytes]:
         """Make MH access network identifier sub-options.
 
         Args:
@@ -12355,10 +12357,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     @_reads_fields('ANI SubOpt')
     def _make_ani_suboption(
         self,
-        code: 'Enum_ANISuboption',
-        option: 'Optional[Data_ANISuboption]' = None,
-        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
-    ) -> 'Schema_ANISuboption':
+        code: Enum_ANISuboption,
+        option: Optional[Data_ANISuboption] = None,
+        kwargs: Mapping[str, Any] = types.MappingProxyType({}),
+    ) -> Schema_ANISuboption:
         """Make one MH access network identifier sub-option.
 
         Args:
@@ -12479,8 +12481,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
     def _make_qos_attributes(
         self,
-        attributes: 'QoSAttribute | list[Schema_QoSAttribute | tuple[Enum_QoSAttribute | int, dict[str, Any]] | bytes]',
-    ) -> 'list[Schema_QoSAttribute | bytes]':
+        attributes: QoSAttribute | list[Schema_QoSAttribute | tuple[Enum_QoSAttribute | int, dict[str, Any]] | bytes],
+    ) -> list[Schema_QoSAttribute | bytes]:
         """Make MH quality-of-service attributes.
 
         Args:
@@ -12554,10 +12556,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     @_reads_fields('QoS Attr')
     def _make_qos_attribute(
         self,
-        code: 'Enum_QoSAttribute',
-        option: 'Optional[Data_QoSAttribute]' = None,
-        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
-    ) -> 'Schema_QoSAttribute':
+        code: Enum_QoSAttribute,
+        option: Optional[Data_QoSAttribute] = None,
+        kwargs: Mapping[str, Any] = types.MappingProxyType({}),
+    ) -> Schema_QoSAttribute:
         """Make one MH quality-of-service attribute.
 
         Args:
@@ -12685,8 +12687,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
     def _make_lcmp_suboptions(
         self,
-        suboptions: 'LMAControlledMAGSuboption | list[Schema_LMAControlledMAGSuboption | tuple[Enum_LMAControlledMAGSuboption | int, dict[str, Any]] | bytes]',  # pylint: disable=line-too-long
-    ) -> 'list[Schema_LMAControlledMAGSuboption | bytes]':
+        suboptions: LMAControlledMAGSuboption | list[Schema_LMAControlledMAGSuboption | tuple[Enum_LMAControlledMAGSuboption | int, dict[str, Any]] | bytes],  # pylint: disable=line-too-long
+    ) -> list[Schema_LMAControlledMAGSuboption | bytes]:
         """Make MH LMA-controlled MAG parameters sub-options.
 
         Args:
@@ -12760,7 +12762,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return entries
 
     @staticmethod
-    def _seconds(value: 'int | timedelta', unit: 'int' = 1) -> 'int':
+    def _seconds(value: int | timedelta, unit: int = 1) -> int:
         """Return an interval in wire units.
 
         Args:
@@ -12779,10 +12781,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     @_reads_fields('LCMP SubOpt')
     def _make_lcmp_suboption(
         self,
-        code: 'Enum_LMAControlledMAGSuboption',
-        option: 'Optional[Data_LMAControlledMAGSuboption]' = None,
-        kwargs: 'Mapping[str, Any]' = types.MappingProxyType({}),
-    ) -> 'Schema_LMAControlledMAGSuboption':
+        code: Enum_LMAControlledMAGSuboption,
+        option: Optional[Data_LMAControlledMAGSuboption] = None,
+        kwargs: Mapping[str, Any] = types.MappingProxyType({}),
+    ) -> Schema_LMAControlledMAGSuboption:
         """Make one MH LMA-controlled MAG parameters sub-option.
 
         Args:
@@ -12848,7 +12850,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return Schema_UnassignedLMAControlledMAGSuboption(
             type=code, length=len(payload), data=payload)
 
-    def _make_cga_extensions(self, extensions: 'Extension | list[Schema_CGAExtension | tuple[Enum_CGAExtension | int, dict[str, Any]] | bytes]') -> 'tuple[list[Schema_CGAExtension | bytes], int]':  # pylint: disable=line-too-long
+    def _make_cga_extensions(self, extensions: Extension | list[Schema_CGAExtension | tuple[Enum_CGAExtension | int, dict[str, Any]] | bytes]) -> tuple[list[Schema_CGAExtension | bytes], int]:  # pylint: disable=line-too-long
         """Make CGA extensions for MH.
 
         Args:
@@ -12939,7 +12941,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             total_length += data_len
         return extensions_list, total_length
 
-    def _reread_extension(self, octets: 'bytes') -> 'Optional[Data_CGAExtension]':
+    def _reread_extension(self, octets: bytes) -> Optional[Data_CGAExtension]:
         """Read the octets of one CGA extension as a CGA Parameters option holding them alone reads them.
 
         Args:
@@ -12959,7 +12961,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return next((extension for read in parameters for _, extension in read.extensions.items(multi=True)),
                     None)
 
-    def _read_selector(self, code: 'Enum_TrafficSelector', selector: 'bytes') -> 'ProtocolBase':
+    def _read_selector(self, code: Enum_TrafficSelector, selector: bytes) -> ProtocolBase:
         """Read a traffic selector as the class :attr:`__selector__` holds for its format.
 
         Args:
@@ -12982,7 +12984,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             error = f'{self.alias}: TS format {code} is reserved and must not be used'
         return self._dispatch_payload(self.__selector__, code, code, selector, error)
 
-    def _read_multicast(self, option: 'Enum_Option', code: 'int', payload: 'bytes') -> 'ProtocolBase':
+    def _read_multicast(self, option: Enum_Option, code: int, payload: bytes) -> ProtocolBase:
         """Read a multicast option's payload as the class :attr:`__multicast__` holds for it.
 
         Args:
@@ -13007,8 +13009,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             error = f'{self.alias}: [Opt {option}] payload format {code} is not one its RFC defines'
         return self._dispatch_payload(self.__multicast__, (option, code), code, payload, error)
 
-    def _dispatch_payload(self, registry: 'DefaultDict[Any, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]',
-                          key: 'Any', code: 'int', payload: 'bytes', error: 'Optional[str]') -> 'ProtocolBase':
+    def _dispatch_payload(self, registry: DefaultDict[Any, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]],
+                          key: Any, code: int, payload: bytes, error: Optional[str]) -> ProtocolBase:
         """Parse an option payload as the class ``registry`` holds for ``key``.
 
         Args:
@@ -13037,7 +13039,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return self._analyze_next_layer(klass, payload, code, error=error)
 
     @staticmethod
-    def _payload_octets(payload: 'bytes | ProtocolBase') -> 'bytes':
+    def _payload_octets(payload: bytes | ProtocolBase) -> bytes:
         """The octets of an option payload, given as :obj:`bytes` or as a parsed protocol.
 
         Args:
@@ -13054,9 +13056,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         return payload
 
     @classmethod
-    def _register_payload(cls, registry: 'DefaultDict[Any, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]',
-                          key: 'Any', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]',
-                          name: 'str') -> 'None':
+    def _register_payload(cls, registry: DefaultDict[Any, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]],
+                          key: Any, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase],
+                          name: str) -> None:
         """Write the class a payload is parsed as, for :meth:`register_selector`
         and :meth:`register_multicast`.
 

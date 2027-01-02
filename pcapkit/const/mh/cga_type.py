@@ -9,6 +9,7 @@ This module contains the constant enumeration for **CGA Extension Type Tags**,
 which is automatically generated from :class:`pcapkit.vendor.mh.cga_type.CGAType`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -48,7 +49,7 @@ class CGAType(EnumRegistry, IntEnum):
     Tag_00B5_A69C_795D_F5D5_F008_7F56_843F_2C40 = 0x00B5_A69C_795D_F5D5_F008_7F56_843F_2C40
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -72,7 +73,7 @@ class CGAType(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'CGAType':
+    def _missing_(cls, value: int) -> CGAType:
         """Lookup function used when value is not found.
 
         Args:

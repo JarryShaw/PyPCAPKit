@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Link-Layer Header Type Values**,
 which is automatically generating :class:`pcapkit.const.reg.linktype.LinkType`.
 
 """
+from __future__ import annotations
 
 import collections
 import re
@@ -44,11 +45,11 @@ class LinkType(Vendor):
         ModuleDescriptor('pcapkit.protocols.misc.pcapng.protocol', 'PCAPNG'),
     )
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records."""
         return collections.Counter()
 
-    def request(self, text: 'str') -> 'list[Tag]':  # type: ignore[override] # pylint: disable=signature-differs
+    def request(self, text: str) -> list[Tag]:  # type: ignore[override] # pylint: disable=signature-differs
         """Fetch registry table.
 
         Args:
@@ -62,7 +63,7 @@ class LinkType(Vendor):
         table = soup.select('table.linktypedlt')[0]
         return table.select('tr')[1:]
 
-    def process(self, data: 'list[Tag]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[Tag]) -> tuple[list[str], list[str]]:
         """Process registry data.
 
         Args:
@@ -109,7 +110,7 @@ class LinkType(Vendor):
         # same class of silent under-count this pre-scan exists to close
         # for ranges: a legacy row's value would go uncounted, so its alias
         # would stop being sunk without anything failing loudly.
-        def _expand(temp: 'str') -> 'list[int]':
+        def _expand(temp: str) -> list[int]:
             try:
                 return [int(temp)]
             except ValueError:

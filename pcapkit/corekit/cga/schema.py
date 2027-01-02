@@ -15,6 +15,8 @@ Parameters data structure [:rfc:`3972#section-3`] and of its extension fields
    :func:`cga_public_key_length` and :func:`extension_length` (:issue:`4111`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
@@ -60,7 +62,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         len: int
         #: The two octets after it, which hold a long-form length; absent from a
         #: test the maker sets.
-        long: 'NotRequired[int]'
+        long: NotRequired[int]
 
     class MultiPrefixExtensionFlags(TypedDict):
         """Flags for :attr:`MultiPrefixExtension.flags`."""
@@ -69,7 +71,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         reserved: int
 
 
-def cga_public_key_length(pkt: 'dict[str, Any]') -> 'int':
+def cga_public_key_length(pkt: dict[str, Any]) -> int:
     """Return the length of :attr:`CGAParameter.public_key`.
 
     Args:
@@ -120,7 +122,7 @@ def cga_public_key_length(pkt: 'dict[str, Any]') -> 'int':
                         f'{size:#04x}')
 
 
-def extension_length(extension: 'Schema') -> 'int':
+def extension_length(extension: Schema) -> int:
     """Return the octets a CGA extension takes, as its ``Extension Data Length`` declares them.
 
     Args:
@@ -144,9 +146,9 @@ class CGAExtension(EnumSchema[Enum_CGAExtension]):
     __default__ = lambda: UnknownExtension
 
     #: Extension type.
-    type: 'Enum_CGAExtension' = EnumField(length=2, namespace=Enum_CGAExtension)
+    type: Enum_CGAExtension = EnumField(length=2, namespace=Enum_CGAExtension)
     #: Extension data length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
 
 
 @schema_final
@@ -154,10 +156,10 @@ class UnknownExtension(CGAExtension):
     """Header schema for unknown CGA extensions."""
 
     #: Extension data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_CGAExtension, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -165,18 +167,18 @@ class MultiPrefixExtension(CGAExtension, code=Enum_CGAExtension.Multi_Prefix):
     """Header schema for Multi-Prefix CGA extensions."""
 
     #: Flags.
-    flags: 'MultiPrefixExtensionFlags' = BitField(length=4, namespace={
+    flags: MultiPrefixExtensionFlags = BitField(length=4, namespace={
         'P': (0, 1),
         'reserved': (1, 31),
     })
     #: Prefixes.
-    prefixes: 'list[int]' = ListField(
+    prefixes: list[int] = ListField(
         length=item_list_length(8, 'CGA Ext', offset=4),
         item_type=UInt64Field(),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', flags: 'MultiPrefixExtensionFlags', prefixes: 'list[int]') -> 'None': ...
+        def __init__(self, type: Enum_CGAExtension, length: int, flags: MultiPrefixExtensionFlags, prefixes: list[int]) -> None: ...
 
 
 @schema_final
@@ -198,10 +200,10 @@ class ExperimentalExtension(CGAExtension, code=[Enum_CGAExtension.Exp_FFFD,
     """
 
     #: Extension data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
+    data: bytes = BytesField(length=lambda pkt: pkt['length'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_CGAExtension, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -224,22 +226,22 @@ class CGAParameter(Schema):
     """
 
     #: Modifier, a 128-bit unsigned integer.
-    modifier: 'int' = NumberField(length=16, signed=False)
+    modifier: int = NumberField(length=16, signed=False)
     #: Subnet prefix.
-    prefix: 'int' = UInt64Field()
+    prefix: int = UInt64Field()
     #: Collision count.
-    collision_count: 'int' = UInt8Field()
+    collision_count: int = UInt8Field()
     #: Public key length test.
-    public_key_test: 'ANSIKeyLengthTest' = ForwardMatchField(BitField(length=4, namespace={
+    public_key_test: ANSIKeyLengthTest = ForwardMatchField(BitField(length=4, namespace={
         'len': (8, 8),
         'long': (16, 16),
     }))
     #: The octets left, which size a public key of any BER length.
-    public_key_ahead: 'bytes' = ForwardMatchField(BytesField(length=lambda pkt: max(pkt['__length__'], 0)))
+    public_key_ahead: bytes = ForwardMatchField(BytesField(length=lambda pkt: max(pkt['__length__'], 0)))
     #: Public key (ASN.1 encoded).
-    public_key: 'bytes' = BytesField(length=cga_public_key_length)
+    public_key: bytes = BytesField(length=cga_public_key_length)
     #: Extension fields.
-    extensions: 'list[CGAExtension]' = OptionField(
+    extensions: list[CGAExtension] = OptionField(
         length=lambda pkt: pkt['length'] - 25 - len(pkt['public_key']),
         base_schema=CGAExtension,
         type_name='type',
@@ -249,7 +251,7 @@ class CGAParameter(Schema):
     )
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Refuse parameters whose fixed fields do not fit in what is left.
 
         Args:
@@ -267,8 +269,8 @@ class CGAParameter(Schema):
                                 f'{remaining} octet(s) cannot hold their fixed fields')
 
     if TYPE_CHECKING:
-        def __init__(self, modifier: 'int', prefix: 'int', collision_count: 'int', public_key: 'bytes',
-                     extensions: 'list[CGAExtension | bytes]') -> 'None': ...
+        def __init__(self, modifier: int, prefix: int, collision_count: int, public_key: bytes,
+                     extensions: list[CGAExtension | bytes]) -> None: ...
 
 
 @schema_final
@@ -282,7 +284,7 @@ class ExtensionFields(Schema):
     """
 
     #: Extension fields.
-    extensions: 'list[CGAExtension]' = OptionField(
+    extensions: list[CGAExtension] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=CGAExtension,
         type_name='type',
@@ -292,4 +294,4 @@ class ExtensionFields(Schema):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, extensions: 'list[CGAExtension | bytes]') -> 'None': ...
+        def __init__(self, extensions: list[CGAExtension | bytes]) -> None: ...

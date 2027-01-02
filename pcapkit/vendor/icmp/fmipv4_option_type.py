@@ -18,6 +18,7 @@ A value without such a row raises :exc:`ValueError` rather than read as
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 from typing import TYPE_CHECKING
@@ -38,7 +39,7 @@ class FMIPv4OptionType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers-3.csv'
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Fetch CSV file, keeping the rows of :rfc:`4988`.
 
         Args:

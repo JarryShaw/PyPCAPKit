@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Binding Acknowledgment Flags
 which is automatically generated from :class:`pcapkit.vendor.mh.binding_ack_flag.BindingACKFlag`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -48,7 +49,7 @@ class BindingACKFlag(EnumRegistry, IntFlag):
     D = 0x02
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -70,7 +71,7 @@ class BindingACKFlag(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'BindingACKFlag':
+    def _missing_(cls, value: int) -> BindingACKFlag:
         """Lookup function used when value is not found.
 
         Args:

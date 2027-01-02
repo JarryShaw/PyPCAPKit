@@ -9,6 +9,7 @@ This module contains the vendor crawler for **Location-Capable Attribute
 :class:`pcapkit.const.radius.location_capable.LocationCapable`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

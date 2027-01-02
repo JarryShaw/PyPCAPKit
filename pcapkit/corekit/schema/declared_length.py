@@ -27,6 +27,8 @@ across the schema layer, not part of the header schema framework in
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 import struct
 from typing import TYPE_CHECKING, cast
@@ -47,7 +49,7 @@ if TYPE_CHECKING:
 __all__ = ['declared_octets', 'keep_declared', 'replay_declared', 'check_declared']
 
 
-def declared_octets(option: 'Schema', measure: 'Callable[[Any], int]') -> 'Optional[bytes]':
+def declared_octets(option: Schema, measure: Callable[[Any], int]) -> Optional[bytes]:
     """Return the octets an option's Length declares, where they disagree with its fields.
 
     Args:
@@ -83,7 +85,7 @@ def declared_octets(option: 'Schema', measure: 'Callable[[Any], int]') -> 'Optio
     return None
 
 
-def keep_declared(data: '_DT', octets: 'Optional[bytes]') -> '_DT':
+def keep_declared(data: _DT, octets: Optional[bytes]) -> _DT:
     """Record on an option's data the octets its Length declared.
 
     Args:
@@ -103,7 +105,7 @@ def keep_declared(data: '_DT', octets: 'Optional[bytes]') -> '_DT':
     return data
 
 
-def replay_declared(data: 'Any') -> 'Optional[bytes]':
+def replay_declared(data: Any) -> Optional[bytes]:
     """Return the octets an option's data records its Length declared.
 
     Args:
@@ -122,9 +124,9 @@ def replay_declared(data: 'Any') -> 'Optional[bytes]':
     return octets if isinstance(octets, bytes) else None
 
 
-def check_declared(data: 'Any', where: 'str', reread: 'Callable[[bytes], Any]',
-                   rebuild: 'Callable[..., bytes]', *,
-                   outside: 'Collection[str]' = ()) -> 'Optional[bytes]':
+def check_declared(data: Any, where: str, reread: Callable[[bytes], Any],
+                   rebuild: Callable[..., bytes], *,
+                   outside: Collection[str] = ()) -> Optional[bytes]:
     """Return the octets an option's data records its Length declared, checked on a construction.
 
     A rebuild of parsed data writes them as :func:`replay_declared` returns them.

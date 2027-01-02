@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Record Types**,
 which is automatically generating :class:`pcapkit.const.pcapng.record_type.RecordType`.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -33,11 +34,11 @@ class RecordType(Vendor):
     #: is the ``-03`` revision in the immutable I-D archive; see :issue:`518`.
     LINK = 'https://www.ietf.org/archive/id/draft-tuexen-opsawg-pcapng-03.html'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records."""
         return collections.Counter()
 
-    def request(self, text: 'str') -> 'list[Tag]':  # type: ignore[override] # pylint: disable=signature-differs
+    def request(self, text: str) -> list[Tag]:  # type: ignore[override] # pylint: disable=signature-differs
         """Fetch registry table.
 
         Args:
@@ -51,7 +52,7 @@ class RecordType(Vendor):
         table_1 = soup.select('table#table-6')[0]
         return table_1.select('tr')[1:]
 
-    def process(self, data: 'list[Tag]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[Tag]) -> tuple[list[str], list[str]]:
         """Process registry data.
 
         Args:

@@ -17,6 +17,7 @@ the Vendor-Specific option :rfc:`2153#section-2.1` gives every control protocol.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 from typing import TYPE_CHECKING
@@ -37,7 +38,7 @@ class OSINLCPOption(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ppp-numbers/ppp-numbers-14.csv'
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Fetch CSV file.
 
         Args:
@@ -54,7 +55,7 @@ class OSINLCPOption(Vendor):
             data.insert(1, '0,Vendor-Specific,"[RFC2153, Section 2.1]"')
         return data
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

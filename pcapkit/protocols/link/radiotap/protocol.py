@@ -124,6 +124,8 @@ decoded the same way.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 from typing import TYPE_CHECKING, cast
@@ -292,7 +294,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
 
     #: What :attr:`__proto__` is keyed by, declared as
     #: :attr:`Link.__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>` is.
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_LinkType, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_LinkType, False)
 
     #: Field type to method mapping, see :meth:`_read_radiotap_fields` and
     #: :meth:`_make_radiotap_fields`. A :obj:`str` value names the methods
@@ -343,17 +345,17 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Radiotap"]':
+    def name(self) -> Literal["Radiotap"]:
         """Name of current protocol."""
         return 'Radiotap'
 
     @property
-    def alias(self) -> 'Literal["Radiotap"]':
+    def alias(self) -> Literal["Radiotap"]:
         """Acronym of corresponding protocol."""
         return 'Radiotap'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol.
 
         This is :attr:`self._info.it_len <pcapkit.protocols.link.radiotap.data.Radiotap.it_len>`
@@ -370,11 +372,11 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["Radiotap"]]':
+    def id(cls) -> tuple[Literal["Radiotap"]]:
         """Index ID of the protocol."""
         return ('Radiotap',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_Radiotap':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_Radiotap:  # pylint: disable=unused-argument
         """Read IEEE 802.11 radiotap header.
 
         Structure of the fixed start this class dissects, all little-endian:
@@ -470,13 +472,13 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return self._decode_next_layer(radiotap, Enum_LinkType.IEEE802_11, max(0, length - header_len))
 
     def make(self, *,
-             it_version: 'int' = 0,
-             it_pad: 'int' = 0,
-             present: 'Sequence[int]' = (0,),
-             fields: 'bytes | Mapping[Enum_FieldType | int, Data_Field | Mapping[str, Any]] | Sequence[FieldEntry]' = b'',  # pylint: disable=line-too-long
-             it_len: 'Optional[int]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_Radiotap':
+             it_version: int = 0,
+             it_pad: int = 0,
+             present: Sequence[int] = (0,),
+             fields: bytes | Mapping[Enum_FieldType | int, Data_Field | Mapping[str, Any]] | Sequence[FieldEntry] = b'',  # pylint: disable=line-too-long
+             it_len: Optional[int] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_Radiotap:
         """Make (construct) packet data.
 
         Args:
@@ -577,8 +579,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         )
 
     @classmethod
-    def register(cls, code: 'Enum_LinkType',  # type: ignore[override]
-                 protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: Enum_LinkType,  # type: ignore[override]
+                 protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         r"""Register a new protocol class for the frame a radiotap header precedes.
 
         Notes:
@@ -622,7 +624,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         cls.__proto__[code] = entry
 
     @classmethod
-    def register_field(cls, code: 'Enum_FieldType', meth: 'str | tuple[FieldParser, FieldConstructor]') -> 'None':
+    def register_field(cls, code: Enum_FieldType, meth: str | tuple[FieldParser, FieldConstructor]) -> None:
         """Register a field parser.
 
         Args:
@@ -647,7 +649,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         cls.__field__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -669,7 +671,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object.
 
         The fixed start alone, ``8`` -- the shortest a radiotap header can
@@ -686,8 +688,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
     # Utilities.
     ##########################################################################
 
-    def _read_radiotap_fields(self, present: 'Sequence[int]',
-                              fields: 'bytes') -> 'OrderedMultiDict[Enum_FieldType, Data_Field]':
+    def _read_radiotap_fields(self, present: Sequence[int],
+                              fields: bytes) -> OrderedMultiDict[Enum_FieldType, Data_Field]:
         """Decode the field-data region.
 
         Args:
@@ -724,8 +726,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 break
         return decoded
 
-    def _make_radiotap_fields(self, present: 'Sequence[int]',
-                              fields: 'Mapping[Enum_FieldType | int, Data_Field | Mapping[str, Any]] | Sequence[FieldEntry]') -> 'bytes':  # pylint: disable=line-too-long
+    def _make_radiotap_fields(self, present: Sequence[int],
+                              fields: Mapping[Enum_FieldType | int, Data_Field | Mapping[str, Any]] | Sequence[FieldEntry]) -> bytes:  # pylint: disable=line-too-long
         """Encode the field-data region, the inverse of :meth:`_read_radiotap_fields`.
 
         Args:
@@ -816,8 +818,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             raise ProtocolError(f'{self.alias}: invalid fields: {left} given past what present selects')
         return bytes(out)
 
-    def _read_field_unknown(self, field_type: 'Enum_FieldType', schema: 'Schema_Unknown', *,
-                            reason: 'str' = _REASON_NO_LAYOUT) -> 'Data_Unknown':
+    def _read_field_unknown(self, field_type: Enum_FieldType, schema: Schema_Unknown, *,
+                            reason: str = _REASON_NO_LAYOUT) -> Data_Unknown:
         """Read the octets of a field type with no layout, or of a field that
         runs past the field-data region.
 
@@ -832,7 +834,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_Unknown(type=field_type, data=schema.data, reason=reason)
 
-    def _read_field_tsft(self, field_type: 'Enum_FieldType', schema: 'Schema_TSFT') -> 'Data_TSFT':
+    def _read_field_tsft(self, field_type: Enum_FieldType, schema: Schema_TSFT) -> Data_TSFT:
         """Read a TSFT field.
 
         Args:
@@ -845,7 +847,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_TSFT(type=field_type, mactime=schema.mactime)
 
-    def _read_field_flags(self, field_type: 'Enum_FieldType', schema: 'Schema_Flags') -> 'Data_Flags':
+    def _read_field_flags(self, field_type: Enum_FieldType, schema: Schema_Flags) -> Data_Flags:
         """Read a Flags field.
 
         Args:
@@ -858,7 +860,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_Flags(type=field_type, flags=schema.flags)
 
-    def _read_field_rate(self, field_type: 'Enum_FieldType', schema: 'Schema_Rate') -> 'Data_Rate':
+    def _read_field_rate(self, field_type: Enum_FieldType, schema: Schema_Rate) -> Data_Rate:
         """Read a Rate field.
 
         Args:
@@ -871,7 +873,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_Rate(type=field_type, rate=schema.rate)
 
-    def _read_field_channel(self, field_type: 'Enum_FieldType', schema: 'Schema_Channel') -> 'Data_Channel':
+    def _read_field_channel(self, field_type: Enum_FieldType, schema: Schema_Channel) -> Data_Channel:
         """Read a Channel field.
 
         Args:
@@ -884,7 +886,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_Channel(type=field_type, frequency=schema.frequency, flags=schema.flags)
 
-    def _read_field_fhss(self, field_type: 'Enum_FieldType', schema: 'Schema_FHSS') -> 'Data_FHSS':
+    def _read_field_fhss(self, field_type: Enum_FieldType, schema: Schema_FHSS) -> Data_FHSS:
         """Read an FHSS field.
 
         Args:
@@ -897,8 +899,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_FHSS(type=field_type, hop_set=schema.hop_set, hop_pattern=schema.hop_pattern)
 
-    def _read_field_antenna_signal(self, field_type: 'Enum_FieldType',
-                                   schema: 'Schema_AntennaSignal') -> 'Data_AntennaSignal':
+    def _read_field_antenna_signal(self, field_type: Enum_FieldType,
+                                   schema: Schema_AntennaSignal) -> Data_AntennaSignal:
         """Read an Antenna signal field.
 
         Args:
@@ -911,8 +913,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_AntennaSignal(type=field_type, signal=schema.signal)
 
-    def _read_field_antenna_noise(self, field_type: 'Enum_FieldType',
-                                  schema: 'Schema_AntennaNoise') -> 'Data_AntennaNoise':
+    def _read_field_antenna_noise(self, field_type: Enum_FieldType,
+                                  schema: Schema_AntennaNoise) -> Data_AntennaNoise:
         """Read an Antenna noise field.
 
         Args:
@@ -925,8 +927,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_AntennaNoise(type=field_type, noise=schema.noise)
 
-    def _read_field_lock_quality(self, field_type: 'Enum_FieldType',
-                                 schema: 'Schema_LockQuality') -> 'Data_LockQuality':
+    def _read_field_lock_quality(self, field_type: Enum_FieldType,
+                                 schema: Schema_LockQuality) -> Data_LockQuality:
         """Read a Lock quality field.
 
         Args:
@@ -939,8 +941,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_LockQuality(type=field_type, quality=schema.quality)
 
-    def _read_field_tx_attenuation(self, field_type: 'Enum_FieldType',
-                                   schema: 'Schema_TXAttenuation') -> 'Data_TXAttenuation':
+    def _read_field_tx_attenuation(self, field_type: Enum_FieldType,
+                                   schema: Schema_TXAttenuation) -> Data_TXAttenuation:
         """Read a TX attenuation field.
 
         Args:
@@ -953,8 +955,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_TXAttenuation(type=field_type, attenuation=schema.attenuation)
 
-    def _read_field_db_tx_attenuation(self, field_type: 'Enum_FieldType',
-                                      schema: 'Schema_DBTXAttenuation') -> 'Data_DBTXAttenuation':
+    def _read_field_db_tx_attenuation(self, field_type: Enum_FieldType,
+                                      schema: Schema_DBTXAttenuation) -> Data_DBTXAttenuation:
         """Read a dB TX attenuation field.
 
         Args:
@@ -967,8 +969,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_DBTXAttenuation(type=field_type, attenuation=schema.attenuation)
 
-    def _read_field_dbm_tx_power(self, field_type: 'Enum_FieldType',
-                                 schema: 'Schema_DBmTXPower') -> 'Data_DBmTXPower':
+    def _read_field_dbm_tx_power(self, field_type: Enum_FieldType,
+                                 schema: Schema_DBmTXPower) -> Data_DBmTXPower:
         """Read a dBm TX power field.
 
         Args:
@@ -981,7 +983,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_DBmTXPower(type=field_type, power=schema.power)
 
-    def _read_field_antenna(self, field_type: 'Enum_FieldType', schema: 'Schema_Antenna') -> 'Data_Antenna':
+    def _read_field_antenna(self, field_type: Enum_FieldType, schema: Schema_Antenna) -> Data_Antenna:
         """Read an Antenna field.
 
         Args:
@@ -994,8 +996,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_Antenna(type=field_type, antenna=schema.antenna)
 
-    def _read_field_db_antenna_signal(self, field_type: 'Enum_FieldType',
-                                      schema: 'Schema_DBAntennaSignal') -> 'Data_DBAntennaSignal':
+    def _read_field_db_antenna_signal(self, field_type: Enum_FieldType,
+                                      schema: Schema_DBAntennaSignal) -> Data_DBAntennaSignal:
         """Read a dB antenna signal field.
 
         Args:
@@ -1008,8 +1010,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_DBAntennaSignal(type=field_type, signal=schema.signal)
 
-    def _read_field_db_antenna_noise(self, field_type: 'Enum_FieldType',
-                                     schema: 'Schema_DBAntennaNoise') -> 'Data_DBAntennaNoise':
+    def _read_field_db_antenna_noise(self, field_type: Enum_FieldType,
+                                     schema: Schema_DBAntennaNoise) -> Data_DBAntennaNoise:
         """Read a dB antenna noise field.
 
         Args:
@@ -1022,7 +1024,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_DBAntennaNoise(type=field_type, noise=schema.noise)
 
-    def _read_field_rx_flags(self, field_type: 'Enum_FieldType', schema: 'Schema_RXFlags') -> 'Data_RXFlags':
+    def _read_field_rx_flags(self, field_type: Enum_FieldType, schema: Schema_RXFlags) -> Data_RXFlags:
         """Read an RX flags field.
 
         Args:
@@ -1035,7 +1037,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_RXFlags(type=field_type, flags=schema.flags)
 
-    def _read_field_tx_flags(self, field_type: 'Enum_FieldType', schema: 'Schema_TXFlags') -> 'Data_TXFlags':
+    def _read_field_tx_flags(self, field_type: Enum_FieldType, schema: Schema_TXFlags) -> Data_TXFlags:
         """Read a TX flags field.
 
         Args:
@@ -1048,8 +1050,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_TXFlags(type=field_type, flags=schema.flags)
 
-    def _read_field_rts_retries(self, field_type: 'Enum_FieldType',
-                                schema: 'Schema_RTSRetries') -> 'Data_RTSRetries':
+    def _read_field_rts_retries(self, field_type: Enum_FieldType,
+                                schema: Schema_RTSRetries) -> Data_RTSRetries:
         """Read an RTS retries field.
 
         Args:
@@ -1062,8 +1064,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_RTSRetries(type=field_type, retries=schema.retries)
 
-    def _read_field_data_retries(self, field_type: 'Enum_FieldType',
-                                 schema: 'Schema_DataRetries') -> 'Data_DataRetries':
+    def _read_field_data_retries(self, field_type: Enum_FieldType,
+                                 schema: Schema_DataRetries) -> Data_DataRetries:
         """Read a data retries field.
 
         Args:
@@ -1076,7 +1078,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_DataRetries(type=field_type, retries=schema.retries)
 
-    def _read_field_mcs(self, field_type: 'Enum_FieldType', schema: 'Schema_MCS') -> 'Data_MCS':
+    def _read_field_mcs(self, field_type: Enum_FieldType, schema: Schema_MCS) -> Data_MCS:
         """Read an MCS field.
 
         Args:
@@ -1090,8 +1092,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return Data_MCS(type=field_type, known=schema.known, flags=Data_MCSFlags(**schema.flags),
                         mcs=schema.mcs)
 
-    def _read_field_ampdu_status(self, field_type: 'Enum_FieldType',
-                                 schema: 'Schema_AMPDUStatus') -> 'Data_AMPDUStatus':
+    def _read_field_ampdu_status(self, field_type: Enum_FieldType,
+                                 schema: Schema_AMPDUStatus) -> Data_AMPDUStatus:
         """Read an A-MPDU status field.
 
         Args:
@@ -1105,7 +1107,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return Data_AMPDUStatus(type=field_type, reference=schema.reference, flags=schema.flags,
                                 delimiter_crc=schema.delimiter_crc, reserved=schema.reserved)
 
-    def _read_field_vht(self, field_type: 'Enum_FieldType', schema: 'Schema_VHT') -> 'Data_VHT':
+    def _read_field_vht(self, field_type: Enum_FieldType, schema: Schema_VHT) -> Data_VHT:
         """Read a VHT field.
 
         Args:
@@ -1121,7 +1123,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                         coding=schema.coding, group_id=schema.group_id,
                         partial_aid=schema.partial_aid)
 
-    def _read_field_timestamp(self, field_type: 'Enum_FieldType', schema: 'Schema_Timestamp') -> 'Data_Timestamp':
+    def _read_field_timestamp(self, field_type: Enum_FieldType, schema: Schema_Timestamp) -> Data_Timestamp:
         """Read a timestamp field.
 
         Args:
@@ -1135,7 +1137,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return Data_Timestamp(type=field_type, timestamp=schema.timestamp, accuracy=schema.accuracy,
                               unit_position=schema.unit_position, flags=schema.flags)
 
-    def _read_field_he(self, field_type: 'Enum_FieldType', schema: 'Schema_HE') -> 'Data_HE':
+    def _read_field_he(self, field_type: Enum_FieldType, schema: Schema_HE) -> Data_HE:
         """Read an HE field.
 
         Args:
@@ -1150,7 +1152,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                        data3=schema.data3,
                        data4=schema.data4, data5=schema.data5, data6=schema.data6)
 
-    def _read_field_he_mu(self, field_type: 'Enum_FieldType', schema: 'Schema_HEMU') -> 'Data_HEMU':
+    def _read_field_he_mu(self, field_type: Enum_FieldType, schema: Schema_HEMU) -> Data_HEMU:
         """Read an HE-MU field.
 
         Args:
@@ -1166,8 +1168,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                          ru_channel1=cast('tuple[int, int, int, int]', tuple(schema.ru_channel1)),
                          ru_channel2=cast('tuple[int, int, int, int]', tuple(schema.ru_channel2)))
 
-    def _read_field_he_mu_other_user(self, field_type: 'Enum_FieldType',
-                                     schema: 'Schema_HEMUOtherUser') -> 'Data_HEMUOtherUser':
+    def _read_field_he_mu_other_user(self, field_type: Enum_FieldType,
+                                     schema: Schema_HEMUOtherUser) -> Data_HEMUOtherUser:
         """Read an HE-MU-other-user field.
 
         Args:
@@ -1182,8 +1184,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                                   per_user_position=schema.per_user_position,
                                   per_user_known=schema.per_user_known)
 
-    def _read_field_zero_length_psdu(self, field_type: 'Enum_FieldType',
-                                     schema: 'Schema_ZeroLengthPSDU') -> 'Data_ZeroLengthPSDU':
+    def _read_field_zero_length_psdu(self, field_type: Enum_FieldType,
+                                     schema: Schema_ZeroLengthPSDU) -> Data_ZeroLengthPSDU:
         """Read a 0-length-PSDU field.
 
         Args:
@@ -1196,7 +1198,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_ZeroLengthPSDU(type=field_type, psdu_type=schema.psdu_type)
 
-    def _read_field_lsig(self, field_type: 'Enum_FieldType', schema: 'Schema_LSIG') -> 'Data_LSIG':
+    def _read_field_lsig(self, field_type: Enum_FieldType, schema: Schema_LSIG) -> Data_LSIG:
         """Read an L-SIG field.
 
         Args:
@@ -1209,7 +1211,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_LSIG(type=field_type, data1=schema.data1, data2=schema.data2)
 
-    def _read_field_s1g(self, field_type: 'Enum_FieldType', schema: 'Schema_S1G') -> 'Data_S1G':
+    def _read_field_s1g(self, field_type: Enum_FieldType, schema: Schema_S1G) -> Data_S1G:
         """Read an S1G field.
 
         Args:
@@ -1222,7 +1224,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Data_S1G(type=field_type, known=schema.known, data1=schema.data1, data2=schema.data2)
 
-    def _read_field_usig(self, field_type: 'Enum_FieldType', schema: 'Schema_USIG') -> 'Data_USIG':
+    def _read_field_usig(self, field_type: Enum_FieldType, schema: Schema_USIG) -> Data_USIG:
         """Read a U-SIG field.
 
         Args:
@@ -1236,7 +1238,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return Data_USIG(type=field_type, common=Data_USIGCommon(**schema.common), value=schema.value,
                          mask=schema.mask)
 
-    def _read_field_eht(self, field_type: 'Enum_FieldType', schema: 'Schema_EHT') -> 'Data_EHT':
+    def _read_field_eht(self, field_type: Enum_FieldType, schema: Schema_EHT) -> Data_EHT:
         """Read an EHT field.
 
         Args:
@@ -1250,8 +1252,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return Data_EHT(type=field_type, known=schema.known, data=tuple(schema.data),
                         user_info=tuple(schema.user_info))
 
-    def _make_field_unknown(self, field_type: 'Enum_FieldType',
-                            entry: 'Data_Field | Mapping[str, Any]') -> 'Schema_Unknown':
+    def _make_field_unknown(self, field_type: Enum_FieldType,
+                            entry: Data_Field | Mapping[str, Any]) -> Schema_Unknown:
         """Make the octets of a field that is written raw: an unknown one, or
         one of a type with no layout.
 
@@ -1272,8 +1274,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                                 f'so its data must be bytes, not {data!r}')
         return Schema_Unknown(data=bytes(data))
 
-    def _make_field_tsft(self, field_type: 'Enum_FieldType',
-                         entry: 'Data_TSFT | Mapping[str, Any]') -> 'Schema_TSFT':
+    def _make_field_tsft(self, field_type: Enum_FieldType,
+                         entry: Data_TSFT | Mapping[str, Any]) -> Schema_TSFT:
         """Make a TSFT field.
 
         Args:
@@ -1286,8 +1288,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_TSFT(mactime=self._make_subfield(field_type, Schema_TSFT, entry, 'mactime'))
 
-    def _make_field_flags(self, field_type: 'Enum_FieldType',
-                          entry: 'Data_Flags | Mapping[str, Any]') -> 'Schema_Flags':
+    def _make_field_flags(self, field_type: Enum_FieldType,
+                          entry: Data_Flags | Mapping[str, Any]) -> Schema_Flags:
         """Make a Flags field.
 
         Args:
@@ -1300,8 +1302,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_Flags(flags=self._make_subfield(field_type, Schema_Flags, entry, 'flags'))
 
-    def _make_field_rate(self, field_type: 'Enum_FieldType',
-                         entry: 'Data_Rate | Mapping[str, Any]') -> 'Schema_Rate':
+    def _make_field_rate(self, field_type: Enum_FieldType,
+                         entry: Data_Rate | Mapping[str, Any]) -> Schema_Rate:
         """Make a Rate field.
 
         Args:
@@ -1314,8 +1316,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_Rate(rate=self._make_subfield(field_type, Schema_Rate, entry, 'rate'))
 
-    def _make_field_channel(self, field_type: 'Enum_FieldType',
-                            entry: 'Data_Channel | Mapping[str, Any]') -> 'Schema_Channel':
+    def _make_field_channel(self, field_type: Enum_FieldType,
+                            entry: Data_Channel | Mapping[str, Any]) -> Schema_Channel:
         """Make a Channel field.
 
         Args:
@@ -1331,8 +1333,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             flags=self._make_subfield(field_type, Schema_Channel, entry, 'flags'),
         )
 
-    def _make_field_fhss(self, field_type: 'Enum_FieldType',
-                         entry: 'Data_FHSS | Mapping[str, Any]') -> 'Schema_FHSS':
+    def _make_field_fhss(self, field_type: Enum_FieldType,
+                         entry: Data_FHSS | Mapping[str, Any]) -> Schema_FHSS:
         """Make an FHSS field.
 
         Args:
@@ -1348,8 +1350,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             hop_pattern=self._make_subfield(field_type, Schema_FHSS, entry, 'hop_pattern'),
         )
 
-    def _make_field_antenna_signal(self, field_type: 'Enum_FieldType',
-                                   entry: 'Data_AntennaSignal | Mapping[str, Any]') -> 'Schema_AntennaSignal':
+    def _make_field_antenna_signal(self, field_type: Enum_FieldType,
+                                   entry: Data_AntennaSignal | Mapping[str, Any]) -> Schema_AntennaSignal:
         """Make an Antenna signal field.
 
         Args:
@@ -1362,8 +1364,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_AntennaSignal(signal=self._make_subfield(field_type, Schema_AntennaSignal, entry, 'signal'))
 
-    def _make_field_antenna_noise(self, field_type: 'Enum_FieldType',
-                                  entry: 'Data_AntennaNoise | Mapping[str, Any]') -> 'Schema_AntennaNoise':
+    def _make_field_antenna_noise(self, field_type: Enum_FieldType,
+                                  entry: Data_AntennaNoise | Mapping[str, Any]) -> Schema_AntennaNoise:
         """Make an Antenna noise field.
 
         Args:
@@ -1376,8 +1378,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_AntennaNoise(noise=self._make_subfield(field_type, Schema_AntennaNoise, entry, 'noise'))
 
-    def _make_field_lock_quality(self, field_type: 'Enum_FieldType',
-                                 entry: 'Data_LockQuality | Mapping[str, Any]') -> 'Schema_LockQuality':
+    def _make_field_lock_quality(self, field_type: Enum_FieldType,
+                                 entry: Data_LockQuality | Mapping[str, Any]) -> Schema_LockQuality:
         """Make a Lock quality field.
 
         Args:
@@ -1390,8 +1392,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_LockQuality(quality=self._make_subfield(field_type, Schema_LockQuality, entry, 'quality'))
 
-    def _make_field_tx_attenuation(self, field_type: 'Enum_FieldType',
-                                   entry: 'Data_TXAttenuation | Mapping[str, Any]') -> 'Schema_TXAttenuation':
+    def _make_field_tx_attenuation(self, field_type: Enum_FieldType,
+                                   entry: Data_TXAttenuation | Mapping[str, Any]) -> Schema_TXAttenuation:
         """Make a TX attenuation field.
 
         Args:
@@ -1406,8 +1408,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             attenuation=self._make_subfield(field_type, Schema_TXAttenuation, entry, 'attenuation'),
         )
 
-    def _make_field_db_tx_attenuation(self, field_type: 'Enum_FieldType',
-                                      entry: 'Data_DBTXAttenuation | Mapping[str, Any]') -> 'Schema_DBTXAttenuation':
+    def _make_field_db_tx_attenuation(self, field_type: Enum_FieldType,
+                                      entry: Data_DBTXAttenuation | Mapping[str, Any]) -> Schema_DBTXAttenuation:
         """Make a dB TX attenuation field.
 
         Args:
@@ -1422,8 +1424,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             attenuation=self._make_subfield(field_type, Schema_DBTXAttenuation, entry, 'attenuation'),
         )
 
-    def _make_field_dbm_tx_power(self, field_type: 'Enum_FieldType',
-                                 entry: 'Data_DBmTXPower | Mapping[str, Any]') -> 'Schema_DBmTXPower':
+    def _make_field_dbm_tx_power(self, field_type: Enum_FieldType,
+                                 entry: Data_DBmTXPower | Mapping[str, Any]) -> Schema_DBmTXPower:
         """Make a dBm TX power field.
 
         Args:
@@ -1436,8 +1438,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_DBmTXPower(power=self._make_subfield(field_type, Schema_DBmTXPower, entry, 'power'))
 
-    def _make_field_antenna(self, field_type: 'Enum_FieldType',
-                            entry: 'Data_Antenna | Mapping[str, Any]') -> 'Schema_Antenna':
+    def _make_field_antenna(self, field_type: Enum_FieldType,
+                            entry: Data_Antenna | Mapping[str, Any]) -> Schema_Antenna:
         """Make an Antenna field.
 
         Args:
@@ -1450,8 +1452,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_Antenna(antenna=self._make_subfield(field_type, Schema_Antenna, entry, 'antenna'))
 
-    def _make_field_db_antenna_signal(self, field_type: 'Enum_FieldType',
-                                      entry: 'Data_DBAntennaSignal | Mapping[str, Any]') -> 'Schema_DBAntennaSignal':
+    def _make_field_db_antenna_signal(self, field_type: Enum_FieldType,
+                                      entry: Data_DBAntennaSignal | Mapping[str, Any]) -> Schema_DBAntennaSignal:
         """Make a dB antenna signal field.
 
         Args:
@@ -1464,8 +1466,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_DBAntennaSignal(signal=self._make_subfield(field_type, Schema_DBAntennaSignal, entry, 'signal'))
 
-    def _make_field_db_antenna_noise(self, field_type: 'Enum_FieldType',
-                                     entry: 'Data_DBAntennaNoise | Mapping[str, Any]') -> 'Schema_DBAntennaNoise':
+    def _make_field_db_antenna_noise(self, field_type: Enum_FieldType,
+                                     entry: Data_DBAntennaNoise | Mapping[str, Any]) -> Schema_DBAntennaNoise:
         """Make a dB antenna noise field.
 
         Args:
@@ -1478,8 +1480,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_DBAntennaNoise(noise=self._make_subfield(field_type, Schema_DBAntennaNoise, entry, 'noise'))
 
-    def _make_field_rx_flags(self, field_type: 'Enum_FieldType',
-                             entry: 'Data_RXFlags | Mapping[str, Any]') -> 'Schema_RXFlags':
+    def _make_field_rx_flags(self, field_type: Enum_FieldType,
+                             entry: Data_RXFlags | Mapping[str, Any]) -> Schema_RXFlags:
         """Make an RX flags field.
 
         Args:
@@ -1492,8 +1494,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_RXFlags(flags=self._make_subfield(field_type, Schema_RXFlags, entry, 'flags'))
 
-    def _make_field_tx_flags(self, field_type: 'Enum_FieldType',
-                             entry: 'Data_TXFlags | Mapping[str, Any]') -> 'Schema_TXFlags':
+    def _make_field_tx_flags(self, field_type: Enum_FieldType,
+                             entry: Data_TXFlags | Mapping[str, Any]) -> Schema_TXFlags:
         """Make a TX flags field.
 
         Args:
@@ -1506,8 +1508,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_TXFlags(flags=self._make_subfield(field_type, Schema_TXFlags, entry, 'flags'))
 
-    def _make_field_rts_retries(self, field_type: 'Enum_FieldType',
-                                entry: 'Data_RTSRetries | Mapping[str, Any]') -> 'Schema_RTSRetries':
+    def _make_field_rts_retries(self, field_type: Enum_FieldType,
+                                entry: Data_RTSRetries | Mapping[str, Any]) -> Schema_RTSRetries:
         """Make an RTS retries field.
 
         Args:
@@ -1520,8 +1522,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_RTSRetries(retries=self._make_subfield(field_type, Schema_RTSRetries, entry, 'retries'))
 
-    def _make_field_data_retries(self, field_type: 'Enum_FieldType',
-                                 entry: 'Data_DataRetries | Mapping[str, Any]') -> 'Schema_DataRetries':
+    def _make_field_data_retries(self, field_type: Enum_FieldType,
+                                 entry: Data_DataRetries | Mapping[str, Any]) -> Schema_DataRetries:
         """Make a data retries field.
 
         Args:
@@ -1534,7 +1536,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         """
         return Schema_DataRetries(retries=self._make_subfield(field_type, Schema_DataRetries, entry, 'retries'))
 
-    def _make_field_mcs(self, field_type: 'Enum_FieldType', entry: 'Data_MCS | Mapping[str, Any]') -> 'Schema_MCS':
+    def _make_field_mcs(self, field_type: Enum_FieldType, entry: Data_MCS | Mapping[str, Any]) -> Schema_MCS:
         """Make an MCS field.
 
         Args:
@@ -1551,8 +1553,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             mcs=self._make_subfield(field_type, Schema_MCS, entry, 'mcs'),
         )
 
-    def _make_field_ampdu_status(self, field_type: 'Enum_FieldType',
-                                 entry: 'Data_AMPDUStatus | Mapping[str, Any]') -> 'Schema_AMPDUStatus':
+    def _make_field_ampdu_status(self, field_type: Enum_FieldType,
+                                 entry: Data_AMPDUStatus | Mapping[str, Any]) -> Schema_AMPDUStatus:
         """Make an A-MPDU status field.
 
         Args:
@@ -1570,7 +1572,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             reserved=self._make_subfield(field_type, Schema_AMPDUStatus, entry, 'reserved'),
         )
 
-    def _make_field_vht(self, field_type: 'Enum_FieldType', entry: 'Data_VHT | Mapping[str, Any]') -> 'Schema_VHT':
+    def _make_field_vht(self, field_type: Enum_FieldType, entry: Data_VHT | Mapping[str, Any]) -> Schema_VHT:
         """Make a VHT field.
 
         Args:
@@ -1591,8 +1593,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             partial_aid=self._make_subfield(field_type, Schema_VHT, entry, 'partial_aid'),
         )
 
-    def _make_field_timestamp(self, field_type: 'Enum_FieldType',
-                              entry: 'Data_Timestamp | Mapping[str, Any]') -> 'Schema_Timestamp':
+    def _make_field_timestamp(self, field_type: Enum_FieldType,
+                              entry: Data_Timestamp | Mapping[str, Any]) -> Schema_Timestamp:
         """Make a timestamp field.
 
         Args:
@@ -1610,7 +1612,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             flags=self._make_subfield(field_type, Schema_Timestamp, entry, 'flags'),
         )
 
-    def _make_field_he(self, field_type: 'Enum_FieldType', entry: 'Data_HE | Mapping[str, Any]') -> 'Schema_HE':
+    def _make_field_he(self, field_type: Enum_FieldType, entry: Data_HE | Mapping[str, Any]) -> Schema_HE:
         """Make an HE field.
 
         Args:
@@ -1630,8 +1632,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             data6=self._make_subfield(field_type, Schema_HE, entry, 'data6'),
         )
 
-    def _make_field_he_mu(self, field_type: 'Enum_FieldType',
-                          entry: 'Data_HEMU | Mapping[str, Any]') -> 'Schema_HEMU':
+    def _make_field_he_mu(self, field_type: Enum_FieldType,
+                          entry: Data_HEMU | Mapping[str, Any]) -> Schema_HEMU:
         """Make an HE-MU field.
 
         Args:
@@ -1649,8 +1651,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             ru_channel2=self._make_subfield_list(field_type, Schema_HEMU, entry, 'ru_channel2'),
         )
 
-    def _make_field_he_mu_other_user(self, field_type: 'Enum_FieldType',
-                                     entry: 'Data_HEMUOtherUser | Mapping[str, Any]') -> 'Schema_HEMUOtherUser':
+    def _make_field_he_mu_other_user(self, field_type: Enum_FieldType,
+                                     entry: Data_HEMUOtherUser | Mapping[str, Any]) -> Schema_HEMUOtherUser:
         """Make an HE-MU-other-user field.
 
         Args:
@@ -1668,8 +1670,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             per_user_known=self._make_subfield(field_type, Schema_HEMUOtherUser, entry, 'per_user_known'),
         )
 
-    def _make_field_zero_length_psdu(self, field_type: 'Enum_FieldType',
-                                     entry: 'Data_ZeroLengthPSDU | Mapping[str, Any]') -> 'Schema_ZeroLengthPSDU':
+    def _make_field_zero_length_psdu(self, field_type: Enum_FieldType,
+                                     entry: Data_ZeroLengthPSDU | Mapping[str, Any]) -> Schema_ZeroLengthPSDU:
         """Make a 0-length-PSDU field.
 
         Args:
@@ -1684,7 +1686,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             psdu_type=self._make_subfield(field_type, Schema_ZeroLengthPSDU, entry, 'psdu_type'),
         )
 
-    def _make_field_lsig(self, field_type: 'Enum_FieldType', entry: 'Data_LSIG | Mapping[str, Any]') -> 'Schema_LSIG':
+    def _make_field_lsig(self, field_type: Enum_FieldType, entry: Data_LSIG | Mapping[str, Any]) -> Schema_LSIG:
         """Make an L-SIG field.
 
         Args:
@@ -1700,7 +1702,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             data2=self._make_subfield(field_type, Schema_LSIG, entry, 'data2'),
         )
 
-    def _make_field_s1g(self, field_type: 'Enum_FieldType', entry: 'Data_S1G | Mapping[str, Any]') -> 'Schema_S1G':
+    def _make_field_s1g(self, field_type: Enum_FieldType, entry: Data_S1G | Mapping[str, Any]) -> Schema_S1G:
         """Make an S1G field.
 
         Args:
@@ -1717,7 +1719,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             data2=self._make_subfield(field_type, Schema_S1G, entry, 'data2'),
         )
 
-    def _make_field_usig(self, field_type: 'Enum_FieldType', entry: 'Data_USIG | Mapping[str, Any]') -> 'Schema_USIG':
+    def _make_field_usig(self, field_type: Enum_FieldType, entry: Data_USIG | Mapping[str, Any]) -> Schema_USIG:
         """Make a U-SIG field.
 
         Args:
@@ -1734,7 +1736,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             mask=self._make_subfield(field_type, Schema_USIG, entry, 'mask'),
         )
 
-    def _make_field_eht(self, field_type: 'Enum_FieldType', entry: 'Data_EHT | Mapping[str, Any]') -> 'Schema_EHT':
+    def _make_field_eht(self, field_type: Enum_FieldType, entry: Data_EHT | Mapping[str, Any]) -> Schema_EHT:
         """Make an EHT field.
 
         Args:
@@ -1751,7 +1753,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             user_info=self._make_subfield_list(field_type, Schema_EHT, entry, 'user_info'),
         )
 
-    def _get_payload(self) -> 'bytes':
+    def _get_payload(self) -> bytes:
         """Get the 802.11 MAC frame this header precedes.
 
         The header schema's payload starts right after the fixed 8-octet
@@ -1770,8 +1772,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return self.__header__.get_payload()[self._mac_offset:]
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -1800,7 +1802,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                                       protocol=self._exproto, context=self._exctx, fcs=True)
 
     @staticmethod
-    def _walk_present(present: 'Sequence[int]') -> 'Iterator[int]':
+    def _walk_present(present: Sequence[int]) -> Iterator[int]:
         """Walk the present-flags words, in wire order.
 
         Bit 31 of each word is skipped, since it only chains the next word. A
@@ -1836,7 +1838,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 base = 0
                 vendor = switch == Enum_FieldType.Vendor_Namespace
 
-    def _lookup_field(self, field_type: 'Enum_FieldType') -> 'Optional[tuple[FieldParser, FieldConstructor, Type[Schema_Field]]]':  # pylint: disable=line-too-long
+    def _lookup_field(self, field_type: Enum_FieldType) -> Optional[tuple[FieldParser, FieldConstructor, Type[Schema_Field]]]:  # pylint: disable=line-too-long
         """Look up the parser, constructor and schema of a field type.
 
         Args:
@@ -1863,7 +1865,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         return parser, constructor, schema
 
     @staticmethod
-    def _field_size(schema: 'Type[Schema]') -> 'tuple[int, bool]':
+    def _field_size(schema: Type[Schema]) -> tuple[int, bool]:
         """Size the fields of ``schema``, a radiotap field or a part of one.
 
         Args:
@@ -1882,8 +1884,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             size += field.length
         return size, False
 
-    def _read_present_field(self, field_type: 'Enum_FieldType', fields: 'bytes', pos: 'int',
-                            start: 'int') -> 'Optional[tuple[Data_Field, int]]':
+    def _read_present_field(self, field_type: Enum_FieldType, fields: bytes, pos: int,
+                            start: int) -> Optional[tuple[Data_Field, int]]:
         """Decode a field of the radiotap namespace a presence bit selects.
 
         Args:
@@ -1912,8 +1914,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             return None
         return parser(field_type, schema.unpack(data, size, None)), offset + size  # type: ignore[call-arg,misc]
 
-    def _make_subfield(self, field_type: 'Enum_FieldType', schema: 'Type[Schema]',
-                       entry: 'Mapping[str, Any]', name: 'str') -> 'int':
+    def _make_subfield(self, field_type: Enum_FieldType, schema: Type[Schema],
+                       entry: Mapping[str, Any], name: str) -> int:
         """Check an integer subfield of ``entry`` against the field of ``schema`` that holds it.
 
         Args:
@@ -1938,8 +1940,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             return self._make_sint(entry[name], bits=8 * field.length, name=what)
         return self._make_uint(entry[name], bits=8 * field.length, name=what)
 
-    def _make_subfield_list(self, field_type: 'Enum_FieldType', schema: 'Type[Schema]',
-                            entry: 'Mapping[str, Any]', name: 'str') -> 'tuple[int, ...]':
+    def _make_subfield_list(self, field_type: Enum_FieldType, schema: Type[Schema],
+                            entry: Mapping[str, Any], name: str) -> tuple[int, ...]:
         """Check a list subfield of ``entry`` against the field of ``schema`` that holds it.
 
         Args:
@@ -1971,8 +1973,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                                 f'must have {field.length // item.length} values')
         return tuple(self._make_uint(number, bits=8 * item.length, name=what) for number in value)
 
-    def _make_subfield_bitmap(self, field_type: 'Enum_FieldType', schema: 'Type[Schema]',
-                              entry: 'Mapping[str, Any]', name: 'str') -> 'Any':
+    def _make_subfield_bitmap(self, field_type: Enum_FieldType, schema: Type[Schema],
+                              entry: Mapping[str, Any], name: str) -> Any:
         """Check a bitmap subfield of ``entry`` against the field of ``schema`` that holds it.
 
         Args:
@@ -2011,8 +2013,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                                 'sets a bit of another subfield')
         return out
 
-    def _read_vendor_namespace(self, field_type: 'Enum_FieldType', fields: 'bytes', pos: 'int',
-                               start: 'int') -> 'Optional[tuple[Data_VendorNamespace, int]]':
+    def _read_vendor_namespace(self, field_type: Enum_FieldType, fields: bytes, pos: int,
+                               start: int) -> Optional[tuple[Data_VendorNamespace, int]]:
         """Decode a Vendor Namespace field and its vendor data.
 
         Args:
@@ -2045,7 +2047,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             data=fields[offset + size:end],
         ), end
 
-    def _make_vendor_namespace(self, entry: 'Data_VendorNamespace | Mapping[str, Any]', pos: 'int') -> 'bytes':
+    def _make_vendor_namespace(self, entry: Data_VendorNamespace | Mapping[str, Any], pos: int) -> bytes:
         """Encode a Vendor Namespace field, the inverse of :meth:`_read_vendor_namespace`.
 
         Args:
@@ -2078,8 +2080,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         )
         return bytes(pad_length(pos, Schema_VendorNamespace.__align__)) + schema.pack() + data
 
-    def _read_tlv_fields(self, field_type: 'Enum_FieldType', fields: 'bytes', pos: 'int',
-                         start: 'int') -> 'Optional[tuple[Data_TLVFields, int]]':
+    def _read_tlv_fields(self, field_type: Enum_FieldType, fields: bytes, pos: int,
+                         start: int) -> Optional[tuple[Data_TLVFields, int]]:
         """Decode the TLV fields, which fill the rest of the field-data region.
 
         Args:
@@ -2113,7 +2115,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             offset += size + len(data) + pad_length(len(data), Schema_TLV.__align__)
         return Data_TLVFields(type=field_type, tlvs=tuple(tlvs)), len(fields)
 
-    def _make_tlv_fields(self, entry: 'Data_TLVFields | Mapping[str, Any]', pos: 'int') -> 'bytes':
+    def _make_tlv_fields(self, entry: Data_TLVFields | Mapping[str, Any], pos: int) -> bytes:
         """Encode the TLV fields, the inverse of :meth:`_read_tlv_fields`.
 
         Args:
@@ -2151,7 +2153,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             out += data + bytes(pad_length(len(data), Schema_TLV.__align__))
         return bytes(out)
 
-    def _read_tlv_data(self, tlv_type: 'Enum_FieldType', data: 'bytes') -> 'Data_Field | Data_VendorTLV | bytes':
+    def _read_tlv_data(self, tlv_type: Enum_FieldType, data: bytes) -> Data_Field | Data_VendorTLV | bytes:
         """Decode a TLV item's data.
 
         Args:
@@ -2210,8 +2212,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         keep_cut(entry, cut_at(schema))
         return entry
 
-    def _make_tlv_data(self, tlv_type: 'Enum_FieldType',
-                       data: 'Data_Field | Data_VendorTLV | Mapping[str, Any] | bytes') -> 'bytes':
+    def _make_tlv_data(self, tlv_type: Enum_FieldType,
+                       data: Data_Field | Data_VendorTLV | Mapping[str, Any] | bytes) -> bytes:
         """Encode a TLV item's data, the inverse of :meth:`_read_tlv_data`.
 
         Args:
@@ -2255,8 +2257,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         with self._read_fields(data, layout[1], name=name) as fields:
             return self._pack_tlv_data(tlv_type, layout[1](tlv_type, fields), fields)
 
-    def _pack_tlv_data(self, tlv_type: 'Enum_FieldType', schema: 'Schema',
-                       data: 'Data_Field | Data_VendorTLV | Mapping[str, Any]') -> 'bytes':
+    def _pack_tlv_data(self, tlv_type: Enum_FieldType, schema: Schema,
+                       data: Data_Field | Data_VendorTLV | Mapping[str, Any]) -> bytes:
         """Pack a TLV item's schema, cut back as :meth:`_read_tlv_data` recorded.
 
         Args:
@@ -2285,8 +2287,8 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
             record_cut(schema, record[0], record[1], replace=True)
         return schema.pack()
 
-    def _make_vendor_data(self, field_type: 'Enum_FieldType', schema: 'Type[Schema]',
-                          entry: 'Mapping[str, Any]') -> 'tuple[bytes, bytes]':
+    def _make_vendor_data(self, field_type: Enum_FieldType, schema: Type[Schema],
+                          entry: Mapping[str, Any]) -> tuple[bytes, bytes]:
         """Check the OUI and the vendor data of a vendor namespace or a vendor TLV.
 
         Args:

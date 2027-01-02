@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Protection Authority Bit Ass
 which is automatically generated from :class:`pcapkit.vendor.ipv4.protection_authority.ProtectionAuthority`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -43,7 +44,7 @@ class ProtectionAuthority(EnumRegistry, IntEnum):
     Field_Termination_Indicator = 7
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -67,7 +68,7 @@ class ProtectionAuthority(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'ProtectionAuthority':
+    def _missing_(cls, value: int) -> ProtectionAuthority:
         """Lookup function used when value is not found.
 
         Args:

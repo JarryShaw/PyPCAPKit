@@ -9,6 +9,7 @@ This module contains the constant enumeration for **ICMPv6 Node Information Resp
 which is automatically generated from :class:`pcapkit.vendor.icmpv6.node_information_response_code.NodeInformationResponseCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -39,7 +40,7 @@ class NodeInformationResponseCode(EnumRegistry, IntEnum):
     The_Qtype_of_the_Query_is_unknown_to_the_Responder_The_Reply_Data_field_will_be_empty = 2
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -63,7 +64,7 @@ class NodeInformationResponseCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NodeInformationResponseCode':
+    def _missing_(cls, value: int) -> NodeInformationResponseCode:
         """Lookup function used when value is not found.
 
         Args:

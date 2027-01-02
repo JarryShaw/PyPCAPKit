@@ -14,6 +14,7 @@ reads. It lists no unassigned range: a value of the one-octet option it does
 not list resolves as ``Unassigned``.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -28,7 +29,7 @@ class MessageType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/bootp-dhcp-parameters/message-type-53.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Registration Types**,
 which is automatically generating :class:`pcapkit.const.hip.registration.Registration`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

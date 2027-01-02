@@ -14,6 +14,7 @@
    :data:`pcapkit.corekit.const.capture.DEFAULT_RESOLUTION` (:issue:`2883`).
 
 """
+from __future__ import annotations
 
 import base64
 import collections
@@ -196,7 +197,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         symbol_error: int
 
 
-def shb_byteorder_callback(field: 'NumberField', packet: 'dict[str, Any]') -> 'None':
+def shb_byteorder_callback(field: NumberField, packet: dict[str, Any]) -> None:
     """Update byte order of PCAP-NG file for SHB.
 
     A Section Header Block declares the byte order of its own section through
@@ -229,7 +230,7 @@ def shb_byteorder_callback(field: 'NumberField', packet: 'dict[str, Any]') -> 'N
     packet['byteorder'] = field._byteorder
 
 
-def nonnegative(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, Any]], int]':
+def nonnegative(length: Callable[[dict[str, Any]], int]) -> Callable[[dict[str, Any]], int]:
     """Floor a computed field length at zero.
 
     Args:
@@ -296,7 +297,7 @@ def nonnegative(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[st
         a 32-bit ``secrets_length``, which cannot be negative, so there is nothing there to floor.
 
     """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         nominal = length(pkt)
         if nominal >= 0:
             return nominal
@@ -307,7 +308,7 @@ def nonnegative(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[st
     return callback
 
 
-def held_body(framing: 'int') -> 'Callable[[dict[str, Any]], int]':
+def held_body(framing: int) -> Callable[[dict[str, Any]], int]:
     """Bound a block body read as one field to the octets the stream holds.
 
     Args:
@@ -344,7 +345,7 @@ def held_body(framing: 'int') -> 'Callable[[dict[str, Any]], int]':
     """
     floored = nonnegative(lambda pkt: pkt['length'] - framing)
 
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         nominal = floored(pkt)
         remaining = pkt.get('__length__')
         if not isinstance(remaining, int) or remaining < 0:
@@ -353,7 +354,7 @@ def held_body(framing: 'int') -> 'Callable[[dict[str, Any]], int]':
     return callback
 
 
-def bounded_option(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, Any]], int]':
+def bounded_option(length: Callable[[dict[str, Any]], int]) -> Callable[[dict[str, Any]], int]:
     """Refuse an option or record payload that runs past its area.
 
     Args:
@@ -386,7 +387,7 @@ def bounded_option(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict
     """
     floored = nonnegative(length)
 
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         nominal = floored(pkt)
 
         remaining = pkt.get('__length__')
@@ -398,7 +399,7 @@ def bounded_option(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict
     return callback
 
 
-def option_length(option: 'Schema') -> 'int':
+def option_length(option: Schema) -> int:
     """Return the octets an option or a record takes, as its Length declares them.
 
     Args:
@@ -415,7 +416,7 @@ def option_length(option: 'Schema') -> 'int':
     return 4 + length + pad_length(length, 4)
 
 
-def value_length(option: 'Schema') -> 'int':
+def value_length(option: Schema) -> int:
     """Return the octets of value an option's or a record's fields read.
 
     Args:
@@ -432,7 +433,7 @@ def value_length(option: 'Schema') -> 'int':
                if name not in ('type', 'length', 'padding'))
 
 
-def declared_option(option: 'Schema') -> 'Optional[bytes]':
+def declared_option(option: Schema) -> Optional[bytes]:
     """Return the octets an option's or a record's Length declares, where they disagree with its fields.
 
     Args:
@@ -488,9 +489,9 @@ class OptionAreaField(OptionField):
 
     """
 
-    _on_cut: 'Literal["keep", "refuse"]' = 'refuse'
+    _on_cut: Literal["keep", "refuse"] = 'refuse'
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'list[Any]':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> list[Any]:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -527,13 +528,13 @@ class OptionAreaField(OptionField):
             self._option_padding = 0
             return [raw]
 
-    def __init__(self, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         kwargs.setdefault('option_length', option_length)
         super().__init__(*args, **kwargs)
         self._mismatched = False
 
-    def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
-                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+    def _read_by_length(self, file: Any, option: Schema, schema: Type[Schema],
+                        packet: dict[str, Any], offset: int, length: int, where: str) -> Schema:
         """Take the octets an option's Length declares, and report one whose value disagrees with it.
 
         Args:
@@ -583,7 +584,7 @@ class OptionAreaField(OptionField):
                           f'fields read {value}', mimic=MimicVerdict.ACCEPT if mimic == Verdict.FIELDS else mimic)
         return option
 
-    def _accepts_length_mismatch(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
+    def _accepts_length_mismatch(self, option: Schema) -> bool:  # pylint: disable=unused-argument
         """Whether an option whose Length disagrees with its fields is read on.
 
         Args:
@@ -601,7 +602,7 @@ class OptionAreaField(OptionField):
         return True
 
 
-def _capture_ends(packet: 'dict[str, Any]') -> 'bool':
+def _capture_ends(packet: dict[str, Any]) -> bool:
     """Whether a block is read to the end of the capture, as :func:`pcapng_block_selector` hands it.
 
     Args:
@@ -617,7 +618,7 @@ def _capture_ends(packet: 'dict[str, Any]') -> 'bool':
     return isinstance(enclosing, collections.abc.Mapping) and cut_pending(enclosing)
 
 
-def bounded_area(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, Any]], int]':
+def bounded_area(length: Callable[[dict[str, Any]], int]) -> Callable[[dict[str, Any]], int]:
     """Clamp a packet block's option area to the octets the block itself holds.
 
     Args:
@@ -672,7 +673,7 @@ def bounded_area(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[s
     """
     floored = nonnegative(length)
 
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         nominal = floored(pkt)
 
         remaining = pkt.get('__length__')
@@ -692,7 +693,7 @@ def bounded_area(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[s
     return callback
 
 
-def captured_area(name: 'str') -> 'Callable[[dict[str, Any]], int]':
+def captured_area(name: str) -> Callable[[dict[str, Any]], int]:
     """Bound a packet block's Packet Data to the octets the block holds.
 
     Args:
@@ -715,12 +716,12 @@ def captured_area(name: 'str') -> 'Callable[[dict[str, Any]], int]':
     # the one entry stands for both.
     framing = BLOCK_MINIMUM[Enum_BlockType.Enhanced_Packet_Block]
 
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         return _held_octets(pkt[name], pkt['length'], framing)
     return callback
 
 
-def _held_octets(declared: 'int', length: 'int', framing: 'int') -> 'int':
+def _held_octets(declared: int, length: int, framing: int) -> int:
     """Bound a declared length to the octets its block holds.
 
     Args:
@@ -737,7 +738,7 @@ def _held_octets(declared: 'int', length: 'int', framing: 'int') -> 'int':
     return max(0, min(declared, length - framing))
 
 
-def secrets_area(packet: 'dict[str, Any]') -> 'int':
+def secrets_area(packet: dict[str, Any]) -> int:
     """Bound a Decryption Secrets Block's Secrets Data to the octets the block holds.
 
     Args:
@@ -762,7 +763,7 @@ def secrets_area(packet: 'dict[str, Any]') -> 'int':
                         BLOCK_MINIMUM[Enum_BlockType.Decryption_Secrets_Block])
 
 
-def _secrets_cut(packet: 'dict[str, Any]') -> 'bool':
+def _secrets_cut(packet: dict[str, Any]) -> bool:
     """Tell whether a key log's enclosing block holds less than it declares.
 
     Args:
@@ -783,7 +784,7 @@ def _secrets_cut(packet: 'dict[str, Any]') -> 'bool':
     return declared > secrets_area(block)
 
 
-def zigbee_key_has_trailing(packet: 'dict[str, Any]') -> 'bool':
+def zigbee_key_has_trailing(packet: dict[str, Any]) -> bool:
     """Tell whether a ZigBee key schema carries octets past its fixed fields.
 
     Args:
@@ -801,7 +802,7 @@ def zigbee_key_has_trailing(packet: 'dict[str, Any]') -> 'bool':
     return packet['__length__'] > 0
 
 
-def zigbee_key_trailing(packet: 'dict[str, Any]') -> 'int':
+def zigbee_key_trailing(packet: dict[str, Any]) -> int:
     """Size the octets a ZigBee key schema carries past its fixed fields.
 
     Args:
@@ -822,7 +823,7 @@ def zigbee_key_trailing(packet: 'dict[str, Any]') -> 'int':
     return max(packet['__length__'], 0)
 
 
-def zigbee_key_held(schema: 'Type[_ZigBeeKey]', data: 'bytes') -> '_ZigBeeKey':
+def zigbee_key_held(schema: Type[_ZigBeeKey], data: bytes) -> _ZigBeeKey:
     """Rebuild a ZigBee key schema from the Secrets Data octets its block held.
 
     Args:
@@ -856,7 +857,7 @@ def zigbee_key_held(schema: 'Type[_ZigBeeKey]', data: 'bytes') -> '_ZigBeeKey':
         return cast('_ZigBeeKey', schema.unpack(data, len(data)))  # type: ignore[call-arg,misc]
 
 
-def pcapng_block_selector(packet: 'dict[str, Any]') -> 'Field':
+def pcapng_block_selector(packet: dict[str, Any]) -> Field:
     """Selector function for :attr:`PCAPNG.block` field.
 
     Args:
@@ -896,8 +897,8 @@ def pcapng_block_selector(packet: 'dict[str, Any]') -> 'Field':
     return SchemaField(length=max(packet['__length__'], 0), schema=schema, packet=carry_cut({}))
 
 
-def _cut_last_line(schema: 'Schema', index: 'int', lines: 'list[str]',
-                   packet: 'Optional[dict[str, Any]]' = None) -> 'bool':
+def _cut_last_line(schema: Schema, index: int, lines: list[str],
+                   packet: Optional[dict[str, Any]] = None) -> bool:
     """Tell whether a key log line that did not parse is one the capture cut.
 
     Args:
@@ -921,7 +922,7 @@ def _cut_last_line(schema: 'Schema', index: 'int', lines: 'list[str]',
     return cut_at(schema) is not None or (packet is not None and _secrets_cut(packet))
 
 
-def _malformed_line_message(kind: 'str', labels: 'Callable[[str], Any]', line: 'str') -> 'str':
+def _malformed_line_message(kind: str, labels: Callable[[str], Any], line: str) -> str:
     """Report a key log line that does not parse, without quoting what it holds.
 
     Args:
@@ -949,7 +950,7 @@ def _malformed_line_message(kind: 'str', labels: 'Callable[[str], Any]', line: '
             'values elided, line kept as captured')
 
 
-def dsb_secrets_selector(packet: 'dict[str, Any]') -> 'Field':
+def dsb_secrets_selector(packet: dict[str, Any]) -> Field:
     """Selector function for :attr:`DecryptionSecretsBlock.secrets_data` field.
 
     Args:
@@ -990,7 +991,7 @@ class FlagsField(UInt32Field):
 
     """
 
-    def pre_process(self, value: 'dict[str, int]', packet: 'dict[str, Any]') -> 'int | bytes':  # type: ignore[override]
+    def pre_process(self, value: dict[str, int], packet: dict[str, Any]) -> int | bytes:  # type: ignore[override]
         """Process field value before construction (packing).
 
         Arguments:
@@ -1013,7 +1014,7 @@ class FlagsField(UInt32Field):
             word |= part << start
         return super().pre_process(word, packet)
 
-    def post_process(self, value: 'int | bytes', packet: 'dict[str, Any]') -> 'dict[str, int]':  # type: ignore[override]
+    def post_process(self, value: int | bytes, packet: dict[str, Any]) -> dict[str, int]:  # type: ignore[override]
         """Process field value after parsing (unpacked).
 
         Args:
@@ -1027,8 +1028,8 @@ class FlagsField(UInt32Field):
         word = super().post_process(value, packet)
         return {name: word >> start & ((1 << size) - 1) for name, (start, size) in self._flags.items()}
 
-    def __init__(self, namespace: 'dict[str, tuple[int, int]]',
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, namespace: dict[str, tuple[int, int]],
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(callback=callback)
 
         self._flags = namespace
@@ -1054,9 +1055,9 @@ class OptionEnumField(EnumField):
 
     """
     if TYPE_CHECKING:
-        _namespace: 'Enum_OptionType'
+        _namespace: Enum_OptionType
 
-    def pre_process(self, value: 'int | Enum_OptionType', packet: 'dict[str, Any]') -> 'int | bytes':
+    def pre_process(self, value: int | Enum_OptionType, packet: dict[str, Any]) -> int | bytes:
         """Process field value before construction (packing).
 
         Arguments:
@@ -1071,7 +1072,7 @@ class OptionEnumField(EnumField):
             value = value.opt_value
         return super().pre_process(value, packet)
 
-    def post_process(self, value: 'int | bytes', packet: 'dict[str, Any]') -> 'Enum_OptionType':
+    def post_process(self, value: int | bytes, packet: dict[str, Any]) -> Enum_OptionType:
         """Process field value after parsing (unpacked).
 
         Args:
@@ -1130,12 +1131,12 @@ class OptionEnumField(EnumField):
                 opt_name=opt_name, opt_value=value)
         return self._namespace.get(value, namespace=namespace)
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]',
-                 default: 'Enum_OptionType' = Enum_OptionType.opt_endofopt, signed: 'bool' = False,
-                 byteorder: 'Literal["little", "big"]' = 'big',
-                 bit_length: 'Optional[int]' = None,
-                 namespace: 'str' = 'opt',
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int],
+                 default: Enum_OptionType = Enum_OptionType.opt_endofopt, signed: bool = False,
+                 byteorder: Literal["little", "big"] = 'big',
+                 bit_length: Optional[int] = None,
+                 namespace: str = 'opt',
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, default, signed, byteorder, bit_length, Enum_OptionType, callback)
 
         self._opt_ns = namespace
@@ -1146,14 +1147,14 @@ class PCAPNG(Schema):
     """Header schema for a PCAP-NG file block: its type, then its body."""
 
     #: Block type.
-    type: 'Enum_BlockType' = EnumField(length=4, namespace=Enum_BlockType, callback=byteorder_callback)
+    type: Enum_BlockType = EnumField(length=4, namespace=Enum_BlockType, callback=byteorder_callback)
     #: Block specific data.
-    block: 'BlockType' = SwitchField(
+    block: BlockType = SwitchField(
         selector=pcapng_block_selector,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_BlockType', block: 'BlockType | bytes') -> 'None': ...
+        def __init__(self, type: Enum_BlockType, block: BlockType | bytes) -> None: ...
 
 
 class BlockType(EnumSchema[Enum_BlockType]):
@@ -1161,7 +1162,7 @@ class BlockType(EnumSchema[Enum_BlockType]):
 
     __default__ = lambda: UnknownBlock
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         This method compares the two block lengths and issues a
@@ -1193,14 +1194,14 @@ class UnknownBlock(BlockType):
     """Header schema for unknown PCAP-NG file blocks."""
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Block body (including padding).
-    body: 'bytes' = BytesField(length=held_body(GENERIC_BLOCK_MINIMUM))
+    body: bytes = BytesField(length=held_body(GENERIC_BLOCK_MINIMUM))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', body: 'bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, body: bytes, length2: int) -> None: ...
 
 
 class Option(EnumSchema[Enum_OptionType]):
@@ -1210,9 +1211,9 @@ class Option(EnumSchema[Enum_OptionType]):
     __excluded__ = ['__enum__', '__namespace__']
 
     #: Namespace of PCAP-NG option type numbers.
-    __namespace__: 'str' = None
+    __namespace__: str = None
     #: Mapping of PCAP-NG option type numbers to schemas.
-    __enum__: 'DefaultDict[str, DefaultDict[Enum_OptionType, Type[Option]]]' = collections.defaultdict(
+    __enum__: DefaultDict[str, DefaultDict[Enum_OptionType, Type[Option]]] = collections.defaultdict(
         lambda: Option.registry['opt'], {
             # NOTE: Miss-safe, as the outer map ``EnumSchema`` swaps in is, since the option
             # areas read each by bare index (#3560).
@@ -1227,7 +1228,7 @@ class Option(EnumSchema[Enum_OptionType]):
     )
 
     @staticmethod
-    def register(code: 'Enum_OptionType', cls: 'Type[Option]', ns: 'Optional[str]' = None) -> 'None':
+    def register(code: Enum_OptionType, cls: Type[Option], ns: Optional[str] = None) -> None:
         """Register option type to :attr:`__enum__` mapping.
 
         Args:
@@ -1296,8 +1297,8 @@ class Option(EnumSchema[Enum_OptionType]):
         for key in targets:
             Option.registry[key][code] = cls
 
-    def __init_subclass__(cls, /, code: 'Optional[Enum_OptionType | Iterable[Enum_OptionType]]' = None,
-                          ns: 'Optional[str]' = None, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init_subclass__(cls, /, code: Optional[Enum_OptionType | Iterable[Enum_OptionType]] = None,
+                          ns: Optional[str] = None, *args: Any, **kwargs: Any) -> None:
         """Register option type to :attr:`__enum__` mapping.
 
         Args:
@@ -1351,18 +1352,18 @@ class Option(EnumSchema[Enum_OptionType]):
 
     if TYPE_CHECKING:
         #: Option type.
-        type: 'Enum_OptionType'
+        type: Enum_OptionType
         #: Option data length.
-        length: 'int'
+        length: int
 
 
 class _OPT_Option(Option, ns='opt'):
     """Header schema for ``opt_*`` options."""
 
     #: Option type.
-    type: 'Enum_OptionType' = OptionEnumField(length=2, namespace='opt', callback=byteorder_callback)
+    type: Enum_OptionType = OptionEnumField(length=2, namespace='opt', callback=byteorder_callback)
     #: Option data length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -1370,12 +1371,12 @@ class UnknownOption(_OPT_Option):
     """Header schema for unknown PCAP-NG file options."""
 
     #: Option value.
-    data: 'bytes' = BytesField(length=bounded_option(lambda pkt: pkt['length']))
+    data: bytes = BytesField(length=bounded_option(lambda pkt: pkt['length']))
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1383,7 +1384,7 @@ class EndOfOption(_OPT_Option, code=Enum_OptionType.opt_endofopt):
     """Header schema for PCAP-NG file ``opt_endofopt`` options."""
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int) -> None: ...
 
 
 @schema_final
@@ -1391,12 +1392,12 @@ class CommentOption(_OPT_Option, code=Enum_OptionType.opt_comment):
     """Header schema for PCAP-NG file ``opt_comment`` options."""
 
     #: Comment text.
-    comment: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
+    comment: str = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', comment: 'str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, comment: str) -> None: ...
 
 
 @schema_final
@@ -1407,14 +1408,14 @@ class CustomOption(_OPT_Option, code=[Enum_OptionType.opt_custom_2988,
     """Header schema for PCAP-NG file ``opt_custom`` options."""
 
     #: Private enterprise number (PEN).
-    pen: 'int' = UInt32Field(callback=byteorder_callback)
+    pen: int = UInt32Field(callback=byteorder_callback)
     #: Custom data.
-    data: 'bytes' = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 4))
+    data: bytes = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 4))
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', pen: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: int, length: int, pen: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1422,22 +1423,22 @@ class SectionHeaderBlock(BlockType, code=Enum_BlockType.Section_Header_Block):
     """Header schema for PCAP-NG Section Header Block (SHB)."""
 
     #: Fast-forward field to test the byte order.
-    match: 'ByteorderTest' = ForwardMatchField(BitField(length=8, namespace={
+    match: ByteorderTest = ForwardMatchField(BitField(length=8, namespace={
         'byteorder': (32, 32),
     }))
     #: Block total length.
-    length: 'int' = UInt32Field(callback=shb_byteorder_callback)
+    length: int = UInt32Field(callback=shb_byteorder_callback)
     #: Byte order magic number.
-    magic: 'Literal[0x1A2B3C4D]' = UInt32Field(callback=shb_byteorder_callback)
+    magic: Literal[0x1A2B3C4D] = UInt32Field(callback=shb_byteorder_callback)
     #: Major version number.
-    major: 'int' = UInt16Field(callback=shb_byteorder_callback, default=1)
+    major: int = UInt16Field(callback=shb_byteorder_callback, default=1)
     #: Minor version number.
-    minor: 'int' = UInt16Field(callback=shb_byteorder_callback, default=0)
+    minor: int = UInt16Field(callback=shb_byteorder_callback, default=0)
     # NOTE: -1, "not specified", is spelled 0xFFFFFFFFFFFFFFFF too: ``_make_sint`` accepts both, refuses the rest (#2617).
     #: Section length.
-    section_length: 'int' = Int64Field(callback=shb_byteorder_callback, default=0xFFFF_FFFF_FFFF_FFFF)
+    section_length: int = Int64Field(callback=shb_byteorder_callback, default=0xFFFF_FFFF_FFFF_FFFF)
     #: Options.
-    options: 'list[Option]' = OptionAreaField(
+    options: list[Option] = OptionAreaField(
         length=nonnegative(lambda pkt: pkt['length'] - BLOCK_MINIMUM[Enum_BlockType.Section_Header_Block]),
         base_schema=_OPT_Option,
         type_name='type',
@@ -1446,12 +1447,12 @@ class SectionHeaderBlock(BlockType, code=Enum_BlockType.Section_Header_Block):
         length_site=MIMIC_RULES.shb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
-    padding: 'bytes' = PaddingField(
+    padding: bytes = PaddingField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=shb_byteorder_callback)
+    length2: int = UInt32Field(callback=shb_byteorder_callback)
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process.
 
         Args:
@@ -1478,7 +1479,7 @@ class SectionHeaderBlock(BlockType, code=Enum_BlockType.Section_Header_Block):
                           else _SWAPPED_BYTE_ORDER_MAGIC),
         }
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'SectionHeaderBlock':
+    def post_process(self, packet: dict[str, Any]) -> SectionHeaderBlock:
         """Revise ``schema`` data after unpacking process.
 
         This method calculates the byte order value based on
@@ -1518,18 +1519,18 @@ class SectionHeaderBlock(BlockType, code=Enum_BlockType.Section_Header_Block):
         #: Byte order.
         byteorder: Literal['big', 'little']
 
-        def __init__(self, length: 'int', magic: 'Literal[0x1A2B3C4D]', major: 'int',
-                     minor: 'int', section_length: 'int', options: 'list[Option | bytes] | bytes',
-                     length2: 'int') -> 'None': ...
+        def __init__(self, length: int, magic: Literal[0x1A2B3C4D], major: int,
+                     minor: int, section_length: int, options: list[Option | bytes] | bytes,
+                     length2: int) -> None: ...
 
 
 class _IF_Option(Option, ns='if'):
     """Header schema for ``if_*`` options."""
 
     #: Option type.
-    type: 'Enum_OptionType' = OptionEnumField(length=2, namespace='if', callback=byteorder_callback)
+    type: Enum_OptionType = OptionEnumField(length=2, namespace='if', callback=byteorder_callback)
     #: Option data length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -1537,12 +1538,12 @@ class IF_NameOption(_IF_Option, code=Enum_OptionType.if_name):
     """Header schema for PCAP-NG file ``if_name`` options."""
 
     #: Interface name.
-    name: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
+    name: str = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', name: 'str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, name: str) -> None: ...
 
 
 @schema_final
@@ -1550,12 +1551,12 @@ class IF_DescriptionOption(_IF_Option, code=Enum_OptionType.if_description):
     """Header schema for PCAP-NG file ``if_description`` options."""
 
     #: Interface description.
-    description: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
+    description: str = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', description: 'str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, description: str) -> None: ...
 
 
 @schema_final
@@ -1563,12 +1564,12 @@ class IF_IPv4AddrOption(_IF_Option, code=Enum_OptionType.if_IPv4addr):
     """Header schema for PCAP-NG file ``if_IPv4addr`` options."""
 
     #: IPv4 interface.
-    interface: 'IPv4Interface' = IPv4InterfaceField()
+    interface: IPv4Interface = IPv4InterfaceField()
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', interface: 'IPv4Interface | str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, interface: IPv4Interface | str) -> None: ...
 
 
 @schema_final
@@ -1576,12 +1577,12 @@ class IF_IPv6AddrOption(_IF_Option, code=Enum_OptionType.if_IPv6addr):
     """Header schema for PCAP-NG file ``if_IPv6addr`` options."""
 
     #: IPv6 interface.
-    interface: 'IPv6Interface' = IPv6InterfaceField()
+    interface: IPv6Interface = IPv6InterfaceField()
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', interface: 'IPv6Interface | str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, interface: IPv6Interface | str) -> None: ...
 
 
 @schema_final
@@ -1589,12 +1590,12 @@ class IF_MACAddrOption(_IF_Option, code=Enum_OptionType.if_MACaddr):
     """Header schema for PCAP-NG file ``if_MACaddr`` options."""
 
     #: MAC interface.
-    interface: 'bytes' = BytesField(length=6)
+    interface: bytes = BytesField(length=6)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', interface: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, interface: bytes) -> None: ...
 
 
 @schema_final
@@ -1602,12 +1603,12 @@ class IF_EUIAddrOption(_IF_Option, code=Enum_OptionType.if_EUIaddr):
     """Header schema for PCAP-NG file ``if_EUIaddr`` options."""
 
     #: EUI interface.
-    interface: 'bytes' = BytesField(length=8)
+    interface: bytes = BytesField(length=8)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', interface: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, interface: bytes) -> None: ...
 
 
 @schema_final
@@ -1615,12 +1616,12 @@ class IF_SpeedOption(_IF_Option, code=Enum_OptionType.if_speed):
     """Header schema for PCAP-NG file ``if_speed`` options."""
 
     #: Interface speed, in bits per second.
-    speed: 'int' = UInt64Field(callback=byteorder_callback)
+    speed: int = UInt64Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', speed: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, speed: int) -> None: ...
 
 
 @schema_final
@@ -1629,14 +1630,14 @@ class IF_TSResolOption(_IF_Option, code=Enum_OptionType.if_tsresol):
 
     #: Interface timestamp resolution, as the option encodes it -- the base flag
     #: and the exponent, from which :attr:`resolution` is computed.
-    tsresol: 'ResolutionData' = BitField(length=1, namespace={
+    tsresol: ResolutionData = BitField(length=1, namespace={
         'flag': (0, 1),
         'resolution': (1, 7),
     })
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'IF_TSResolOption':
+    def post_process(self, packet: dict[str, Any]) -> IF_TSResolOption:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -1652,9 +1653,9 @@ class IF_TSResolOption(_IF_Option, code=Enum_OptionType.if_tsresol):
 
     if TYPE_CHECKING:
         #: Interface timestamp resolution, in units per second.
-        resolution: 'int'
+        resolution: int
 
-        def __init__(self, type: 'Enum_OptionType', length: 'int', tsresol: 'ResolutionData') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, tsresol: ResolutionData) -> None: ...
 
 
 @schema_final
@@ -1664,12 +1665,12 @@ class IF_TZoneOption(_IF_Option, code=Enum_OptionType.if_tzone):
     # NOTE: range-checked by ``_make_sint`` rather than masked, pcapkit's choice so it round-trips
     # (#2617). The spec fixes only its length; it is signed as this field reads it (#1340).
     #: Interface time zone (as in seconds difference from GMT).
-    tzone: 'int' = Int32Field(callback=byteorder_callback)
+    tzone: int = Int32Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', tzone: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, tzone: int) -> None: ...
 
 
 @schema_final
@@ -1677,14 +1678,14 @@ class IF_FilterOption(_IF_Option, code=Enum_OptionType.if_filter):
     """Header schema for PCAP-NG file ``if_filter`` options."""
 
     #: Filter code.
-    code: 'Enum_FilterType' = EnumField(length=1, namespace=Enum_FilterType, callback=byteorder_callback)
+    code: Enum_FilterType = EnumField(length=1, namespace=Enum_FilterType, callback=byteorder_callback)
     #: Capture filter.
-    filter: 'bytes' = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
+    filter: bytes = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', code: 'Enum_FilterType', filter: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, code: Enum_FilterType, filter: bytes) -> None: ...
 
 
 @schema_final
@@ -1692,12 +1693,12 @@ class IF_OSOption(_IF_Option, code=Enum_OptionType.if_os):
     """Header schema for PCAP-NG file ``if_os`` options."""
 
     #: OS information.
-    os: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
+    os: str = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', os: 'str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, os: str) -> None: ...
 
 
 @schema_final
@@ -1705,12 +1706,12 @@ class IF_FCSLenOption(_IF_Option, code=Enum_OptionType.if_fcslen):
     """Header schema for PCAP-NG file ``if_fcslen`` options."""
 
     #: FCS length.
-    fcslen: 'int' = UInt8Field(callback=byteorder_callback)
+    fcslen: int = UInt8Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', fcslen: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, fcslen: int) -> None: ...
 
 
 @schema_final
@@ -1719,12 +1720,12 @@ class IF_TSOffsetOption(_IF_Option, code=Enum_OptionType.if_tsoffset):
 
     # NOTE: range-checked by ``_make_sint`` rather than masked: a signed 64-bit count, no sentinel.
     #: Timestamp offset (in seconds).
-    tsoffset: 'int' = Int64Field(callback=byteorder_callback)
+    tsoffset: int = Int64Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', tsoffset: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, tsoffset: int) -> None: ...
 
 
 @schema_final
@@ -1732,12 +1733,12 @@ class IF_HardwareOption(_IF_Option, code=Enum_OptionType.if_hardware):
     """Header schema for PCAP-NG file ``if_hardware`` options."""
 
     #: Hardware information.
-    hardware: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
+    hardware: str = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', hardware: 'str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, hardware: str) -> None: ...
 
 
 @schema_final
@@ -1745,12 +1746,12 @@ class IF_TxSpeedOption(_IF_Option, code=Enum_OptionType.if_txspeed):
     """Header schema for PCAP-NG file ``if_txspeed`` options."""
 
     #: Interface transmit speed, in bits per second.
-    tx_speed: 'int' = UInt64Field(callback=byteorder_callback)
+    tx_speed: int = UInt64Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', tx_speed: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, tx_speed: int) -> None: ...
 
 
 @schema_final
@@ -1758,12 +1759,12 @@ class IF_RxSpeedOption(_IF_Option, code=Enum_OptionType.if_rxspeed):
     """Header schema for PCAP-NG file ``if_rxspeed`` options."""
 
     #: Interface receive speed, in bits per second.
-    rx_speed: 'int' = UInt64Field(callback=byteorder_callback)
+    rx_speed: int = UInt64Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', rx_speed: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, rx_speed: int) -> None: ...
 
 
 @schema_final
@@ -1771,16 +1772,16 @@ class InterfaceDescriptionBlock(BlockType, code=Enum_BlockType.Interface_Descrip
     """Header schema for PCAP-NG Interface Description Block (IDB)."""
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Link type.
-    linktype: 'Enum_LinkType' = EnumField(length=2, namespace=Enum_LinkType, callback=byteorder_callback)
+    linktype: Enum_LinkType = EnumField(length=2, namespace=Enum_LinkType, callback=byteorder_callback)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     # NOTE: range-checked by ``_make_uint`` rather than masked: its sentinel, 0 for no limit, is in range.
     #: Snap length.
-    snaplen: 'int' = UInt32Field(default=0, callback=byteorder_callback)
+    snaplen: int = UInt32Field(default=0, callback=byteorder_callback)
     #: Options.
-    options: 'list[Option]' = OptionAreaField(
+    options: list[Option] = OptionAreaField(
         length=nonnegative(lambda pkt: pkt['length'] - BLOCK_MINIMUM[Enum_BlockType.Interface_Description_Block]),
         base_schema=_IF_Option,
         type_name='type',
@@ -1789,12 +1790,12 @@ class InterfaceDescriptionBlock(BlockType, code=Enum_BlockType.Interface_Descrip
         length_site=MIMIC_RULES.idb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
-    padding: 'bytes' = PaddingField(
+    padding: bytes = PaddingField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -1815,17 +1816,17 @@ class InterfaceDescriptionBlock(BlockType, code=Enum_BlockType.Interface_Descrip
         return super().post_process(packet)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', linktype: 'int', snaplen: 'int',
-                     options: 'list[Option | bytes] | bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, linktype: int, snaplen: int,
+                     options: list[Option | bytes] | bytes, length2: int) -> None: ...
 
 
 class _EPB_Option(Option, ns='epb'):
     """Header schema for ``epb_*`` options."""
 
     #: Option type.
-    type: 'Enum_OptionType' = OptionEnumField(length=2, namespace='epb', callback=byteorder_callback)
+    type: Enum_OptionType = OptionEnumField(length=2, namespace='epb', callback=byteorder_callback)
     #: Option data length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -1833,12 +1834,12 @@ class EPB_FlagsOption(_EPB_Option, code=Enum_OptionType.epb_flags):
     """Header schema for PCAP-NG ``epb_flags`` options."""
 
     #: Flags.
-    flags: 'EPBFlags' = FlagsField(namespace=PACKET_FLAGS, callback=byteorder_callback)
+    flags: EPBFlags = FlagsField(namespace=PACKET_FLAGS, callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', flags: 'EPBFlags') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, flags: EPBFlags) -> None: ...
 
 
 @schema_final
@@ -1846,14 +1847,14 @@ class EPB_HashOption(_EPB_Option, code=Enum_OptionType.epb_hash):
     """Header schema for PCAP-NG ``epb_hash`` options."""
 
     #: Hash algorithm.
-    func: 'Enum_HashAlgorithm' = EnumField(length=1, namespace=Enum_HashAlgorithm, callback=byteorder_callback)
+    func: Enum_HashAlgorithm = EnumField(length=1, namespace=Enum_HashAlgorithm, callback=byteorder_callback)
     #: Hash value.
-    data: 'bytes' = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
+    data: bytes = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', func: 'Enum_HashAlgorithm', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, func: Enum_HashAlgorithm, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1861,12 +1862,12 @@ class EPB_DropCountOption(_EPB_Option, code=Enum_OptionType.epb_dropcount):
     """Header schema for PCAP-NG ``epb_dropcount`` options."""
 
     #: Number of packets dropped by the interface.
-    drop_count: 'int' = UInt64Field(callback=byteorder_callback)
+    drop_count: int = UInt64Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', drop_count: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, drop_count: int) -> None: ...
 
 
 @schema_final
@@ -1874,12 +1875,12 @@ class EPB_PacketIDOption(_EPB_Option, code=Enum_OptionType.epb_packetid):
     """Header schema for PCAP-NG ``epb_packetid`` options."""
 
     #: Packet ID.
-    packet_id: 'int' = UInt64Field(callback=byteorder_callback)
+    packet_id: int = UInt64Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', packet_id: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, packet_id: int) -> None: ...
 
 
 @schema_final
@@ -1887,12 +1888,12 @@ class EPB_QueueOption(_EPB_Option, code=Enum_OptionType.epb_queue):
     """Header schema for PCAP-NG ``epb_queue`` options."""
 
     #: Queue ID.
-    queue_id: 'int' = UInt32Field(callback=byteorder_callback)
+    queue_id: int = UInt32Field(callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', queue_id: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, queue_id: int) -> None: ...
 
 
 @schema_final
@@ -1900,14 +1901,14 @@ class EPB_VerdictOption(_EPB_Option, code=Enum_OptionType.epb_verdict):
     """Header schema for PCAP-NG ``epb_verdict`` options."""
 
     #: Verdict type.
-    verdict: 'Enum_VerdictType' = EnumField(length=1, namespace=Enum_VerdictType, callback=byteorder_callback)
+    verdict: Enum_VerdictType = EnumField(length=1, namespace=Enum_VerdictType, callback=byteorder_callback)
     #: Verdict value.
-    value: 'bytes' = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
+    value: bytes = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', verdict: 'Enum_VerdictType', value: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, verdict: Enum_VerdictType, value: bytes) -> None: ...
 
 
 @schema_final
@@ -1917,23 +1918,23 @@ class EnhancedPacketBlock(BlockType, code=Enum_BlockType.Enhanced_Packet_Block):
     __payload__ = 'packet_data'
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Interface ID.
-    interface_id: 'int' = UInt32Field(callback=byteorder_callback)
+    interface_id: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp (higher 32 bits).
-    timestamp_high: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_high: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp (lower 32 bits).
-    timestamp_low: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_low: int = UInt32Field(callback=byteorder_callback)
     #: Captured packet length.
-    captured_len: 'int' = UInt32Field(callback=byteorder_callback)
+    captured_len: int = UInt32Field(callback=byteorder_callback)
     #: Original packet length.
-    original_len: 'int' = UInt32Field(callback=byteorder_callback)
+    original_len: int = UInt32Field(callback=byteorder_callback)
     #: Packet data, bounded by the block (see :func:`captured_area`).
-    packet_data: 'bytes' = PayloadField(length=captured_area('captured_len'))
+    packet_data: bytes = PayloadField(length=captured_area('captured_len'))
     #: Padding.
-    padding_data: 'bytes' = PaddingField(align=4, after=captured_area('captured_len'))
+    padding_data: bytes = PaddingField(align=4, after=captured_area('captured_len'))
     #: Options.
-    options: 'list[Option]' = OptionAreaField(
+    options: list[Option] = OptionAreaField(
         # NOTE: Padding is recomputed, not read from ``padding_data``: a PaddingField packs straight
         # into the schema buffer, never the packet data, so its name is no key on the packing path.
         length=bounded_area(lambda pkt: pkt['length'] - BLOCK_MINIMUM[Enum_BlockType.Enhanced_Packet_Block]
@@ -1945,12 +1946,12 @@ class EnhancedPacketBlock(BlockType, code=Enum_BlockType.Enhanced_Packet_Block):
         length_site=MIMIC_RULES.epb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
-    padding_opts: 'bytes' = PaddingField(
+    padding_opts: bytes = PaddingField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -1971,13 +1972,13 @@ class EnhancedPacketBlock(BlockType, code=Enum_BlockType.Enhanced_Packet_Block):
         return super().post_process(packet)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', interface_id: 'int', timestamp_high: 'int',
-                     timestamp_low: 'int', captured_len: 'int', original_len: 'int',
-                     packet_data: 'bytes | ProtocolBase | Schema',
-                     options: 'list[Option | bytes] | bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, interface_id: int, timestamp_high: int,
+                     timestamp_low: int, captured_len: int, original_len: int,
+                     packet_data: bytes | ProtocolBase | Schema,
+                     options: list[Option | bytes] | bytes, length2: int) -> None: ...
 
 
-def _spb_data_length(packet: 'dict[str, Any]') -> 'int':
+def _spb_data_length(packet: dict[str, Any]) -> int:
     """Length of a Simple Packet Block's packet data.
 
     Args:
@@ -2010,24 +2011,24 @@ class SimplePacketBlock(BlockType, code=Enum_BlockType.Simple_Packet_Block):
     __payload__ = 'packet_data'
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Original packet length.
-    original_len: 'int' = UInt32Field(callback=byteorder_callback)
+    original_len: int = UInt32Field(callback=byteorder_callback)
     #: Packet data, ``min(original_len, snaplen)`` octets, bounded by what the
     #: block holds; see :func:`_spb_data_length`.
-    packet_data: 'bytes' = PayloadField(length=_spb_data_length)
+    packet_data: bytes = PayloadField(length=_spb_data_length)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after=lambda pkt: len(pkt['packet_data']))
+    padding: bytes = PaddingField(align=4, after=lambda pkt: len(pkt['packet_data']))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', original_len: 'int',
-                     packet_data: 'bytes | ProtocolBase | Schema',
-                     length2: 'int') -> 'None': ...
+        def __init__(self, length: int, original_len: int,
+                     packet_data: bytes | ProtocolBase | Schema,
+                     length2: int) -> None: ...
 
 
-def _split_names(resol: 'str') -> 'list[str]':
+def _split_names(resol: str) -> list[str]:
     """Split NRB record name resolution data into its zero-terminated names.
 
     Args:
@@ -2066,9 +2067,9 @@ class NameResolutionRecord(EnumSchema[Enum_RecordType]):
     __default__ = lambda: UnknownRecord
 
     #: Record type.
-    type: 'Enum_RecordType' = EnumField(length=2, namespace=Enum_RecordType, callback=byteorder_callback)
+    type: Enum_RecordType = EnumField(length=2, namespace=Enum_RecordType, callback=byteorder_callback)
     #: Record value length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -2076,12 +2077,12 @@ class UnknownRecord(NameResolutionRecord):
     """Header schema for PCAP-NG NRB unknown records."""
 
     #: Unknown record data.
-    data: 'bytes' = BytesField(length=bounded_option(lambda pkt: pkt['length']))
+    data: bytes = BytesField(length=bounded_option(lambda pkt: pkt['length']))
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_RecordType', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_RecordType, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2089,7 +2090,7 @@ class EndRecord(NameResolutionRecord, code=Enum_RecordType.nrb_record_end):
     """Header schema for PCAP-NG ``nrb_record_end`` records."""
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_RecordType', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_RecordType, length: int) -> None: ...
 
 
 @schema_final
@@ -2097,13 +2098,13 @@ class IPv4Record(NameResolutionRecord, code=Enum_RecordType.nrb_record_ipv4):
     """Header schema for PCAP-NG NRB ``nrb_record_ipv4`` records."""
 
     #: IPv4 address.
-    ip: 'IPv4Address' = IPv4AddressField()
+    ip: IPv4Address = IPv4AddressField()
     #: Name resolution data.
-    resol: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length'] - 4), encoding='utf-8')
+    resol: str = StringField(length=bounded_option(lambda pkt: pkt['length'] - 4), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2118,9 +2119,9 @@ class IPv4Record(NameResolutionRecord, code=Enum_RecordType.nrb_record_ipv4):
 
     if TYPE_CHECKING:
         #: Name resolution records.
-        names: 'list[str]'
+        names: list[str]
 
-        def __init__(self, type: 'Enum_RecordType', length: 'int', ip: 'IPv4Address | str | bytes | int', resol: 'str') -> 'None': ...
+        def __init__(self, type: Enum_RecordType, length: int, ip: IPv4Address | str | bytes | int, resol: str) -> None: ...
 
 
 @schema_final
@@ -2128,13 +2129,13 @@ class IPv6Record(NameResolutionRecord, code=Enum_RecordType.nrb_record_ipv6):
     """Header schema for PCAP-NG NRB ``nrb_record_ipv6`` records."""
 
     #: IPv6 address.
-    ip: 'IPv6Address' = IPv6AddressField()
+    ip: IPv6Address = IPv6AddressField()
     #: Name resolution data.
-    resol: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length'] - 16), encoding='utf-8')
+    resol: str = StringField(length=bounded_option(lambda pkt: pkt['length'] - 16), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2149,18 +2150,18 @@ class IPv6Record(NameResolutionRecord, code=Enum_RecordType.nrb_record_ipv6):
 
     if TYPE_CHECKING:
         #: Name resolution records.
-        names: 'list[str]'
+        names: list[str]
 
-        def __init__(self, type: 'Enum_RecordType', length: 'int', ip: 'IPv6Address | str | bytes | int', resol: 'str') -> 'None': ...
+        def __init__(self, type: Enum_RecordType, length: int, ip: IPv6Address | str | bytes | int, resol: str) -> None: ...
 
 
 class _NS_Option(Option, ns='ns'):
     """Header schema for ``ns_*`` options."""
 
     #: Option type.
-    type: 'Enum_OptionType' = OptionEnumField(length=2, namespace='ns', callback=byteorder_callback)
+    type: Enum_OptionType = OptionEnumField(length=2, namespace='ns', callback=byteorder_callback)
     #: Option data length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -2168,12 +2169,12 @@ class NS_DNSNameOption(_NS_Option, code=Enum_OptionType.ns_dnsname):
     """Header schema for PCAP-NG ``ns_dnsname`` option."""
 
     #: DNS name.
-    name: 'str' = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
+    name: str = StringField(length=bounded_option(lambda pkt: pkt['length']), encoding='utf-8')
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', name: 'str') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, name: str) -> None: ...
 
 
 @schema_final
@@ -2181,10 +2182,10 @@ class NS_DNSIP4AddrOption(_NS_Option, code=Enum_OptionType.ns_dnsIP4addr):
     """Header schema for PCAP-NG ``ns_dnsIP4addr`` option."""
 
     #: IPv4 address.
-    ip: 'IPv4Address' = IPv4AddressField()
+    ip: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', ip: 'IPv4Address | str | bytes | int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, ip: IPv4Address | str | bytes | int) -> None: ...
 
 
 @schema_final
@@ -2192,10 +2193,10 @@ class NS_DNSIP6AddrOption(_NS_Option, code=Enum_OptionType.ns_dnsIP6addr):
     """Header schema for PCAP-NG ``ns_dnsIP6addr`` option."""
 
     #: IPv6 address.
-    ip: 'IPv6Address' = IPv6AddressField()
+    ip: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', ip: 'IPv6Address | bytes | str | int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, ip: IPv6Address | bytes | str | int) -> None: ...
 
 
 @schema_final
@@ -2203,9 +2204,9 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
     """Header schema for PCAP-NG Name Resolution Block (NRB)."""
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Name resolution records.
-    records: 'list[NameResolutionRecord]' = OptionAreaField(
+    records: list[NameResolutionRecord] = OptionAreaField(
         length=nonnegative(lambda pkt: pkt['length'] - GENERIC_BLOCK_MINIMUM),
         base_schema=NameResolutionRecord,
         type_name='type',
@@ -2214,7 +2215,7 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
         length_site=MIMIC_RULES.nrb_record_length,
     )
     #: Options.
-    options: 'list[Option]' = OptionAreaField(
+    options: list[Option] = OptionAreaField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)),  # key from OptionField
         base_schema=_NS_Option,
         type_name='type',
@@ -2223,12 +2224,12 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
         length_site=MIMIC_RULES.nrb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
-    padding: 'bytes' = PaddingField(
+    padding: bytes = PaddingField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Self':
+    def post_process(self, packet: dict[str, Any]) -> Self:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2255,22 +2256,22 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
 
     if TYPE_CHECKING:
         #: Name resolution mapping (IP address -> name).
-        mapping: 'MultiDict[IPv4Address | IPv6Address, str]'
+        mapping: MultiDict[IPv4Address | IPv6Address, str]
         #: Name resolution mapping (name -> IP address).
-        reverse_mapping: 'MultiDict[str, IPv4Address | IPv6Address]'
+        reverse_mapping: MultiDict[str, IPv4Address | IPv6Address]
 
-        def __init__(self, length: 'int',
-                     records: 'list[NameResolutionRecord | bytes] | bytes',
-                     options: 'list[Option | bytes] | bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int,
+                     records: list[NameResolutionRecord | bytes] | bytes,
+                     options: list[Option | bytes] | bytes, length2: int) -> None: ...
 
 
 class _ISB_Option(Option, ns='isb'):
     """Header schema for ``isb_*`` options."""
 
     #: Option type.
-    type: 'Enum_OptionType' = OptionEnumField(length=2, namespace='isb', callback=byteorder_callback)
+    type: Enum_OptionType = OptionEnumField(length=2, namespace='isb', callback=byteorder_callback)
     #: Option data length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -2278,12 +2279,12 @@ class ISB_StartTimeOption(_ISB_Option, code=Enum_OptionType.isb_starttime):
     """Header schema for PCAP-NG ``isb_starttime`` option."""
 
     #: Timestamp (higher 32 bits).
-    timestamp_high: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_high: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp (lower 32 bits).
-    timestamp_low: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_low: int = UInt32Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', timestamp_high: 'int', timestamp_low: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, timestamp_high: int, timestamp_low: int) -> None: ...
 
 
 @schema_final
@@ -2291,12 +2292,12 @@ class ISB_EndTimeOption(_ISB_Option, code=Enum_OptionType.isb_endtime):
     """Header schema for PCAP-NG ``isb_endtime`` option."""
 
     #: Timestamp (higher 32 bits).
-    timestamp_high: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_high: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp (lower 32 bits).
-    timestamp_low: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_low: int = UInt32Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', timestamp_high: 'int', timestamp_low: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, timestamp_high: int, timestamp_low: int) -> None: ...
 
 
 @schema_final
@@ -2304,10 +2305,10 @@ class ISB_IFRecvOption(_ISB_Option, code=Enum_OptionType.isb_ifrecv):
     """Header schema for PCAP-NG ``isb_ifrecv`` option."""
 
     #: Number of packets received.
-    packets: 'int' = UInt64Field(callback=byteorder_callback)
+    packets: int = UInt64Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', packets: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, packets: int) -> None: ...
 
 
 @schema_final
@@ -2315,10 +2316,10 @@ class ISB_IFDropOption(_ISB_Option, code=Enum_OptionType.isb_ifdrop):
     """Header schema for PCAP-NG ``isb_ifdrop`` option."""
 
     #: Number of packets dropped.
-    packets: 'int' = UInt64Field(callback=byteorder_callback)
+    packets: int = UInt64Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', packets: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, packets: int) -> None: ...
 
 
 @schema_final
@@ -2326,10 +2327,10 @@ class ISB_FilterAcceptOption(_ISB_Option, code=Enum_OptionType.isb_filteraccept)
     """Header schema for PCAP-NG ``isb_filteraccept`` option."""
 
     #: Number of packets accepted by filter.
-    packets: 'int' = UInt64Field(callback=byteorder_callback)
+    packets: int = UInt64Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', packets: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, packets: int) -> None: ...
 
 
 @schema_final
@@ -2337,10 +2338,10 @@ class ISB_OSDropOption(_ISB_Option, code=Enum_OptionType.isb_osdrop):
     """Header schema for PCAP-NG ``isb_osdrop`` option."""
 
     #: Number of packets dropped by OS.
-    packets: 'int' = UInt64Field(callback=byteorder_callback)
+    packets: int = UInt64Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', packets: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, packets: int) -> None: ...
 
 
 @schema_final
@@ -2348,10 +2349,10 @@ class ISB_UsrDelivOption(_ISB_Option, code=Enum_OptionType.isb_usrdeliv):
     """Header schema for PCAP-NG ``isb_usrdeliv`` option."""
 
     #: Number of packets delivered to user.
-    packets: 'int' = UInt64Field(callback=byteorder_callback)
+    packets: int = UInt64Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', packets: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, packets: int) -> None: ...
 
 
 @schema_final
@@ -2359,15 +2360,15 @@ class InterfaceStatisticsBlock(BlockType, code=Enum_BlockType.Interface_Statisti
     """Header schema for PCAP-NG Interface Statistics Block (ISB)."""
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Interface ID.
-    interface_id: 'int' = UInt32Field(callback=byteorder_callback)
+    interface_id: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp (higher 32 bits).
-    timestamp_high: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_high: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp (lower 32 bits).
-    timestamp_low: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_low: int = UInt32Field(callback=byteorder_callback)
     #: Options.
-    options: 'list[Option]' = OptionAreaField(
+    options: list[Option] = OptionAreaField(
         length=nonnegative(lambda pkt: pkt['length'] - BLOCK_MINIMUM[Enum_BlockType.Interface_Statistics_Block]),
         base_schema=_ISB_Option,
         type_name='type',
@@ -2376,15 +2377,15 @@ class InterfaceStatisticsBlock(BlockType, code=Enum_BlockType.Interface_Statisti
         length_site=MIMIC_RULES.isb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
-    padding: 'bytes' = PaddingField(
+    padding: bytes = PaddingField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', interface_id: 'int',
-                     timestamp_high: 'int', timestamp_low: 'int',
-                     options: 'list[Option | bytes] | bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, interface_id: int,
+                     timestamp_high: int, timestamp_low: int,
+                     options: list[Option | bytes] | bytes, length2: int) -> None: ...
 
 
 @schema_final
@@ -2392,13 +2393,13 @@ class SystemdJournalExportBlock(BlockType, code=Enum_BlockType.systemd_Journal_E
     """Header schema for PCAP-NG :manpage:`systemd(1)` Journal Export Block."""
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Journal entry.
-    entry: 'bytes' = BytesField(length=held_body(GENERIC_BLOCK_MINIMUM))
+    entry: bytes = BytesField(length=held_body(GENERIC_BLOCK_MINIMUM))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Self':
+    def post_process(self, packet: dict[str, Any]) -> Self:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2461,7 +2462,7 @@ class SystemdJournalExportBlock(BlockType, code=Enum_BlockType.systemd_Journal_E
         return self
 
     @staticmethod
-    def dump_entries(entries: 'list[OrderedMultiDict[str, str | bytes]]') -> 'bytes':
+    def dump_entries(entries: list[OrderedMultiDict[str, str | bytes]]) -> bytes:
         """Serialise journal entries, without the block's 32-bit padding.
 
         Args:
@@ -2487,11 +2488,11 @@ class SystemdJournalExportBlock(BlockType, code=Enum_BlockType.systemd_Journal_E
     if TYPE_CHECKING:
         #: Journal entry (decoded), or the entry as captured, as one
         #: :obj:`bytes` item, if it is malformed.
-        data: 'list[OrderedMultiDict[str, str | bytes] | bytes]'
+        data: list[OrderedMultiDict[str, str | bytes] | bytes]
 
-        def __init__(self, length: 'int', entry: 'bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, entry: bytes, length2: int) -> None: ...
 
-    def _read_entries(self) -> 'list[OrderedMultiDict[str, str | bytes]]':
+    def _read_entries(self) -> list[OrderedMultiDict[str, str | bytes]]:
         """Walk :attr:`entry` into its journal entries, as :meth:`post_process` describes.
 
         Returns:
@@ -2551,7 +2552,7 @@ class SystemdJournalExportBlock(BlockType, code=Enum_BlockType.systemd_Journal_E
         return data
 
     @staticmethod
-    def _decode_text(octets: 'bytes') -> 'str':
+    def _decode_text(octets: bytes) -> str:
         """Decode a journal field name, key or value, reporting what did not decode.
 
         Args:
@@ -2583,10 +2584,10 @@ class UnknownSecrets(DSBSecrets):
     """Header schema for unknown DSB secrets data."""
 
     #: Secrets data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2594,9 +2595,9 @@ class TLSKeyLog(DSBSecrets, code=Enum_SecretsType.TLS_Key_Log):
     """Header schema for TLS Key Log secrets data."""
 
     #: TLS key log data.
-    data: 'str' = StringField(length=lambda pkt: pkt['__length__'], encoding='ascii')
+    data: str = StringField(length=lambda pkt: pkt['__length__'], encoding='ascii')
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2645,9 +2646,9 @@ class TLSKeyLog(DSBSecrets, code=Enum_SecretsType.TLS_Key_Log):
 
     if TYPE_CHECKING:
         #: TLS Key Log entries.
-        entries: 'dict[Enum_TLSKeyLabel, OrderedMultiDict[bytes, bytes]]'
+        entries: dict[Enum_TLSKeyLabel, OrderedMultiDict[bytes, bytes]]
 
-        def __init__(self, data: 'str') -> 'None': ...
+        def __init__(self, data: str) -> None: ...
 
 
 @schema_final
@@ -2655,9 +2656,9 @@ class WireGuardKeyLog(DSBSecrets, code=Enum_SecretsType.WireGuard_Key_Log):
     """Header schema for WireGuard Key Log secrets data."""
 
     #: WireGuard key log data.
-    data: 'str' = StringField(length=lambda pkt: pkt['__length__'], encoding='ascii')
+    data: str = StringField(length=lambda pkt: pkt['__length__'], encoding='ascii')
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2697,9 +2698,9 @@ class WireGuardKeyLog(DSBSecrets, code=Enum_SecretsType.WireGuard_Key_Log):
 
     if TYPE_CHECKING:
         #: WireGuard Key Log entries.
-        entries: 'OrderedMultiDict[WireGuardKeyLabel, bytes]'
+        entries: OrderedMultiDict[WireGuardKeyLabel, bytes]
 
-        def __init__(self, data: 'str') -> 'None': ...
+        def __init__(self, data: str) -> None: ...
 
 
 @schema_final
@@ -2707,12 +2708,12 @@ class ZigBeeNWKKey(DSBSecrets, code=Enum_SecretsType.ZigBee_NWK_Key):
     """Header schema for ZigBee NWK Key and ZigBee PANID secrets data."""
 
     #: AES-128 NWK key.
-    key: 'bytes' = BytesField(length=16)
+    key: bytes = BytesField(length=16)
     #: ZigBee PANID.
-    panid: 'int' = UInt16Field(byteorder='little')
+    panid: int = UInt16Field(byteorder='little')
     #: Octets past the PAN ID, if Secrets Length declares any (see
     #: :func:`zigbee_key_trailing`).
-    trailing: 'Optional[bytes]' = ConditionalField(
+    trailing: Optional[bytes] = ConditionalField(
         BytesField(length=zigbee_key_trailing),
         zigbee_key_has_trailing,
     )
@@ -2721,8 +2722,8 @@ class ZigBeeNWKKey(DSBSecrets, code=Enum_SecretsType.ZigBee_NWK_Key):
     # Length, so they belong to :attr:`DecryptionSecretsBlock.padding_data`, not this schema.
 
     if TYPE_CHECKING:
-        def __init__(self, key: 'bytes', panid: 'int',
-                     trailing: 'Optional[bytes]' = None) -> 'None': ...
+        def __init__(self, key: bytes, panid: int,
+                     trailing: Optional[bytes] = None) -> None: ...
 
 
 @schema_final
@@ -2730,16 +2731,16 @@ class ZigBeeAPSKey(DSBSecrets, code=Enum_SecretsType.ZigBee_APS_Key):
     """Header schema for ZigBee APS Key secrets data."""
 
     #: AES-128 APS key.
-    key: 'bytes' = BytesField(length=16)
+    key: bytes = BytesField(length=16)
     #: ZigBee PANID.
-    panid: 'int' = UInt16Field(byteorder='little')
+    panid: int = UInt16Field(byteorder='little')
     #: Low node short address.
-    addr_low: 'int' = UInt16Field(byteorder='little')
+    addr_low: int = UInt16Field(byteorder='little')
     #: High node short address.
-    addr_high: 'int' = UInt16Field(byteorder='little')
+    addr_high: int = UInt16Field(byteorder='little')
     #: Octets past the high node short address, if Secrets Length declares any
     #: (see :func:`zigbee_key_trailing`).
-    trailing: 'Optional[bytes]' = ConditionalField(
+    trailing: Optional[bytes] = ConditionalField(
         BytesField(length=zigbee_key_trailing),
         zigbee_key_has_trailing,
     )
@@ -2748,17 +2749,17 @@ class ZigBeeAPSKey(DSBSecrets, code=Enum_SecretsType.ZigBee_APS_Key):
     # block's padding, not part of the secrets.
 
     if TYPE_CHECKING:
-        def __init__(self, key: 'bytes', panid: 'int', addr_low: 'int', addr_high: 'int',
-                     trailing: 'Optional[bytes]' = None) -> 'None': ...
+        def __init__(self, key: bytes, panid: int, addr_low: int, addr_high: int,
+                     trailing: Optional[bytes] = None) -> None: ...
 
 
 class _DSB_Option(Option, ns='dsb'):
     """Header schema for ``dsb_*`` options."""
 
     #: Option type.
-    type: 'Enum_OptionType' = OptionEnumField(length=2, namespace='dsb', callback=byteorder_callback)
+    type: Enum_OptionType = OptionEnumField(length=2, namespace='dsb', callback=byteorder_callback)
     #: Option data length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -2766,19 +2767,19 @@ class DecryptionSecretsBlock(BlockType, code=Enum_BlockType.Decryption_Secrets_B
     """Header schema for PCAP-NG Decryption Secrets Block (DSB)."""
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Secrets type.
-    secrets_type: 'Enum_SecretsType' = EnumField(length=4, namespace=Enum_SecretsType, callback=byteorder_callback)
+    secrets_type: Enum_SecretsType = EnumField(length=4, namespace=Enum_SecretsType, callback=byteorder_callback)
     #: Secrets length.
-    secrets_length: 'int' = UInt32Field(callback=byteorder_callback)
+    secrets_length: int = UInt32Field(callback=byteorder_callback)
     #: Secrets data, bounded by the block (see :func:`secrets_area`).
-    secrets_data: 'DSBSecrets' = SwitchField(
+    secrets_data: DSBSecrets = SwitchField(
         selector=dsb_secrets_selector,
     )
     #: Padding.
-    padding_data: 'bytes' = PaddingField(align=4, after=secrets_area)
+    padding_data: bytes = PaddingField(align=4, after=secrets_area)
     #: Options.
-    options: 'list[Option]' = OptionAreaField(
+    options: list[Option] = OptionAreaField(
         # NOTE: see EnhancedPacketBlock.options on why the padding is recomputed
         # here instead of being read back from ``padding_data``.
         length=nonnegative(lambda pkt: pkt['length'] - BLOCK_MINIMUM[Enum_BlockType.Decryption_Secrets_Block]
@@ -2790,12 +2791,12 @@ class DecryptionSecretsBlock(BlockType, code=Enum_BlockType.Decryption_Secrets_B
         length_site=MIMIC_RULES.dsb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
-    padding_opts: 'bytes' = PaddingField(
+    padding_opts: bytes = PaddingField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2827,9 +2828,9 @@ class DecryptionSecretsBlock(BlockType, code=Enum_BlockType.Decryption_Secrets_B
         return super().post_process(packet)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', secrets_type: 'Enum_SecretsType',
-                     secrets_length: 'int', secrets_data: 'DSBSecrets | bytes',
-                     options: 'list[Option | bytes] | bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, secrets_type: Enum_SecretsType,
+                     secrets_length: int, secrets_data: DSBSecrets | bytes,
+                     options: list[Option | bytes] | bytes, length2: int) -> None: ...
 
 
 @schema_final
@@ -2847,28 +2848,28 @@ class CustomBlock(BlockType, code=[Enum_BlockType.Custom_Block_that_rewriters_ca
     """
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Private enterprise number.
-    pen: 'int' = UInt32Field(callback=byteorder_callback)
+    pen: int = UInt32Field(callback=byteorder_callback)
     # NOTE: both custom block types span the same fixed fields, so the one
     # entry stands for both.
     #: Custom data (incl. padding and options).
-    data: 'bytes' = BytesField(length=held_body(
+    data: bytes = BytesField(length=held_body(
         BLOCK_MINIMUM[Enum_BlockType.Custom_Block_that_rewriters_can_copy_into_new_files]))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', pen: 'int', data: 'bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, pen: int, data: bytes, length2: int) -> None: ...
 
 
 class _PACK_Option(Option, ns='pack'):
     """Header schema for ``pack_*`` options."""
 
     #: Option type.
-    type: 'Enum_OptionType' = OptionEnumField(length=2, namespace='pack', callback=byteorder_callback)
+    type: Enum_OptionType = OptionEnumField(length=2, namespace='pack', callback=byteorder_callback)
     #: Option data length.
-    length: 'int' = UInt16Field(callback=byteorder_callback)
+    length: int = UInt16Field(callback=byteorder_callback)
 
 
 @schema_final
@@ -2876,12 +2877,12 @@ class PACK_FlagsOption(_PACK_Option, code=Enum_OptionType.pack_flags):
     """Header schema for PCAP-NG ``pack_flags`` options."""
 
     #: Flags.
-    flags: 'PACKFlags' = FlagsField(namespace=PACKET_FLAGS, callback=byteorder_callback)
+    flags: PACKFlags = FlagsField(namespace=PACKET_FLAGS, callback=byteorder_callback)
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', flags: 'PACKFlags') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, flags: PACKFlags) -> None: ...
 
 
 @schema_final
@@ -2889,14 +2890,14 @@ class PACK_HashOption(_PACK_Option, code=Enum_OptionType.pack_hash):
     """Header schema for PCAP-NG ``pack_hash`` options."""
 
     #: Hash algorithm.
-    func: 'Enum_HashAlgorithm' = EnumField(length=1, namespace=Enum_HashAlgorithm, callback=byteorder_callback)
+    func: Enum_HashAlgorithm = EnumField(length=1, namespace=Enum_HashAlgorithm, callback=byteorder_callback)
     #: Hash value.
-    data: 'bytes' = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
+    data: bytes = BytesField(length=bounded_option(lambda pkt: pkt['length'] - 1))
     #: Padding.
-    padding: 'bytes' = PaddingField(align=4, after='length')
+    padding: bytes = PaddingField(align=4, after='length')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionType', length: 'int', func: 'Enum_HashAlgorithm', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionType, length: int, func: Enum_HashAlgorithm, data: bytes) -> None: ...
 
 
 @schema_final
@@ -2906,26 +2907,26 @@ class PacketBlock(BlockType, code=Enum_BlockType.Packet_Block):
     __payload__ = 'packet_data'
 
     #: Block total length.
-    length: 'int' = UInt32Field(callback=byteorder_callback)
+    length: int = UInt32Field(callback=byteorder_callback)
     #: Interface ID.
-    interface_id: 'int' = UInt16Field(callback=byteorder_callback)
+    interface_id: int = UInt16Field(callback=byteorder_callback)
     # NOTE: range-checked by ``_make_uint`` rather than masked: its "not available" 0xFFFF is in range, not -1.
     #: Drops count.
-    drop_count: 'int' = UInt16Field(callback=byteorder_callback, default=0xFFFF)
+    drop_count: int = UInt16Field(callback=byteorder_callback, default=0xFFFF)
     #: Timestamp (high).
-    timestamp_high: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_high: int = UInt32Field(callback=byteorder_callback)
     #: Timestamp (low).
-    timestamp_low: 'int' = UInt32Field(callback=byteorder_callback)
+    timestamp_low: int = UInt32Field(callback=byteorder_callback)
     #: Captured packet length.
-    captured_length: 'int' = UInt32Field(callback=byteorder_callback)
+    captured_length: int = UInt32Field(callback=byteorder_callback)
     #: Original packet length.
-    original_length: 'int' = UInt32Field(callback=byteorder_callback)
+    original_length: int = UInt32Field(callback=byteorder_callback)
     #: Packet data, bounded by the block (see :func:`captured_area`).
-    packet_data: 'bytes' = PayloadField(length=captured_area('captured_length'))
+    packet_data: bytes = PayloadField(length=captured_area('captured_length'))
     #: Padding.
-    padding_data: 'bytes' = PaddingField(align=4, after=captured_area('captured_length'))
+    padding_data: bytes = PaddingField(align=4, after=captured_area('captured_length'))
     #: Options.
-    options: 'list[Option]' = OptionAreaField(
+    options: list[Option] = OptionAreaField(
         # NOTE: see EnhancedPacketBlock.options on why the padding is recomputed
         # here instead of being read back from ``padding_data``.
         length=bounded_area(lambda pkt: pkt['length'] - BLOCK_MINIMUM[Enum_BlockType.Packet_Block]
@@ -2937,12 +2938,12 @@ class PacketBlock(BlockType, code=Enum_BlockType.Packet_Block):
         length_site=MIMIC_RULES.pb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
-    padding_opts: 'bytes' = PaddingField(
+    padding_opts: bytes = PaddingField(
         length=nonnegative(lambda pkt: pkt.get('__option_padding__', 0)))
     #: Block total length.
-    length2: 'int' = UInt32Field(callback=byteorder_callback)
+    length2: int = UInt32Field(callback=byteorder_callback)
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -2963,7 +2964,7 @@ class PacketBlock(BlockType, code=Enum_BlockType.Packet_Block):
         return super().post_process(packet)
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', interface_id: 'int', drop_count: 'int',
-                     timestamp_high: 'int', timestamp_low: 'int', captured_length: 'int',
-                     original_length: 'int', packet_data: 'bytes | ProtocolBase | Schema',
-                     options: 'list[Option | bytes] | bytes', length2: 'int') -> 'None': ...
+        def __init__(self, length: int, interface_id: int, drop_count: int,
+                     timestamp_high: int, timestamp_low: int, captured_length: int,
+                     original_length: int, packet_data: bytes | ProtocolBase | Schema,
+                     options: list[Option | bytes] | bytes, length2: int) -> None: ...

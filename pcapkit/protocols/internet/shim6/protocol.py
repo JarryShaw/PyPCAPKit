@@ -42,6 +42,8 @@ Length with its contents kept as octets; the rest of another type's header, as
 Keepalive, Probe and Error, is kept as :attr:`~pcapkit.protocols.internet.shim6.data.Shim6.fields`.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, overload
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
@@ -72,7 +74,7 @@ if TYPE_CHECKING:
 __all__ = ['Shim6']
 
 
-def _cover(layer: 'Any', octets: 'bytes', schema: 'Any', context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
+def _cover(layer: Any, octets: bytes, schema: Any, context: Context) -> Cover | ChecksumStatus:  # pylint: disable=unused-argument
     """Give the octets the checksum covers: the header alone, with no pseudo-header
     and no payload (:rfc:`5533#section-5.3`).
 
@@ -97,11 +99,11 @@ def _cover(layer: 'Any', octets: 'bytes', schema: 'Any', context: 'Context') -> 
 class _Built:
     """The header a construction built, as :func:`~pcapkit.corekit.checksum.spec.compute_declared` fills its checksum in."""
 
-    def pack(self) -> 'bytes':
+    def pack(self) -> bytes:
         """Octets of the header, with :attr:`checksum` in place."""
         return self.octets[:4] + self.checksum + self.octets[6:]
 
-    def __init__(self, octets: 'bytes') -> 'None':
+    def __init__(self, octets: bytes) -> None:
         #: Octets of the header.
         self.octets = octets
         #: Checksum field.
@@ -137,22 +139,22 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Shim6 Protocol"]':
+    def name(self) -> Literal["Shim6 Protocol"]:
         """Name of current protocol."""
         return 'Shim6 Protocol'
 
     @property
-    def alias(self) -> 'Literal["Shim6"]':
+    def alias(self) -> Literal["Shim6"]:
         """Acronym of corresponding protocol."""
         return 'Shim6'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.length
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -164,7 +166,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         return super().payload
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -176,7 +178,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         return super().protocol  # type: ignore[return-value]
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -191,8 +193,8 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, extension: 'bool' = False,  # pylint: disable=arguments-differ
-             **kwargs: 'Any') -> 'Data_Shim6':
+    def read(self, length: Optional[int] = None, *, extension: bool = False,  # pylint: disable=arguments-differ
+             **kwargs: Any) -> Data_Shim6:
         """Read a Shim6 header.
 
         Structure of a Shim6 header [:rfc:`5533#section-5`]:
@@ -282,20 +284,20 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
                                        payload=rest[max(ext_len - 2, 0):], packet=kwargs.get('packet'))
 
     def make(self, *,  # type: ignore[override] # pylint: disable=arguments-differ
-             next: 'Enum_TransType | int' = Enum_TransType.IPv6_NoNxt,  # pylint: disable=redefined-builtin
-             len: 'Optional[int]' = None,  # pylint: disable=redefined-builtin
-             p: 'bool' = False,
-             context_tag: 'int' = 0,
-             r: 'bool' = False,
-             type: 'int' = 1,  # pylint: disable=redefined-builtin
-             specific: 'int' = 0,
-             s: 'bool' = False,
-             checksum: 'Optional[bytes]' = None,
-             fields: 'Optional[bytes]' = None,
-             options: 'Iterable[Data_Option | tuple[int, bool, bytes]]' = (),
-             data: 'Optional[bytes]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_Shim6':
+             next: Enum_TransType | int = Enum_TransType.IPv6_NoNxt,  # pylint: disable=redefined-builtin
+             len: Optional[int] = None,  # pylint: disable=redefined-builtin
+             p: bool = False,
+             context_tag: int = 0,
+             r: bool = False,
+             type: int = 1,  # pylint: disable=redefined-builtin
+             specific: int = 0,
+             s: bool = False,
+             checksum: Optional[bytes] = None,
+             fields: Optional[bytes] = None,
+             options: Iterable[Data_Option | tuple[int, bool, bytes]] = (),
+             data: Optional[bytes] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_Shim6:
         """Make (construct) packet data.
 
         Args:
@@ -374,7 +376,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["Shim6"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["Shim6"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -384,7 +386,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         return ('Shim6',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':  # type: ignore[override]
+    def index_member(cls) -> Enum_TransType:  # type: ignore[override]
         """Registry member of the protocol.
 
         Returns:
@@ -417,15 +419,15 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
     }
 
     @overload  # type: ignore[override]
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = ..., extension: 'bool' = ...,
-                      **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = ..., extension: bool = ...,
+                      **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = 6, extension: 'bool' = False,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = 6, extension: bool = False,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -454,7 +456,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         # call super __post_init__
         super().__post_init__(file, length, version=version, extension=extension, **kwargs)  # type: ignore[arg-type]
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object."""
         return 8
 
@@ -462,7 +464,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
     # Utilities.
     ##########################################################################
 
-    def _read_body(self, body: 'bytes', complete: 'bool') -> 'dict[str, Any]':
+    def _read_body(self, body: bytes, complete: bool) -> dict[str, Any]:
         """Read the octets after the two fixed ones.
 
         Args:
@@ -530,7 +532,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         fields['options'] = tuple(options)
         return fields
 
-    def _make_option(self, option: 'Data_Option | tuple[int, bool, bytes]') -> 'bytes':
+    def _make_option(self, option: Data_Option | tuple[int, bool, bytes]) -> bytes:
         """Pack an option.
 
         Args:

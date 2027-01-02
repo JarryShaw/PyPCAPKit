@@ -8,6 +8,8 @@ tables for DCCP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.dccp.option import Option as Enum_Option
 from pcapkit.protocols.transport.dccp.const import OPTION_LENGTHS
 from pcapkit.utilities.config import MimicEngine

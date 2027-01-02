@@ -1157,12 +1157,29 @@ def _sweep() -> 'list[tuple[str, int, int, str]]':
             text = path.read_text(encoding='utf-8')
             tree = ast.parse(text)
             parents = _parents(tree)
-            sites = _home_sites(rel, tree) | _field_widths(tree)
+            sites = _home_sites(rel, tree) | _field_widths(tree) | _in_annotations(tree)
             for node in ast.walk(tree):
                 if (isinstance(node, ast.Constant) and type(node.value) is int
                         and node.value in values and id(node) not in sites):
                     hits.append((rel, node.value, node.lineno, _context(text, node, parents)))
     return hits
+
+
+def _in_annotations(tree: 'ast.Module') -> 'set[int]':
+    """``id`` of every node inside an annotation, which is never evaluated (#4493)."""
+    exempt = set()  # type: set[int]
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            args = node.args
+            anns = [arg.annotation for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs,
+                                               args.vararg, args.kwarg) if arg is not None]
+            anns.append(node.returns)
+        elif isinstance(node, ast.AnnAssign):
+            anns = [node.annotation]
+        else:
+            continue
+        exempt.update(id(sub) for ann in anns if ann is not None for sub in ast.walk(ann))
+    return exempt
 
 
 def _time_ns_divisor(tree: 'ast.Module') -> 'set[int]':
@@ -1221,7 +1238,7 @@ class TestOneDefinition(unittest.TestCase):
         offenders = []  # type: list[str]
         for path in _sources():
             tree = ast.parse(path.read_text(encoding='utf-8'))
-            exempt = _time_ns_divisor(tree)
+            exempt = _time_ns_divisor(tree) | _in_annotations(tree)
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Constant) or isinstance(node.value, bool):
                     continue

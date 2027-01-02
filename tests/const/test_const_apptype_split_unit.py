@@ -106,6 +106,20 @@ def _declared(registry: 'type') -> 'list[tuple[str, int]]':
     return list(_declarations(path, registry.__name__))
 
 
+
+def _annotations(tree: 'ast.AST') -> 'list[ast.expr]':
+    """Every annotation in ``tree``: parameters, returns and annotated assignments."""
+    found = []  # type: list[ast.expr]
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            args = node.args
+            found += [arg.annotation for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs,
+                                                 args.vararg, args.kwarg) if arg is not None and arg.annotation]
+            found += [node.returns] if node.returns is not None else []
+        elif isinstance(node, ast.AnnAssign):
+            found.append(node.annotation)
+    return found
+
 class AppTypeSplitTests(unittest.TestCase):
     """The shape of the split registry."""
 
@@ -1116,9 +1130,12 @@ class AppTypeSplitTests(unittest.TestCase):
                 text = path.read_text(encoding='utf-8')
                 tree = ast.parse(text, filename=str(path))
                 # Each node is read back as written, since ``ast.unparse`` is 3.9+.
+                # An annotation is a type and never evaluated (#4493), so a union
+                # there builds nothing.
+                typed = {id(sub) for ann in _annotations(tree) for sub in ast.walk(ann)}
                 for node in ast.walk(tree):
                     # A ``TransportProtocol`` composite, however it is spelled.
-                    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+                    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr) and id(node) not in typed:
                         if 'TransportProtocol' in ast.get_source_segment(text, node):
                             composites.append((relative, node.lineno))
                     # What ``proto`` is bound to, for the port field that uses a

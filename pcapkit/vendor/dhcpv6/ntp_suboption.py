@@ -12,6 +12,7 @@ The registry lists no unassigned range: a value of the two-octet suboption code
 it does not list resolves as ``Unassigned``.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 

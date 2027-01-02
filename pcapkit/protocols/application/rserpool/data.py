@@ -8,6 +8,7 @@ The parameters and error causes are encoded alike in an ASAP and an ENRP message
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -43,9 +44,9 @@ class Parameter(Data):
     """
 
     #: Parameter Type.
-    type: 'ParameterType'
+    type: ParameterType
     #: Parameter Length, of the parameter without its padding.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -58,13 +59,13 @@ class AddressParameter(Parameter):
     """
 
     #: IPv4 Address or IPv6 Address.
-    address: 'IPAddress'
+    address: IPAddress
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', address: 'IPAddress', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, address: IPAddress, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -76,19 +77,19 @@ class DCCPTransportParameter(Parameter):
     """
 
     #: DCCP Port.
-    port: 'int'
+    port: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: DCCP Service Code.
-    service_code: 'int'
+    service_code: int
     #: The address parameters.
-    parameters: 'tuple[Parameter, ...]'
+    parameters: tuple[Parameter, ...]
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', port: 'int', reserved: 'int', service_code: 'int', parameters: 'tuple[Parameter, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, port: int, reserved: int, service_code: int, parameters: tuple[Parameter, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -100,17 +101,17 @@ class SCTPTransportParameter(Parameter):
     """
 
     #: SCTP Port.
-    port: 'int'
+    port: int
     #: Transport Use, ``0x0000`` for DATA ONLY and ``0x0001`` for DATA plus CONTROL.
-    transport_use: 'int'
+    transport_use: int
     #: The address parameters.
-    parameters: 'tuple[Parameter, ...]'
+    parameters: tuple[Parameter, ...]
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', port: 'int', transport_use: 'int', parameters: 'tuple[Parameter, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, port: int, transport_use: int, parameters: tuple[Parameter, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -123,17 +124,17 @@ class TransportParameter(Parameter):
     """
 
     #: TCP, UDP or UDP-Lite Port.
-    port: 'int'
+    port: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: The address parameter.
-    parameters: 'tuple[Parameter, ...]'
+    parameters: tuple[Parameter, ...]
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', port: 'int', reserved: 'int', parameters: 'tuple[Parameter, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, port: int, reserved: int, parameters: tuple[Parameter, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -149,25 +150,25 @@ class PolicyParameter(Parameter):
     """
 
     #: Policy Type.
-    policy: 'PolicyType'
+    policy: PolicyType
     #: Policy-specific Data no field holds, empty where the fields hold it all.
-    data: 'bytes'
+    data: bytes
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
         #: Weight, of the Weighted Round Robin and Weighted Random policies.
-        weight: 'int'
+        weight: int
         #: Priority, of the Priority policy.
-        priority: 'int'
+        priority: int
         #: Load, of the Least Used policies.
-        load: 'int'
+        load: int
         #: Load Degradation, of the Least Used with Degradation and Priority
         #: Least Used policies.
-        load_degradation: 'int'
+        load_degradation: int
 
-        def __init__(self, type: 'ParameterType', length: 'int', policy: 'PolicyType', data: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, policy: PolicyType, data: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -179,13 +180,13 @@ class PoolHandleParameter(Parameter):
     """
 
     #: Pool Handle.
-    handle: 'bytes'
+    handle: bytes
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', handle: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, handle: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -197,19 +198,19 @@ class PoolElementParameter(Parameter):
     """
 
     #: PE Identifier.
-    identifier: 'int'
+    identifier: int
     #: Home ENRP Server Identifier.
-    home_server: 'int'
+    home_server: int
     #: Registration Life, in seconds; ``-1`` for an infinite lifetime.
-    lifetime: 'int'
+    lifetime: int
     #: The User Transport, Member Selection Policy and ASAP Transport parameters.
-    parameters: 'tuple[Parameter, ...]'
+    parameters: tuple[Parameter, ...]
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', identifier: 'int', home_server: 'int', lifetime: 'int', parameters: 'tuple[Parameter, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, identifier: int, home_server: int, lifetime: int, parameters: tuple[Parameter, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -221,15 +222,15 @@ class ServerInformationParameter(Parameter):
     """
 
     #: Server ID.
-    server_id: 'int'
+    server_id: int
     #: The Server Transport, an SCTP Transport parameter.
-    parameters: 'tuple[Parameter, ...]'
+    parameters: tuple[Parameter, ...]
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', server_id: 'int', parameters: 'tuple[Parameter, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, server_id: int, parameters: tuple[Parameter, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -241,13 +242,13 @@ class OperationErrorParameter(Parameter):
     """
 
     #: Error causes.
-    causes: 'tuple[ErrorCause, ...]'
+    causes: tuple[ErrorCause, ...]
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', causes: 'tuple[ErrorCause, ...]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, causes: tuple[ErrorCause, ...], padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -259,13 +260,13 @@ class CookieParameter(Parameter):
     """
 
     #: Cookie.
-    cookie: 'bytes'
+    cookie: bytes
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', cookie: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, cookie: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -277,13 +278,13 @@ class PEIdentifierParameter(Parameter):
     """
 
     #: PE Identifier.
-    identifier: 'int'
+    identifier: int
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', identifier: 'int', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, identifier: int, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -295,13 +296,13 @@ class PEChecksumParameter(Parameter):
     """
 
     #: PE Checksum.
-    checksum: 'int'
+    checksum: int
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', checksum: 'int', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, checksum: int, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -313,13 +314,13 @@ class OpaqueTransportParameter(Parameter):
     """
 
     #: Opaque Transport Data.
-    data: 'bytes'
+    data: bytes
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', data: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, data: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -331,13 +332,13 @@ class UnknownParameter(Parameter):
     """
 
     #: Parameter Value.
-    data: 'bytes'
+    data: bytes
 
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'ParameterType', length: 'int', data: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: ParameterType, length: int, data: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -350,13 +351,13 @@ class ErrorCause(Data):
     """
 
     #: Cause Code.
-    code: 'Enum_ErrorCause'
+    code: Enum_ErrorCause
     #: Cause Length, of the cause without its padding.
-    length: 'int'
+    length: int
     #: Cause-Specific Information.
-    info: 'bytes'
+    info: bytes
     #: Padding, as captured.
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_ErrorCause', length: 'int', info: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, code: Enum_ErrorCause, length: int, info: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

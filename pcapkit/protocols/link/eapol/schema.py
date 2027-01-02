@@ -5,6 +5,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -25,17 +26,17 @@ class EAPOL(Schema):
     """Header schema for EAPOL PDUs."""
 
     #: Protocol Version.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Packet Type.
-    type: 'Enum_PacketType' = EnumField(length=1, namespace=Enum_PacketType)
+    type: Enum_PacketType = EnumField(length=1, namespace=Enum_PacketType)
     #: Packet Body Length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Packet Body.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'])
+    payload: bytes = PayloadField(length=lambda pkt: pkt['length'])
     #: Octets captured past the Packet Body, see
     #: :attr:`L2TP.trailer <pcapkit.protocols.link.l2tp.schema.L2TP.trailer>`.
-    trailer: 'bytes' = Extent('length', Covers.PAYLOAD, 0)
+    trailer: bytes = Extent('length', Covers.PAYLOAD, 0)
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_PacketType | int', length: 'int',  # pylint: disable=redefined-builtin
-                     payload: 'bytes | ProtocolBase | Schema', trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, version: int, type: Enum_PacketType | int, length: int,  # pylint: disable=redefined-builtin
+                     payload: bytes | ProtocolBase | Schema, trailer: bytes = b'') -> None: ...

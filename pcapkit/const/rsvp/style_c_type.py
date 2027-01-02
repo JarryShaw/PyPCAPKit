@@ -9,6 +9,7 @@ This module contains the constant enumeration for **RSVP Class Types or C-Types 
 which is automatically generated from :class:`pcapkit.vendor.rsvp.style_c_type.StyleCType`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -30,7 +31,7 @@ class StyleCType(EnumRegistry, IntEnum):
     Type_1_Style = 1
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -54,7 +55,7 @@ class StyleCType(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'StyleCType':
+    def _missing_(cls, value: int) -> StyleCType:
         """Lookup function used when value is not found.
 
         Args:

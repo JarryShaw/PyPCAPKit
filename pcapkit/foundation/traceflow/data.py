@@ -9,6 +9,7 @@
    (:issue:`2882`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -71,10 +72,10 @@ class Deferred:
 
     __slots__ = ('reassembly',)
 
-    def __init__(self, reassembly: 'TCP_Reassembly | SCTP_Reassembly') -> 'None':
+    def __init__(self, reassembly: TCP_Reassembly | SCTP_Reassembly) -> None:
         self.reassembly = reassembly
 
-    def __call__(self) -> 'tuple[TCP_Datagram, ...] | tuple[SCTP_Datagram, ...]':
+    def __call__(self) -> tuple[TCP_Datagram, ...] | tuple[SCTP_Datagram, ...]:
         """Run the postponed reassembly.
 
         Returns:
@@ -133,22 +134,22 @@ class FrameRecord(Info):
     # fields of the mapping, which is the engine's.
     if TYPE_CHECKING:
         #: The frame's captured octets.
-        packet: 'bytes'
+        packet: bytes
         #: The frame's PCAP record header, with the fraction in the capture's own
         #: resolution.
-        frame_info: 'Data_FrameInfo'
+        frame_info: Data_FrameInfo
         #: The frame's exact UNIX timestamp, from which
         #: :meth:`PCAPIO._make_timestamp <pcapkit.dumpkit.pcap.PCAPIO._make_timestamp>`
         #: tells which resolution ``frame_info.ts_usec`` is in. A
         #: :class:`~decimal.Decimal`, since only that settles it exactly.
-        time_epoch: 'Decimal'
+        time_epoch: Decimal
 
-    def __init__(self, mapping: 'Mapping[str, Any]', *, packet: 'bytes',
-                 frame_info: 'Data_FrameInfo', time_epoch: 'Decimal') -> 'None':
+    def __init__(self, mapping: Mapping[str, Any], *, packet: bytes,
+                 frame_info: Data_FrameInfo, time_epoch: Decimal) -> None:
         super().__init__(mapping)
         self.__dict__.update(zip(_RECORD.values(), (packet, frame_info, time_epoch)))
 
-    def __getattribute__(self, name: 'str') -> 'Any':
+    def __getattribute__(self, name: str) -> Any:
         """Read an attribute, taking :attr:`packet`, :attr:`frame_info` and
         :attr:`time_epoch` from the keys holding them.
 
@@ -170,7 +171,7 @@ class FrameRecord(Info):
         except KeyError:
             raise AttributeError(f'{type(self).__name__!r} object has no attribute {name!r}') from None
 
-    def __reduce_ex__(self, protocol: 'SupportsIndex') -> 'tuple[Any, ...]':
+    def __reduce_ex__(self, protocol: SupportsIndex) -> tuple[Any, ...]:
         """Reduce to a call of :func:`_frame_record`, under every protocol.
 
         A release before 1.6.0 reduces a record to it as well, so a pickle
@@ -186,8 +187,8 @@ class FrameRecord(Info):
         return _frame_record, (dict(self), self.packet, self.frame_info, self.time_epoch)
 
 
-def _frame_record(mapping: 'Mapping[str, Any]', packet: 'bytes',
-                  frame_info: 'Data_FrameInfo', time_epoch: 'Decimal') -> 'FrameRecord':
+def _frame_record(mapping: Mapping[str, Any], packet: bytes,
+                  frame_info: Data_FrameInfo, time_epoch: Decimal) -> FrameRecord:
     """Rebuild a pickled :class:`FrameRecord`.
 
     Its pickles call this under every protocol, as those of a release before
@@ -231,24 +232,24 @@ class TraceFlowData(Info):
     """
 
     #: TCP traced flows.
-    tcp: 'tuple[TCP_Index, ...]'
+    tcp: tuple[TCP_Index, ...]
     #: UDP traced flows.
     #:
     #: .. versionadded:: 1.10.0
-    udp: 'tuple[UDP_Index, ...]'
+    udp: tuple[UDP_Index, ...]
     #: IP traced conversations.
     #:
     #: .. versionadded:: 1.10.0
-    ip: 'tuple[IP_Index, ...]'
+    ip: tuple[IP_Index, ...]
     #: SCTP traced associations.
     #:
     #: .. versionadded:: 1.11.0
-    sctp: 'tuple[SCTP_Index, ...]'
+    sctp: tuple[SCTP_Index, ...]
 
-    def __init__(self, tcp: 'Optional[tuple[TCP_Index, ...]]' = None,  # pylint: disable=super-init-not-called
-                 udp: 'Optional[tuple[UDP_Index, ...]]' = None,
-                 ip: 'Optional[tuple[IP_Index, ...]]' = None,
-                 sctp: 'Optional[tuple[SCTP_Index, ...]]' = None,
-                 **kwargs: 'Optional[tuple[Any, ...]]') -> 'None':
+    def __init__(self, tcp: Optional[tuple[TCP_Index, ...]] = None,  # pylint: disable=super-init-not-called
+                 udp: Optional[tuple[UDP_Index, ...]] = None,
+                 ip: Optional[tuple[IP_Index, ...]] = None,
+                 sctp: Optional[tuple[SCTP_Index, ...]] = None,
+                 **kwargs: Optional[tuple[Any, ...]]) -> None:
         self.__update__(tcp=tcp, udp=udp, ip=ip, sctp=sctp, **kwargs)
         self.__post_init__()

@@ -660,16 +660,47 @@ def bind_guarded_names(mock_imports: 'List[str]', module: 'ModuleType') -> None:
         namespace.setdefault(name, value)
 
 
+def unshare_annotations(module: 'ModuleType') -> None:
+    """Give each class of ``module`` that annotates nothing an ``__annotations__`` of its own.
+
+    Under ``from __future__ import annotations`` (:issue:`4493`) a class body that
+    annotates anything, if only under ``if TYPE_CHECKING:``, binds a plain
+    ``__annotations__`` dict. On a metaclass, that dict is found before the
+    :class:`type` descriptor that answers an empty dict for a class annotating
+    nothing, so the attribute read off such a class is its base's dict:
+    :class:`~pcapkit.protocols.schema.EnumMeta` binds one, and
+    ``MPTCPJoin.__annotations__`` is the dict of
+    :class:`~pcapkit.protocols.transport.tcp.schema.MPTCP`. Autodoc reads the
+    attribute, not :func:`inspect.get_annotations`, and documented
+    ``MPTCP.subtype`` under ``MPTCPJoin`` too. Python 3.14, which the build runs on,
+    answered an empty dict before the import, and this binds one.
+
+    Args:
+        module: The module whose classes are checked.
+
+    """
+    for value in vars(module).values():
+        if not isinstance(value, type) or value.__module__ != module.__name__:
+            continue
+        try:
+            own = inspect.get_annotations(value)
+        except Exception:  # pylint: disable=broad-except
+            continue  # it annotates, in names that do not evaluate here
+        if not own and value.__annotations__:
+            value.__annotations__ = {}
+
+
 def bind_type_checking_names(app: 'Sphinx', env: 'BuildEnvironment',  # pylint: disable=unused-argument
                              docnames: 'List[str]') -> None:  # pylint: disable=unused-argument
     """Execute every ``pcapkit`` module's ``if TYPE_CHECKING:`` block.
 
-    Annotations throughout the package are quoted and their types imported only
-    under :data:`~typing.TYPE_CHECKING`, which is right at runtime and awkward
-    here. Autodoc reads a class attribute's type with
+    Every module that annotates defers its annotations with ``from __future__
+    import annotations`` (:issue:`4493`) and imports their types only under
+    :data:`~typing.TYPE_CHECKING`, which is right at runtime and awkward here.
+    Autodoc reads a class attribute's type with
     :func:`typing.get_type_hints`, and a single unresolvable name makes that raise
     :exc:`NameError` for the *whole class*; Sphinx then falls back to the raw
-    ``__annotations__`` strings. So, without the binding, ``pre: 'ToSPrecedence'``
+    ``__annotations__`` strings. So, without the binding, ``pre: ToSPrecedence``
     renders as the bare word ``ToSPrecedence``, which the Python domain has to
     resolve by suffix-matching -- and both
     :class:`pcapkit.const.ipv4.tos_pre.ToSPrecedence` and its generator
@@ -699,19 +730,24 @@ def bind_type_checking_names(app: 'Sphinx', env: 'BuildEnvironment',  # pylint: 
     reached them.
 
     The walk also records each module's classes for :func:`format_class`, through
-    :func:`record_class_names`.
+    :func:`record_class_names`, and gives those that annotate nothing annotations
+    of their own, through :func:`unshare_annotations`.
 
     One consequence is worth knowing before it is met as a mystery: making the
-    annotations resolvable also makes a malformed one **fatal**. A quoted
-    annotation with stray whitespace inside the quotes -- ``rank: ' int'``, the
-    space that belongs after the colon typed one character late -- is meaningless
-    to a type checker, and is harmless while the annotation fails earlier with
-    :exc:`NameError`, which :func:`sphinx.util.typing.get_type_hints` catches.
-    Once it resolves, Python 3.14's :mod:`annotationlib` rejects the leading space
-    with a :exc:`SyntaxError` that :func:`~sphinx.util.typing.get_type_hints` does
-    *not* catch, so it aborts the whole build. Such annotations existed and are
-    fixed at source; another would stop the build rather than be worked around
-    here, which is the right way round for a typo.
+    annotations resolvable also makes a malformed one **fatal**. A string with
+    stray whitespace inside the quotes -- ``rank: ' int'``, the space that belongs
+    after the colon typed one character late -- is meaningless to a type checker,
+    and is harmless while the annotation fails earlier with :exc:`NameError`, which
+    :func:`sphinx.util.typing.get_type_hints` catches. Once it resolves, Python
+    3.14's :mod:`annotationlib` rejects the leading space with a
+    :exc:`SyntaxError` that :func:`~sphinx.util.typing.get_type_hints` does *not*
+    catch, so it aborts the whole build. Such annotations existed when annotations
+    were quoted, and are fixed at source. The future import does not make one safe:
+    it keeps ``rank: ' int'`` as the text ``"' int'"``, which evaluates to the same
+    string and fails the same way, as does a string inside an annotation, such as
+    ``list[' int']``. :file:`tests/project/test_future_annotations_4493_unit.py`
+    refuses both; another would stop the build rather than be worked around here,
+    which is the right way round for a typo.
 
     Args:
         app: Sphinx application.
@@ -731,6 +767,7 @@ def bind_type_checking_names(app: 'Sphinx', env: 'BuildEnvironment',  # pylint: 
             continue
         bind_guarded_names(app.config.autodoc_mock_imports, module)
         record_class_names(module)
+        unshare_annotations(module)
 
 
 #: Every name :mod:`builtins` binds -- ``dict``, ``set``, ``type`` and the rest.

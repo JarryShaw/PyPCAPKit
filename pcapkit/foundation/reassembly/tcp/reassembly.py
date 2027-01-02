@@ -9,6 +9,8 @@
 which reconstructs fragmented TCP packets back to origin.
 
 """
+from __future__ import annotations
+
 import math
 from functools import partial
 from typing import TYPE_CHECKING
@@ -110,7 +112,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
 
     """
     if TYPE_CHECKING:
-        protocol: 'Type[TCP_Protocol]'
+        protocol: Type[TCP_Protocol]
 
     ##########################################################################
     # Defaults.
@@ -142,7 +144,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
     # Methods.
     ##########################################################################
 
-    def reassembly(self, info: 'Packet') -> 'None':
+    def reassembly(self, info: Packet) -> None:
         """Reassembly procedure.
 
         A segment is merged into the payload buffer it is read against by
@@ -323,8 +325,8 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
         if RST or self._stream_whole(BUFID):
             self._release(self._buffer.pop(BUFID), bufid=BUFID)
 
-    def submit(self, buf: 'Buffer', *, bufid: 'BufferID',  # type: ignore[override] # pylint: disable=arguments-differ
-               expired: 'bool' = False, store: 'bool' = False) -> 'list[Datagram]':
+    def submit(self, buf: Buffer, *, bufid: BufferID,  # type: ignore[override] # pylint: disable=arguments-differ
+               expired: bool = False, store: bool = False) -> list[Datagram]:
         """Submit reassembled payload.
 
         Arguments:
@@ -473,7 +475,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
     ##########################################################################
 
     @staticmethod
-    def _anchored(buf: 'Buffer') -> 'bool':
+    def _anchored(buf: Buffer) -> bool:
         """Whether a buffer's stream start is known, i.e. its SYN was captured.
 
         Arguments:
@@ -486,7 +488,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
         """
         return not (buf.hdl and buf.hdl[0].first == -HOLE_OPEN_BOUND)
 
-    def _stream_whole(self, BUFID: 'BufferID') -> 'bool':
+    def _stream_whole(self, BUFID: BufferID) -> bool:
         """Whether a stream has seen its FIN and every octet below it.
 
         Arguments:
@@ -503,7 +505,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
                 return False
         return True
 
-    def _close_hole_descriptors(self, BUFID: 'BufferID', end: 'int') -> 'None':
+    def _close_hole_descriptors(self, BUFID: BufferID, end: int) -> None:
         """Cut the hole descriptor list back to end below a FIN.
 
         Arguments:
@@ -518,7 +520,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
             for hole in HDL if hole.first < end
         ]
 
-    def _reassemble_append(self, info: 'Packet', fragment: 'Fragment', PSN: 'int') -> 'None':
+    def _reassemble_append(self, info: Packet, fragment: Fragment, PSN: int) -> None:
         """Merge a segment that starts at or after the buffered payload's end.
 
         Covers both an ordinary (or zero-length) forward gap and a tail-side
@@ -571,7 +573,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
             len=len(RAW),  # update payload length
         )
 
-    def _reassemble_prepend(self, info: 'Packet', fragment: 'Fragment', PSN: 'int') -> 'None':
+    def _reassemble_prepend(self, info: Packet, fragment: Fragment, PSN: int) -> None:
         """Merge a segment that starts before the buffered payload's own ``isn``.
 
         Revises this fragment's ``isn`` down to ``PSN``, then covers both an
@@ -637,7 +639,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
             len=len(RAW),  # update payload length
         )
 
-    def _update_hole_descriptors(self, BUFID: 'BufferID', first: 'int', last: 'int') -> 'None':
+    def _update_hole_descriptors(self, BUFID: BufferID, first: int, last: int) -> None:
         """Update the buffer-wide hole descriptor list per :rfc:`815`.
 
         Called only for a segment that carries payload (``info.len > 0``);
@@ -679,7 +681,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
         HDL[:] = new_hdl
 
     @staticmethod
-    def _trim_gaps(gap: 'list[tuple[int, int]]', first: 'int', last: 'int') -> 'None':
+    def _trim_gaps(gap: list[tuple[int, int]], first: int, last: int) -> None:
         """Remove a received range from a fragment's gap list, in place.
 
         Only an entry lying outside :attr:`~pcapkit.foundation.reassembly.tcp.data.Fragment.raw`
@@ -707,8 +709,8 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
         gap[:] = still_gap
 
     @staticmethod
-    def _merge_overlap(gap: 'list[tuple[int, int]]', old: 'bytes', new: 'bytes',
-                        start: 'int') -> 'tuple[bytes, list[tuple[int, int]]]':
+    def _merge_overlap(gap: list[tuple[int, int]], old: bytes, new: bytes,
+                        start: int) -> tuple[bytes, list[tuple[int, int]]]:
         """Merge an arriving segment into an overlapping range of buffered bytes.
 
         Arguments:
@@ -788,7 +790,7 @@ class TCP(ReassemblyBase[Packet, Datagram, BufferID, Buffer]):
         return bytes(merged), conflicts
 
     @staticmethod
-    def _make_ports(bufid: 'BufferID') -> 'tuple[AppType_TCP, AppType_TCP]':
+    def _make_ports(bufid: BufferID) -> tuple[AppType_TCP, AppType_TCP]:
         """The flow's ``(source, destination)`` ports, as application types.
 
         Arguments:

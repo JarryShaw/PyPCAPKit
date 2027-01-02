@@ -28,6 +28,8 @@ message of :rfc:`2205`, whose structure is described as below:
 .. [*] https://en.wikipedia.org/wiki/Resource_Reservation_Protocol
 
 """
+from __future__ import annotations
+
 import collections
 import ipaddress
 import itertools
@@ -191,8 +193,8 @@ _ERROR_VALUES = {
 }  # type: dict[Enum_ErrorCode, ModuleDescriptor[IntEnum]]
 
 
-def _read_cover(layer: 'RSVP', octets: 'bytes', schema: 'Schema_RSVP',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+def _read_cover(layer: RSVP, octets: bytes, schema: Schema_RSVP,  # pylint: disable=unused-argument
+                context: Context) -> Cover:  # pylint: disable=unused-argument
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -210,8 +212,8 @@ def _read_cover(layer: 'RSVP', octets: 'bytes', schema: 'Schema_RSVP',  # pylint
     return Cover(octets, {'length': max(schema.length, RSVP_HEADER_LENGTH)})
 
 
-def _make_cover(layer: 'RSVP', octets: 'bytes', schema: 'Schema_RSVP',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+def _make_cover(layer: RSVP, octets: bytes, schema: Schema_RSVP,  # pylint: disable=unused-argument
+                context: Context) -> Cover:  # pylint: disable=unused-argument
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -407,12 +409,12 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Resource ReSerVation Protocol"]':
+    def name(self) -> Literal["Resource ReSerVation Protocol"]:
         """Name of current protocol."""
         return 'Resource ReSerVation Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the whole message."""
         return max(self._info.length, RSVP_HEADER_LENGTH)
 
@@ -420,7 +422,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RSVP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_RSVP:  # pylint: disable=unused-argument
         """Read Resource ReSerVation Protocol.
 
         Structure of RSVP common header [:rfc:`2205`]:
@@ -499,16 +501,16 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return self._decode_next_layer(rsvp, -1, length - size)
 
     def make(self, *,
-             version: 'int' = RSVP_VERSION,
-             flags: 'int' = 0,
-             type: 'Enum_MessageType | int' = Enum_MessageType.Path,  # pylint: disable=redefined-builtin
-             checksum: 'Optional[bytes]' = None,
-             ttl: 'int' = 0,
-             reserved: 'int' = 0,
-             total_length: 'Optional[int]' = None,
-             body: 'Any' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_RSVP':  # pylint: disable=unused-argument
+             version: int = RSVP_VERSION,
+             flags: int = 0,
+             type: Enum_MessageType | int = Enum_MessageType.Path,  # pylint: disable=redefined-builtin
+             checksum: Optional[bytes] = None,
+             ttl: int = 0,
+             reserved: int = 0,
+             total_length: Optional[int] = None,
+             body: Any = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_RSVP:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -592,8 +594,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return schema
 
     @classmethod
-    def register_message(cls, code: 'Enum_MessageType',
-                         meth: 'str | tuple[MessageParser, MessageConstructor]') -> 'None':
+    def register_message(cls, code: Enum_MessageType,
+                         meth: str | tuple[MessageParser, MessageConstructor]) -> None:
         """Register a message body parser.
 
         Args:
@@ -617,8 +619,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         cls.__message__[code] = meth
 
     @classmethod
-    def register_object(cls, code: 'Enum_ClassNum',
-                        meth: 'str | tuple[ObjectParser, ObjectConstructor]') -> 'None':
+    def register_object(cls, code: Enum_ClassNum,
+                        meth: str | tuple[ObjectParser, ObjectConstructor]) -> None:
         """Register an object contents parser.
 
         Args:
@@ -639,7 +641,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         cls.__object__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -660,7 +662,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         'length': 'total_length',
     }
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the header's."""
         return RSVP_HEADER_LENGTH
 
@@ -668,8 +670,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     # Utilities.
     ##########################################################################
 
-    def _lookup_rsvp(self, kind: 'Literal["message", "object"]',
-                     code: 'Any') -> 'tuple[Callable[..., Any], Callable[..., Any]]':
+    def _lookup_rsvp(self, kind: Literal["message", "object"],
+                     code: Any) -> tuple[Callable[..., Any], Callable[..., Any]]:
         """Look up the parser and constructor of a message body or of object contents.
 
         Args:
@@ -698,7 +700,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: no {kind} methods named {entry!r}')
         return parser, constructor
 
-    def _read_msg_unknown(self, type_: 'Enum_MessageType', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_msg_unknown(self, type_: Enum_MessageType, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read a body with no format registered: its raw octets.
 
         Args:
@@ -711,8 +713,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         """
         return data
 
-    def _read_msg_objects(self, type_: 'Enum_MessageType',  # pylint: disable=unused-argument
-                          data: 'bytes') -> 'tuple[Data_Object | bytes, ...]':
+    def _read_msg_objects(self, type_: Enum_MessageType,  # pylint: disable=unused-argument
+                          data: bytes) -> tuple[Data_Object | bytes, ...]:
         """Read a body of objects (:rfc:`2205#section-3.1`).
 
         Args:
@@ -751,8 +753,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             offset += length
         return tuple(objects)
 
-    def _read_obj_unknown(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',  # pylint: disable=unused-argument
-                          data: 'bytes') -> 'bytes':
+    def _read_obj_unknown(self, class_num: Enum_ClassNum, c_type: IntEnum | int,  # pylint: disable=unused-argument
+                          data: bytes) -> bytes:
         """Read contents with no format registered: their raw octets.
 
         Args:
@@ -766,8 +768,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         """
         return data
 
-    def _read_obj_session(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                          data: 'bytes') -> 'Data_Session | bytes':
+    def _read_obj_session(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                          data: bytes) -> Data_Session | bytes:
         """Read a SESSION object of C-Type 1 or 2 (:rfc:`2205#appendix-A.1`).
 
         Args:
@@ -796,8 +798,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_Session(address=address, protocol=Enum_TransType.get(rest[0]), police=bool(rest[1] & 0x01),
                             reserved=rest[1] >> 1, port=int.from_bytes(rest[2:4], 'big'))
 
-    def _read_obj_hop(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                      data: 'bytes') -> 'Data_Hop | bytes':
+    def _read_obj_hop(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                      data: bytes) -> Data_Hop | bytes:
         """Read an RSVP_HOP object of C-Type 1 or 2 (:rfc:`2205#appendix-A.2`).
 
         Args:
@@ -817,8 +819,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         address, rest = self._read_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data, 4)
         return Data_Hop(address=address, lih=int.from_bytes(rest, 'big'))
 
-    def _read_obj_integrity(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                            data: 'bytes') -> 'Data_Integrity | bytes':
+    def _read_obj_integrity(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                            data: bytes) -> Data_Integrity | bytes:
         """Read an INTEGRITY object of C-Type 1 (:rfc:`2747#section-2.1`).
 
         The Keyed Message Digest is kept as read, not verified, as that needs
@@ -858,8 +860,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                               key_identifier=int.from_bytes(data[2:8], 'big'),
                               sequence_number=int.from_bytes(data[8:16], 'big'), digest=data[16:])
 
-    def _read_obj_time_values(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                              data: 'bytes') -> 'Data_TimeValues | bytes':
+    def _read_obj_time_values(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                              data: bytes) -> Data_TimeValues | bytes:
         """Read a TIME_VALUES object of C-Type 1 (:rfc:`2205#appendix-A.4`).
 
         Args:
@@ -881,8 +883,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                 f'{RSVP_OBJECT_HEADER_LENGTH + len(data)}')
         return Data_TimeValues(refresh_period=int.from_bytes(data, 'big'))
 
-    def _read_obj_error_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                             data: 'bytes') -> 'Data_ErrorSpec | Data_SubCodeErrorSpec | bytes':
+    def _read_obj_error_spec(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                             data: bytes) -> Data_ErrorSpec | Data_SubCodeErrorSpec | bytes:
         """Read an ERROR_SPEC object of C-Type 1 or 2 (:rfc:`2205#appendix-A.5`).
 
         Args:
@@ -924,8 +926,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return Data_SubCodeErrorSpec(**fields, ss=ss, u=u, r=r, value=registry.klass.get(sub_code))
         return Data_SubCodeErrorSpec(**fields, ss=ss, u=u, r=r, value=sub_code)
 
-    def _read_obj_scope(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'bytes') -> 'Data_Scope | bytes':
+    def _read_obj_scope(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: bytes) -> Data_Scope | bytes:
         """Read a SCOPE object of C-Type 1 or 2 (:rfc:`2205#appendix-A.6`).
 
         Args:
@@ -958,8 +960,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                    verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Scope(addresses=tuple(ipaddress.ip_address(item) for item in octets))
 
-    def _read_obj_style(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'bytes') -> 'Data_Style | bytes':
+    def _read_obj_style(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: bytes) -> Data_Style | bytes:
         """Read a STYLE object of C-Type 1 (:rfc:`2205#appendix-A.7`).
 
         Args:
@@ -982,8 +984,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         vector = int.from_bytes(data[1:], 'big')
         return Data_Style(flags=data[0], reserved=vector >> 5, sharing=vector >> 3 & 0b11, selection=vector & 0b111)
 
-    def _read_obj_intserv(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                          data: 'bytes') -> 'Data_IntServ | bytes':
+    def _read_obj_intserv(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                          data: bytes) -> Data_IntServ | bytes:
         """Read an Integrated Services FLOWSPEC, SENDER_TSPEC or ADSPEC object of C-Type 2 (:rfc:`2210#section-3`).
 
         The contents are a message header, then per-service data fragments to
@@ -1105,8 +1107,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_IntServ(version=data[0] >> 4, reserved=int.from_bytes(data[:2], 'big') & 0xFFF, length=length,
                             fragments=tuple(fragments))
 
-    def _read_obj_filter_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                              data: 'bytes') -> 'Data_FilterSpec | Data_FlowLabelFilterSpec | bytes':
+    def _read_obj_filter_spec(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                              data: bytes) -> Data_FilterSpec | Data_FlowLabelFilterSpec | bytes:
         """Read a FILTER_SPEC or SENDER_TEMPLATE object of C-Type 1, 2 or 3 (:rfc:`2205#appendix-A.9`).
 
         A SENDER_TEMPLATE is defined as a FILTER_SPEC is (:rfc:`2205#appendix-A.10`).
@@ -1139,8 +1141,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_FilterSpec(address=address, reserved=int.from_bytes(rest[:2], 'big'),
                                port=int.from_bytes(rest[2:], 'big'))
 
-    def _read_obj_policy_data(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                              data: 'bytes') -> 'Data_PolicyData | bytes':
+    def _read_obj_policy_data(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                              data: bytes) -> Data_PolicyData | bytes:
         """Read a POLICY_DATA object of C-Type 1 (:rfc:`2750#section-3.1`).
 
         The Option List's objects are read as any object is, and each policy
@@ -1218,8 +1220,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_PolicyData(data_offset=offset, reserved=reserved, options=tuple(options),
                                elements=tuple(elements))
 
-    def _read_obj_resv_confirm(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                               data: 'bytes') -> 'Data_ResvConfirm | bytes':
+    def _read_obj_resv_confirm(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                               data: bytes) -> Data_ResvConfirm | bytes:
         """Read a RESV_CONFIRM object of C-Type 1 or 2 (:rfc:`2205#appendix-A.14`).
 
         Args:
@@ -1239,8 +1241,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         address, _ = self._read_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data, 0)
         return Data_ResvConfirm(address=address)
 
-    def _read_obj_label(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'bytes') -> 'Data_Label | bytes':
+    def _read_obj_label(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: bytes) -> Data_Label | bytes:
         """Read an RSVP_LABEL object of C-Type 1 (:rfc:`3209#section-4.1`).
 
         Args:
@@ -1262,8 +1264,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                 f'{RSVP_OBJECT_HEADER_LENGTH + len(data)}')
         return Data_Label(label=int.from_bytes(data, 'big'))
 
-    def _read_obj_label_request(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', data: 'bytes'
-                                ) -> 'Data_LabelRequest | Data_ATMLabelRequest | Data_FrameRelayLabelRequest | bytes':
+    def _read_obj_label_request(self, class_num: Enum_ClassNum, c_type: IntEnum | int, data: bytes
+                                ) -> Data_LabelRequest | Data_ATMLabelRequest | Data_FrameRelayLabelRequest | bytes:
         """Read a LABEL_REQUEST object of C-Type 1, 2 or 3 (:rfc:`3209#section-4.2`).
 
         Args:
@@ -1309,8 +1311,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_FrameRelayLabelRequest(reserved=reserved, l3pid=l3pid, min_reserved=low >> 25, dli=dli,
                                            min_dlci=low & 0x7FFFFF, max_reserved=high >> 23, max_dlci=high & 0x7FFFFF)
 
-    def _read_obj_route(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'bytes') -> 'Data_Route | bytes':
+    def _read_obj_route(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: bytes) -> Data_Route | bytes:
         """Read an EXPLICIT_ROUTE or RECORD_ROUTE object of C-Type 1 (:rfc:`3209#section-4.3`, :rfc:`3209#section-4.4`).
 
         Args:
@@ -1350,8 +1352,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             offset += length
         return Data_Route(subobjects=tuple(subobjects))
 
-    def _read_obj_hello(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'bytes') -> 'Data_Hello | bytes':
+    def _read_obj_hello(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: bytes) -> Data_Hello | bytes:
         """Read a HELLO REQUEST or ACK object, of C-Type 1 or 2 (:rfc:`3209#section-5.2`).
 
         Args:
@@ -1379,8 +1381,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             report(f'{self.alias}: {name} zero Src_Instance', verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Hello(src_instance=instance, dst_instance=int.from_bytes(data[4:], 'big'))
 
-    def _read_obj_challenge(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                            data: 'bytes') -> 'Data_Challenge | bytes':
+    def _read_obj_challenge(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                            data: bytes) -> Data_Challenge | bytes:
         """Read a CHALLENGE object of C-Type 1 (:rfc:`2747#section-4.3`).
 
         Args:
@@ -1410,8 +1412,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                    verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Challenge(reserved=reserved, key_identifier=int.from_bytes(data[2:8], 'big'), cookie=data[8:])
 
-    def _read_obj_session_attribute(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                                    data: 'bytes') -> 'Data_SessionAttribute | Data_RASessionAttribute | bytes':
+    def _read_obj_session_attribute(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                                    data: bytes) -> Data_SessionAttribute | Data_RASessionAttribute | bytes:
         """Read a SESSION_ATTRIBUTE object of C-Type 7, or 1 with resource affinities (:rfc:`3209#section-4.7`).
 
         Args:
@@ -1458,7 +1460,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                        include_any=int.from_bytes(data[4:8], 'big'),
                                        include_all=int.from_bytes(data[8:12], 'big'), **fields)
 
-    def _make_msg_unknown(self, type_: 'Enum_MessageType', data: 'Any') -> 'bytes':
+    def _make_msg_unknown(self, type_: Enum_MessageType, data: Any) -> bytes:
         """Make a body with no format registered.
 
         Args:
@@ -1476,8 +1478,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {self._rsvp_name("Type", type_)} invalid body: {data!r}')
         return b''
 
-    def _make_msg_objects(self, type_: 'Enum_MessageType',  # pylint: disable=unused-argument
-                          data: 'Iterable[Data_Object | Mapping[str, Any] | bytes]') -> 'bytes':
+    def _make_msg_objects(self, type_: Enum_MessageType,  # pylint: disable=unused-argument
+                          data: Iterable[Data_Object | Mapping[str, Any] | bytes]) -> bytes:
         """Make a body of objects.
 
         Args:
@@ -1495,8 +1497,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return b''.join(self._make_rsvp_object(item, cut=index == len(items) - 1 and cut_at(self) is not None)
                         for index, item in enumerate(items))
 
-    def _make_obj_unknown(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',  # pylint: disable=unused-argument
-                          data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_obj_unknown(self, class_num: Enum_ClassNum, c_type: IntEnum | int,  # pylint: disable=unused-argument
+                          data: Mapping[str, Any]) -> bytes:
         """Make contents with no format registered.
 
         Args:
@@ -1511,8 +1513,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         raise ProtocolError(f'{self.alias}: {self._rsvp_name("Class-Num", class_num)} has no format for '
                             f'contents {dict(data)!r}')
 
-    def _make_obj_session(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                          data: 'Data_Session | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_session(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                          data: Data_Session | Mapping[str, Any]) -> bytes:
         """Make a SESSION object of C-Type 1 or 2.
 
         Args:
@@ -1537,8 +1539,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             flags,
         )) + self._make_pack(self._make_uint(data.get('port', 0), bits=16, name=f'{name} port'), size=2)
 
-    def _make_obj_hop(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                      data: 'Data_Hop | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_hop(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                      data: Data_Hop | Mapping[str, Any]) -> bytes:
         """Make an RSVP_HOP object of C-Type 1 or 2.
 
         Args:
@@ -1558,8 +1560,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return self._make_rsvp_address(name, c_type, data.get('address', 0)) + \
             self._make_pack(self._make_uint(data.get('lih', 0), bits=32, name=f'{name} lih'), size=4)
 
-    def _make_obj_integrity(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                            data: 'Data_Integrity | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_integrity(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                            data: Data_Integrity | Mapping[str, Any]) -> bytes:
         """Make an INTEGRITY object of C-Type 1.
 
         Args:
@@ -1591,8 +1593,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             self._make_pack(self._make_uint(data.get('sequence_number', 0), bits=64, name=f'{name} sequence_number'),
                             size=8) + bytes(digest)
 
-    def _make_obj_time_values(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                              data: 'Data_TimeValues | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_time_values(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                              data: Data_TimeValues | Mapping[str, Any]) -> bytes:
         """Make a TIME_VALUES object of C-Type 1.
 
         Args:
@@ -1614,8 +1616,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                size=4)
 
     @_layout(lambda data: Data_SubCodeErrorSpec if data.get('code', 0) in _SUB_CODED else Data_ErrorSpec)
-    def _make_obj_error_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                             data: 'Data_ErrorSpec | Data_SubCodeErrorSpec | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_error_spec(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                             data: Data_ErrorSpec | Data_SubCodeErrorSpec | Mapping[str, Any]) -> bytes:
         """Make an ERROR_SPEC object of C-Type 1 or 2.
 
         Args:
@@ -1660,8 +1662,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                  else self._make_index(data.get('value', 0), registry.klass, bits=bits, name=f'{name} value'))
         return address + bytes((flags, code)) + self._make_pack(high | value, size=2)
 
-    def _make_obj_scope(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'Data_Scope | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_scope(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: Data_Scope | Mapping[str, Any]) -> bytes:
         """Make a SCOPE object of C-Type 1 or 2.
 
         Args:
@@ -1685,8 +1687,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: invalid {name} addresses: {addresses!r}')
         return b''.join(self._make_rsvp_address(name, c_type, address) for address in addresses)
 
-    def _make_obj_style(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'Data_Style | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_style(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: Data_Style | Mapping[str, Any]) -> bytes:
         """Make a STYLE object of C-Type 1.
 
         Args:
@@ -1710,8 +1712,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return bytes((self._make_uint(data.get('flags', 0), bits=8, name=f'{name} flags'),)) + \
             self._make_pack(vector, size=3)
 
-    def _make_obj_intserv(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                          data: 'Data_IntServ | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_intserv(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                          data: Data_IntServ | Mapping[str, Any]) -> bytes:
         """Make an Integrated Services FLOWSPEC, SENDER_TSPEC or ADSPEC object of C-Type 2.
 
         Args:
@@ -1755,8 +1757,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                                                name=f'{name} reserved'), size=2) + \
             self._make_pack(self._make_intserv_length(name, data.get('length'), body), size=2) + body
 
-    def _make_obj_filter_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                              data: 'Data_FilterSpec | Data_FlowLabelFilterSpec | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_filter_spec(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                              data: Data_FilterSpec | Data_FlowLabelFilterSpec | Mapping[str, Any]) -> bytes:
         """Make a FILTER_SPEC or SENDER_TEMPLATE object of C-Type 1, 2 or 3.
 
         Args:
@@ -1795,8 +1797,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                          size=2) + \
             self._make_pack(self._make_uint(data.get('port', 0), bits=16, name=f'{name} port'), size=2)
 
-    def _make_obj_policy_data(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                              data: 'Data_PolicyData | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_policy_data(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                              data: Data_PolicyData | Mapping[str, Any]) -> bytes:
         """Make a POLICY_DATA object of C-Type 1.
 
         Args:
@@ -1860,8 +1862,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             self._make_pack(self._make_uint(data.get('reserved', 0), bits=16, name=f'{name} reserved'), size=2) + \
             options + elements
 
-    def _make_obj_resv_confirm(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                               data: 'Data_ResvConfirm | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_resv_confirm(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                               data: Data_ResvConfirm | Mapping[str, Any]) -> bytes:
         """Make a RESV_CONFIRM object of C-Type 1 or 2.
 
         Args:
@@ -1879,8 +1881,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         """
         return self._make_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data.get('address', 0))
 
-    def _make_obj_label(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'Data_Label | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_label(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: Data_Label | Mapping[str, Any]) -> bytes:
         """Make an RSVP_LABEL object of C-Type 1.
 
         Args:
@@ -1899,9 +1901,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         self._check_rsvp_c_type(name, c_type, (1,))
         return self._make_pack(self._make_uint(data.get('label', 0), bits=32, name=f'{name} label'), size=4)
 
-    def _make_obj_label_request(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                                data: 'Data_LabelRequest | Data_ATMLabelRequest | Data_FrameRelayLabelRequest | '
-                                      'Mapping[str, Any]') -> 'bytes':
+    def _make_obj_label_request(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                                data: Data_LabelRequest | Data_ATMLabelRequest | Data_FrameRelayLabelRequest | Mapping[str, Any]) -> bytes:
         """Make a LABEL_REQUEST object of C-Type 1, 2 or 3.
 
         Args:
@@ -1959,8 +1960,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             self._make_uint(data.get('max_dlci', 0), bits=23, name=f'{name} max_dlci')
         return octets + self._make_pack(low, size=4) + self._make_pack(high, size=4)
 
-    def _make_obj_route(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'Data_Route | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_route(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: Data_Route | Mapping[str, Any]) -> bytes:
         """Make an EXPLICIT_ROUTE or RECORD_ROUTE object of C-Type 1.
 
         Args:
@@ -1992,8 +1993,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         explicit = class_num == Enum_ClassNum.EXPLICIT_ROUTE
         return b''.join(self._make_rsvp_subobject(name, explicit, item) for item in subobjects)
 
-    def _make_obj_hello(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                        data: 'Data_Hello | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_hello(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                        data: Data_Hello | Mapping[str, Any]) -> bytes:
         """Make a HELLO REQUEST or ACK object, of C-Type 1 or 2.
 
         Args:
@@ -2014,8 +2015,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                size=4) + \
             self._make_pack(self._make_uint(data.get('dst_instance', 0), bits=32, name=f'{name} dst_instance'), size=4)
 
-    def _make_obj_challenge(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                            data: 'Data_Challenge | Mapping[str, Any]') -> 'bytes':
+    def _make_obj_challenge(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                            data: Data_Challenge | Mapping[str, Any]) -> bytes:
         """Make a CHALLENGE object of C-Type 1.
 
         Args:
@@ -2039,9 +2040,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                             size=6) + \
             self._make_octets(data.get('cookie', bytes(8)), size=8, name=f'{name} cookie')
 
-    def _make_obj_session_attribute(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                                    data: 'Data_SessionAttribute | Data_RASessionAttribute | Mapping[str, Any]'
-                                    ) -> 'bytes':
+    def _make_obj_session_attribute(self, class_num: Enum_ClassNum, c_type: IntEnum | int,
+                                    data: Data_SessionAttribute | Data_RASessionAttribute | Mapping[str, Any]
+                                    ) -> bytes:
         """Make a SESSION_ATTRIBUTE object of C-Type 7, or 1 with resource affinities.
 
         Args:
@@ -2091,7 +2092,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             self._make_uint(len(session), bits=8, name=f'{name} name length'),
         )) + bytes(session) + bytes(padding)
 
-    def _read_rsvp_object(self, data: 'bytes', captured: 'int', wire: 'int', after: 'bytes' = b'') -> 'Data_Object':
+    def _read_rsvp_object(self, data: bytes, captured: int, wire: int, after: bytes = b'') -> Data_Object:
         """Read an object.
 
         Args:
@@ -2147,7 +2148,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                                  data[RSVP_OBJECT_HEADER_LENGTH:] + after))
         return Data_Object(length=length, class_num=class_num, c_type=c_type, contents=contents)
 
-    def _make_rsvp_object(self, data: 'Data_Object | Mapping[str, Any] | bytes', *, cut: 'bool' = False) -> 'bytes':
+    def _make_rsvp_object(self, data: Data_Object | Mapping[str, Any] | bytes, *, cut: bool = False) -> bytes:
         """Make an object.
 
         Args:
@@ -2193,8 +2194,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return self._make_pack(self._make_uint(length, bits=16, name=f'{name} length'), size=2) + \
             bytes((class_num, c_type)) + octets
 
-    def _read_rsvp_subobject(self, name: 'str', explicit: 'bool', data: 'bytes',
-                             mimic: 'Optional[Verdict]') -> 'Data_Subobject':
+    def _read_rsvp_subobject(self, name: str, explicit: bool, data: bytes,
+                             mimic: Optional[Verdict]) -> Data_Subobject:
         """Read a subobject of an EXPLICIT_ROUTE (:rfc:`3209#section-4.3.3`) or RECORD_ROUTE (:rfc:`3209#section-4.4.1`).
 
         Args:
@@ -2242,7 +2243,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                        local_protection_available=bool(data[-1] & 0x01),
                                        local_protection_in_use=bool(data[-1] & 0x02), reserved=data[-1] >> 2)
 
-    def _make_rsvp_subobject(self, name: 'str', explicit: 'bool', data: 'Data_Subobject | Mapping[str, Any]') -> 'bytes':
+    def _make_rsvp_subobject(self, name: str, explicit: bool, data: Data_Subobject | Mapping[str, Any]) -> bytes:
         """Make a subobject of an EXPLICIT_ROUTE or RECORD_ROUTE.
 
         Args:
@@ -2314,8 +2315,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {sub} invalid length: {length}, where it is {2 + len(octets)} octets')
         return head + bytes((self._make_uint(2 + len(octets), bits=8, name=f'{sub} length'),)) + octets
 
-    def _read_intserv_parameter(self, name: 'str', class_num: 'Enum_ClassNum', service: 'Enum_IntServService',
-                                data: 'bytes', mimic: 'Optional[Verdict]') -> 'Data_IntServParameter':
+    def _read_intserv_parameter(self, name: str, class_num: Enum_ClassNum, service: Enum_IntServService,
+                                data: bytes, mimic: Optional[Verdict]) -> Data_IntServParameter:
         """Read a parameter of an Integrated Services fragment.
 
         Args:
@@ -2406,8 +2407,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_TokenBucketTSpec(rate=rate, bucket_size=size, peak_rate=peak, min_policed_unit=low,
                                      max_packet_size=high, **fields)
 
-    def _make_intserv_fragment(self, name: 'str', class_num: 'Enum_ClassNum',
-                               data: 'Data_IntServFragment | Mapping[str, Any]') -> 'bytes':
+    def _make_intserv_fragment(self, name: str, class_num: Enum_ClassNum,
+                               data: Data_IntServFragment | Mapping[str, Any]) -> bytes:
         """Make a per-service data fragment of Integrated Services contents.
 
         Args:
@@ -2435,8 +2436,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                       self._make_uint(data.get('reserved', 0), bits=7, name=f'{name} service reserved'))) + \
             self._make_pack(self._make_intserv_length(name, data.get('length'), body), size=2) + body
 
-    def _make_intserv_parameter(self, name: 'str', class_num: 'Enum_ClassNum', service: 'int',
-                                data: 'Data_IntServParameter | Mapping[str, Any]') -> 'bytes':
+    def _make_intserv_parameter(self, name: str, class_num: Enum_ClassNum, service: int,
+                                data: Data_IntServParameter | Mapping[str, Any]) -> bytes:
         """Make a parameter of an Integrated Services fragment.
 
         Args:
@@ -2488,7 +2489,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                       self._make_uint(data.get('flags', 0), bits=7, name=f'{sub} flags'))) + \
             self._make_pack(self._make_intserv_length(sub, data.get('length'), octets), size=2) + octets
 
-    def _make_rsvp_items(self, name: 'str', key: 'str', items: 'Any') -> 'tuple[Any, ...]':
+    def _make_rsvp_items(self, name: str, key: str, items: Any) -> tuple[Any, ...]:
         """Check the fragments or parameters given for Integrated Services contents, or the options or
         policy elements for a POLICY_DATA, are a sequence.
 
@@ -2509,7 +2510,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: invalid {name} {key}: {items!r}')
         return tuple(items)
 
-    def _make_intserv_length(self, name: 'str', length: 'Any', body: 'bytes') -> 'int':
+    def _make_intserv_length(self, name: str, length: Any, body: bytes) -> int:
         """Check a length given for Integrated Services contents against the octets it counts.
 
         Args:
@@ -2531,7 +2532,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return words
 
     @staticmethod
-    def _intserv_formatted(class_num: 'int', service: 'int', number: 'int') -> 'int':
+    def _intserv_formatted(class_num: int, service: int, number: int) -> int:
         """Tell which format :mod:`pcapkit` gives a parameter number in a fragment.
 
         Args:
@@ -2559,7 +2560,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return 2 if number == _GUARANTEED_RSPEC and class_num == Enum_ClassNum.FLOWSPEC and guaranteed else 0
 
     @staticmethod
-    def _read_intserv_float(data: 'bytes') -> 'float':
+    def _read_intserv_float(data: bytes) -> float:
         """Read a single-precision IEEE floating point number (:rfc:`2210`, appendix 1).
 
         Args:
@@ -2576,7 +2577,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return cast('float', struct.unpack('>d', double.to_bytes(8, 'big'))[0])
         return cast('float', struct.unpack('>f', data)[0])
 
-    def _make_intserv_float(self, name: 'str', key: 'str', value: 'Any') -> 'bytes':
+    def _make_intserv_float(self, name: str, key: str, value: Any) -> bytes:
         """Make a single-precision IEEE floating point number.
 
         Args:
@@ -2604,7 +2605,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {name} invalid {key}: {value!r}') from None
 
     @staticmethod
-    def _read_rsvp_c_type(class_num: 'Enum_ClassNum', c_type: 'int') -> 'IntEnum | int':
+    def _read_rsvp_c_type(class_num: Enum_ClassNum, c_type: int) -> IntEnum | int:
         """Resolve a C-Type by its class's registry.
 
         Args:
@@ -2619,7 +2620,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         registry = _C_TYPES.get(class_num)
         return c_type if registry is None else registry.klass.get(c_type)
 
-    def _rsvp_fits(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', size: 'int') -> 'bool':
+    def _rsvp_fits(self, class_num: Enum_ClassNum, c_type: IntEnum | int, size: int) -> bool:
         """Tell whether contents are of a size the format :attr:`__object__` registers for a class reads.
 
         Args:
@@ -2681,8 +2682,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return size >= 4
         return True
 
-    def _read_rsvp_address(self, name: 'str', c_type: 'IntEnum | int', data: 'bytes',
-                           size: 'int') -> 'tuple[ipaddress.IPv4Address | ipaddress.IPv6Address, bytes]':
+    def _read_rsvp_address(self, name: str, c_type: IntEnum | int, data: bytes,
+                           size: int) -> tuple[ipaddress.IPv4Address | ipaddress.IPv6Address, bytes]:
         """Read the address contents open with, of the family their C-Type gives: 1 IPv4, another IPv6.
 
         Args:
@@ -2704,7 +2705,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
         return ipaddress.ip_address(data[:width]), data[width:]
 
-    def _make_rsvp_address(self, name: 'str', c_type: 'IntEnum | int', value: 'Any') -> 'bytes':
+    def _make_rsvp_address(self, name: str, c_type: IntEnum | int, value: Any) -> bytes:
         """Make an address of the family a C-Type gives: 1 IPv4, 2 IPv6.
 
         Args:
@@ -2723,7 +2724,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         self._check_rsvp_c_type(name, c_type, (1, 2))
         return parse_ip_address(value, f'{self.alias}: {name} address', version=4 if c_type == 1 else 6).packed
 
-    def _check_rsvp_c_type(self, name: 'str', c_type: 'IntEnum | int', c_types: 'tuple[int, ...]') -> 'None':
+    def _check_rsvp_c_type(self, name: str, c_type: IntEnum | int, c_types: tuple[int, ...]) -> None:
         """Check contents are made for a C-Type their class gives a format.
 
         Args:
@@ -2739,7 +2740,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {name} no format for C-Type {int(c_type)}')
 
     @staticmethod
-    def _rsvp_name(kind: 'str', code: 'Any') -> 'str':
+    def _rsvp_name(kind: str, code: Any) -> str:
         """Name a message or an object in a message.
 
         Args:

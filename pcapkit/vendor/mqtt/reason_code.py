@@ -15,6 +15,7 @@ takes each name, the first being its canonical one.
 .. _MQTT Version 5.0: https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -90,7 +91,7 @@ class ReasonCode(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0x00 <= value <= 0xFF'
 
-    def request(self) -> 'tuple[tuple[int, str, str], ...]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> tuple[tuple[int, str, str], ...]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -100,7 +101,7 @@ class ReasonCode(Vendor):
         """
         return DATA
 
-    def count(self, data: 'tuple[tuple[int, str, str], ...]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: tuple[tuple[int, str, str], ...]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -112,7 +113,7 @@ class ReasonCode(Vendor):
         """
         return collections.Counter(self.safe_name(name) for _, name, _ in data)
 
-    def process(self, data: 'tuple[tuple[int, str, str], ...]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: tuple[tuple[int, str, str], ...]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

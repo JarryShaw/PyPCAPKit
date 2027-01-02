@@ -15,6 +15,7 @@ of :class:`~pcapkit.const.ieee802_11.element_id.ElementID`, in an element
 (:ieee:`802.11-2020`, Table 9-92).
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -217,7 +218,7 @@ class ElementIDExtension(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0 <= value <= 255'
 
-    def request(self) -> 'dict[int, str]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, str]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -227,7 +228,7 @@ class ElementIDExtension(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, str]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, str]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -239,7 +240,7 @@ class ElementIDExtension(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name in data.values())
 
-    def process(self, data: 'dict[int, str]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, str]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

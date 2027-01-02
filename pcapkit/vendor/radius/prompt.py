@@ -9,6 +9,7 @@ Prompt**, which is automatically generating
 :class:`pcapkit.const.radius.prompt.Prompt`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

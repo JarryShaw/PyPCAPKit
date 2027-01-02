@@ -38,6 +38,8 @@ which implements an extractor for PCAP-NG file format [*]_, and the
    shifted by the host's timezone (:issue:`361`).
 
 """
+from __future__ import annotations
+
 import base64
 import builtins
 import collections
@@ -269,7 +271,7 @@ if TYPE_CHECKING:
     _S = TypeVar('_S', bound='Schema | bytes')
 
 
-def _option_key(code: 'Enum_OptionType') -> 'Union[Enum_OptionType, Tuple[str, int]]':
+def _option_key(code: Enum_OptionType) -> Union[Enum_OptionType, Tuple[str, int]]:
     """Return a collision-free key for PCAP-NG option registries.
 
     Args:
@@ -284,7 +286,7 @@ def _option_key(code: 'Enum_OptionType') -> 'Union[Enum_OptionType, Tuple[str, i
     return code
 
 
-def _utf8_length(text: 'str') -> 'int':
+def _utf8_length(text: str) -> int:
     """Return the number of octets a UTF-8 :class:`~pcapkit.corekit.fields.strings.StringField` packs ``text`` as.
 
     Args:
@@ -300,7 +302,7 @@ def _utf8_length(text: 'str') -> 'int':
     return len(text.encode('utf-8'))
 
 
-def _join_names(names: 'list[str]', terminated: 'bool' = True) -> 'str':
+def _join_names(names: list[str], terminated: bool = True) -> str:
     """Join NRB record names into zero-terminated name resolution data.
 
     Args:
@@ -326,7 +328,7 @@ def _join_names(names: 'list[str]', terminated: 'bool' = True) -> 'str':
     return DecodedString(text, raw)
 
 
-def _unassigned_member(enum_cls: 'Type[_FlagsEnum]', value: 'int') -> '_FlagsEnum':
+def _unassigned_member(enum_cls: Type[_FlagsEnum], value: int) -> _FlagsEnum:
     """Build an unassigned ``epb_flags`` sub-field member, absent from the lookup tables.
 
     Args:
@@ -343,7 +345,7 @@ def _unassigned_member(enum_cls: 'Type[_FlagsEnum]', value: 'int') -> '_FlagsEnu
     return obj
 
 
-def _block_type_name(block_type: 'Enum_BlockType | int') -> 'str':
+def _block_type_name(block_type: Enum_BlockType | int) -> str:
     """Return the name of a block type, for an option's placement message.
 
     Args:
@@ -389,7 +391,7 @@ class PacketDirection(EnumLookup, IntEnum):
     OUTBOUND = 0b10
 
     @classmethod
-    def _missing_(cls, value: 'object') -> 'PacketDirection':
+    def _missing_(cls, value: object) -> PacketDirection:
         """Lookup function used when value is not found.
 
         Args:
@@ -430,7 +432,7 @@ class PacketReception(EnumLookup, IntEnum):
     PROMISCUOUS = 0b100
 
     @classmethod
-    def _missing_(cls, value: 'object') -> 'PacketReception':
+    def _missing_(cls, value: object) -> PacketReception:
         """Lookup function used when value is not found.
 
         Args:
@@ -767,12 +769,12 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
     if TYPE_CHECKING:
         #: Section context of the block; see :attr:`section_context`.
-        _ctx: 'Optional[Context]'
+        _ctx: Optional[Context]
 
         #: PCAP-NG block type.
         _type: Enum_BlockType
         #: PCAP-NG block byte order.
-        _byte: 'Literal["little", "big"]'
+        _byte: Literal["little", "big"]
 
     #: Blocks that carry a captured packet.
     PACKET_TYPES = (Enum_BlockType.Enhanced_Packet_Block,
@@ -843,7 +845,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     #: :func:`~pcapkit.foundation.registry.protocols.misc.register_pcapng` does;
     #: :class:`~pcapkit.protocols.misc.pcap.frame.protocol.Frame`, whose registry
     #: is keyed by the same enum, declares its own (:issue:`2268`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_LinkType, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_LinkType, False)
 
     #: Block type to method mapping. A :obj:`str` value names the
     #: ``_read_block_${name}`` and ``_make_block_${name}`` methods, which fall
@@ -960,14 +962,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     ##########################################################################
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Name of corresponding protocol."""
         if self._info.type not in self.PACKET_TYPES:
             return f'PCAP-NG {self._info.type!r} - Section {self._sect}'
         return f'Frame {self._sect}-{self._fnum}'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Block total length of corresponding protocol.
 
         Note:
@@ -985,7 +987,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     # NOTE: Not cached, unlike the inherited one, which reads the stream: this only
     # walks filled buffers, and a cache would hand a second ``unpack`` stale octets.
     @property
-    def packet(self) -> 'Data_Packet':
+    def packet(self) -> Data_Packet:
         """Header and payload octets of the current block.
 
         A PCAP-NG block is not a header followed by a payload. The captured
@@ -1039,7 +1041,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @property
-    def section_context(self) -> 'Context':
+    def section_context(self) -> Context:
         """Section context of current PCAP-NG block.
 
         Raises:
@@ -1062,17 +1064,17 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._ctx
 
     @property
-    def byteorder(self) -> 'Literal["big", "little"]':
+    def byteorder(self) -> Literal["big", "little"]:
         """Byte order of the current block."""
         return self._byte
 
     @property
-    def nanosecond(self) -> 'bool':
+    def nanosecond(self) -> bool:
         """Whether the timestamp resolution is finer than microseconds."""
         return self.ts_resolution > RESOLUTION[False]
 
     @property
-    def ts_resolution(self) -> 'int':
+    def ts_resolution(self) -> int:
         """Timestamp resolution of the current block, in units per second."""
         if self._ctx is None:
             warn(f"'{self.__class__.__name__}' object has no attribute 'ts_resolution'",
@@ -1083,7 +1085,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._get_resolution(info.interface_id)
 
     @property
-    def ts_offset(self) -> 'int':
+    def ts_offset(self) -> int:
         """Timestamp offset of the current block, in seconds."""
         if self._ctx is None:
             warn(f"'{self.__class__.__name__}' object has no attribute 'ts_offset'",
@@ -1094,7 +1096,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._get_offset(info.interface_id)
 
     @property
-    def ts_timezone(self) -> 'timezone':
+    def ts_timezone(self) -> timezone:
         """Timezone of the current block.
 
         Defaults to UTC when the capture names no ``if_tzone``, for the reason
@@ -1110,7 +1112,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._get_timezone(info.interface_id)
 
     @property
-    def linktype(self) -> 'Enum_LinkType':
+    def linktype(self) -> Enum_LinkType:
         """Data link layer protocol type.
 
         Raises:
@@ -1125,7 +1127,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._get_linktype(info.interface_id)
 
     @property
-    def block(self) -> 'Enum_BlockType':
+    def block(self) -> Enum_BlockType:
         """PCAP-NG block type."""
         return self._type
 
@@ -1134,7 +1136,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     ##########################################################################
 
     @classmethod
-    def register(cls, code: 'Enum_LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':  # type: ignore[override]
+    def register(cls, code: Enum_LinkType, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:  # type: ignore[override]
         r"""Register a new protocol class.
 
         Notes:
@@ -1175,7 +1177,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         cls.__proto__[code] = entry
 
     @classmethod
-    def register_block(cls, code: 'Enum_BlockType', meth: 'str | tuple[BlockParser, BlockConstructor]') -> 'None':
+    def register_block(cls, code: Enum_BlockType, meth: str | tuple[BlockParser, BlockConstructor]) -> None:
         """Register a block parser.
 
         Args:
@@ -1200,7 +1202,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         cls.__block__[code] = meth
 
     @classmethod
-    def register_option(cls, code: 'Enum_OptionType', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_OptionType, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -1226,7 +1228,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         cls.__option__[code_key] = meth
 
     @classmethod
-    def register_record(cls, code: 'Enum_RecordType', meth: 'str | tuple[RecordParser, RecordConstructor]') -> 'None':
+    def register_record(cls, code: Enum_RecordType, meth: str | tuple[RecordParser, RecordConstructor]) -> None:
         """Register a name resolution record parser.
 
         Args:
@@ -1251,7 +1253,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         cls.__record__[code] = meth
 
     @classmethod
-    def register_secrets(cls, code: 'Enum_SecretsType', meth: 'str | tuple[SecretsParser, SecretsConstructor]') -> 'None':
+    def register_secrets(cls, code: Enum_SecretsType, meth: str | tuple[SecretsParser, SecretsConstructor]) -> None:
         """Register a decryption secrets parser.
 
         Args:
@@ -1275,7 +1277,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             warn(f'PCAP-NG: [Secrets {code}] decryption secrets already registered', RegistryWarning)
         cls.__secrets__[code] = meth
 
-    def index(self, name: 'str | ProtocolBase | Type[ProtocolBase]') -> 'int':
+    def index(self, name: str | ProtocolBase | Type[ProtocolBase]) -> int:
         """Call :meth:`ProtoChain.index <pcapkit.corekit.protochain.ProtoChain.index>`.
 
         Args:
@@ -1290,7 +1292,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         """
         return self._protos.index(name)
 
-    def pack(self, **kwargs: 'Any') -> 'bytes':
+    def pack(self, **kwargs: Any) -> bytes:
         """Pack (construct) packet data.
 
         Args:
@@ -1329,7 +1331,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packet.setdefault('byteorder', target._byte)
         return target.__header__.pack(packet)
 
-    def unpack(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_PCAPNG':
+    def unpack(self, length: Optional[int] = None, **kwargs: Any) -> Data_PCAPNG:
         """Unpack (parse) packet data.
 
         Args:
@@ -1384,8 +1386,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         data.__update__(packet=self.packet.payload)
         return data
 
-    def read(self, length: 'Optional[int]' = None, *, _read: 'bool' = True,
-             _seek_set: 'int' = 0, **kwargs: 'Any') -> 'Data_PCAPNG':
+    def read(self, length: Optional[int] = None, *, _read: bool = True,
+             _seek_set: int = 0, **kwargs: Any) -> Data_PCAPNG:
         r"""Read PCAP-NG file blocks.
 
         Structure of PCAP-NG file blocks:
@@ -1545,9 +1547,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return block
 
     def make(self, *,
-             type: 'Enum_BlockType | int' = Enum_BlockType.Simple_Packet_Block,
-             block: 'bytes | Data_PCAPNG | Schema_BlockType | dict[str, Any]' = b'',
-             **kwargs: 'Any') -> 'Schema_PCAPNG':
+             type: Enum_BlockType | int = Enum_BlockType.Simple_Packet_Block,
+             block: bytes | Data_PCAPNG | Schema_BlockType | dict[str, Any] = b'',
+             **kwargs: Any) -> Schema_PCAPNG:
         """Make PCAP-NG block data.
 
         Args:
@@ -1620,7 +1622,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -1638,25 +1640,25 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     __rebuild_aliases__ = {}
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 num: 'int', sct: 'int', ctx: 'Optional[Context]',
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 num: int, sct: int, ctx: Optional[Context],
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, num: 'int', sct: 'int', ctx: 'Optional[Context]',
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, num: int, sct: int, ctx: Optional[Context],
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 num: 'int', sct: 'int', ctx: 'Optional[Context]',
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 num: int, sct: int, ctx: Optional[Context],
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -1697,14 +1699,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._info.__update__(packet=self.packet.payload)
 
     @overload  # pragma: no cover
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      num: 'int', sct: 'int', ctx: 'Context', **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      num: int, sct: int, ctx: Context, **kwargs: Any) -> None: ...
     @overload  # pragma: no cover
-    def __post_init__(self, *, num: 'int', sct: 'int',  ctx: 'Context',  # pylint: disable=arguments-differ
-                      **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, *, num: int, sct: int,  ctx: Context,  # pylint: disable=arguments-differ
+                      **kwargs: Any) -> None: ...
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      num: 'int', sct: 'int', ctx: 'Context', **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      num: int, sct: int, ctx: Context, **kwargs: Any) -> None:
         """Initialisation.
 
         Args:
@@ -1760,13 +1762,13 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         #: pcapkit.corekit.infoclass.Info: Parsed packet data.
         self._info = self.unpack(length, _read=_read, _seek_set=_seek_set, **kwargs)
 
-    def __length_hint__(self) -> 'Literal[12]':
+    def __length_hint__(self) -> Literal[12]:
         """Return an estimated length for the object."""
         return GENERIC_BLOCK_MINIMUM  # type: ignore[return-value]
 
     # NOTE: This is a hack to make the ``__index__`` method work both as a
     # class method and an instance method.
-    def __index__(self: 'Optional[PCAPNG]' = None) -> 'int':  # type: ignore[override]
+    def __index__(self: Optional[PCAPNG] = None) -> int:  # type: ignore[override]
         """Index of the block.
 
         Args:
@@ -1792,7 +1794,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_PCAPNG') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_PCAPNG) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -1810,8 +1812,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         # NOTE: ``block`` is ``data`` itself, which no entry of the table can name (#4407).
         return {**super()._make_data(data), 'block': data}
 
-    def _read_block_short(self, schema: 'Schema_EnhancedPacketBlock | Schema_PacketBlock | Schema_UnknownBlock', *,
-                          header: 'Schema_PCAPNG') -> 'Data_EnhancedPacketBlock | Data_PacketBlock':
+    def _read_block_short(self, schema: Schema_EnhancedPacketBlock | Schema_PacketBlock | Schema_UnknownBlock, *,
+                          header: Schema_PCAPNG) -> Data_EnhancedPacketBlock | Data_PacketBlock:
         """Read a PCAP-NG EPB or packet block (obsolete) shorter than its fixed fields.
 
         The fixed fields of either block span 32 octets, so a smaller Block
@@ -1876,8 +1878,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._decode_next_layer(data, self._get_linktype(interface_id), 0)  # type: ignore[return-value]
 
     def _make_block_short(
-        self, block: 'Data_EnhancedPacketBlock | Data_PacketBlock | Data_SectionHeaderBlock | Data_InterfaceDescriptionBlock',  # pylint: disable=line-too-long
-    ) -> 'Schema_UnknownBlock':
+        self, block: Data_EnhancedPacketBlock | Data_PacketBlock | Data_SectionHeaderBlock | Data_InterfaceDescriptionBlock,  # pylint: disable=line-too-long
+    ) -> Schema_UnknownBlock:
         """Make a PCAP-NG EPB, packet block (obsolete), SHB or IDB kept as captured.
 
         Args:
@@ -1892,9 +1894,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._make_block_unknown(data=block.block_raw)  # type: ignore[union-attr]
 
     def _read_block_short_header(
-        self, schema: 'Schema_SectionHeaderBlock | Schema_InterfaceDescriptionBlock | Schema_UnknownBlock', *,
-        header: 'Schema_PCAPNG',
-    ) -> 'Data_SectionHeaderBlock | Data_InterfaceDescriptionBlock':
+        self, schema: Schema_SectionHeaderBlock | Schema_InterfaceDescriptionBlock | Schema_UnknownBlock, *,
+        header: Schema_PCAPNG,
+    ) -> Data_SectionHeaderBlock | Data_InterfaceDescriptionBlock:
         """Read a PCAP-NG SHB or IDB shorter than its fixed fields.
 
         The fixed fields of a Section Header Block span 28 octets and those of
@@ -1934,7 +1936,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                      f'{octets[schema.length - 8:schema.length - 4].hex()}', ProtocolWarning,
                      stacklevel=stacklevel())
 
-        data: 'Data_SectionHeaderBlock | Data_InterfaceDescriptionBlock'
+        data: Data_SectionHeaderBlock | Data_InterfaceDescriptionBlock
         if header.type == Enum_BlockType.Section_Header_Block:
             # NOTE: On the construction path :meth:`_make_block_shb` has already
             # set the byte order from the data model.
@@ -1966,7 +1968,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         data.__update__([('block_raw', body)])
         return data
 
-    def _captured(self, offset: 'int') -> 'int':
+    def _captured(self, offset: int) -> int:
         """Count the octets left in the stream from ``offset`` on.
 
         Args:
@@ -1982,8 +1984,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._file.seek(current, io.SEEK_SET)
         return end - offset
 
-    def _read_block_cut(self, header: 'Schema_PCAPNG', offset: 'int',
-                        error: 'BaseError') -> 'Data_UnknownBlock':
+    def _read_block_cut(self, header: Schema_PCAPNG, offset: int,
+                        error: BaseError) -> Data_UnknownBlock:
         """Read a PCAP-NG block the capture ended inside, whose parser refused it.
 
         Args:
@@ -2013,7 +2015,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             body=body,
         )
 
-    def _check_major_version(self, major: 'int') -> 'None':
+    def _check_major_version(self, major: int) -> None:
         """Refuse a Section Header Block whose Major Version is not 1.
 
         Args:
@@ -2036,7 +2038,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if not isinstance(major, int) or isinstance(major, bool) or major != 1:
             raise ProtocolError(f'PCAP-NG: [SHB] unsupported major version: {major!r}')
 
-    def _check_minor_version(self, minor: 'int') -> 'None':
+    def _check_minor_version(self, minor: int) -> None:
         """Report a Section Header Block whose Minor Version is not 0.
 
         Args:
@@ -2068,8 +2070,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         report(f'PCAP-NG: [SHB] minor version {minor} is not 0',
                verdict=engine_verdict(MIMIC_RULES.minor_version, minor))
 
-    def _read_block_unknown(self, schema: 'Schema_UnknownBlock', *,
-                            header: 'Schema_PCAPNG') -> 'Data_UnknownBlock':
+    def _read_block_unknown(self, schema: Schema_UnknownBlock, *,
+                            header: Schema_PCAPNG) -> Data_UnknownBlock:
         """Read unknown PCAP-NG block.
 
         Args:
@@ -2087,8 +2089,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return data
 
-    def _read_block_idb(self, schema: 'Schema_InterfaceDescriptionBlock', *,
-                        header: 'Schema_PCAPNG') -> 'Data_InterfaceDescriptionBlock':
+    def _read_block_idb(self, schema: Schema_InterfaceDescriptionBlock, *,
+                        header: Schema_PCAPNG) -> Data_InterfaceDescriptionBlock:
         """Read PCAP-NG interface description block (IDB).
 
         Structure of Interface Description Block:
@@ -2134,8 +2136,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._read_padding(schema, data, 'padding', 'padding_opts', nonzero=False)
         return data
 
-    def _read_block_packet(self, schema: 'Schema_PacketBlock', *,
-                           header: 'Schema_PCAPNG') -> 'Data_PacketBlock':
+    def _read_block_packet(self, schema: Schema_PacketBlock, *,
+                           header: Schema_PCAPNG) -> Data_PacketBlock:
         """Read PCAP-NG packet block (obsolete).
 
         Structure of Packet Block:
@@ -2215,8 +2217,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return self._decode_next_layer(data, self._get_linktype(schema.interface_id),
                                            schema.captured_length)  # type: ignore[return-value]
 
-    def _read_block_spb(self, schema: 'Schema_SimplePacketBlock', *,
-                        header: 'Schema_PCAPNG') -> 'Data_SimplePacketBlock':
+    def _read_block_spb(self, schema: Schema_SimplePacketBlock, *,
+                        header: Schema_PCAPNG) -> Data_SimplePacketBlock:
         """Read PCAP-NG simple packet block (SPB).
 
         Structure of Simple Packet Block:
@@ -2277,8 +2279,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         with scoped_set(frame_length, (data.captured_len, data.original_len)):
             return self._decode_next_layer(data, self._get_linktype(0), data.captured_len)  # type: ignore[return-value]
 
-    def _read_block_nrb(self, schema: 'Schema_NameResolutionBlock', *,
-                        header: 'Schema_PCAPNG') -> 'Data_NameResolutionBlock':
+    def _read_block_nrb(self, schema: Schema_NameResolutionBlock, *,
+                        header: Schema_PCAPNG) -> Data_NameResolutionBlock:
         """Read PCAP-NG name resolution block (NRB).
 
         Structure of Name Resolution Block:
@@ -2328,8 +2330,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._read_padding(schema, data, 'padding', 'padding_opts', nonzero=False)
         return data
 
-    def _read_block_isb(self, schema: 'Schema_InterfaceStatisticsBlock', *,
-                        header: 'Schema_PCAPNG') -> 'Data_InterfaceStatisticsBlock':
+    def _read_block_isb(self, schema: Schema_InterfaceStatisticsBlock, *,
+                        header: Schema_PCAPNG) -> Data_InterfaceStatisticsBlock:
         """Read PCAP-NG interface statistics block (ISB).
 
         Structure of Interface Statistics Block:
@@ -2380,8 +2382,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._read_padding(schema, data, 'padding', 'padding_opts', nonzero=False)
         return data
 
-    def _read_block_epb(self, schema: 'Schema_EnhancedPacketBlock', *,
-                        header: 'Schema_PCAPNG') -> 'Data_EnhancedPacketBlock':
+    def _read_block_epb(self, schema: Schema_EnhancedPacketBlock, *,
+                        header: Schema_PCAPNG) -> Data_EnhancedPacketBlock:
         """Read PCAP-NG enhanced packet block (EPB).
 
         Structure of Enhanced Packet Block:
@@ -2457,8 +2459,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return self._decode_next_layer(data, self._get_linktype(schema.interface_id),
                                            schema.captured_len)  # type: ignore[return-value]
 
-    def _read_block_systemd(self, schema: 'Schema_SystemdJournalExportBlock', *,
-                            header: 'Schema_PCAPNG') -> 'Data_SystemdJournalExportBlock':
+    def _read_block_systemd(self, schema: Schema_SystemdJournalExportBlock, *,
+                            header: Schema_PCAPNG) -> Data_SystemdJournalExportBlock:
         """Read PCAP-NG :manpage:`systemd(1)` journal export block.
 
         Structure of :manpage:`systemd(1)` Journal Export Block:
@@ -2503,8 +2505,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data.__update__([('entry_raw', entries[0])])
         return data
 
-    def _read_block_dsb(self, schema: 'Schema_DecryptionSecretsBlock', *,
-                        header: 'Schema_PCAPNG') -> 'Data_DecryptionSecretsBlock':
+    def _read_block_dsb(self, schema: Schema_DecryptionSecretsBlock, *,
+                        header: Schema_PCAPNG) -> Data_DecryptionSecretsBlock:
         """Read PCAP-NG decryption secrets block (DSB).
 
         Structure of Decryption Secrets Block:
@@ -2566,8 +2568,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._read_padding(schema, data, 'padding_opts', 'padding_opts', nonzero=False)
         return data
 
-    def _read_block_cb(self, schema: 'Schema_CustomBlock', *,
-                       header: 'Schema_PCAPNG') -> 'Data_CustomBlock':
+    def _read_block_cb(self, schema: Schema_CustomBlock, *,
+                       header: Schema_PCAPNG) -> Data_CustomBlock:
         """Read PCAP-NG custom block (CB).
 
         Structure of Custom Block:
@@ -2611,8 +2613,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return data
 
-    def _read_block_shb(self, schema: 'Schema_SectionHeaderBlock', *,
-                        header: 'Schema_PCAPNG') -> 'Data_SectionHeaderBlock':
+    def _read_block_shb(self, schema: Schema_SectionHeaderBlock, *,
+                        header: Schema_PCAPNG) -> Data_SectionHeaderBlock:
         """Read PCAP-NG section header block (SHB).
 
         Structure of Section Header Block:
@@ -2665,8 +2667,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._read_padding(schema, data, 'padding', 'padding_opts', nonzero=False)
         return data
 
-    def _read_option_unknown(self, schema: 'Schema_UnknownOption', *,
-                             options: 'Option') -> 'Data_UnknownOption':
+    def _read_option_unknown(self, schema: Schema_UnknownOption, *,
+                             options: Option) -> Data_UnknownOption:
         """Read unknown PCAP-NG option.
 
         Args:
@@ -2684,8 +2686,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_endofopt(self, schema: 'Schema_EndOfOption', *,
-                              options: 'Option') -> 'Data_EndOfOption':
+    def _read_option_endofopt(self, schema: Schema_EndOfOption, *,
+                              options: Option) -> Data_EndOfOption:
         """Read PCAP-NG ``opt_endofopt`` option.
 
         Args:
@@ -2706,8 +2708,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_comment(self, schema: 'Schema_CommentOption', *,
-                             options: 'Option') -> 'Data_CommentOption':
+    def _read_option_comment(self, schema: Schema_CommentOption, *,
+                             options: Option) -> Data_CommentOption:
         """Read PCAP-NG ``opt_comment`` option.
 
         Args:
@@ -2725,8 +2727,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_custom(self, schema: 'Schema_CustomOption', *,
-                            options: 'Option') -> 'Data_CustomOption':
+    def _read_option_custom(self, schema: Schema_CustomOption, *,
+                            options: Option) -> Data_CustomOption:
         """Read PCAP-NG ``opt_custom`` option.
 
         Structure of PCAP-NG ``opt_custom`` option:
@@ -2760,8 +2762,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_name(self, schema: 'Schema_IF_NameOption', *,
-                             options: 'Option') -> 'Data_IF_NameOption':
+    def _read_option_if_name(self, schema: Schema_IF_NameOption, *,
+                             options: Option) -> Data_IF_NameOption:
         """Read PCAP-NG ``if_name`` option.
 
         Args:
@@ -2784,8 +2786,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_description(self, schema: 'Schema_IF_DescriptionOption', *,
-                                    options: 'Option') -> 'Data_IF_DescriptionOption':
+    def _read_option_if_description(self, schema: Schema_IF_DescriptionOption, *,
+                                    options: Option) -> Data_IF_DescriptionOption:
         """Read PCAP-NG ``if_description`` option.
 
         Args:
@@ -2808,8 +2810,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_ipv4(self, schema: 'Schema_IF_IPv4AddrOption', *,
-                                    options: 'Option') -> 'Data_IF_IPv4AddrOption':
+    def _read_option_if_ipv4(self, schema: Schema_IF_IPv4AddrOption, *,
+                                    options: Option) -> Data_IF_IPv4AddrOption:
         """Read PCAP-NG ``if_IPv4addr`` option.
 
         Args:
@@ -2831,8 +2833,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_ipv6(self, schema: 'Schema_IF_IPv6AddrOption', *,
-                             options: 'Option') -> 'Data_IF_IPv6AddrOption':
+    def _read_option_if_ipv6(self, schema: Schema_IF_IPv6AddrOption, *,
+                             options: Option) -> Data_IF_IPv6AddrOption:
         """Read PCAP-NG ``if_IPv6addr`` option.
 
         Args:
@@ -2854,8 +2856,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_mac(self, schema: 'Schema_IF_MACAddrOption', *,
-                            options: 'Option') -> 'Data_IF_MACAddrOption':
+    def _read_option_if_mac(self, schema: Schema_IF_MACAddrOption, *,
+                            options: Option) -> Data_IF_MACAddrOption:
         """Read PCAP-NG ``if_MACaddr`` option.
 
         Args:
@@ -2878,8 +2880,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_eui(self, schema: 'Schema_IF_EUIAddrOption', *,
-                            options: 'Option') -> 'Data_IF_EUIAddrOption':
+    def _read_option_if_eui(self, schema: Schema_IF_EUIAddrOption, *,
+                            options: Option) -> Data_IF_EUIAddrOption:
         """Read PCAP-NG ``if_EUIaddr`` option.
 
         Args:
@@ -2902,8 +2904,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_speed(self, schema: 'Schema_IF_SpeedOption', *,
-                              options: 'Option') -> 'Data_IF_SpeedOption':
+    def _read_option_if_speed(self, schema: Schema_IF_SpeedOption, *,
+                              options: Option) -> Data_IF_SpeedOption:
         """Read PCAP-NG ``if_speed`` option.
 
         Args:
@@ -2926,8 +2928,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_tsresol(self, schema: 'Schema_IF_TSResolOption', *,
-                              options: 'Option') -> 'Data_IF_TSResolOption':
+    def _read_option_if_tsresol(self, schema: Schema_IF_TSResolOption, *,
+                              options: Option) -> Data_IF_TSResolOption:
         """Read PCAP-NG ``if_tsresol`` option.
 
         Args:
@@ -2950,8 +2952,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_tzone(self, schema: 'Schema_IF_TZoneOption', *,
-                              options: 'Option') -> 'Data_IF_TZoneOption':
+    def _read_option_if_tzone(self, schema: Schema_IF_TZoneOption, *,
+                              options: Option) -> Data_IF_TZoneOption:
         """Read PCAP-NG ``if_tzone`` option.
 
         Args:
@@ -2984,8 +2986,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_filter(self, schema: 'Schema_IF_FilterOption', *,
-                               options: 'Option') -> 'Data_IF_FilterOption':
+    def _read_option_if_filter(self, schema: Schema_IF_FilterOption, *,
+                               options: Option) -> Data_IF_FilterOption:
         """Read PCAP-NG ``if_filter`` option.
 
         Args:
@@ -3009,8 +3011,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_os(self, schema: 'Schema_IF_OSOption', *,
-                           options: 'Option') -> 'Data_IF_OSOption':
+    def _read_option_if_os(self, schema: Schema_IF_OSOption, *,
+                           options: Option) -> Data_IF_OSOption:
         """Read PCAP-NG ``if_os`` option.
 
         Args:
@@ -3033,8 +3035,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_fcslen(self, schema: 'Schema_IF_FCSLenOption', *,
-                           options: 'Option') -> 'Data_IF_FCSLenOption':
+    def _read_option_if_fcslen(self, schema: Schema_IF_FCSLenOption, *,
+                           options: Option) -> Data_IF_FCSLenOption:
         """Read PCAP-NG ``if_fcslen`` option.
 
         Args:
@@ -3057,8 +3059,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_tsoffset(self, schema: 'Schema_IF_TSOffsetOption', *,
-                               options: 'Option') -> 'Data_IF_TSOffsetOption':
+    def _read_option_if_tsoffset(self, schema: Schema_IF_TSOffsetOption, *,
+                               options: Option) -> Data_IF_TSOffsetOption:
         """Read PCAP-NG ``if_tsoffset`` option.
 
         Args:
@@ -3081,8 +3083,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_hardware(self, schema: 'Schema_IF_HardwareOption', *,
-                                 options: 'Option') -> 'Data_IF_HardwareOption':
+    def _read_option_if_hardware(self, schema: Schema_IF_HardwareOption, *,
+                                 options: Option) -> Data_IF_HardwareOption:
         """Read PCAP-NG ``if_hardware`` option.
 
         Args:
@@ -3105,8 +3107,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_txspeed(self, schema: 'Schema_IF_TxSpeedOption', *,
-                                options: 'Option') -> 'Data_IF_TxSpeedOption':
+    def _read_option_if_txspeed(self, schema: Schema_IF_TxSpeedOption, *,
+                                options: Option) -> Data_IF_TxSpeedOption:
         """Read PCAP-NG ``if_txspeed`` option.
 
         Args:
@@ -3129,8 +3131,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_if_rxspeed(self, schema: 'Schema_IF_RxSpeedOption', *,
-                                options: 'Option') -> 'Data_IF_RxSpeedOption':
+    def _read_option_if_rxspeed(self, schema: Schema_IF_RxSpeedOption, *,
+                                options: Option) -> Data_IF_RxSpeedOption:
         """Read PCAP-NG ``if_rxspeed`` option.
 
         Args:
@@ -3153,8 +3155,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_epb_flags(self, schema: 'Schema_EPB_FlagsOption', *,
-                               options: 'Option') -> 'Data_EPB_FlagsOption':
+    def _read_option_epb_flags(self, schema: Schema_EPB_FlagsOption, *,
+                               options: Option) -> Data_EPB_FlagsOption:
         """Read PCAP-NG ``epb_flags`` option.
 
         Args:
@@ -3200,8 +3202,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_epb_hash(self, schema: 'Schema_EPB_HashOption', *,
-                              options: 'Option') -> 'Data_EPB_HashOption':
+    def _read_option_epb_hash(self, schema: Schema_EPB_HashOption, *,
+                              options: Option) -> Data_EPB_HashOption:
         """Read PCAP-NG ``epb_hash`` option.
 
         Args:
@@ -3224,8 +3226,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_epb_dropcount(self, schema: 'Schema_EPB_DropCountOption', *,
-                                   options: 'Option') -> 'Data_EPB_DropCountOption':
+    def _read_option_epb_dropcount(self, schema: Schema_EPB_DropCountOption, *,
+                                   options: Option) -> Data_EPB_DropCountOption:
         """Read PCAP-NG ``epb_dropcount`` option.
 
         Args:
@@ -3248,8 +3250,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_epb_packetid(self, schema: 'Schema_EPB_PacketIDOption', *,
-                                  options: 'Option') -> 'Data_EPB_PacketIDOption':
+    def _read_option_epb_packetid(self, schema: Schema_EPB_PacketIDOption, *,
+                                  options: Option) -> Data_EPB_PacketIDOption:
         """Read PCAP-NG ``epb_packetid`` option.
 
         Args:
@@ -3272,8 +3274,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_epb_queue(self, schema: 'Schema_EPB_QueueOption', *,
-                               options: 'Option') -> 'Data_EPB_QueueOption':
+    def _read_option_epb_queue(self, schema: Schema_EPB_QueueOption, *,
+                               options: Option) -> Data_EPB_QueueOption:
         """Read PCAP-NG ``epb_queue`` option.
 
         Args:
@@ -3296,8 +3298,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_epb_verdict(self, schema: 'Schema_EPB_VerdictOption', *,
-                                 options: 'Option') -> 'Data_EPB_VerdictOption':
+    def _read_option_epb_verdict(self, schema: Schema_EPB_VerdictOption, *,
+                                 options: Option) -> Data_EPB_VerdictOption:
         """Read PCAP-NG ``epb_verdict`` option.
 
         Args:
@@ -3320,8 +3322,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_ns_dnsname(self, schema: 'Schema_NS_DNSNameOption', *,
-                                options: 'Option') -> 'Data_NS_DNSNameOption':
+    def _read_option_ns_dnsname(self, schema: Schema_NS_DNSNameOption, *,
+                                options: Option) -> Data_NS_DNSNameOption:
         """Read PCAP-NG ``ns_dnsname`` option.
 
         Args:
@@ -3344,8 +3346,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_ns_dnsipv4(self, schema: 'Schema_NS_DNSIP4AddrOption', *,
-                                options: 'Option') -> 'Data_NS_DNSIP4AddrOption':
+    def _read_option_ns_dnsipv4(self, schema: Schema_NS_DNSIP4AddrOption, *,
+                                options: Option) -> Data_NS_DNSIP4AddrOption:
         """Read PCAP-NG ``ns_dnsIP4addr`` option.
 
         Args:
@@ -3368,8 +3370,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_ns_dnsipv6(self, schema: 'Schema_NS_DNSIP6AddrOption', *,
-                                options: 'Option') -> 'Data_NS_DNSIP6AddrOption':
+    def _read_option_ns_dnsipv6(self, schema: Schema_NS_DNSIP6AddrOption, *,
+                                options: Option) -> Data_NS_DNSIP6AddrOption:
         """Read PCAP-NG ``ns_dnsIP6addr`` option.
 
         Args:
@@ -3392,8 +3394,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_isb_starttime(self, schema: 'Schema_ISB_StartTimeOption', *,
-                                   options: 'Option') -> 'Data_ISB_StartTimeOption':
+    def _read_option_isb_starttime(self, schema: Schema_ISB_StartTimeOption, *,
+                                   options: Option) -> Data_ISB_StartTimeOption:
         """Read PCAP-NG ``isb_starttime`` option.
 
         Args:
@@ -3420,8 +3422,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_isb_endtime(self, schema: 'Schema_ISB_EndTimeOption', *,
-                                 options: 'Option') -> 'Data_ISB_EndTimeOption':
+    def _read_option_isb_endtime(self, schema: Schema_ISB_EndTimeOption, *,
+                                 options: Option) -> Data_ISB_EndTimeOption:
         """Read PCAP-NG ``isb_endtime`` option.
 
         Args:
@@ -3448,8 +3450,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_isb_ifrecv(self, schema: 'Schema_ISB_IFRecvOption', *,
-                                options: 'Option') -> 'Data_ISB_IFRecvOption':
+    def _read_option_isb_ifrecv(self, schema: Schema_ISB_IFRecvOption, *,
+                                options: Option) -> Data_ISB_IFRecvOption:
         """Read PCAP-NG ``isb_ifrecv`` option.
 
         Args:
@@ -3472,8 +3474,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_isb_ifdrop(self, schema: 'Schema_ISB_IFDropOption', *,
-                                options: 'Option') -> 'Data_ISB_IFDropOption':
+    def _read_option_isb_ifdrop(self, schema: Schema_ISB_IFDropOption, *,
+                                options: Option) -> Data_ISB_IFDropOption:
         """Read PCAP-NG ``isb_ifdrop`` option.
 
         Args:
@@ -3496,8 +3498,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_isb_filteraccept(self, schema: 'Schema_ISB_FilterAcceptOption', *,
-                                      options: 'Option') -> 'Data_ISB_FilterAcceptOption':
+    def _read_option_isb_filteraccept(self, schema: Schema_ISB_FilterAcceptOption, *,
+                                      options: Option) -> Data_ISB_FilterAcceptOption:
         """Read PCAP-NG ``isb_filteraccept`` option.
 
         Args:
@@ -3520,8 +3522,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_isb_osdrop(self, schema: 'Schema_ISB_OSDropOption', *,
-                                options: 'Option') -> 'Data_ISB_OSDropOption':
+    def _read_option_isb_osdrop(self, schema: Schema_ISB_OSDropOption, *,
+                                options: Option) -> Data_ISB_OSDropOption:
         """Read PCAP-NG ``isb_osdrop`` option.
 
         Args:
@@ -3544,8 +3546,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_isb_usrdeliv(self, schema: 'Schema_ISB_UsrDelivOption', *,
-                                  options: 'Option') -> 'Data_ISB_UsrDelivOption':
+    def _read_option_isb_usrdeliv(self, schema: Schema_ISB_UsrDelivOption, *,
+                                  options: Option) -> Data_ISB_UsrDelivOption:
         """Read PCAP-NG ``isb_usrdeliv`` option.
 
         Args:
@@ -3568,8 +3570,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_pack_flags(self, schema: 'Schema_PACK_FlagsOption', *,
-                                options: 'Option') -> 'Data_PACK_FlagsOption':
+    def _read_option_pack_flags(self, schema: Schema_PACK_FlagsOption, *,
+                                options: Option) -> Data_PACK_FlagsOption:
         """Read PCAP-NG ``pack_flags`` option.
 
         Args:
@@ -3615,8 +3617,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_option_pack_hash(self, schema: 'Schema_PACK_HashOption', *,
-                               options: 'Option') -> 'Data_PACK_HashOption':
+    def _read_option_pack_hash(self, schema: Schema_PACK_HashOption, *,
+                               options: Option) -> Data_PACK_HashOption:
         """Read PCAP-NG ``pack_hash`` option.
 
         Args:
@@ -3639,8 +3641,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return option
 
-    def _read_record_unknown(self, schema: 'Schema_UnknownRecord', *,
-                             records: 'Record') -> 'Data_UnknownRecord':
+    def _read_record_unknown(self, schema: Schema_UnknownRecord, *,
+                             records: Record) -> Data_UnknownRecord:
         """Read PCAP-NG unknown name resolution records.
 
         Args:
@@ -3658,8 +3660,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return record
 
-    def _read_record_end(self, schema: 'Schema_EndRecord', *,
-                         records: 'Record') -> 'Data_EndRecord':
+    def _read_record_end(self, schema: Schema_EndRecord, *,
+                         records: Record) -> Data_EndRecord:
         """Read PCAP-NG ``nrb_record_end`` name resolution records.
 
         Args:
@@ -3676,8 +3678,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return record
 
-    def _read_record_ipv4(self, schema: 'Schema_IPv4Record', *,
-                          records: 'Record') -> 'Data_IPv4Record':
+    def _read_record_ipv4(self, schema: Schema_IPv4Record, *,
+                          records: Record) -> Data_IPv4Record:
         """Read PCAP-NG ``nrb_record_ipv4`` name resolution records.
 
         Args:
@@ -3711,8 +3713,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._check_record_names(schema, record)
         return record
 
-    def _read_record_ipv6(self, schema: 'Schema_IPv6Record', *,
-                          records: 'Record') -> 'Data_IPv6Record':
+    def _read_record_ipv6(self, schema: Schema_IPv6Record, *,
+                          records: Record) -> Data_IPv6Record:
         """Read PCAP-NG ``nrb_record_ipv6`` name resolution records.
 
         Args:
@@ -3746,8 +3748,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._check_record_names(schema, record)
         return record
 
-    def _read_secrets_unknown(self, schema: 'Schema_UnknownSecrets', *,
-                              block: 'Schema_DecryptionSecretsBlock') -> 'Data_UnknownSecrets':
+    def _read_secrets_unknown(self, schema: Schema_UnknownSecrets, *,
+                              block: Schema_DecryptionSecretsBlock) -> Data_UnknownSecrets:
         """Read PCAP-NG unknown secrets.
 
         Args:
@@ -3763,8 +3765,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
         return secrets
 
-    def _read_secrets_tls(self, schema: 'Schema_TLSKeyLog', *,
-                          block: 'Schema_DecryptionSecretsBlock') -> 'Data_TLSKeyLog':
+    def _read_secrets_tls(self, schema: Schema_TLSKeyLog, *,
+                          block: Schema_DecryptionSecretsBlock) -> Data_TLSKeyLog:
         """Read PCAP-NG TLS key log secrets.
 
         Args:
@@ -3785,8 +3787,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         secrets.__update__(data=schema.data)
         return secrets
 
-    def _read_secrets_wireguard(self, schema: 'Schema_WireGuardKeyLog', *,
-                                block: 'Schema_DecryptionSecretsBlock') -> 'Data_WireGuardKeyLog':
+    def _read_secrets_wireguard(self, schema: Schema_WireGuardKeyLog, *,
+                                block: Schema_DecryptionSecretsBlock) -> Data_WireGuardKeyLog:
         """Read PCAP-NG WireGuard key log secrets.
 
         Args:
@@ -3805,8 +3807,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         secrets.__update__(data=schema.data)
         return secrets
 
-    def _read_secrets_zigbee_aps(self, schema: 'Schema_ZigBeeAPSKey', *,
-                                 block: 'Schema_DecryptionSecretsBlock') -> 'Data_ZigBeeAPSKey':
+    def _read_secrets_zigbee_aps(self, schema: Schema_ZigBeeAPSKey, *,
+                                 block: Schema_DecryptionSecretsBlock) -> Data_ZigBeeAPSKey:
         """Read PCAP-NG ZigBee APS Key secrets.
 
         Structure of ZigBee APS Key secrets:
@@ -3857,8 +3859,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         secrets.__update__(data=bytes(schema))
         return secrets
 
-    def _read_secrets_zigbee_nwk(self, schema: 'Schema_ZigBeeNWKKey', *,
-                                 block: 'Schema_DecryptionSecretsBlock') -> 'Data_ZigBeeNWKKey':
+    def _read_secrets_zigbee_nwk(self, schema: Schema_ZigBeeNWKKey, *,
+                                 block: Schema_DecryptionSecretsBlock) -> Data_ZigBeeNWKKey:
         """Read PCAP-NG ZigBee NWK Key secrets.
 
         Structure of ZigBee NWK Key secrets:
@@ -3907,9 +3909,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         secrets.__update__(data=bytes(schema))
         return secrets
 
-    def _make_block_unknown(self, block: 'Optional[Data_UnknownBlock]' = None, *,
-                            data: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_UnknownBlock':
+    def _make_block_unknown(self, block: Optional[Data_UnknownBlock] = None, *,
+                            data: bytes = b'',
+                            **kwargs: Any) -> Schema_UnknownBlock:
         """Make unknown PCAP-NG block.
 
         Args:
@@ -3935,11 +3937,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=length,
         )
 
-    def _make_block_idb(self, block: 'Optional[Data_InterfaceDescriptionBlock]' = None, *,
-                        linktype: 'Enum_LinkType | int' = Enum_LinkType.NULL,
-                        snaplen: 'int' = 0,
-                        options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        **kwargs: 'Any') -> 'Schema_InterfaceDescriptionBlock':
+    def _make_block_idb(self, block: Optional[Data_InterfaceDescriptionBlock] = None, *,
+                        linktype: Enum_LinkType | int = Enum_LinkType.NULL,
+                        snaplen: int = 0,
+                        options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        **kwargs: Any) -> Schema_InterfaceDescriptionBlock:
         """Make PCAP-NG interface description block (IDB).
 
         Args:
@@ -4004,15 +4006,15 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._make_padding(schema, block, 'padding', 'padding_opts')
 
     @keyword_aliases({'packet': 'packet_data', 'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
-    def _make_block_packet(self, block: 'Optional[Data_PacketBlock]' = None, *,
-                           interface_id: 'int' = 0,
-                           drop_count: 'int' = 0,
-                           timestamp: 'Optional[dt_type | int | float | Decimal]' = None,
-                           captured_len: 'Optional[int]' = None,
-                           original_len: 'Optional[int]' = None,
-                           packet_data: 'bytes | ProtocolBase | Schema' = b'',
-                           options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                           **kwargs: 'Any') -> 'Schema_PacketBlock':
+    def _make_block_packet(self, block: Optional[Data_PacketBlock] = None, *,
+                           interface_id: int = 0,
+                           drop_count: int = 0,
+                           timestamp: Optional[dt_type | int | float | Decimal] = None,
+                           captured_len: Optional[int] = None,
+                           original_len: Optional[int] = None,
+                           packet_data: bytes | ProtocolBase | Schema = b'',
+                           options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                           **kwargs: Any) -> Schema_PacketBlock:
         """Make PCAP-NG packet block (obsolete).
 
         Args:
@@ -4109,10 +4111,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._make_padding(schema, block, 'padding_opts')
 
     @keyword_aliases({'packet': 'packet_data'})
-    def _make_block_spb(self, block: 'Optional[Data_SimplePacketBlock]' = None, *,
-                        original_len: 'Optional[int]' = None,
-                        packet_data: 'bytes | ProtocolBase | Schema' = b'',
-                        **kwargs: 'Any') -> 'Schema_SimplePacketBlock':
+    def _make_block_spb(self, block: Optional[Data_SimplePacketBlock] = None, *,
+                        original_len: Optional[int] = None,
+                        packet_data: bytes | ProtocolBase | Schema = b'',
+                        **kwargs: Any) -> Schema_SimplePacketBlock:
         """Make PCAP-NG simple packet block (SPB).
 
         Args:
@@ -4165,10 +4167,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=packet_len + BLOCK_MINIMUM[Enum_BlockType.Simple_Packet_Block],
         ), block, 'padding', 'padding_data')
 
-    def _make_block_nrb(self, block: 'Optional[Data_NameResolutionBlock]' = None, *,
-                        records: 'Optional[Record | list[Schema_NameResolutionRecord | tuple[Enum_RecordType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        **kwargs: 'Any') -> 'Schema_NameResolutionBlock':
+    def _make_block_nrb(self, block: Optional[Data_NameResolutionBlock] = None, *,
+                        records: Optional[Record | list[Schema_NameResolutionRecord | tuple[Enum_RecordType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        **kwargs: Any) -> Schema_NameResolutionBlock:
         """Make PCAP-NG name resolution block (NRB).
 
         Args:
@@ -4205,11 +4207,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         ), block, 'padding', 'padding_opts')
 
     @keyword_aliases({'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
-    def _make_block_isb(self, block: 'Optional[Data_InterfaceStatisticsBlock]' = None, *,
-                        interface_id: 'int' = 0,
-                        timestamp: 'Optional[dt_type | int | float | Decimal]' = None,
-                        options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        **kwargs: 'Any') -> 'Schema_InterfaceStatisticsBlock':
+    def _make_block_isb(self, block: Optional[Data_InterfaceStatisticsBlock] = None, *,
+                        interface_id: int = 0,
+                        timestamp: Optional[dt_type | int | float | Decimal] = None,
+                        options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        **kwargs: Any) -> Schema_InterfaceStatisticsBlock:
         """Make PCAP-NG interface statistics block (ISB).
 
         Args:
@@ -4257,14 +4259,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         ), block, 'padding', 'padding_opts')
 
     @keyword_aliases({'packet': 'packet_data', 'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
-    def _make_block_epb(self, block: 'Optional[Data_EnhancedPacketBlock]' = None, *,
-                        interface_id: 'int' = 0,
-                        timestamp: 'Optional[dt_type | int | float | Decimal]' = None,
-                        captured_len: 'Optional[int]' = None,
-                        original_len: 'Optional[int]' = None,
-                        packet_data: 'bytes | ProtocolBase | Schema' = b'',
-                        options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        **kwargs: 'Any') -> 'Schema_EnhancedPacketBlock':
+    def _make_block_epb(self, block: Optional[Data_EnhancedPacketBlock] = None, *,
+                        interface_id: int = 0,
+                        timestamp: Optional[dt_type | int | float | Decimal] = None,
+                        captured_len: Optional[int] = None,
+                        original_len: Optional[int] = None,
+                        packet_data: bytes | ProtocolBase | Schema = b'',
+                        options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        **kwargs: Any) -> Schema_EnhancedPacketBlock:
         """Make PCAP-NG enhanced packet block (EPB).
 
         Args:
@@ -4342,9 +4344,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self._make_padding(schema, block, 'padding_opts')
 
     @keyword_aliases({'data': 'entries', 'entry_raw': 'entries'}, overrides=('entry_raw',))
-    def _make_block_systemd(self, block: 'Optional[Data_SystemdJournalExportBlock]' = None, *,
-                            entries: 'Optional[list[OrderedMultiDict[str, str | bytes]] | bytes]' = None,
-                            **kwargs: 'Any') -> 'Schema_SystemdJournalExportBlock':
+    def _make_block_systemd(self, block: Optional[Data_SystemdJournalExportBlock] = None, *,
+                            entries: Optional[list[OrderedMultiDict[str, str | bytes]] | bytes] = None,
+                            **kwargs: Any) -> Schema_SystemdJournalExportBlock:
         """Make PCAP-NG :manpage:`systemd(1)` journal export block.
 
         Args:
@@ -4385,11 +4387,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=len(data) + GENERIC_BLOCK_MINIMUM,
         )
 
-    def _make_block_dsb(self, block: 'Optional[Data_DecryptionSecretsBlock]' = None, *,
-                        secrets_type: 'Enum_SecretsType | int' = Enum_SecretsType.TLS_Key_Log,
-                        secrets_data: 'Schema_DSBSecrets | Data_DSBSecrets | bytes | dict[str, Any]' = b'',
-                        options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        **kwargs: 'Any') -> 'Schema_DecryptionSecretsBlock':
+    def _make_block_dsb(self, block: Optional[Data_DecryptionSecretsBlock] = None, *,
+                        secrets_type: Enum_SecretsType | int = Enum_SecretsType.TLS_Key_Log,
+                        secrets_data: Schema_DSBSecrets | Data_DSBSecrets | bytes | dict[str, Any] = b'',
+                        options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        **kwargs: Any) -> Schema_DecryptionSecretsBlock:
         """Make PCAP-NG decryption secrets block (DSB).
 
         Args:
@@ -4505,11 +4507,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         # NOTE: The octets after ``opt_endofopt``, if any (#1437, #2776).
         return self._make_padding(schema, block, 'padding_opts')
 
-    def _make_block_cb(self, block: 'Optional[Data_CustomBlock]' = None, *,
-                       pen: 'int' = 0,
-                       data: 'Schema | bytes' = b'',
-                       options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                       **kwargs: 'Any') -> 'Schema_CustomBlock':
+    def _make_block_cb(self, block: Optional[Data_CustomBlock] = None, *,
+                       pen: int = 0,
+                       data: Schema | bytes = b'',
+                       options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                       **kwargs: Any) -> Schema_CustomBlock:
         """Make PCAP-NG custom block (CB).
 
         Args:
@@ -4551,14 +4553,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=len(cb_data) + minimum,
         )
 
-    def _make_block_shb(self, block: 'Optional[Data_SectionHeaderBlock]' = None, *,
-                        version: 'tuple[int, int] | VersionInfo' = (1, 0),
-                        major_version: 'Optional[int]' = None,
-                        minor_version: 'Optional[int]' = None,
-                        section_length: 'int' = -1,
-                        options: 'Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]]' = None,  # pylint: disable=line-too-long
-                        byteorder: 'Literal["big", "little"]' = sys.byteorder,
-                        **kwargs: 'Any') -> 'Schema_SectionHeaderBlock':
+    def _make_block_shb(self, block: Optional[Data_SectionHeaderBlock] = None, *,
+                        version: tuple[int, int] | VersionInfo = (1, 0),
+                        major_version: Optional[int] = None,
+                        minor_version: Optional[int] = None,
+                        section_length: int = -1,
+                        options: Optional[Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes]] = None,  # pylint: disable=line-too-long
+                        byteorder: Literal["big", "little"] = sys.byteorder,
+                        **kwargs: Any) -> Schema_SectionHeaderBlock:
         """Make PCAP-NG section header block (SHB).
 
         Args:
@@ -4635,9 +4637,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length2=total_length + BLOCK_MINIMUM[Enum_BlockType.Section_Header_Block],
         ), block, 'padding', 'padding_opts')
 
-    def _make_option_unknown(self, type: 'Enum_OptionType', option: 'Optional[Data_UnknownOption]' = None, /, *,
-                             data: 'bytes' = b'',
-                             **kwargs: 'Any') -> 'Schema_UnknownOption':
+    def _make_option_unknown(self, type: Enum_OptionType, option: Optional[Data_UnknownOption] = None, /, *,
+                             data: bytes = b'',
+                             **kwargs: Any) -> Schema_UnknownOption:
         """Make unknown PCAP-NG option.
 
         Args:
@@ -4666,8 +4668,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=data,
         )
 
-    def _make_option_endofopt(self, type: 'Enum_OptionType', option: 'Optional[Data_EndOfOption]' = None, /,
-                              **kwargs: 'Any') -> 'Schema_EndOfOption':
+    def _make_option_endofopt(self, type: Enum_OptionType, option: Optional[Data_EndOfOption] = None, /,
+                              **kwargs: Any) -> Schema_EndOfOption:
         """Make PCAP-NG ``opt_endofopt`` option.
 
         Args:
@@ -4693,9 +4695,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             length=0,
         )
 
-    def _make_option_comment(self, type: 'Enum_OptionType', option: 'Optional[Data_CommentOption]' = None, /, *,
-                             comment: 'str' = '',
-                             **kwargs: 'Any') -> 'Schema_CommentOption':
+    def _make_option_comment(self, type: Enum_OptionType, option: Optional[Data_CommentOption] = None, /, *,
+                             comment: str = '',
+                             **kwargs: Any) -> Schema_CommentOption:
         """Make PCAP-NG ``opt_comment`` option.
 
         Args:
@@ -4722,10 +4724,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             comment=comment,
         )
 
-    def _make_option_custom(self, type: 'Enum_OptionType', option: 'Optional[Data_CustomOption]' = None, /, *,
-                            pen: 'int' = 0xFFFFFFFF,
-                            data: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_CustomOption':
+    def _make_option_custom(self, type: Enum_OptionType, option: Optional[Data_CustomOption] = None, /, *,
+                            pen: int = 0xFFFFFFFF,
+                            data: bytes = b'',
+                            **kwargs: Any) -> Schema_CustomOption:
         """Make PCAP-NG ``opt_custom`` option.
 
         Args:
@@ -4755,9 +4757,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=data
         )
 
-    def _make_option_if_name(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_NameOption]' = None, /, *,
-                             name: 'str' = '',
-                             **kwargs: 'Any') -> 'Schema_IF_NameOption':
+    def _make_option_if_name(self, type: Enum_OptionType, option: Optional[Data_IF_NameOption] = None, /, *,
+                             name: str = '',
+                             **kwargs: Any) -> Schema_IF_NameOption:
         """Make PCAP-NG ``if_name`` option.
 
         Args:
@@ -4789,9 +4791,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             name=name,
         )
 
-    def _make_option_if_description(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_DescriptionOption]' = None, /, *,
-                                    description: 'str' = '',
-                                    **kwargs: 'Any') -> 'Schema_IF_DescriptionOption':
+    def _make_option_if_description(self, type: Enum_OptionType, option: Optional[Data_IF_DescriptionOption] = None, /, *,
+                                    description: str = '',
+                                    **kwargs: Any) -> Schema_IF_DescriptionOption:
         """Make PCAP-NG ``if_description`` option.
 
         Args:
@@ -4823,9 +4825,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             description=description,
         )
 
-    def _make_option_if_ipv4(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_IPv4AddrOption]' = None, /, *,
-                             interface: 'IPv4Interface | str' = '192.168.1.1/255.255.255.0',
-                             **kwargs: 'Any') -> 'Schema_IF_IPv4AddrOption':
+    def _make_option_if_ipv4(self, type: Enum_OptionType, option: Optional[Data_IF_IPv4AddrOption] = None, /, *,
+                             interface: IPv4Interface | str = '192.168.1.1/255.255.255.0',
+                             **kwargs: Any) -> Schema_IF_IPv4AddrOption:
         """Make PCAP-NG ``if_IPv4addr`` option.
 
         Args:
@@ -4856,9 +4858,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=interface,
         )
 
-    def _make_option_if_ipv6(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_IPv6AddrOption]' = None, /, *,
-                             interface: 'IPv6Interface | str' = '2001:0db8:85a3:08d3:1319:8a2e:0370:7344/64',
-                             **kwargs: 'Any') -> 'Schema_IF_IPv6AddrOption':
+    def _make_option_if_ipv6(self, type: Enum_OptionType, option: Optional[Data_IF_IPv6AddrOption] = None, /, *,
+                             interface: IPv6Interface | str = '2001:0db8:85a3:08d3:1319:8a2e:0370:7344/64',
+                             **kwargs: Any) -> Schema_IF_IPv6AddrOption:
         """Make PCAP-NG ``if_IPv6addr`` option.
 
         Args:
@@ -4889,9 +4891,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=interface,
         )
 
-    def _make_option_if_mac(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_MACAddrOption]' = None, /, *,
-                            interface: 'str | bytes | bytearray' = '00:01:02:03:04:05',
-                            **kwargs: 'Any') -> 'Schema_IF_MACAddrOption':
+    def _make_option_if_mac(self, type: Enum_OptionType, option: Optional[Data_IF_MACAddrOption] = None, /, *,
+                            interface: str | bytes | bytearray = '00:01:02:03:04:05',
+                            **kwargs: Any) -> Schema_IF_MACAddrOption:
         """Make PCAP-NG ``if_MACaddr`` option.
 
         Args:
@@ -4923,9 +4925,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=self._make_mac_addr(interface),
         )
 
-    def _make_option_if_eui(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_EUIAddrOption]' = None, /, *,
-                            interface: 'str | bytes | bytearray' = '02:34:56:FF:FE:78:9A:BC',
-                            **kwargs: 'Any') -> 'Schema_IF_EUIAddrOption':
+    def _make_option_if_eui(self, type: Enum_OptionType, option: Optional[Data_IF_EUIAddrOption] = None, /, *,
+                            interface: str | bytes | bytearray = '02:34:56:FF:FE:78:9A:BC',
+                            **kwargs: Any) -> Schema_IF_EUIAddrOption:
         """Make PCAP-NG ``if_EUIaddr`` option.
 
         Args:
@@ -4957,9 +4959,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface=self._make_mac_addr(interface, size=8, name='EUI address'),
         )
 
-    def _make_option_if_speed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_SpeedOption]' = None, /, *,
-                              speed: 'int' = 100000000,
-                              **kwargs: 'Any') -> 'Schema_IF_SpeedOption':
+    def _make_option_if_speed(self, type: Enum_OptionType, option: Optional[Data_IF_SpeedOption] = None, /, *,
+                              speed: int = 100000000,
+                              **kwargs: Any) -> Schema_IF_SpeedOption:
         """Make PCAP-NG ``if_speed`` option.
 
         Args:
@@ -4991,9 +4993,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             speed=speed,
         )
 
-    def _make_option_if_tsresol(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TSResolOption]' = None, /, *,
-                                resolution: 'int' = DEFAULT_RESOLUTION,
-                                **kwargs: 'Any') -> 'Schema_IF_TSResolOption':
+    def _make_option_if_tsresol(self, type: Enum_OptionType, option: Optional[Data_IF_TSResolOption] = None, /, *,
+                                resolution: int = DEFAULT_RESOLUTION,
+                                **kwargs: Any) -> Schema_IF_TSResolOption:
         """Make PCAP-NG ``if_tsresol`` option.
 
         Args:
@@ -5042,9 +5044,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @keyword_aliases({'timezone': 'tzone'})
-    def _make_option_if_tzone(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TZoneOption]' = None, /, *,
-                              tzone: 'timezone | timedelta | int' = 0,
-                              **kwargs: 'Any') -> 'Schema_IF_TZoneOption':
+    def _make_option_if_tzone(self, type: Enum_OptionType, option: Optional[Data_IF_TZoneOption] = None, /, *,
+                              tzone: timezone | timedelta | int = 0,
+                              **kwargs: Any) -> Schema_IF_TZoneOption:
         """Make PCAP-NG ``if_tzone`` option.
 
         Args:
@@ -5105,10 +5107,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @keyword_aliases({'code': 'filter'})
-    def _make_option_if_filter(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_FilterOption]' = None, /, *,
-                               filter: 'Enum_FilterType | int' = Enum_FilterType(0),
-                               expression: 'bytes | str' = b'',
-                               **kwargs: 'Any') -> 'Schema_IF_FilterOption':
+    def _make_option_if_filter(self, type: Enum_OptionType, option: Optional[Data_IF_FilterOption] = None, /, *,
+                               filter: Enum_FilterType | int = Enum_FilterType(0),
+                               expression: bytes | str = b'',
+                               **kwargs: Any) -> Schema_IF_FilterOption:
         """Make PCAP-NG ``if_filter`` option.
 
         Args:
@@ -5155,9 +5157,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             filter=expr_val,
         )
 
-    def _make_option_if_os(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_OSOption]' = None, /, *,
-                           os: 'str' = platform.platform(),
-                           **kwargs: 'Any') -> 'Schema_IF_OSOption':
+    def _make_option_if_os(self, type: Enum_OptionType, option: Optional[Data_IF_OSOption] = None, /, *,
+                           os: str = platform.platform(),
+                           **kwargs: Any) -> Schema_IF_OSOption:
         """Make PCAP-NG ``if_os`` option.
 
         Args:
@@ -5189,9 +5191,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             os=os,
         )
 
-    def _make_option_if_fcslen(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_FCSLenOption]' = None, /, *,
-                               fcs_length: 'int' = 4,
-                               **kwargs: 'Any') -> 'Schema_IF_FCSLenOption':
+    def _make_option_if_fcslen(self, type: Enum_OptionType, option: Optional[Data_IF_FCSLenOption] = None, /, *,
+                               fcs_length: int = 4,
+                               **kwargs: Any) -> Schema_IF_FCSLenOption:
         """Make PCAP-NG ``if_fcslen`` option.
 
         Args:
@@ -5223,9 +5225,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             fcslen=fcs_length,
         )
 
-    def _make_option_if_tsoffset(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TSOffsetOption]' = None, /, *,
-                                 offset: 'int' = 0,
-                                 **kwargs: 'Any') -> 'Schema_IF_TSOffsetOption':
+    def _make_option_if_tsoffset(self, type: Enum_OptionType, option: Optional[Data_IF_TSOffsetOption] = None, /, *,
+                                 offset: int = 0,
+                                 **kwargs: Any) -> Schema_IF_TSOffsetOption:
         """Make PCAP-NG ``if_tsoffset`` option.
 
         Args:
@@ -5270,9 +5272,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             tsoffset=offset,
         )
 
-    def _make_option_if_hardware(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_HardwareOption]' = None, /, *,
-                                 hardware: 'str' = platform.processor(),
-                                 **kwargs: 'Any') -> 'Schema_IF_HardwareOption':
+    def _make_option_if_hardware(self, type: Enum_OptionType, option: Optional[Data_IF_HardwareOption] = None, /, *,
+                                 hardware: str = platform.processor(),
+                                 **kwargs: Any) -> Schema_IF_HardwareOption:
         """Make PCAP-NG ``if_hardware`` option.
 
         Args:
@@ -5304,9 +5306,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             hardware=hardware,
         )
 
-    def _make_option_if_txspeed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_TxSpeedOption]' = None, /, *,
-                                speed: 'int' = 100000000,
-                                **kwargs: 'Any') -> 'Schema_IF_TxSpeedOption':
+    def _make_option_if_txspeed(self, type: Enum_OptionType, option: Optional[Data_IF_TxSpeedOption] = None, /, *,
+                                speed: int = 100000000,
+                                **kwargs: Any) -> Schema_IF_TxSpeedOption:
         """Make PCAP-NG ``if_txspeed`` option.
 
         Args:
@@ -5338,9 +5340,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             tx_speed=speed,
         )
 
-    def _make_option_if_rxspeed(self, type: 'Enum_OptionType', option: 'Optional[Data_IF_RxSpeedOption]' = None, /, *,
-                                speed: 'int' = 100000000,
-                                **kwargs: 'Any') -> 'Schema_IF_RxSpeedOption':
+    def _make_option_if_rxspeed(self, type: Enum_OptionType, option: Optional[Data_IF_RxSpeedOption] = None, /, *,
+                                speed: int = 100000000,
+                                **kwargs: Any) -> Schema_IF_RxSpeedOption:
         """Make PCAP-NG ``if_rxspeed`` option.
 
         Args:
@@ -5372,23 +5374,23 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             rx_speed=speed,
         )
 
-    def _make_option_epb_flags(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_FlagsOption]' = None, /, *,
-                               direction: 'PacketDirection | int' = PacketDirection.UNKNOWN,
-                               reception: 'PacketReception | int' = PacketReception.UNKNOWN,
-                               fcs_len: 'int' = 0,
-                               checksum_not_ready: 'bool' = False,
-                               checksum_valid: 'bool' = False,
-                               tcp_segmentation_offloaded: 'bool' = False,
-                               reserved: 'int' = 0,
-                               crc_error: 'bool' = False,
-                               too_long: 'bool' = False,
-                               too_short: 'bool' = False,
-                               gap_error: 'bool' = False,
-                               unaligned_error: 'bool' = False,
-                               delimiter_error: 'bool' = False,
-                               preamble_error: 'bool' = False,
-                               symbol_error: 'bool' = False,
-                               **kwargs: 'Any') -> 'Schema_EPB_FlagsOption':
+    def _make_option_epb_flags(self, type: Enum_OptionType, option: Optional[Data_EPB_FlagsOption] = None, /, *,
+                               direction: PacketDirection | int = PacketDirection.UNKNOWN,
+                               reception: PacketReception | int = PacketReception.UNKNOWN,
+                               fcs_len: int = 0,
+                               checksum_not_ready: bool = False,
+                               checksum_valid: bool = False,
+                               tcp_segmentation_offloaded: bool = False,
+                               reserved: int = 0,
+                               crc_error: bool = False,
+                               too_long: bool = False,
+                               too_short: bool = False,
+                               gap_error: bool = False,
+                               unaligned_error: bool = False,
+                               delimiter_error: bool = False,
+                               preamble_error: bool = False,
+                               symbol_error: bool = False,
+                               **kwargs: Any) -> Schema_EPB_FlagsOption:
         """Make PCAP-NG ``epb_flags`` option.
 
         Args:
@@ -5474,10 +5476,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             },
         )
 
-    def _make_option_epb_hash(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_HashOption]' = None, /, *,
-                              algorithm: 'Enum_HashAlgorithm | int' = Enum_HashAlgorithm.two_s_complement,
-                              hash: 'bytes' = b'',
-                              **kwargs: 'Any') -> 'Schema_EPB_HashOption':
+    def _make_option_epb_hash(self, type: Enum_OptionType, option: Optional[Data_EPB_HashOption] = None, /, *,
+                              algorithm: Enum_HashAlgorithm | int = Enum_HashAlgorithm.two_s_complement,
+                              hash: bytes = b'',
+                              **kwargs: Any) -> Schema_EPB_HashOption:
         """Make PCAP-NG ``epb_hash`` option.
 
         Args:
@@ -5518,9 +5520,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=hash,
         )
 
-    def _make_option_epb_dropcount(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_DropCountOption]' = None, /, *,
-                                   drop_count: 'int' = 0,
-                                   **kwargs: 'Any') -> 'Schema_EPB_DropCountOption':
+    def _make_option_epb_dropcount(self, type: Enum_OptionType, option: Optional[Data_EPB_DropCountOption] = None, /, *,
+                                   drop_count: int = 0,
+                                   **kwargs: Any) -> Schema_EPB_DropCountOption:
         """Make PCAP-NG ``epb_dropcount`` option.
 
         Args:
@@ -5552,10 +5554,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             drop_count=drop_count,
         )
 
-    def _make_option_epb_packetid(self, type: 'Enum_OptionType',
-                                  option: 'Optional[Data_EPB_PacketIDOption]' = None, /, *,
-                                  packet_id: 'int' = 0,
-                                  **kwargs: 'Any') -> 'Schema_EPB_PacketIDOption':
+    def _make_option_epb_packetid(self, type: Enum_OptionType,
+                                  option: Optional[Data_EPB_PacketIDOption] = None, /, *,
+                                  packet_id: int = 0,
+                                  **kwargs: Any) -> Schema_EPB_PacketIDOption:
         """Make PCAP-NG ``epb_packetid`` option.
 
         Args:
@@ -5587,9 +5589,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packet_id=packet_id,
         )
 
-    def _make_option_epb_queue(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_QueueOption]' = None, /, *,
-                               queue_id: 'int' = 0,
-                               **kwargs: 'Any') -> 'Schema_EPB_QueueOption':
+    def _make_option_epb_queue(self, type: Enum_OptionType, option: Optional[Data_EPB_QueueOption] = None, /, *,
+                               queue_id: int = 0,
+                               **kwargs: Any) -> Schema_EPB_QueueOption:
         """Make PCAP-NG ``epb_queue`` option.
 
         Args:
@@ -5621,10 +5623,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             queue_id=queue_id,
         )
 
-    def _make_option_epb_verdict(self, type: 'Enum_OptionType', option: 'Optional[Data_EPB_VerdictOption]' = None, /, *,
-                                 verdict: 'Enum_VerdictType | int' = Enum_VerdictType.Hardware,
-                                 value: 'bytes' = b'',
-                                 **kwargs: 'Any') -> 'Schema_EPB_VerdictOption':
+    def _make_option_epb_verdict(self, type: Enum_OptionType, option: Optional[Data_EPB_VerdictOption] = None, /, *,
+                                 verdict: Enum_VerdictType | int = Enum_VerdictType.Hardware,
+                                 value: bytes = b'',
+                                 **kwargs: Any) -> Schema_EPB_VerdictOption:
         """Make PCAP-NG ``epb_verdict`` option.
 
         Args:
@@ -5667,9 +5669,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             value=value,
         )
 
-    def _make_option_ns_dnsname(self, type: 'Enum_OptionType', option: 'Optional[Data_NS_DNSNameOption]' = None, /, *,
-                                name: 'str' = '',
-                                **kwargs: 'Any') -> 'Schema_NS_DNSNameOption':
+    def _make_option_ns_dnsname(self, type: Enum_OptionType, option: Optional[Data_NS_DNSNameOption] = None, /, *,
+                                name: str = '',
+                                **kwargs: Any) -> Schema_NS_DNSNameOption:
         """Make PCAP-NG ``ns_dnsname`` option.
 
         Args:
@@ -5701,10 +5703,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             name=name,
         )
 
-    def _make_option_ns_dnsipv4(self, type: 'Enum_OptionType',
-                                option: 'Optional[Data_NS_DNSIP4AddrOption]' = None, /, *,
-                                ip: 'str | bytes | IPv4Address | int' = '8.8.8.8',
-                                **kwargs: 'Any') -> 'Schema_NS_DNSIP4AddrOption':
+    def _make_option_ns_dnsipv4(self, type: Enum_OptionType,
+                                option: Optional[Data_NS_DNSIP4AddrOption] = None, /, *,
+                                ip: str | bytes | IPv4Address | int = '8.8.8.8',
+                                **kwargs: Any) -> Schema_NS_DNSIP4AddrOption:
         """Make PCAP-NG ``ns_dnsIP4addr`` option.
 
         Args:
@@ -5736,10 +5738,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             ip=ip,
         )
 
-    def _make_option_ns_dnsipv6(self, type: 'Enum_OptionType',
-                                option: 'Optional[Data_NS_DNSIP6AddrOption]' = None, /, *,
-                                ip: 'str | bytes | IPv6Address | int' = '2001:4860:4860::8888',
-                                **kwargs: 'Any') -> 'Schema_NS_DNSIP6AddrOption':
+    def _make_option_ns_dnsipv6(self, type: Enum_OptionType,
+                                option: Optional[Data_NS_DNSIP6AddrOption] = None, /, *,
+                                ip: str | bytes | IPv6Address | int = '2001:4860:4860::8888',
+                                **kwargs: Any) -> Schema_NS_DNSIP6AddrOption:
         """Make PCAP-NG ``ns_dnsIP6addr`` option.
 
         Args:
@@ -5772,9 +5774,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @keyword_aliases({'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
-    def _make_option_isb_starttime(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_StartTimeOption]' = None, /, *,
-                                   timestamp: 'Optional[int | float | dt_type | Decimal]' = None,
-                                   **kwargs: 'Any') -> 'Schema_ISB_StartTimeOption':
+    def _make_option_isb_starttime(self, type: Enum_OptionType, option: Optional[Data_ISB_StartTimeOption] = None, /, *,
+                                   timestamp: Optional[int | float | dt_type | Decimal] = None,
+                                   **kwargs: Any) -> Schema_ISB_StartTimeOption:
         """Make PCAP-NG ``isb_starttime`` option.
 
         Args:
@@ -5814,9 +5816,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @keyword_aliases({'timestamp_epoch': 'timestamp'}, overrides=('timestamp_epoch',))
-    def _make_option_isb_endtime(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_EndTimeOption]' = None, /, *,
-                                 timestamp: 'Optional[int | float | dt_type | Decimal]' = None,
-                                 **kwargs: 'Any') -> 'Schema_ISB_EndTimeOption':
+    def _make_option_isb_endtime(self, type: Enum_OptionType, option: Optional[Data_ISB_EndTimeOption] = None, /, *,
+                                 timestamp: Optional[int | float | dt_type | Decimal] = None,
+                                 **kwargs: Any) -> Schema_ISB_EndTimeOption:
         """Make PCAP-NG ``isb_endtime`` option.
 
         Args:
@@ -5855,9 +5857,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             timestamp_low=ts_low,
         )
 
-    def _make_option_isb_ifrecv(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_IFRecvOption]' = None, /, *,
-                                packets: 'int' = 0,
-                                **kwargs: 'Any') -> 'Schema_ISB_IFRecvOption':
+    def _make_option_isb_ifrecv(self, type: Enum_OptionType, option: Optional[Data_ISB_IFRecvOption] = None, /, *,
+                                packets: int = 0,
+                                **kwargs: Any) -> Schema_ISB_IFRecvOption:
         """Make PCAP-NG ``isb_ifrecv`` option.
 
         Args:
@@ -5889,9 +5891,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_ifdrop(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_IFDropOption]' = None, /, *,
-                                packets: 'int' = 0,
-                                **kwargs: 'Any') -> 'Schema_ISB_IFDropOption':
+    def _make_option_isb_ifdrop(self, type: Enum_OptionType, option: Optional[Data_ISB_IFDropOption] = None, /, *,
+                                packets: int = 0,
+                                **kwargs: Any) -> Schema_ISB_IFDropOption:
         """Make PCAP-NG ``isb_ifdrop`` option.
 
         Args:
@@ -5923,9 +5925,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_filteraccept(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_FilterAcceptOption]' = None, /, *,
-                                      packets: 'int' = 0,
-                                      **kwargs: 'Any') -> 'Schema_ISB_FilterAcceptOption':
+    def _make_option_isb_filteraccept(self, type: Enum_OptionType, option: Optional[Data_ISB_FilterAcceptOption] = None, /, *,
+                                      packets: int = 0,
+                                      **kwargs: Any) -> Schema_ISB_FilterAcceptOption:
         """Make PCAP-NG ``isb_filteraccept`` option.
 
         Args:
@@ -5957,9 +5959,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_osdrop(self, type: 'Enum_OptionType', option: 'Optional[Data_ISB_OSDropOption]' = None, /, *,
-                                packets: 'int' = 0,
-                                **kwargs: 'Any') -> 'Schema_ISB_OSDropOption':
+    def _make_option_isb_osdrop(self, type: Enum_OptionType, option: Optional[Data_ISB_OSDropOption] = None, /, *,
+                                packets: int = 0,
+                                **kwargs: Any) -> Schema_ISB_OSDropOption:
         """Make PCAP-NG ``isb_osdrop`` option.
 
         Args:
@@ -5991,10 +5993,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_isb_usrdeliv(self, type: 'Enum_OptionType',
-                                  option: 'Optional[Data_ISB_UsrDelivOption]' = None, /, *,
-                                  packets: 'int' = 0,
-                                  **kwargs: 'Any') -> 'Schema_ISB_UsrDelivOption':
+    def _make_option_isb_usrdeliv(self, type: Enum_OptionType,
+                                  option: Optional[Data_ISB_UsrDelivOption] = None, /, *,
+                                  packets: int = 0,
+                                  **kwargs: Any) -> Schema_ISB_UsrDelivOption:
         """Make PCAP-NG ``isb_usrdeliv`` option.
 
         Args:
@@ -6026,23 +6028,23 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             packets=packets,
         )
 
-    def _make_option_pack_flags(self, type: 'Enum_OptionType', option: 'Optional[Data_PACK_FlagsOption]' = None, /, *,
-                                direction: 'PacketDirection | int' = PacketDirection.UNKNOWN,
-                                reception: 'PacketReception | int' = PacketReception.UNKNOWN,
-                                fcs_len: 'int' = 0,
-                                checksum_not_ready: 'bool' = False,
-                                checksum_valid: 'bool' = False,
-                                tcp_segmentation_offloaded: 'bool' = False,
-                                reserved: 'int' = 0,
-                                crc_error: 'bool' = False,
-                                too_long: 'bool' = False,
-                                too_short: 'bool' = False,
-                                gap_error: 'bool' = False,
-                                unaligned_error: 'bool' = False,
-                                delimiter_error: 'bool' = False,
-                                preamble_error: 'bool' = False,
-                                symbol_error: 'bool' = False,
-                                **kwargs: 'Any') -> 'Schema_PACK_FlagsOption':
+    def _make_option_pack_flags(self, type: Enum_OptionType, option: Optional[Data_PACK_FlagsOption] = None, /, *,
+                                direction: PacketDirection | int = PacketDirection.UNKNOWN,
+                                reception: PacketReception | int = PacketReception.UNKNOWN,
+                                fcs_len: int = 0,
+                                checksum_not_ready: bool = False,
+                                checksum_valid: bool = False,
+                                tcp_segmentation_offloaded: bool = False,
+                                reserved: int = 0,
+                                crc_error: bool = False,
+                                too_long: bool = False,
+                                too_short: bool = False,
+                                gap_error: bool = False,
+                                unaligned_error: bool = False,
+                                delimiter_error: bool = False,
+                                preamble_error: bool = False,
+                                symbol_error: bool = False,
+                                **kwargs: Any) -> Schema_PACK_FlagsOption:
         """Make PCAP-NG ``pack_flags`` option.
 
         Args:
@@ -6128,10 +6130,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             },
         )
 
-    def _make_option_pack_hash(self, type: 'Enum_OptionType', option: 'Optional[Data_PACK_HashOption]' = None, /, *,
-                               algorithm: 'Enum_HashAlgorithm | int' = Enum_HashAlgorithm.two_s_complement,
-                               hash: 'bytes' = b'',
-                               **kwargs: 'Any') -> 'Schema_PACK_HashOption':
+    def _make_option_pack_hash(self, type: Enum_OptionType, option: Optional[Data_PACK_HashOption] = None, /, *,
+                               algorithm: Enum_HashAlgorithm | int = Enum_HashAlgorithm.two_s_complement,
+                               hash: bytes = b'',
+                               **kwargs: Any) -> Schema_PACK_HashOption:
         """Make PCAP-NG ``pack_hash`` option.
 
         Args:
@@ -6172,9 +6174,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=hash,
         )
 
-    def _make_record_unknown(self, type: 'Enum_RecordType', record: 'Optional[Data_UnknownRecord]' = None, /, *,
-                             data: 'bytes' = b'',
-                             **kwargs: 'Any') -> 'Schema_UnknownRecord':
+    def _make_record_unknown(self, type: Enum_RecordType, record: Optional[Data_UnknownRecord] = None, /, *,
+                             data: bytes = b'',
+                             **kwargs: Any) -> Schema_UnknownRecord:
         """Make PCAP-NG unknown name resolution record.
 
         Args:
@@ -6201,8 +6203,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=data,
         )
 
-    def _make_record_end(self, type: 'Enum_RecordType', record: 'Optional[Data_EndRecord]' = None, /,
-                         **kwargs: 'Any') -> 'Schema_EndRecord':
+    def _make_record_end(self, type: Enum_RecordType, record: Optional[Data_EndRecord] = None, /,
+                         **kwargs: Any) -> Schema_EndRecord:
         """Make PCAP-NG ``nrb_record_end`` name resolution record.
 
         Args:
@@ -6225,11 +6227,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @keyword_aliases({'records': 'names'})
-    def _make_record_ipv4(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv4Record]' = None, /, *,
-                          ip: 'IPv4Address | str | bytes | int' = '127.0.0.1',
-                          names: 'Optional[list[str]]' = None,
-                          unterminated: 'bool' = False,
-                          **kwargs: 'Any') -> 'Schema_IPv4Record':
+    def _make_record_ipv4(self, type: Enum_RecordType, record: Optional[Data_IPv4Record] = None, /, *,
+                          ip: IPv4Address | str | bytes | int = '127.0.0.1',
+                          names: Optional[list[str]] = None,
+                          unterminated: bool = False,
+                          **kwargs: Any) -> Schema_IPv4Record:
         """Make PCAP-NG ``nrb_record_ipv4`` name resolution record.
 
         Args:
@@ -6275,11 +6277,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         )
 
     @keyword_aliases({'records': 'names'})
-    def _make_record_ipv6(self, type: 'Enum_RecordType', record: 'Optional[Data_IPv6Record]' = None, /, *,
-                          ip: 'IPv6Address | str | bytes | int' = '::1',
-                          names: 'Optional[list[str]]' = None,
-                          unterminated: 'bool' = False,
-                          **kwargs: 'Any') -> 'Schema_IPv6Record':
+    def _make_record_ipv6(self, type: Enum_RecordType, record: Optional[Data_IPv6Record] = None, /, *,
+                          ip: IPv6Address | str | bytes | int = '::1',
+                          names: Optional[list[str]] = None,
+                          unterminated: bool = False,
+                          **kwargs: Any) -> Schema_IPv6Record:
         """Make PCAP-NG ``nrb_record_ipv6`` name resolution record.
 
         Args:
@@ -6324,9 +6326,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             resol=records,
         )
 
-    def _make_secrets_unknown(self, type: 'Enum_SecretsType', secrets: 'Optional[Data_UnknownSecrets]' = None, *,
-                              data: 'bytes' = b'',
-                              **kwargs: 'Any') -> 'Schema_UnknownSecrets':
+    def _make_secrets_unknown(self, type: Enum_SecretsType, secrets: Optional[Data_UnknownSecrets] = None, *,
+                              data: bytes = b'',
+                              **kwargs: Any) -> Schema_UnknownSecrets:
         """Make PCAP-NG unknown secrets.
 
         Args:
@@ -6346,10 +6348,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=data,
         )
 
-    def _make_secrets_tls(self, type: 'Enum_SecretsType', secrets: 'Optional[Data_TLSKeyLog]' = None, *,
-                          entries: 'Optional[Mapping[Enum_TLSKeyLabel, OrderedMultiDict[bytes, bytes]]]' = None,
-                          data: 'Optional[str]' = None,
-                          **kwargs: 'Any') -> 'Schema_TLSKeyLog':
+    def _make_secrets_tls(self, type: Enum_SecretsType, secrets: Optional[Data_TLSKeyLog] = None, *,
+                          entries: Optional[Mapping[Enum_TLSKeyLabel, OrderedMultiDict[bytes, bytes]]] = None,
+                          data: Optional[str] = None,
+                          **kwargs: Any) -> Schema_TLSKeyLog:
         """Make PCAP-NG TLS Key Log secrets.
 
         Args:
@@ -6398,10 +6400,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=''.join(lines),
         )
 
-    def _make_secrets_wireguard(self, type: 'Enum_SecretsType', secrets: 'Optional[Data_WireGuardKeyLog]' = None, *,
-                                entries: 'Optional[OrderedMultiDict[WireGuardKeyLabel, bytes]]' = None,
-                                data: 'Optional[str]' = None,
-                                **kwargs: 'Any') -> 'Schema_WireGuardKeyLog':
+    def _make_secrets_wireguard(self, type: Enum_SecretsType, secrets: Optional[Data_WireGuardKeyLog] = None, *,
+                                entries: Optional[OrderedMultiDict[WireGuardKeyLabel, bytes]] = None,
+                                data: Optional[str] = None,
+                                **kwargs: Any) -> Schema_WireGuardKeyLog:
         """Make PCAP-NG WireGuard secrets.
 
         Args:
@@ -6446,12 +6448,12 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data=''.join(lines),
         )
 
-    def _make_secrets_zigbee_aps(self, type: 'Enum_SecretsType', secrets: 'Optional[Data_ZigBeeAPSKey]' = None, *,
-                                 aps_key: 'bytes' = bytes(16),
-                                 pan_id: 'int' = 0,
-                                 short_address: 'int' = 0,
-                                 data: 'Optional[bytes]' = None,
-                                 **kwargs: 'Any') -> 'Schema_ZigBeeAPSKey':
+    def _make_secrets_zigbee_aps(self, type: Enum_SecretsType, secrets: Optional[Data_ZigBeeAPSKey] = None, *,
+                                 aps_key: bytes = bytes(16),
+                                 pan_id: int = 0,
+                                 short_address: int = 0,
+                                 data: Optional[bytes] = None,
+                                 **kwargs: Any) -> Schema_ZigBeeAPSKey:
         """Make PCAP-NG ZigBee APS Key secrets.
 
         Args:
@@ -6498,11 +6500,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             addr_low=short_address & 0xFFFF,
         )
 
-    def _make_secrets_zigbee_nwk(self, type: 'Enum_SecretsType', secrets: 'Optional[Data_ZigBeeNWKKey]' = None, *,
-                                 nwk_key: 'bytes' = bytes(16),
-                                 pan_id: 'int' = 0,
-                                 data: 'Optional[bytes]' = None,
-                                 **kwargs: 'Any') -> 'Schema_ZigBeeNWKKey':
+    def _make_secrets_zigbee_nwk(self, type: Enum_SecretsType, secrets: Optional[Data_ZigBeeNWKKey] = None, *,
+                                 nwk_key: bytes = bytes(16),
+                                 pan_id: int = 0,
+                                 data: Optional[bytes] = None,
+                                 **kwargs: Any) -> Schema_ZigBeeNWKKey:
         """Make PCAP-NG ZigBee NWK Key secrets.
 
         Args:
@@ -6549,7 +6551,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             panid=pan_id,
         )
 
-    def _check_block_floor(self, length: 'Optional[int]') -> 'None':
+    def _check_block_floor(self, length: Optional[int]) -> None:
         """Reject a tail too short to hold any block at all.
 
         Args:
@@ -6611,7 +6613,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise StreamEOFError(f'PCAP-NG: block truncated: {length} octet(s) left, '
                                  f'fewer than the {GENERIC_BLOCK_MINIMUM} a block needs', quiet=True)
 
-    def _read_block_unaligned(self, packet: 'dict[str, Any]') -> 'Optional[tuple[bytes, int]]':
+    def _read_block_unaligned(self, packet: dict[str, Any]) -> Optional[tuple[bytes, int]]:
         """Take the octets of a block off 32 bits, padded to the next multiple of 4 for its fields.
 
         Args:
@@ -6677,7 +6679,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         octets = octets[:4] + padded.to_bytes(4, order) + body + (trailer & 0xFFFF_FFFF).to_bytes(4, order)
         return octets, declared
 
-    def _check_flags_reserved(self, reserved: 'int', name: 'str') -> 'None':
+    def _check_flags_reserved(self, reserved: int, name: str) -> None:
         """Report an ``epb_flags`` or ``pack_flags`` word whose reserved bits are set.
 
         Args:
@@ -6704,8 +6706,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             report(f'PCAP-NG: [{name}] reserved bits 12-15 are not zero: {reserved & 0xF:#x}',
                    verdict=engine_verdict(MIMIC_RULES.flags_reserved))
 
-    def _check_record_names(self, schema: 'Schema_IPv4Record | Schema_IPv6Record',
-                            record: 'Data_IPv4Record | Data_IPv6Record') -> 'None':
+    def _check_record_names(self, schema: Schema_IPv4Record | Schema_IPv6Record,
+                            record: Data_IPv4Record | Data_IPv6Record) -> None:
         """Report name resolution data that holds no name, or ends without a terminator.
 
         Args:
@@ -6744,7 +6746,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             report(f'PCAP-NG: [{schema.type.name}] name resolution data holds no name',
                    verdict=engine_verdict(MIMIC_RULES.record_empty))
 
-    def _check_option_once(self, code: 'Enum_OptionType', name: 'str', *, made: 'bool' = False) -> 'None':
+    def _check_option_once(self, code: Enum_OptionType, name: str, *, made: bool = False) -> None:
         """Report an option the block already holds, of those it may hold once.
 
         Args:
@@ -6773,7 +6775,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             report(f'PCAP-NG: [{name}] option must be only one, not {self._opt[code] + 1}',
                    verdict=engine_verdict(MIMIC_RULES.option_once))
 
-    def _get_payload(self) -> 'bytes':
+    def _get_payload(self) -> bytes:
         """Get payload of :attr:`self.__header__ <pcapkit.protocols.protocol.Protocol.__header__>`.
 
         Returns:
@@ -6792,7 +6794,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return self.__header__.block.get_payload()
 
     @staticmethod
-    def _get_payload_name(block: 'Schema_BlockType | bytes') -> 'Optional[str]':
+    def _get_payload_name(block: Schema_BlockType | bytes) -> Optional[str]:
         """Get the name of the field carrying a block's captured packet octets.
 
         Args:
@@ -6812,7 +6814,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return name
 
     @staticmethod
-    def _get_local_timezone() -> 'timezone':
+    def _get_local_timezone() -> timezone:
         """Get local timezone.
 
         Warning:
@@ -6835,7 +6837,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return datetime.timezone.utc
         return cast('timezone', tzinfo)
 
-    def _get_interface(self, interface_id: 'int') -> 'Data_InterfaceDescriptionBlock':
+    def _get_interface(self, interface_id: int) -> Data_InterfaceDescriptionBlock:
         """Interface description that ``interface_id`` names.
 
         Args:
@@ -6862,7 +6864,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise FormatError(f'PCAP-NG: [{tag}] invalid interface ID: {interface_id}')
         return interfaces[interface_id]
 
-    def _get_resolution(self, interface_id: 'int' = 0) -> 'int':
+    def _get_resolution(self, interface_id: int = 0) -> int:
         """Timestamp resolution of the current block, in units per second.
 
         Args:
@@ -6884,7 +6886,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return DEFAULT_RESOLUTION
         return tsresol.resolution
 
-    def _get_offset(self, interface_id: 'int' = 0) -> 'int':
+    def _get_offset(self, interface_id: int = 0) -> int:
         """Timestamp offset of the current block, in seconds.
 
         Args:
@@ -6906,7 +6908,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return 0
         return tsoffset.offset
 
-    def _get_timezone(self, interface_id: 'int' = 0) -> 'timezone':
+    def _get_timezone(self, interface_id: int = 0) -> timezone:
         """Timezone of the current block.
 
         Args:
@@ -6932,7 +6934,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return datetime.timezone.utc
         return tzone.timezone
 
-    def _get_linktype(self, interface_id: 'int' = 0) -> 'Enum_LinkType':
+    def _get_linktype(self, interface_id: int = 0) -> Enum_LinkType:
         """Data link layer protocol type.
 
         Args:
@@ -6950,8 +6952,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise UnsupportedCall(f"'{self.__class__.__name__}' object has no attribute '_get_linktype'")
         return self._get_interface(interface_id).linktype
 
-    def _read_timestamp(self, timestamp_high: 'int', timestamp_low: 'int', *,
-                        interface_id: 'int' = 0) -> 'tuple[dt_type, Decimal]':
+    def _read_timestamp(self, timestamp_high: int, timestamp_low: int, *,
+                        interface_id: int = 0) -> tuple[dt_type, Decimal]:
         """Read timestamp.
 
         Args:
@@ -6989,7 +6991,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return (ts_datetime, timestamp_epoch)
 
     @staticmethod
-    def _block_area(block: 'Data_PCAPNG', name: 'str') -> 'Any':
+    def _block_area(block: Data_PCAPNG, name: str) -> Any:
         """Option or record area of a parsed block, for its ``make``.
 
         Args:
@@ -7004,9 +7006,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return getattr(block, f'{name}_raw', getattr(block, name))
 
     @staticmethod
-    def _read_padding(schema: 'Schema', data: 'Any', name: 'str' = 'padding',
-                      key: 'Optional[str]' = None, *, nonzero: 'bool' = True,
-                      where: 'Optional[str]' = None) -> 'None':
+    def _read_padding(schema: Schema, data: Any, name: str = 'padding',
+                      key: Optional[str] = None, *, nonzero: bool = True,
+                      where: Optional[str] = None) -> None:
         """Keep a padding field of a parsed schema on its data model.
 
         Args:
@@ -7046,8 +7048,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                        verdict=engine_verdict(MIMIC_RULES.padding))
 
     @staticmethod
-    def _make_padding(schema: '_S', source: 'Any', name: 'str' = 'padding',
-                      key: 'Optional[str]' = None) -> '_S':
+    def _make_padding(schema: _S, source: Any, name: str = 'padding',
+                      key: Optional[str] = None) -> _S:
         """Write the padding octets :meth:`_read_padding` kept back onto a schema.
 
         Args:
@@ -7067,7 +7069,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             setattr(schema, name, bytes(padding))
         return schema
 
-    def _make_options_trailer(self, block: 'Optional[Data_PCAPNG]') -> 'int':
+    def _make_options_trailer(self, block: Optional[Data_PCAPNG]) -> int:
         """Count the octets a parsed block held past its ``opt_endofopt``.
 
         Args:
@@ -7095,7 +7097,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         return len(trailer)
 
     @classmethod
-    def _make_packet_data(cls, block: 'Data_PCAPNG') -> 'bytes | ProtocolBase':
+    def _make_packet_data(cls, block: Data_PCAPNG) -> bytes | ProtocolBase:
         """Create the packet data of an EPB, SPB or PB from its data model.
 
         Args:
@@ -7122,8 +7124,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return packet[:block.get('captured_len')]
         return cls._make_payload(block)
 
-    def _make_timestamp(self, timestamp: 'Optional[float | Decimal | dt_type | int]' = None, *,
-                        interface_id: 'int' = 0) -> 'tuple[int, int]':
+    def _make_timestamp(self, timestamp: Optional[float | Decimal | dt_type | int] = None, *,
+                        interface_id: int = 0) -> tuple[int, int]:
         """Make timestamp.
 
         Args:
@@ -7174,8 +7176,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             )
         return (ts_info >> 32) & 0xFFFF_FFFF, ts_info & 0xFFFF_FFFF
 
-    def _make_mac_addr(self, addr: 'str | bytes | bytearray', *, size: 'Optional[int]' = 6,
-                       name: 'str' = 'MAC address', alias: 'Optional[str]' = None) -> 'bytes':
+    def _make_mac_addr(self, addr: str | bytes | bytearray, *, size: Optional[int] = 6,
+                       name: str = 'MAC address', alias: Optional[str] = None) -> bytes:
         """Make a MAC address, or an EUI-64 one with ``size=8``.
 
         Args:
@@ -7198,8 +7200,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         prefix = 'PCAP-NG' if alias is None else alias
         return super()._make_mac_addr(addr, size=size, name=name, alias=prefix)
 
-    def _decode_next_layer(self, dict_: 'Data_PCAPNG', proto: 'Optional[int]' = None,
-                           length: 'Optional[int]' = None, *, packet: 'Optional[dict[str, Any]]' = None) -> 'Data_PCAPNG':  # pylint: disable=arguments-differ
+    def _decode_next_layer(self, dict_: Data_PCAPNG, proto: Optional[int] = None,
+                           length: Optional[int] = None, *, packet: Optional[dict[str, Any]] = None) -> Data_PCAPNG:  # pylint: disable=arguments-differ
         r"""Decode next layer protocol.
 
         Arguments:
@@ -7241,7 +7243,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         self._protos = chain  # pylint: disable=attribute-defined-outside-init
         return dict_
 
-    def _dispatch_linktype(self, proto: 'Optional[int]', length: 'Optional[int]' = None) -> 'Optional[int]':
+    def _dispatch_linktype(self, proto: Optional[int], length: Optional[int] = None) -> Optional[int]:
         """Link type a packet block's data is dispatched under.
 
         Arguments:
@@ -7274,7 +7276,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return Enum_LinkType.IPV6
         return proto
 
-    def _read_pcapng_options(self, options_schema: 'list[Schema_Option]') -> 'Option':
+    def _read_pcapng_options(self, options_schema: list[Schema_Option]) -> Option:
         """Read PCAP-NG options.
 
         Structure of PCAP-NG option:
@@ -7344,7 +7346,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         return options
 
-    def _read_nrb_records(self, records_schema: 'list[Schema_NameResolutionRecord]') -> 'Record':
+    def _read_nrb_records(self, records_schema: list[Schema_NameResolutionRecord]) -> Record:
         """Read PCAP-NG name resolution records.
 
         Args:
@@ -7390,8 +7392,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         return records
 
-    def _make_pcapng_options(self, options: 'Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes] | bytes',  # pylint: disable=line-too-long
-                             namespace: 'str') -> 'tuple[list[Schema_Option | bytes], int]':
+    def _make_pcapng_options(self, options: Option | list[Schema_Option | tuple[Enum_OptionType | int, dict[str, Any]] | bytes] | bytes,  # pylint: disable=line-too-long
+                             namespace: str) -> tuple[list[Schema_Option | bytes], int]:
         """Make options for PCAP-NG.
 
         Args:
@@ -7544,7 +7546,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             options_list.append(closing)
         return options_list, total_length
 
-    def _make_nrb_records(self, records: 'Record | list[Schema_NameResolutionRecord | tuple[Enum_RecordType | int, dict[str, Any]] | bytes] | bytes') -> 'tuple[list[Schema_NameResolutionRecord | bytes], int]':  # pylint: disable=line-too-long
+    def _make_nrb_records(self, records: Record | list[Schema_NameResolutionRecord | tuple[Enum_RecordType | int, dict[str, Any]] | bytes] | bytes) -> tuple[list[Schema_NameResolutionRecord | bytes], int]:  # pylint: disable=line-too-long
         """Make name resolution records for PCAP-NG.
 
         Args:
@@ -7680,7 +7682,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             records_list.append(closing)
         return records_list, total_length
 
-    def _reread_option(self, namespace: 'str', octets: 'bytes') -> 'Optional[Data_Option]':
+    def _reread_option(self, namespace: str, octets: bytes) -> Optional[Data_Option]:
         """Read the octets of one option as a block of ``namespace`` holding them alone reads them.
 
         Args:
@@ -7716,7 +7718,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         options = self._reread_block(block, body + octets).options
         return next((option for _, option in options.items(multi=True)), None)
 
-    def _reread_record(self, octets: 'bytes') -> 'Optional[Data_NameResolutionRecord]':
+    def _reread_record(self, octets: bytes) -> Optional[Data_NameResolutionRecord]:
         """Read the octets of one record as a Name Resolution Block holding them alone reads them.
 
         Args:
@@ -7734,7 +7736,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         records = self._reread_block(block, octets + bytes(4)).records
         return next((record for _, record in records.items(multi=True)), None)
 
-    def _reread_block(self, block: 'Enum_BlockType | int', body: 'bytes') -> 'Any':
+    def _reread_block(self, block: Enum_BlockType | int, body: bytes) -> Any:
         """Read a block of ``block`` around ``body`` as this one's section reads it.
 
         Args:

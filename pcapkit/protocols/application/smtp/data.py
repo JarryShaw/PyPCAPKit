@@ -4,6 +4,7 @@
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -27,7 +28,7 @@ class SMTP(Protocol):
     """Data model for SMTP protocol."""
 
     #: Type.
-    type: 'SMTP_Type'
+    type: SMTP_Type
 
 
 @info_final
@@ -35,19 +36,19 @@ class Command(SMTP):
     """Data model for an SMTP command (:rfc:`5321#section-4.1.1`)."""
 
     #: Type.
-    type: 'Literal[SMTP_Type.COMMAND]'
+    type: Literal[SMTP_Type.COMMAND]
     #: Command verb.
-    cmmd: 'Enum_Command'
+    cmmd: Enum_Command
     #: Argument clause, :obj:`None` if the command carries none.
-    args: 'Optional[str]'
+    args: Optional[str]
     #: Charset to encode :attr:`args` with, :obj:`None` for UTF-8.
-    charset: 'Optional[str]'
+    charset: Optional[str]
     #: Verb as received, in its original case; :attr:`cmmd` is the
     #: case-insensitive lookup of it.
-    raw_cmmd: 'bytes'
+    raw_cmmd: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[SMTP_Type.COMMAND]', cmmd: 'Enum_Command', args: 'Optional[str]', charset: 'Optional[str]', raw_cmmd: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Literal[SMTP_Type.COMMAND], cmmd: Enum_Command, args: Optional[str], charset: Optional[str], raw_cmmd: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -55,20 +56,20 @@ class Reply(SMTP):
     """Data model for an SMTP reply (:rfc:`5321#section-4.2`)."""
 
     #: Type.
-    type: 'Literal[SMTP_Type.REPLY]'
+    type: Literal[SMTP_Type.REPLY]
     #: Reply code, the same on every line.
-    code: 'ReplyCode'
+    code: ReplyCode
     #: Text of each line, in order; the last is :obj:`None` where that line
     #: closes the reply with its code alone, with no SP.
-    text: 'tuple[Optional[str], ...]'
+    text: tuple[Optional[str], ...]
     #: Whether the last line carries a hyphen, so the reply goes on in a later
     #: segment.
-    more: 'bool'
+    more: bool
     #: Charset to encode :attr:`text` with, :obj:`None` for UTF-8.
-    charset: 'Optional[str]'
+    charset: Optional[str]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[SMTP_Type.REPLY]', code: 'ReplyCode', text: 'tuple[Optional[str], ...]', more: 'bool', charset: 'Optional[str]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Literal[SMTP_Type.REPLY], code: ReplyCode, text: tuple[Optional[str], ...], more: bool, charset: Optional[str]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -77,12 +78,12 @@ class MailData(SMTP):
     including the end of mail data indication (:rfc:`5321#section-4.1.1.4`)."""
 
     #: Type.
-    type: 'Literal[SMTP_Type.MAIL_DATA]'
+    type: Literal[SMTP_Type.MAIL_DATA]
     #: Lines as sent, dot-stuffed, without their CRLF or the line ending the
     #: mail data.
-    lines: 'tuple[bytes, ...]'
+    lines: tuple[bytes, ...]
     #: The same lines with the dot-stuffing undone (:rfc:`5321#section-4.5.2`).
-    text: 'tuple[bytes, ...]'
+    text: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[SMTP_Type.MAIL_DATA]', lines: 'tuple[bytes, ...]', text: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Literal[SMTP_Type.MAIL_DATA], lines: tuple[bytes, ...], text: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

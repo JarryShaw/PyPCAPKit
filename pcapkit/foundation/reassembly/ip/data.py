@@ -7,6 +7,7 @@
    (:issue:`2882`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
 _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 
 #: Buffer ID.
-BufferID: 'TypeAlias' = tuple[_AT, _AT, int, 'TransType']
+BufferID: TypeAlias = tuple[_AT, _AT, int, 'TransType']
 
 
 @info_final
@@ -37,29 +38,29 @@ class Packet(Info, Generic[_AT]):
     :term:`IPv6 <reasm.ipv6.packet>` packet representation."""
 
     #: Buffer ID.
-    bufid: 'BufferID'
+    bufid: BufferID
     #: Original packet range number.
-    num: 'int'
+    num: int
     #: Fragment offset.
-    fo: 'int'
+    fo: int
     #: Internet header length.
-    ihl: 'int'
+    ihl: int
     #: More fragments flag.
-    mf: 'bool'
+    mf: bool
     #: Total length, header included.
-    tl: 'int'
+    tl: int
     #: Raw :obj:`bytes` type header.
-    header: 'bytes'
+    header: bytes
     #: Raw :obj:`bytearray` type payload.
-    payload: 'bytearray'
+    payload: bytearray
     #: Capture timestamp of the fragment, in seconds since the Unix epoch. This
     #: is the *capture's* clock, not the host's: it is what drives the :rfc:`1122#section-3.3.2`
     #: and :rfc:`8200#section-4.5` reassembly timeout, since an offline parser
     #: replaying a file has no other notion of time passing.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, bufid: 'tuple[_AT, _AT, int, TransType]', num: 'int', fo: 'int', ihl: 'int', mf: 'bool', tl: 'int', header: 'bytes', payload: 'bytearray', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, bufid: tuple[_AT, _AT, int, TransType], num: int, fo: int, ihl: int, mf: bool, tl: int, header: bytes, payload: bytearray, timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -68,16 +69,16 @@ class DatagramID(Info, Generic[_AT]):
     :term:`IPv6 <reasm.ipv6.datagram>` original packet identifier."""
 
     #: Source address.
-    src: '_AT'
+    src: _AT
     #: Destination address.
-    dst: '_AT'
+    dst: _AT
     #: IP identification.
-    id: 'int'
+    id: int
     #: Payload protocol type.
-    proto: 'TransType'
+    proto: TransType
 
     if TYPE_CHECKING:
-        def __init__(self, src: '_AT', dst: '_AT', id: 'int', proto: 'TransType') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, src: _AT, dst: _AT, id: int, proto: TransType) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -108,15 +109,15 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: <pcapkit.foundation.reassembly.data.Completion.COMPLETE>` is truthy, so
     #: ``if datagram.completed:`` reads as it would for a :obj:`bool`; equality
     #: against :obj:`True` or :obj:`False` does not hold.
-    completed: 'Completion'
+    completed: Completion
     #: Original packet identifier.
-    id: 'DatagramID[_AT]'
+    id: DatagramID[_AT]
     #: Packet numbers.
-    index: 'tuple[int, ...]'
+    index: tuple[int, ...]
     #: Initial IP header.
-    header: 'bytes'
+    header: bytes
     #: Reassembled IP payload.
-    payload: 'bytes | tuple[bytes, ...]'
+    payload: bytes | tuple[bytes, ...]
     #: Parsed IP payload, as :func:`~pcapkit.foundation.analysis.ip.ip_datagram`
     #: returns it given the extraction's stops and context, unless the
     #: reassembly's ``__protocol_type__`` names another protocol, which then
@@ -124,7 +125,7 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: construction time; a :class:`~pcapkit.foundation.reassembly.data.Deferred`
     #: may be passed in its place, and reading this attribute then runs it and
     #: keeps the result.
-    packet: 'Optional[ProtocolBase]'
+    packet: Optional[ProtocolBase]
     #: Octet ranges, absolute into the reassembled payload and both
     #: **inclusive** -- the same convention as :attr:`Packet.fo` combined with
     #: its length -- on which two fragments disagreed, i.e. an arriving
@@ -163,12 +164,12 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: truncated or clipped fragment's -- is left unmarked, so a later fragment
     #: that overwrites its octets records no conflict. See
     #: :meth:`IP._detect_conflicts <pcapkit.foundation.reassembly.ip.reassembly.IP._detect_conflicts>`.
-    conflict: 'tuple[tuple[int, int], ...]'
+    conflict: tuple[tuple[int, int], ...]
 
     if TYPE_CHECKING:
         # NOTE: no ``@overload`` pair keyed on ``completed``: under ``strict=False`` an incomplete
         # datagram is reported as ``bytes`` and analysed, so that correlation does not hold.
-        def __init__(self, completed: 'Completion', id: 'DatagramID[_AT]', index: 'tuple[int, ...]', header: 'bytes', payload: 'bytes | tuple[bytes, ...]', packet: 'Optional[ProtocolBase | Deferred[TransType]]', conflict: 'tuple[tuple[int, int], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, completed: Completion, id: DatagramID[_AT], index: tuple[int, ...], header: bytes, payload: bytes | tuple[bytes, ...], packet: Optional[ProtocolBase | Deferred[TransType]], conflict: tuple[tuple[int, int], ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 @info_final
 class Buffer(Info, Generic[_AT]):
@@ -184,32 +185,32 @@ class Buffer(Info, Generic[_AT]):
     """
 
     #: Total data length.
-    TDL: 'int'
+    TDL: int
     #: Fragment received bit table, one entry per 8-octet block. It grows with
     #: :attr:`datagram`, and a block past its end is not received.
-    RCVBT: 'bytearray'
+    RCVBT: bytearray
     #: Numbers of the packets merged into this buffer.
-    index: 'list[int]'
+    index: list[int]
     #: Header buffer.
-    header: 'bytes'
+    header: bytes
     #: Data buffer, holes set to ``b'\x00'``. It grows to hold each fragment,
     #: and the octets past its end are a hole too. It is longer than
     #: :data:`~pcapkit.corekit.const.ip_header.IP_MAX_LENGTH` only once a
     #: fragment with Total Length 0 has grown it past (:issue:`1555`).
-    datagram: 'bytearray'
+    datagram: bytearray
     #: Capture timestamp of the **first-arriving** fragment of this datagram, in
     #: seconds since the Unix epoch. This is the origin of the reassembly timer:
     #: :rfc:`8200#section-4.5` counts its 60 seconds "of the reception of the
     #: first-arriving fragment", so a later fragment does not extend the
     #: deadline and this field is never revised once set.
-    timestamp: 'float'
+    timestamp: float
     #: Octet ranges, absolute into :attr:`datagram` and both **inclusive**, on
     #: which an arriving fragment disagreed with bytes already placed there by
     #: an earlier one. Accumulated across every fragment merged into this
     #: buffer, in the order the conflicts were found; carried onto
     #: :attr:`Datagram.conflict <pcapkit.foundation.reassembly.ip.data.Datagram.conflict>`
     #: verbatim when the buffer is submitted.
-    conflict: 'list[tuple[int, int]]'
+    conflict: list[tuple[int, int]]
     #: Extent of each fragment merged into this buffer, as ``(start, stop,
     #: mf)``: its first octet, one past its last, and its **MF** (**M**) flag,
     #: sorted by ``start``, an empty one left out. Where an overlapping
@@ -219,7 +220,7 @@ class Buffer(Info, Generic[_AT]):
     #: overlap; otherwise it ends the octets the fragment holds.
     #:
     #: .. versionadded:: 1.6.0
-    extent: 'list[tuple[int, int, bool]]'
+    extent: list[tuple[int, int, bool]]
     #: Each fragment merged into this buffer, in arrival order, as ``(offset,
     #: length, octets)``: its first octet, the data length its header declares,
     #: and the octets of it the capture holds, or every octet after its header
@@ -230,7 +231,7 @@ class Buffer(Info, Generic[_AT]):
     #: ``octets`` (:issue:`3306`).
     #:
     #: .. versionadded:: 1.10.0
-    fragment: 'list[tuple[int, int, bytes]]'
+    fragment: list[tuple[int, int, bytes]]
 
     if TYPE_CHECKING:
-        def __init__(self, TDL: 'int', RCVBT: 'bytearray', index: 'list[int]', header: 'bytes', datagram: 'bytearray', timestamp: 'float', conflict: 'list[tuple[int, int]]', extent: 'list[tuple[int, int, bool]]', fragment: 'list[tuple[int, int, bytes]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, TDL: int, RCVBT: bytearray, index: list[int], header: bytes, datagram: bytearray, timestamp: float, conflict: list[tuple[int, int]], extent: list[tuple[int, int, bool]], fragment: list[tuple[int, int, bytes]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

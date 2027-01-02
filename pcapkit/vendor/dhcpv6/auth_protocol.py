@@ -15,6 +15,7 @@ range: a value of the one-octet field it does not list resolves as
 ``Unassigned``.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -29,7 +30,7 @@ class AuthProtocol(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/auth-namespaces/auth-namespaces-1.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -23,16 +24,16 @@ class LabelEntry(Data):
 
     #: Label, a member of the base special-purpose labels for 0 to 15, of the
     #: extended ones right after an Extension Label, and the value otherwise.
-    label: 'Label | ExtendedLabel | int'
+    label: Label | ExtendedLabel | int
     #: Traffic Class.
-    tc: 'int'
+    tc: int
     #: Bottom of Stack.
-    s: 'bool'
+    s: bool
     #: Time to Live.
-    ttl: 'int'
+    ttl: int
 
     if TYPE_CHECKING:
-        def __init__(self, label: 'Label | ExtendedLabel | int', tc: 'int', s: 'bool', ttl: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, label: Label | ExtendedLabel | int, tc: int, s: bool, ttl: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -41,24 +42,24 @@ class InitialOpcode(Data):
     its initial opcode [:rfc:`9994#section-4.2`]."""
 
     #: Opcode.
-    opcode: 'int'
+    opcode: int
     #: Ancillary data, 13 bits.
-    data: 'int'
+    data: int
     #: Reserved bit, ``R``.
-    reserved: 'int'
+    reserved: int
     #: Scope of the sub-stack's network actions, ``IHS``.
-    ihs: 'int'
+    ihs: int
     #: Bottom of Stack.
-    s: 'bool'
+    s: bool
     #: Format C and D entries in the sub-stack, ``NASL``.
-    nasl: 'int'
+    nasl: int
     #: Unknown Network Action Handling, set to drop the packet.
-    u: 'bool'
+    u: bool
     #: Format D entries after this one, ``NAL``.
-    nal: 'int'
+    nal: int
 
     if TYPE_CHECKING:
-        def __init__(self, opcode: 'int', data: 'int', reserved: 'int', ihs: 'int', s: 'bool', nasl: 'int', u: 'bool', nal: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, opcode: int, data: int, reserved: int, ihs: int, s: bool, nasl: int, u: bool, nal: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -67,18 +68,18 @@ class SubsequentOpcode(Data):
     a subsequent opcode [:rfc:`9994#section-4.3`]."""
 
     #: Opcode.
-    opcode: 'int'
+    opcode: int
     #: Ancillary data, 20 bits. The 16 before the S bit are its high bits.
-    data: 'int'
+    data: int
     #: Bottom of Stack.
-    s: 'bool'
+    s: bool
     #: Unknown Network Action Handling, set to drop the packet.
-    u: 'bool'
+    u: bool
     #: Format D entries after this one, ``NAL``.
-    nal: 'int'
+    nal: int
 
     if TYPE_CHECKING:
-        def __init__(self, opcode: 'int', data: 'int', s: 'bool', u: 'bool', nal: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, opcode: int, data: int, s: bool, u: bool, nal: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -87,14 +88,14 @@ class AdditionalData(Data):
     additional data of the opcode before it [:rfc:`9994#section-4.4`]."""
 
     #: Most significant bit, set in a conforming entry.
-    msb: 'bool'
+    msb: bool
     #: Ancillary data, 30 bits. The 22 before the S bit are its high bits.
-    data: 'int'
+    data: int
     #: Bottom of Stack.
-    s: 'bool'
+    s: bool
 
     if TYPE_CHECKING:
-        def __init__(self, msb: 'bool', data: 'int', s: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, msb: bool, data: int, s: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -103,7 +104,7 @@ class MPLS(Protocol):
 
     #: Label stack entries, top first; those of a network action sub-stack
     #: after its first are of their formats.
-    stack: 'tuple[LabelEntry | InitialOpcode | SubsequentOpcode | AdditionalData, ...]'
+    stack: tuple[LabelEntry | InitialOpcode | SubsequentOpcode | AdditionalData, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, stack: 'tuple[LabelEntry | InitialOpcode | SubsequentOpcode | AdditionalData, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, stack: tuple[LabelEntry | InitialOpcode | SubsequentOpcode | AdditionalData, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -39,7 +40,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def ripv2_extension(pkt: 'dict[str, Any]') -> 'int':
+def ripv2_extension(pkt: dict[str, Any]) -> int:
     """Octets of the header a triggered or update message adds to the one read.
 
     Args:
@@ -54,7 +55,7 @@ def ripv2_extension(pkt: 'dict[str, Any]') -> 'int':
     return RIP_EXTENSION_LENGTH if present else 0
 
 
-def ripv2_trigger(pkt: 'dict[str, Any]') -> 'bool':
+def ripv2_trigger(pkt: dict[str, Any]) -> bool:
     """Test function for :attr:`RIPv2.trigger`.
 
     A Triggered Response and a Triggered Acknowledgement carry it, and a
@@ -78,7 +79,7 @@ def ripv2_trigger(pkt: 'dict[str, Any]') -> 'bool':
     return pkt['command'] == RIP_TRIGGERED_REQUEST and bool(probe) and not b'\xff\xff'.startswith(probe[:2])
 
 
-def ripv2_auth(pkt: 'dict[str, Any]') -> 'bool':
+def ripv2_auth(pkt: dict[str, Any]) -> bool:
     """Test function for :attr:`RIPv2.auth`: whether the first entry, after the
     headers, is an authentication entry, its Address Family Identifier ``0xFFFF``
     (:rfc:`2453#section-4.1`), or one cut after an octet of it, as
@@ -102,7 +103,7 @@ def ripv2_auth(pkt: 'dict[str, Any]') -> 'bool':
     return bool(probe) and b'\xff\xff'.startswith(probe)
 
 
-def ripv2_crypto(pkt: 'dict[str, Any]') -> 'bool':
+def ripv2_crypto(pkt: dict[str, Any]) -> bool:
     """Whether the authentication entry read is cryptographic authentication.
 
     Args:
@@ -117,7 +118,7 @@ def ripv2_crypto(pkt: 'dict[str, Any]') -> 'bool':
     return isinstance(auth, Authentication) and auth.type == RIPV2_CRYPTOGRAPHIC
 
 
-def ripv2_entries_length(pkt: 'dict[str, Any]') -> 'int':
+def ripv2_entries_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`RIPv2.entries`.
 
     Args:
@@ -140,7 +141,7 @@ def ripv2_entries_length(pkt: 'dict[str, Any]') -> 'int':
     return rip_entries_length(pkt)
 
 
-def ripv2_trailer_length(pkt: 'dict[str, Any]') -> 'int':
+def ripv2_trailer_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`RIPv2.auth_trailer`: the octets left, and at least its header's.
 
     A capture cut before the trailer's Authentication Data then ends inside the
@@ -157,7 +158,7 @@ def ripv2_trailer_length(pkt: 'dict[str, Any]') -> 'int':
     return max(pkt['__length__'], RIPV2_TRAILER_HEADER_LENGTH)
 
 
-def ripv2_trailer(pkt: 'dict[str, Any]') -> 'bool':
+def ripv2_trailer(pkt: dict[str, Any]) -> bool:
     """Test function for :attr:`RIPv2.auth_trailer`, which cryptographic
     authentication appends (:rfc:`4822#section-2.1`). On the packing path
     ``'auth_trailer'`` is already in ``pkt``.
@@ -184,27 +185,27 @@ class Entry(Schema):
     """
 
     #: Address Family Identifier.
-    afi: 'Enum_AddressFamily' = EnumField(length=2, namespace=Enum_AddressFamily)
+    afi: Enum_AddressFamily = EnumField(length=2, namespace=Enum_AddressFamily)
     #: Route Tag.
-    route_tag: 'int' = ConditionalField(UInt16Field(), rip_route)
+    route_tag: int = ConditionalField(UInt16Field(), rip_route)
     #: IPv4 address.
-    address: 'IPv4Address' = ConditionalField(IPv4AddressField(), rip_route)
+    address: IPv4Address = ConditionalField(IPv4AddressField(), rip_route)
     #: Subnet Mask.
-    mask: 'IPv4Address' = ConditionalField(IPv4AddressField(), rip_route)
+    mask: IPv4Address = ConditionalField(IPv4AddressField(), rip_route)
     #: Next Hop.
-    next_hop: 'IPv4Address' = ConditionalField(IPv4AddressField(), rip_route)
+    next_hop: IPv4Address = ConditionalField(IPv4AddressField(), rip_route)
     #: Metric.
-    metric: 'int' = ConditionalField(UInt32Field(), rip_route)
+    metric: int = ConditionalField(UInt32Field(), rip_route)
     #: The octets after the Address Family Identifier of another family.
-    value: 'bytes' = ConditionalField(BytesField(length=RIP_ENTRY_LENGTH - 2),
+    value: bytes = ConditionalField(BytesField(length=RIP_ENTRY_LENGTH - 2),
                                       lambda pkt: not rip_route(pkt))
 
     if TYPE_CHECKING:
-        def __init__(self, afi: 'Enum_AddressFamily | int', route_tag: 'Optional[int]' = None,
-                     address: 'Optional[IPv4Address | bytes | str | int]' = None,
-                     mask: 'Optional[IPv4Address | bytes | str | int]' = None,
-                     next_hop: 'Optional[IPv4Address | bytes | str | int]' = None,
-                     metric: 'Optional[int]' = None, value: 'Optional[bytes]' = None) -> 'None': ...
+        def __init__(self, afi: Enum_AddressFamily | int, route_tag: Optional[int] = None,
+                     address: Optional[IPv4Address | bytes | str | int] = None,
+                     mask: Optional[IPv4Address | bytes | str | int] = None,
+                     next_hop: Optional[IPv4Address | bytes | str | int] = None,
+                     metric: Optional[int] = None, value: Optional[bytes] = None) -> None: ...
 
 
 @schema_final
@@ -216,31 +217,31 @@ class Authentication(Schema):
     """
 
     #: Address Family Identifier, ``0xFFFF``.
-    afi: 'int' = UInt16Field()
+    afi: int = UInt16Field()
     #: Authentication Type.
-    type: 'Enum_Authentication' = EnumField(length=2, namespace=Enum_Authentication)
+    type: Enum_Authentication = EnumField(length=2, namespace=Enum_Authentication)
     #: Password.
-    password: 'bytes' = ConditionalField(BytesField(length=RIPV2_AUTHENTICATION_LENGTH),
+    password: bytes = ConditionalField(BytesField(length=RIPV2_AUTHENTICATION_LENGTH),
                                          lambda pkt: pkt['type'] == RIPV2_PASSWORD)
     #: RIPv2 Packet Length.
-    packet_length: 'int' = ConditionalField(UInt16Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
+    packet_length: int = ConditionalField(UInt16Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
     #: Key ID.
-    key_id: 'int' = ConditionalField(UInt8Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
+    key_id: int = ConditionalField(UInt8Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
     #: Auth Data Len.
-    auth_data_len: 'int' = ConditionalField(UInt8Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
+    auth_data_len: int = ConditionalField(UInt8Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
     #: Sequence Number.
-    sequence: 'int' = ConditionalField(UInt32Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
+    sequence: int = ConditionalField(UInt32Field(), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
     #: Must be zero.
-    reserved: 'bytes' = ConditionalField(BytesField(length=8), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
+    reserved: bytes = ConditionalField(BytesField(length=8), lambda pkt: pkt['type'] == RIPV2_CRYPTOGRAPHIC)
     #: The 16 octets after the Authentication Type of another type.
-    value: 'bytes' = ConditionalField(BytesField(length=RIPV2_AUTHENTICATION_LENGTH),
+    value: bytes = ConditionalField(BytesField(length=RIPV2_AUTHENTICATION_LENGTH),
                                       lambda pkt: pkt['type'] not in (RIPV2_PASSWORD, RIPV2_CRYPTOGRAPHIC))
 
     if TYPE_CHECKING:
-        def __init__(self, afi: 'int', type: 'Enum_Authentication | int', password: 'Optional[bytes]' = None,
-                     packet_length: 'Optional[int]' = None, key_id: 'Optional[int]' = None,
-                     auth_data_len: 'Optional[int]' = None, sequence: 'Optional[int]' = None,
-                     reserved: 'Optional[bytes]' = None, value: 'Optional[bytes]' = None) -> 'None': ...
+        def __init__(self, afi: int, type: Enum_Authentication | int, password: Optional[bytes] = None,
+                     packet_length: Optional[int] = None, key_id: Optional[int] = None,
+                     auth_data_len: Optional[int] = None, sequence: Optional[int] = None,
+                     reserved: Optional[bytes] = None, value: Optional[bytes] = None) -> None: ...
 
 
 @schema_final
@@ -251,16 +252,16 @@ class AuthenticationTrailer(Schema):
     """
 
     #: Address Family Identifier, ``0xFFFF``.
-    afi: 'Enum_AddressFamily' = EnumField(length=2, namespace=Enum_AddressFamily)
+    afi: Enum_AddressFamily = EnumField(length=2, namespace=Enum_AddressFamily)
     #: Authentication Type, ``1``.
-    type: 'Enum_Authentication' = EnumField(length=2, namespace=Enum_Authentication)
+    type: Enum_Authentication = EnumField(length=2, namespace=Enum_Authentication)
     #: Authentication Data, the octets left; packed as given.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'] if 'data' in pkt
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'] if 'data' in pkt
                                else max(pkt['__length__'], 0))
 
     if TYPE_CHECKING:
-        def __init__(self, afi: 'Enum_AddressFamily | int', type: 'Enum_Authentication | int',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, afi: Enum_AddressFamily | int, type: Enum_Authentication | int,
+                     data: bytes) -> None: ...
 
 
 @schema_final
@@ -273,45 +274,45 @@ class RIPv2(Schema):
     """
 
     #: Command.
-    command: 'Enum_Command' = EnumField(length=1, namespace=Enum_Command)
+    command: Enum_Command = EnumField(length=1, namespace=Enum_Command)
     #: Version.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Must be zero.
-    reserved: 'int' = UInt16Field()
+    reserved: int = UInt16Field()
     #: The octets after the header, looked ahead to find what follows it.
-    probe: 'bytes' = ForwardMatchField(
+    probe: bytes = ForwardMatchField(
         BytesField(length=lambda pkt: min(RIPV2_PROBE_LENGTH, max(pkt['__length__'], 0))),
     )
     #: The header of a Triggered Request, Response or Acknowledgement.
-    trigger: 'Trigger' = ConditionalField(SchemaField(length=RIP_EXTENSION_LENGTH, schema=Trigger), ripv2_trigger)
+    trigger: Trigger = ConditionalField(SchemaField(length=RIP_EXTENSION_LENGTH, schema=Trigger), ripv2_trigger)
     #: The header of an Update Request.
-    update_request: 'UpdateRequest' = ConditionalField(
+    update_request: UpdateRequest = ConditionalField(
         SchemaField(length=RIP_EXTENSION_LENGTH, schema=UpdateRequest),
         lambda pkt: pkt['command'] == RIP_UPDATE_REQUEST,
     )
     #: The header of an Update Response or Update Acknowledge.
-    update: 'Update' = ConditionalField(
+    update: Update = ConditionalField(
         SchemaField(length=RIP_EXTENSION_LENGTH, schema=Update),
         lambda pkt: pkt['command'] in RIP_UPDATE_COMMANDS,
     )
     #: Authentication entry.
-    auth: 'Authentication' = ConditionalField(SchemaField(length=RIP_ENTRY_LENGTH, schema=Authentication),
+    auth: Authentication = ConditionalField(SchemaField(length=RIP_ENTRY_LENGTH, schema=Authentication),
                                               ripv2_auth)
     #: Entries.
-    entries: 'list[Entry]' = ListField(length=ripv2_entries_length,
+    entries: list[Entry] = ListField(length=ripv2_entries_length,
                                        item_type=SchemaField(length=RIP_ENTRY_LENGTH, schema=Entry))
     # NOTE: Not an Extent: no Length bounds a message, which ends in an optional block (RFC 4822 s2.1) (#4323).
     #: Authentication trailer.
-    auth_trailer: 'AuthenticationTrailer' = ConditionalField(
+    auth_trailer: AuthenticationTrailer = ConditionalField(
         SchemaField(length=ripv2_trailer_length, schema=AuthenticationTrailer),
         ripv2_trailer,
     )
     #: Octets past the message its command gives.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, command: 'Enum_Command | int', version: 'int', reserved: 'int',
-                     trigger: 'Optional[Trigger]', update_request: 'Optional[UpdateRequest]',
-                     update: 'Optional[Update]', auth: 'Optional[Authentication]', entries: 'list[Entry]',
-                     auth_trailer: 'Optional[AuthenticationTrailer]',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, command: Enum_Command | int, version: int, reserved: int,
+                     trigger: Optional[Trigger], update_request: Optional[UpdateRequest],
+                     update: Optional[Update], auth: Optional[Authentication], entries: list[Entry],
+                     auth_trailer: Optional[AuthenticationTrailer],
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

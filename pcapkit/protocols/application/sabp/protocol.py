@@ -19,6 +19,8 @@ the family base describes.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.apptype.tcp import TCP as Enum_TCP
@@ -50,7 +52,7 @@ class SABP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Service Area Broadcast Protocol"]':
+    def name(self) -> Literal["Service Area Broadcast Protocol"]:
         """Name of current protocol."""
         return 'Service Area Broadcast Protocol'
 
@@ -59,7 +61,7 @@ class SABP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SABP"]]':
+    def id(cls) -> tuple[Literal["SABP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -69,7 +71,7 @@ class SABP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
         return ('SABP',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TCP':
+    def index_member(cls) -> Enum_TCP:
         """Registry member of the protocol.
 
         Returns:

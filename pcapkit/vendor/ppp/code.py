@@ -11,6 +11,7 @@ A value is the Code field of a control packet in LCP's packet format
 (:rfc:`1661#section-5`), which CCP, ECP, BACP and MPLSCP reuse.
 
 """
+from __future__ import annotations
 
 import csv
 
@@ -27,7 +28,7 @@ class Code(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ppp-numbers/ppp-numbers-3.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

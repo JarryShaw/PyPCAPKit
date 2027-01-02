@@ -19,6 +19,7 @@
    :data:`pcapkit.corekit.sentinels.NO_VALUE` (:issue:`937`).
 
 """
+from __future__ import annotations
 
 import abc
 import contextlib
@@ -73,7 +74,7 @@ class _Ledger(list[int]):
     __slots__ = ('owner',)
 
 
-def _new_ledger() -> 'list[int]':
+def _new_ledger() -> list[int]:
     """A ``[0, 0]`` ledger: a :class:`_Ledger` owned by this thread where threads inherit the context."""
     if not THREAD_INHERIT_CONTEXT:
         return [0, 0]
@@ -143,7 +144,7 @@ _zero_pad_ledger = contextvars.ContextVar(
 
 
 @contextlib.contextmanager
-def _zero_pad_budget() -> 'Iterator[list[int]]':
+def _zero_pad_budget() -> Iterator[list[int]]:
     """Give the parse in this block a padding budget of its own.
 
     :data:`_zero_pad_ledger` is cumulative across a context, so by default the
@@ -168,8 +169,8 @@ def _zero_pad_budget() -> 'Iterator[list[int]]':
 
 
 @contextlib.contextmanager
-def _zero_filled_items(name: 'str', length: 'int', data: 'bytes',
-                       present: 'int' = -1) -> 'Iterator[IO[bytes]]':
+def _zero_filled_items(name: str, length: int, data: bytes,
+                       present: int = -1) -> Iterator[IO[bytes]]:
     """Zero-fill the octets of a list of schema items to its declared width.
 
     :meth:`FieldBase.unpack` reads a field the data ends inside as though its
@@ -243,7 +244,7 @@ def _zero_filled_items(name: 'str', length: 'int', data: 'bytes',
     ledger[0] += length - max(filled.tell(), present)
 
 
-def _give_back_fill(count: 'int') -> 'None':
+def _give_back_fill(count: int) -> None:
     """Give back the ``count`` zeros of a fill that a list of plain values left unread.
 
     Args:
@@ -319,13 +320,13 @@ class FieldMeta(abc.ABCMeta, Generic[_T]):
 
     """
 
-    def __init__(cls, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init__(cls, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         #: bool: Whether the class's own ``__init__`` takes ``refused``.
         cls._takes_refused = 'refused' in inspect.signature(cls.__init__).parameters
 
-    def __call__(cls, *args: 'Any', on_cut: 'Optional[Literal["keep", "refuse"]]' = None,
-                 sized_by: 'Optional[str]' = None, rule: 'Optional[MustBeZero]' = None, **kwargs: 'Any') -> 'Any':
+    def __call__(cls, *args: Any, on_cut: Optional[Literal["keep", "refuse"]] = None,
+                 sized_by: Optional[str] = None, rule: Optional[MustBeZero] = None, **kwargs: Any) -> Any:
         if on_cut not in (None, 'keep', 'refuse'):
             raise ValueError(f'on_cut must be keep or refuse, not {on_cut!r}')
         if rule is not None and not isinstance(rule, MustBeZero):
@@ -361,24 +362,24 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
     """
 
     if TYPE_CHECKING:
-        _name: 'str'
-        _template: 'str'
-        _callback: 'Callable[[Self, dict[str, Any]], None]'
+        _name: str
+        _template: str
+        _callback: Callable[[Self, dict[str, Any]], None]
 
     # NOTE: Declared on the class so :attr:`default` answers even for a field whose ``__init__`` does
     # not chain to this one, as ``ListField``'s does not (#422); so is the cut policy.
-    _default: '_T | NoValueType' = NO_VALUE
-    _on_cut: 'Literal["keep", "refuse"]' = 'keep'
-    _sized_by: 'Optional[str]' = None
-    _refused: 'Optional[Callable[[Any, dict[str, Any]], bool]]' = None
-    _rule: 'Optional[MustBeZero]' = None
+    _default: _T | NoValueType = NO_VALUE
+    _on_cut: Literal["keep", "refuse"] = 'keep'
+    _sized_by: Optional[str] = None
+    _refused: Optional[Callable[[Any, dict[str, Any]], bool]] = None
+    _rule: Optional[MustBeZero] = None
     #: What a value rule checks the value as, by
     #: :meth:`~pcapkit.corekit.schema.value_rules.MustBeZero.bind`: ``'wrap'`` by
     #: the field wrapped, ``'select'`` never; :data:`None` where it cannot.
-    _checks_as: 'Optional[Literal["int", "bytes", "bits", "wrap", "select"]]' = None
+    _checks_as: Optional[Literal["int", "bytes", "bits", "wrap", "select"]] = None
 
     @property
-    def on_cut(self) -> 'Literal["keep", "refuse"]':
+    def on_cut(self) -> Literal["keep", "refuse"]:
         """What the field does with data ending inside it.
 
         ``'keep'`` reads it as the cut leaves it, the missing octets as zeros,
@@ -393,7 +394,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         return self._on_cut
 
     @property
-    def sized_by(self) -> 'Optional[str]':
+    def sized_by(self) -> Optional[str]:
         """The field whose value sizes this one, or :data:`None`.
 
         A check of that field is waived by a cut inside this one, as
@@ -405,7 +406,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         return self._sized_by
 
     @property
-    def refused(self) -> 'Optional[Callable[[Any, dict[str, Any]], bool]]':
+    def refused(self) -> Optional[Callable[[Any, dict[str, Any]], bool]]:
         """Whether the layer refuses the value read, or :data:`None` for no check.
 
         Called with the value and the packet. A
@@ -418,7 +419,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         return self._refused
 
     @property
-    def rule(self) -> 'Optional[MustBeZero]':
+    def rule(self) -> Optional[MustBeZero]:
         """The value rule the field holds to, or :data:`None` for none.
 
         :func:`~pcapkit.corekit.schema.value_rules.check_rules` reports a value
@@ -430,37 +431,37 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         return self._rule
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Field name."""
         return self._name
 
     @name.setter
-    def name(self, value: 'str') -> 'None':
+    def name(self, value: str) -> None:
         """Set field name."""
         self._name = value
 
     @property
-    def default(self) -> '_T | NoValueType':
+    def default(self) -> _T | NoValueType:
         """Field default value."""
         return self._default
 
     @default.setter
-    def default(self, value: '_T | NoValueType') -> 'None':
+    def default(self, value: _T | NoValueType) -> None:
         """Set field default value."""
         self._default = value
 
     @default.deleter
-    def default(self) -> 'None':
+    def default(self) -> None:
         """Delete field default value."""
         self._default = NO_VALUE
 
     @property
-    def template(self) -> 'str':
+    def template(self) -> str:
         """Field template."""
         return self._template
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Field size.
 
         Raises:
@@ -522,11 +523,11 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
             ) from error
 
     @property
-    def optional(self) -> 'bool':
+    def optional(self) -> bool:
         """Field is optional."""
         return False
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Arguments:
@@ -544,7 +545,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         return new_self
 
     # NOTE: This method is created as a placeholder for the necessary attributes.
-    def __init__(self, *args: 'Any', **kwargs: 'Any') -> 'None':
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         if not hasattr(self, '_name'):
             self._name = f'<{type(self).__name__[:-5].lower()}>'
 
@@ -552,7 +553,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         self._template = '0s'
         self._callback = lambda *_: None
 
-    def __copy__(self) -> 'Self':
+    def __copy__(self) -> Self:
         """Return a shallow copy of the field.
 
         Every field of every protocol is copied once per packet by
@@ -585,12 +586,12 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         new_self.__dict__.update(self.__dict__)
         return new_self
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         if not self.name.isidentifier():
             return f'<{self.__class__.__name__}>'
         return f'<{self.__class__.__name__} {self.name}>'
 
-    def __set_name__(self, owner: 'Schema', name: 'str') -> 'None':
+    def __set_name__(self, owner: Schema, name: str) -> None:
         """Set field name and update field list (if applicable).
 
         This method is to be called by the metaclass during class creation.
@@ -606,7 +607,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         # Set field name
         self.name = name
 
-    def pre_process(self, value: '_T', packet: 'dict[str, Any]') -> 'Any':  # pylint: disable=unused-argument
+    def pre_process(self, value: _T, packet: dict[str, Any]) -> Any:  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
         Arguments:
@@ -619,7 +620,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         """
         return cast('Any', value)
 
-    def pack(self, value: 'Optional[_T]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: Optional[_T], packet: dict[str, Any]) -> bytes:
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -643,7 +644,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
             pre_processed = bytes(pre_processed)
         return struct.pack(self.template, pre_processed)
 
-    def post_process(self, value: 'Any', packet: 'dict[str, Any]') -> '_T':  # pylint: disable=unused-argument
+    def post_process(self, value: Any, packet: dict[str, Any]) -> _T:  # pylint: disable=unused-argument
         """Process field value after parsing (unpacking).
 
         Args:
@@ -656,7 +657,7 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
         """
         return cast('_T', value)
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_T':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> _T:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -787,16 +788,16 @@ class Field(FieldBase[_T], Generic[_T]):
     """
 
     if TYPE_CHECKING:
-        _template: 'str'
+        _template: str
 
     @property
-    def template(self) -> 'str':
+    def template(self) -> str:
         """Field template."""
         return self._template
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]',
-                 default: '_T | NoValueType' = NO_VALUE,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int],
+                 default: _T | NoValueType = NO_VALUE,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         #self._name = '<unknown>'
         if not hasattr(self, '_name'):
             self._name = f'<{type(self).__name__[:-5].lower()}>'
@@ -809,7 +810,7 @@ class Field(FieldBase[_T], Generic[_T]):
             self._length_callback, length = length, -1
         self._length = length
 
-    def __call__(self, packet: 'dict[str, Any]') -> 'Self':
+    def __call__(self, packet: dict[str, Any]) -> Self:
         """Update field attributes.
 
         Args:

@@ -17,6 +17,7 @@ none, and have no crawler.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -31,7 +32,7 @@ class AdmissionControlFailureSubCode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters-100.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

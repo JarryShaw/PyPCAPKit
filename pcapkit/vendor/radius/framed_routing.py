@@ -9,6 +9,7 @@ Framed-Routing**, which is automatically generating
 :class:`pcapkit.const.radius.framed_routing.FramedRouting`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

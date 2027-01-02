@@ -29,6 +29,7 @@ not part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
    ``pcapkit.corekit.fields.byteorder``, with no alias (:issue:`2674`).
 
 """
+from __future__ import annotations
 
 import sys
 from typing import TYPE_CHECKING
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.fields.numbers import NumberField
 
 
-def packet_byteorder(packet: 'dict[str, Any]') -> 'Literal["big", "little"]':
+def packet_byteorder(packet: dict[str, Any]) -> Literal["big", "little"]:
     """Byte order declared for the file or section that ``packet`` belongs to.
 
     A nested schema is handed its parent's packet data under a ``__packet__``
@@ -64,7 +65,7 @@ def packet_byteorder(packet: 'dict[str, Any]') -> 'Literal["big", "little"]':
     return packet.get('byteorder', sys.byteorder)
 
 
-def byteorder_callback(field: 'NumberField', packet: 'dict[str, Any]') -> 'None':
+def byteorder_callback(field: NumberField, packet: dict[str, Any]) -> None:
     """Update byte order of a PCAP or PCAP-NG file.
 
     Args:
@@ -93,7 +94,7 @@ def byteorder_callback(field: 'NumberField', packet: 'dict[str, Any]') -> 'None'
     field._byteorder = packet_byteorder(packet)
 
 
-def family_byteorder(family: 'bytes', linktype: 'Optional[int]' = None) -> 'Literal["big", "little"]':
+def family_byteorder(family: bytes, linktype: Optional[int] = None) -> Literal["big", "little"]:
     """Byte order a loopback header's address family was written in.
 
     Args:

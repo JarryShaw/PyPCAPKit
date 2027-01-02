@@ -21,6 +21,7 @@ with it loads where the class still reduces by its own.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
 
 import functools
 from typing import TYPE_CHECKING
@@ -66,7 +67,7 @@ class ReduceAsProtocol2:
 
     __slots__ = ()
 
-    def __reduce_ex__(self, protocol: 'SupportsIndex') -> 'str | tuple[Any, ...]':
+    def __reduce_ex__(self, protocol: SupportsIndex) -> str | tuple[Any, ...]:
         """Reduce as protocol 2 does, or as ``protocol`` does if higher.
 
         Args:
@@ -96,7 +97,7 @@ class ReduceToName:
 
     __slots__ = ()
 
-    def __reduce__(self) -> 'str':
+    def __reduce__(self) -> str:
         """Reduce to ``_name``, which :mod:`pickle` stores as a global reference."""
         return self._name  # type: ignore[attr-defined] # pylint: disable=no-member
 
@@ -119,7 +120,7 @@ class ReduceToItems:
 
     __slots__ = ()
 
-    def __reduce_ex__(self, protocol: 'SupportsIndex') -> 'str | tuple[Any, ...]':
+    def __reduce_ex__(self, protocol: SupportsIndex) -> str | tuple[Any, ...]:
         """Reduce to a call of the class on the item pairs, under every protocol.
 
         Args:
@@ -132,7 +133,7 @@ class ReduceToItems:
         return type(self), (list(self.items(multi=True)),)  # type: ignore[attr-defined] # pylint: disable=no-member
 
 
-def reduce_to(obj: '_T', rebuild: 'Callable[..., Any]', *args: 'Any') -> '_T':
+def reduce_to(obj: _T, rebuild: Callable[..., Any], *args: Any) -> _T:
     """Make ``obj`` reduce to ``rebuild(*args)`` under :mod:`pickle` and :mod:`copy`.
 
     The reduction goes on the *instance*, as ``obj.__reduce_ex__``, which both
@@ -165,8 +166,8 @@ def reduce_to(obj: '_T', rebuild: 'Callable[..., Any]', *args: 'Any') -> '_T':
 
 
 def _reduce_to(  # pylint: disable=unused-argument
-        rebuild: 'Callable[..., Any]', args: 'tuple[Any, ...]',
-        protocol: 'int') -> 'tuple[Callable[..., Any], tuple[Any, ...]]':
+        rebuild: Callable[..., Any], args: tuple[Any, ...],
+        protocol: int) -> tuple[Callable[..., Any], tuple[Any, ...]]:
     """The ``__reduce_ex__`` :func:`reduce_to` installs, bound to its first two arguments.
 
     Args:

@@ -51,6 +51,8 @@ nibble reading ``2``. Its structure is described as below:
 .. [*] https://en.wikipedia.org/wiki/Layer_2_Tunneling_Protocol
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.l2tp.type import Type as Enum_Type
@@ -134,17 +136,17 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Layer 2 Tunnelling Protocol version 2"]':
+    def name(self) -> Literal["Layer 2 Tunnelling Protocol version 2"]:
         """Name of current protocol."""
         return 'Layer 2 Tunnelling Protocol version 2'
 
     @property
-    def alias(self) -> 'Literal["L2TPv2"]':
+    def alias(self) -> Literal["L2TPv2"]:
         """Acronym of current protocol."""
         return 'L2TPv2'
 
     @property
-    def version(self) -> 'Literal[2]':
+    def version(self) -> Literal[2]:
         """Version of current protocol.
 
         Always ``2``: :rfc:`2661` fixes the version nibble, and a datagram
@@ -161,12 +163,12 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
         return 2
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.hdr_len
 
     @property
-    def type(self) -> 'Literal["control", "data"]':
+    def type(self) -> Literal["control", "data"]:
         """L2TP type."""
         return self._info.flags.type
 
@@ -174,7 +176,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_L2TP':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_L2TP:
         """Read Layer Two Tunnelling Protocol.
 
         Structure of L2TP header [:rfc:`2661`]:
@@ -264,21 +266,21 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
         return self._decode_next_layer(l2tp, proto, length - hdr_len)
 
     def make(self, *,
-             version: 'Literal[2]' = 2,
-             type: 'Enum_Type | int' = Enum_Type.Data,
-             priority: 'bool' = False,
-             reserved: 'int' = 0,
-             total_length: 'Optional[int]' = None,
-             length_flag: 'Optional[bool]' = None,
-             tunnel_id: 'int' = 0,
-             session_id: 'int' = 0,
-             ns: 'Optional[int]' = None,
-             nr: 'Optional[int]' = None,
-             offset: 'Optional[int]' = None,
-             padding: 'Optional[bytes]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_L2TP':  # pylint: disable=unused-argument
+             version: Literal[2] = 2,
+             type: Enum_Type | int = Enum_Type.Data,
+             priority: bool = False,
+             reserved: int = 0,
+             total_length: Optional[int] = None,
+             length_flag: Optional[bool] = None,
+             tunnel_id: int = 0,
+             session_id: int = 0,
+             ns: Optional[int] = None,
+             nr: Optional[int] = None,
+             offset: Optional[int] = None,
+             padding: Optional[bytes] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_L2TP:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -369,7 +371,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["L2TP"], Literal["L2TPv2"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["L2TP"], Literal["L2TPv2"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -402,7 +404,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
         'tunnelid': 'tunnel_id',
     }
 
-    def __length_hint__(self) -> 'Literal[16]':
+    def __length_hint__(self) -> Literal[16]:
         """Return an estimated length for the object.
 
         A variable-length header's hint is its longest form -- here 16, past the

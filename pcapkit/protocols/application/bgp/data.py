@@ -7,6 +7,7 @@ the OPEN; fields are named as their section 4 names them.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -36,15 +37,15 @@ class Update(Message):
     """Data model for an UPDATE message (:rfc:`1163#section-4.3`)."""
 
     #: Total Path Attributes Length.
-    total_path_attribute_length: 'int'
+    total_path_attribute_length: int
     #: Path Attributes, in the order of the message.
-    path_attributes: 'tuple[PathAttribute, ...]'
+    path_attributes: tuple[PathAttribute, ...]
     #: Networks, as IPv4 addresses; raw octets where they are not of four octets each.
-    networks: 'Union[tuple[IPv4Address, ...], bytes]'
+    networks: Union[tuple[IPv4Address, ...], bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, total_path_attribute_length: 'int', path_attributes: 'tuple[PathAttribute, ...]',
-                     networks: 'Union[tuple[IPv4Address, ...], bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, total_path_attribute_length: int, path_attributes: tuple[PathAttribute, ...],
+                     networks: Union[tuple[IPv4Address, ...], bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -52,27 +53,27 @@ class PathAttribute(Data):
     """Data model for a path attribute (:rfc:`1163#section-4.3`)."""
 
     #: Optional bit of the Attribute Flags.
-    optional: 'bool'
+    optional: bool
     #: Transitive bit.
-    transitive: 'bool'
+    transitive: bool
     #: Partial bit.
-    partial: 'bool'
+    partial: bool
     #: Extended Length bit.
-    extended_length: 'bool'
+    extended_length: bool
     #: The unused lower-order four bits.
-    unused: 'int'
+    unused: int
     #: Attribute Type Code.
-    type: 'Enum_PathAttribute'
+    type: Enum_PathAttribute
     #: Attribute Length.
-    length: 'int'
+    length: int
     #: Attribute Value, decoded by :attr:`type`; raw octets for a code no RFC
     #: defines and a value breaking its format, and empty for an UNREACHABLE.
-    value: 'Union[AttributeValue, bytes]'
+    value: Union[AttributeValue, bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, optional: 'bool', transitive: 'bool', partial: 'bool', extended_length: 'bool',
-                     unused: 'int', type: 'Enum_PathAttribute', length: 'int',  # pylint: disable=redefined-builtin
-                     value: 'Union[AttributeValue, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, optional: bool, transitive: bool, partial: bool, extended_length: bool,
+                     unused: int, type: Enum_PathAttribute, length: int,  # pylint: disable=redefined-builtin
+                     value: Union[AttributeValue, bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 class AttributeValue(Data):
@@ -84,10 +85,10 @@ class Origin(AttributeValue):
     """Data model for an ORIGIN attribute (:rfc:`1163#section-5`)."""
 
     #: Origin.
-    origin: 'Enum_Origin'
+    origin: Enum_Origin
 
     if TYPE_CHECKING:
-        def __init__(self, origin: 'Enum_Origin') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, origin: Enum_Origin) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -95,10 +96,10 @@ class ASPath(AttributeValue):
     """Data model for an AS_PATH attribute (:rfc:`1163#section-5`)."""
 
     #: AS numbers, in the order of the path.
-    asns: 'tuple[int, ...]'
+    asns: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, asns: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, asns: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -106,10 +107,10 @@ class Address(AttributeValue):
     """Data model for a NEXT_HOP attribute (:rfc:`1163#section-5`)."""
 
     #: IP address.
-    address: 'IPv4Address'
+    address: IPv4Address
 
     if TYPE_CHECKING:
-        def __init__(self, address: 'IPv4Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, address: IPv4Address) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -117,10 +118,10 @@ class Integer(AttributeValue):
     """Data model for an INTER-AS METRIC attribute (:rfc:`1163#section-5`)."""
 
     #: Unsigned integer.
-    value: 'int'
+    value: int
 
     if TYPE_CHECKING:
-        def __init__(self, value: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, value: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -128,12 +129,12 @@ class Notification(Message):
     """Data model for a NOTIFICATION message (:rfc:`1163#section-4.5`)."""
 
     #: Error code.
-    code: 'Enum_ErrorCode'
+    code: Enum_ErrorCode
     #: Error subcode, the member of the table of :attr:`code`'s subcodes where the
     #: RFC gives one, else an integer.
-    subcode: 'int'
+    subcode: int
     #: Data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_ErrorCode', subcode: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, code: Enum_ErrorCode, subcode: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

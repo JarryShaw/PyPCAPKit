@@ -20,6 +20,7 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
    Moved here from ``pcapkit.protocols.application.dns.schema`` (:issue:`2934`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -37,9 +38,9 @@ if TYPE_CHECKING:
     _N = TypeVar('_N', bound=Info)
 
 
-def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
-              follow: 'bool | Callable[[int, int], bool]' = True,
-              alias: 'str' = 'DNS') -> 'tuple[tuple[bytes, ...], int, Optional[int], int]':
+def read_name(data: bytes, pos: int, *, compression: bool = True,
+              follow: bool | Callable[[int, int], bool] = True,
+              alias: str = 'DNS') -> tuple[tuple[bytes, ...], int, Optional[int], int]:
     """Read the domain name at ``pos`` in ``data``.
 
     Args:
@@ -109,8 +110,8 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
         cur += 1 + octet
 
 
-def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias: 'str' = 'DNS',
-                         verdict: 'Verdict | None' = None) -> 'tuple[_N, int]':
+def read_compressed_name(data: bytes, pos: int, model: Type[_N], *, alias: str = 'DNS',
+                         verdict: Verdict | None = None) -> tuple[_N, int]:
     """Read the domain name at ``pos`` in ``data`` where compression may end it, as DNS and DHCP's
     Domain Search option (:rfc:`3397#section-2`) write it.
 
@@ -154,7 +155,7 @@ def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias:
     forward = []  # type: list[tuple[int, int]]
     expand = verdict == Verdict.EXPAND
 
-    def follow(offset: 'int', target: 'int') -> 'bool':
+    def follow(offset: int, target: int) -> bool:
         if target > offset:
             forward.append((offset, target))
         # NOTE: expand_dns_name takes a pointer to 4 octets past its own first octet as
@@ -174,8 +175,8 @@ def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias:
     return name, end
 
 
-def make_name(labels: 'Sequence[bytes]', *, literal: 'Optional[int]' = None, pointer: 'Optional[int]' = None,
-              alias: 'str' = 'DNS') -> 'bytes':
+def make_name(labels: Sequence[bytes], *, literal: Optional[int] = None, pointer: Optional[int] = None,
+              alias: str = 'DNS') -> bytes:
     """Write a domain name, the inverse of :func:`read_name`.
 
     Args:
@@ -213,7 +214,7 @@ def make_name(labels: 'Sequence[bytes]', *, literal: 'Optional[int]' = None, poi
     return bytes(out)
 
 
-def name_to_text(labels: 'Sequence[bytes]') -> 'str':
+def name_to_text(labels: Sequence[bytes]) -> str:
     """Render labels in presentation form (:rfc:`1035#section-5.1`).
 
     Args:
@@ -240,7 +241,7 @@ def name_to_text(labels: 'Sequence[bytes]') -> 'str':
     return '.'.join(parts) + '.'
 
 
-def text_to_labels(text: 'str', *, alias: 'str' = 'DNS') -> 'tuple[bytes, ...]':
+def text_to_labels(text: str, *, alias: str = 'DNS') -> tuple[bytes, ...]:
     """Read a name in presentation form into labels, the inverse of :func:`name_to_text`.
 
     Args:
@@ -288,7 +289,7 @@ def text_to_labels(text: 'str', *, alias: 'str' = 'DNS') -> 'tuple[bytes, ...]':
     return tuple(labels)
 
 
-def name_length(labels: 'Sequence[bytes]') -> 'int':
+def name_length(labels: Sequence[bytes]) -> int:
     """Octets of a domain name as :rfc:`1035#section-3.1` writes it, uncompressed.
 
     Args:

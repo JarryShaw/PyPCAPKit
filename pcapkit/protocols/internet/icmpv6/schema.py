@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for ICMPv6 protocol"""
+from __future__ import annotations
 
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
@@ -346,7 +347,7 @@ if TYPE_CHECKING:
         ipv6: int
 
 
-def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
+def icmpv6_data_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`ICMPv6.data` field.
 
     Args:
@@ -381,7 +382,7 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     return SchemaField(length=length, schema=schema, packet=packet)
 
 
-def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
+def mldv2_query_present(pkt: dict[str, Any]) -> bool:
     """Test function for :attr:`MLDQuery.ext`.
 
     A Query of 28 or more octets is MLDv2's, and one of fewer MLDv1's
@@ -416,7 +417,7 @@ def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
     return pkt['__length__'] >= 4
 
 
-def mldv2_record_count(pkt: 'dict[str, Any]') -> 'int':
+def mldv2_record_count(pkt: dict[str, Any]) -> int:
     """Count callback for :attr:`MLDv2Report.records`.
 
     Args:
@@ -448,7 +449,7 @@ def mldv2_record_count(pkt: 'dict[str, Any]') -> 'int':
     return count
 
 
-def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
+def mldv2_source_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`MLDv2QueryExtension.sources`.
 
     Args:
@@ -481,7 +482,7 @@ def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
+def mldv2_record_source_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`MulticastAddressRecord.sources`.
 
     Args:
@@ -516,7 +517,7 @@ def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
+def mldv2_aux_data_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`MulticastAddressRecord.aux_data`.
 
     Args:
@@ -569,7 +570,7 @@ def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
     return left if scapy or _message_held(pkt) else length
 
 
-def _message_held(pkt: 'dict[str, Any]') -> 'bool':
+def _message_held(pkt: dict[str, Any]) -> bool:
     """Whether the data holds the whole MLDv2 message a source list is read in.
 
     Args:
@@ -584,7 +585,7 @@ def _message_held(pkt: 'dict[str, Any]') -> 'bool':
     return frame_depth.get() > 0 and cut_at(pkt.get('__packet__', {})) is None
 
 
-def _mldv2_record_overrun(data: 'bytes', count: 'int') -> 'tuple[str, int, int]':
+def _mldv2_record_overrun(data: bytes, count: int) -> tuple[str, int, int]:
     """Where the first of an MLDv2 Report's records that ``data`` does not hold whole runs past it.
 
     Args:
@@ -618,7 +619,7 @@ def _mldv2_record_overrun(data: 'bytes', count: 'int') -> 'tuple[str, int, int]'
     return '', offset, offset
 
 
-def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
+def nd_option_length(pkt: dict[str, Any], offset: int) -> int:
     """Octets an ND option's Length declares past its first ``offset``.
 
     The Length counts the whole option in units of 8 octets
@@ -638,7 +639,7 @@ def nd_option_length(pkt: 'dict[str, Any]', offset: 'int') -> 'int':
     return max(pkt['length'] * 8 - offset, 0)
 
 
-def nd_option_octets(option: 'NDOption') -> 'int':
+def nd_option_octets(option: NDOption) -> int:
     """Return the octets an ND option takes, as its Length declares them.
 
     Args:
@@ -656,7 +657,7 @@ def nd_option_octets(option: 'NDOption') -> 'int':
     return cast('int', option.length) * 8
 
 
-def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
+def link_layer_address_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`LinkLayerAddressOption.link_layer_address`.
 
     Args:
@@ -680,7 +681,7 @@ def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
     return nd_option_length(pkt, 2)
 
 
-def address_list_length(pkt: 'dict[str, Any]') -> 'int':
+def address_list_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`AddressListOption.addresses`.
 
     Args:
@@ -712,7 +713,7 @@ def address_list_length(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
+def rdnss_address_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`RDNSSOption.addresses`.
 
     Args:
@@ -746,7 +747,7 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def haad_address_length(pkt: 'dict[str, Any]') -> 'int':
+def haad_address_length(pkt: dict[str, Any]) -> int:
     """Length of :attr:`HomeAgentAddressDiscoveryReply.addresses`.
 
     Args:
@@ -769,7 +770,7 @@ def haad_address_length(pkt: 'dict[str, Any]') -> 'int':
     return max(cast('int', pkt['__length__']), 0) // 16 * 16
 
 
-def duplicate_address_edar(pkt: 'dict[str, Any]') -> 'Optional[bool]':
+def duplicate_address_edar(pkt: dict[str, Any]) -> Optional[bool]:
     """Test function for the fields of :class:`DuplicateAddress`.
 
     Args:
@@ -794,7 +795,7 @@ def duplicate_address_edar(pkt: 'dict[str, Any]') -> 'Optional[bool]':
             and engine_verdict(MIMIC_RULES.edar) != Verdict.STATUS)
 
 
-def fmipv6_message_present(pkt: 'dict[str, Any]') -> 'bool':
+def fmipv6_message_present(pkt: dict[str, Any]) -> bool:
     """Test function for the fields of :class:`FMIPv6` past its Subtype.
 
     Args:
@@ -816,17 +817,17 @@ class ICMPv6(Schema):
     """Header schema for ICMPv6 packet."""
 
     #: ICMPv6 type.
-    type: 'Enum_Type' = EnumField(length=1, namespace=Enum_Type)
+    type: Enum_Type = EnumField(length=1, namespace=Enum_Type)
     #: ICMPv6 code.
-    code: 'int' = UInt8Field()
+    code: int = UInt8Field()
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Message body, selected by :attr:`type`.
-    data: 'ICMPv6Type' = SwitchField(selector=icmpv6_data_selector)
+    data: ICMPv6Type = SwitchField(selector=icmpv6_data_selector)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes',
-                     data: 'bytes | ICMPv6Type') -> 'None': ...
+        def __init__(self, type: Enum_Type, code: int, checksum: bytes,
+                     data: bytes | ICMPv6Type) -> None: ...
 
 
 class ICMPv6Type(EnumSchema[Enum_Type]):
@@ -840,10 +841,10 @@ class Unknown(ICMPv6Type):
     """Header schema for ICMPv6 message of unknown type."""
 
     #: Message body.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -857,14 +858,14 @@ class DestinationUnreachable(ICMPv6Type, code=Enum_Type.Destination_Unreachable)
     """
 
     #: Length attribute, in 64-bit words.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Unused.
-    unused: 'bytes' = PaddingField(length=3)
+    unused: bytes = PaddingField(length=3)
     #: Original datagram field, and the extension structure after it.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', unused: 'bytes', data: 'bytes') -> 'None': ...
+        def __init__(self, length: int, unused: bytes, data: bytes) -> None: ...
 
 
 @schema_final
@@ -872,12 +873,12 @@ class PacketTooBig(ICMPv6Type, code=Enum_Type.Packet_Too_Big):
     """Header schema for ICMPv6 Packet Too Big message."""
 
     #: MTU of the link that could not forward the invoking packet.
-    mtu: 'int' = UInt32Field()
+    mtu: int = UInt32Field()
     #: As much of the invoking packet as fits the minimum IPv6 MTU.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, mtu: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, mtu: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -891,14 +892,14 @@ class TimeExceeded(ICMPv6Type, code=Enum_Type.Time_Exceeded):
     """
 
     #: Length attribute, in 64-bit words.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Unused.
-    unused: 'bytes' = PaddingField(length=3)
+    unused: bytes = PaddingField(length=3)
     #: Original datagram field, and the extension structure after it.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', unused: 'bytes', data: 'bytes') -> 'None': ...
+        def __init__(self, length: int, unused: bytes, data: bytes) -> None: ...
 
 
 @schema_final
@@ -906,12 +907,12 @@ class ParameterProblem(ICMPv6Type, code=Enum_Type.Parameter_Problem):
     """Header schema for ICMPv6 Parameter Problem message."""
 
     #: Pointer.
-    pointer: 'int' = UInt32Field()
+    pointer: int = UInt32Field()
     #: As much of the invoking packet as fits the minimum IPv6 MTU.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, pointer: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, pointer: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -919,14 +920,14 @@ class Echo(ICMPv6Type, code=[Enum_Type.Echo_Request, Enum_Type.Echo_Reply]):
     """Header schema for ICMPv6 Echo Request/Reply message."""
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt16Field()
+    seq: int = UInt16Field()
     #: Data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin
+        def __init__(self, id: int, seq: int, data: bytes) -> None: ...  # pylint: disable=redefined-builtin
 
 
 @schema_final
@@ -940,29 +941,29 @@ class MLDv2QueryExtension(Schema):
     """
 
     #: Flags, S Flag and QRV.
-    flags: 'MLDv2QueryFlags' = BitField(length=1, namespace={
+    flags: MLDv2QueryFlags = BitField(length=1, namespace={
         'flags': (0, 4),
         's_flag': (4, 1),
         'qrv': (5, 3),
     })
     #: Querier's Query Interval Code (:rfc:`9777#section-5.1.9`).
-    qqic: 'int' = UInt8Field()
+    qqic: int = UInt8Field()
     #: Number of source addresses.
-    num_sources: 'int' = UInt16Field()
+    num_sources: int = UInt16Field()
     #: Source addresses (:rfc:`9777#section-5.1.11`), see
     #: :func:`mldv2_source_length`.
-    sources: 'list[IPv6Address]' = ListField(
+    sources: list[IPv6Address] = ListField(
         length=mldv2_source_length,
         item_type=IPv6AddressField(),
     )
     #: Additional data (:rfc:`9777#section-5.1.12`), empty for a conformant
     #: sender. What the message leaves, as a trailer takes it, so a cut ends in
     #: the field it falls in.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'MLDv2QueryFlags', qqic: 'int', num_sources: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     sources: 'list[IPv6Address | str | bytes | int]', data: 'bytes') -> 'None': ...
+        def __init__(self, flags: MLDv2QueryFlags, qqic: int, num_sources: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     sources: list[IPv6Address | str | bytes | int], data: bytes) -> None: ...
 
 
 @schema_final
@@ -978,24 +979,24 @@ class MLDQuery(ICMPv6Type, code=Enum_Type.Multicast_Listener_Query):
     """
 
     #: Maximum Response Delay of MLDv1, or Maximum Response Code of MLDv2.
-    max_resp_code: 'int' = UInt16Field()
+    max_resp_code: int = UInt16Field()
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Multicast address.
-    multicast_address: 'IPv6Address' = IPv6AddressField()
+    multicast_address: IPv6Address = IPv6AddressField()
     #: Fields an MLDv2 Query adds, :data:`None` on an MLDv1 Query.
-    ext: 'Optional[MLDv2QueryExtension]' = ConditionalField(
+    ext: Optional[MLDv2QueryExtension] = ConditionalField(
         SchemaField(length=lambda pkt: pkt['__length__'], schema=MLDv2QueryExtension),
         mldv2_query_present,
     )
     #: Octets past the 24 of an MLDv1 Query, what the message leaves; empty on
     #: an MLDv2 Query, whose :attr:`ext` holds them.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, max_resp_code: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     multicast_address: 'IPv6Address | str | bytes | int',
-                     ext: 'Optional[MLDv2QueryExtension]', data: 'bytes') -> 'None': ...
+        def __init__(self, max_resp_code: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     multicast_address: IPv6Address | str | bytes | int,
+                     ext: Optional[MLDv2QueryExtension], data: bytes) -> None: ...
 
 
 @schema_final
@@ -1007,18 +1008,18 @@ class MLDv1(ICMPv6Type, code=[Enum_Type.Multicast_Listener_Report, Enum_Type.Mul
     """
 
     #: Maximum Response Delay, zero but in a Query.
-    max_resp_delay: 'int' = UInt16Field()
+    max_resp_delay: int = UInt16Field()
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Multicast address.
-    multicast_address: 'IPv6Address' = IPv6AddressField()
+    multicast_address: IPv6Address = IPv6AddressField()
     #: Octets past the 24 :rfc:`2710#section-3` defines, what the message
     #: leaves.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, max_resp_delay: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     multicast_address: 'IPv6Address | str | bytes | int', data: 'bytes') -> 'None': ...
+        def __init__(self, max_resp_delay: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     multicast_address: IPv6Address | str | bytes | int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1035,32 +1036,32 @@ class MulticastAddressRecord(Schema):
     """
 
     #: Record type (:rfc:`9777#section-5.2.13`).
-    record_type: 'Enum_RecordType' = EnumField(length=1, namespace=Enum_RecordType)
+    record_type: Enum_RecordType = EnumField(length=1, namespace=Enum_RecordType)
     #: Auxiliary data length, in 32-bit words (:rfc:`9777#section-5.2.7`), or
     #: in octets under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, see
     #: :func:`mldv2_aux_data_length`.
-    aux_data_len: 'int' = UInt8Field(default=0)
+    aux_data_len: int = UInt8Field(default=0)
     #: Number of source addresses.
-    num_sources: 'int' = UInt16Field()
+    num_sources: int = UInt16Field()
     #: Multicast address.
-    multicast_address: 'IPv6Address' = IPv6AddressField()
+    multicast_address: IPv6Address = IPv6AddressField()
     #: Source addresses (:rfc:`9777#section-5.2.10`), see
     #: :func:`mldv2_record_source_length`.
-    sources: 'list[IPv6Address]' = ListField(
+    sources: list[IPv6Address] = ListField(
         length=mldv2_record_source_length,
         item_type=IPv6AddressField(),
     )
     #: Auxiliary data (:rfc:`9777#section-5.2.11`), see
     #: :func:`mldv2_aux_data_length`.
-    aux_data: 'bytes' = BytesField(
+    aux_data: bytes = BytesField(
         length=mldv2_aux_data_length,
         default=b'',
     )
 
     if TYPE_CHECKING:
-        def __init__(self, record_type: 'Enum_RecordType | int', aux_data_len: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     num_sources: 'int', multicast_address: 'IPv6Address | str | bytes | int',
-                     sources: 'list[IPv6Address | str | bytes | int]', aux_data: 'bytes') -> 'None': ...
+        def __init__(self, record_type: Enum_RecordType | int, aux_data_len: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     num_sources: int, multicast_address: IPv6Address | str | bytes | int,
+                     sources: list[IPv6Address | str | bytes | int], aux_data: bytes) -> None: ...
 
 
 class MLDv2RecordField(ListField[Schema]):
@@ -1076,7 +1077,7 @@ class MLDv2RecordField(ListField[Schema]):
     """
 
     @property
-    def shortfall(self) -> 'int':
+    def shortfall(self) -> int:
         """Number of the records counted that the octets last unpacked did not hold.
 
         None under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy
@@ -1086,8 +1087,8 @@ class MLDv2RecordField(ListField[Schema]):
         """
         return 0 if engine_verdict(MIMIC_RULES.mld_records) == Verdict.RAW else super().shortfall
 
-    def _reads_on(self, items: 'list[Schema]', left: 'int',
-                  packet: 'dict[str, Any]') -> 'bool':
+    def _reads_on(self, items: list[Schema], left: int,
+                  packet: dict[str, Any]) -> bool:
         """Whether the list reads a record past those it has read.
 
         Args:
@@ -1142,20 +1143,20 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
     """
 
     #: Flags (:rfc:`9777#section-5.2.3`).
-    flags: 'int' = UInt16Field()
+    flags: int = UInt16Field()
     #: Number of multicast address records, as on the wire.
-    num_records: 'int' = UInt16Field()
+    num_records: int = UInt16Field()
     #: Multicast address records.
-    records: 'list[MulticastAddressRecord]' = MLDv2RecordField(
+    records: list[MulticastAddressRecord] = MLDv2RecordField(
         length=lambda pkt: pkt['__length__'],
         item_type=SchemaField(schema=MulticastAddressRecord),
         count=mldv2_record_count,
     )
     #: Additional data (:rfc:`9777#section-5.2.12`), empty for a conformant
     #: sender.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':  # pylint: disable=unused-argument
+    def post_process(self, packet: dict[str, Any]) -> Schema:  # pylint: disable=unused-argument
         """Reclaim the octets past :attr:`records` as :attr:`data`.
 
         Args:
@@ -1215,8 +1216,8 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         return self
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'int', num_records: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     records: 'list[MulticastAddressRecord]', data: 'bytes') -> 'None': ...
+        def __init__(self, flags: int, num_records: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     records: list[MulticastAddressRecord], data: bytes) -> None: ...
 
 
 class NDOption(EnumSchema[Enum_NDOption]):
@@ -1229,12 +1230,12 @@ class NDOption(EnumSchema[Enum_NDOption]):
     __default__ = lambda: UnknownOption
 
     #: Option type.
-    type: 'Enum_NDOption' = EnumField(length=1, namespace=Enum_NDOption)
+    type: Enum_NDOption = EnumField(length=1, namespace=Enum_NDOption)
     #: Option length, in units of 8 octets, type and length included.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -1271,10 +1272,10 @@ class UnknownOption(NDOption):
     """
 
     #: Option data.
-    data: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+    data: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1288,10 +1289,10 @@ class LinkLayerAddressOption(NDOption, code=[Enum_NDOption.Source_Link_layer_Add
 
     #: Link-layer address, laid out as the link's own specification gives, see
     #: :func:`link_layer_address_length`.
-    link_layer_address: 'bytes' = BytesField(length=link_layer_address_length)
+    link_layer_address: bytes = BytesField(length=link_layer_address_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', link_layer_address: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, link_layer_address: bytes) -> None: ...
 
 
 @schema_final
@@ -1303,9 +1304,9 @@ class PrefixInformationOption(NDOption, code=Enum_NDOption.Prefix_Information):
     """
 
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Flags, as IANA's Prefix Information Option Flags assigns them.
-    flags: 'PrefixInformationFlags' = BitField(length=1, namespace={
+    flags: PrefixInformationFlags = BitField(length=1, namespace={
         'l_flag': (0, 1),
         'a_flag': (1, 1),
         'r_flag': (2, 1),
@@ -1313,18 +1314,18 @@ class PrefixInformationOption(NDOption, code=Enum_NDOption.Prefix_Information):
         'reserved1': (4, 4),
     })
     #: Valid lifetime, in seconds.
-    valid_lifetime: 'int' = UInt32Field()
+    valid_lifetime: int = UInt32Field()
     #: Preferred lifetime, in seconds.
-    preferred_lifetime: 'int' = UInt32Field()
+    preferred_lifetime: int = UInt32Field()
     #: Reserved2.
-    reserved2: 'bytes' = BytesField(length=4)
+    reserved2: bytes = BytesField(length=4)
     #: Prefix.
-    prefix: 'IPv6Address' = IPv6AddressField()
+    prefix: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', prefix_length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     flags: 'PrefixInformationFlags', valid_lifetime: 'int', preferred_lifetime: 'int',
-                     reserved2: 'bytes', prefix: 'IPv6Address | str | bytes | int') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, prefix_length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     flags: PrefixInformationFlags, valid_lifetime: int, preferred_lifetime: int,
+                     reserved2: bytes, prefix: IPv6Address | str | bytes | int) -> None: ...
 
 
 @schema_final
@@ -1336,12 +1337,12 @@ class RedirectedHeaderOption(NDOption, code=Enum_NDOption.Redirected_Header):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=6)
+    reserved: bytes = BytesField(length=6)
     #: As much of the redirected packet as fits.
-    data: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
+    data: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1353,12 +1354,12 @@ class MTUOption(NDOption, code=Enum_NDOption.MTU):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Recommended MTU of the link.
-    mtu: 'int' = UInt32Field()
+    mtu: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', mtu: 'int') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, mtu: int) -> None: ...
 
 
 @schema_final
@@ -1370,12 +1371,12 @@ class AdvertisementIntervalOption(NDOption, code=Enum_NDOption.Advertisement_Int
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Advertisement interval, in milliseconds.
-    interval: 'int' = UInt32Field()
+    interval: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', interval: 'int') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes, interval: int) -> None: ...
 
 
 @schema_final
@@ -1387,15 +1388,15 @@ class HomeAgentInformationOption(NDOption, code=Enum_NDOption.Home_Agent_Informa
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Home agent preference.
-    preference: 'int' = UInt16Field()
+    preference: int = UInt16Field()
     #: Home agent lifetime, in seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     preference: 'int', lifetime: 'int') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     preference: int, lifetime: int) -> None: ...
 
 
 @schema_final
@@ -1407,16 +1408,16 @@ class AddressListOption(NDOption, code=[Enum_NDOption.Source_Address_List, Enum_
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=6)
+    reserved: bytes = BytesField(length=6)
     #: IPv6 addresses of the interface, see :func:`address_list_length`.
-    addresses: 'list[IPv6Address]' = ListField(
+    addresses: list[IPv6Address] = ListField(
         length=address_list_length,
         item_type=IPv6AddressField(),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     addresses: 'list[IPv6Address | str | bytes | int]') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     addresses: list[IPv6Address | str | bytes | int]) -> None: ...
 
 
 @schema_final
@@ -1428,15 +1429,15 @@ class CGAOption(NDOption, code=Enum_NDOption.CGA_option):
     """
 
     #: Pad Length.
-    pad_length: 'int' = UInt8Field()
+    pad_length: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=1)
+    reserved: bytes = BytesField(length=1)
     #: CGA Parameters, then Padding.
-    parameters: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
+    parameters: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', pad_length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     reserved: 'bytes', parameters: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, pad_length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: bytes, parameters: bytes) -> None: ...
 
 
 @schema_final
@@ -1449,15 +1450,15 @@ class SignatureOption(NDOption, code=[Enum_NDOption.RSA_Signature_option, Enum_N
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Key Hash.
-    key_hash: 'bytes' = BytesField(length=16)
+    key_hash: bytes = BytesField(length=16)
     #: Digital Signature, then Padding.
-    signature: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 20))
+    signature: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 20))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     key_hash: 'bytes', signature: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     key_hash: bytes, signature: bytes) -> None: ...
 
 
 @schema_final
@@ -1469,16 +1470,16 @@ class TimestampOption(NDOption, code=Enum_NDOption.Timestamp_option):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=6)
+    reserved: bytes = BytesField(length=6)
     #: Timestamp, 48 bits of seconds then 16 of a fraction.
-    timestamp: 'SENDTimestamp' = BitField(length=8, namespace={
+    timestamp: SENDTimestamp = BitField(length=8, namespace={
         'seconds': (0, 48),
         'fraction': (48, 16),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     timestamp: 'SENDTimestamp') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     timestamp: SENDTimestamp) -> None: ...
 
 
 @schema_final
@@ -1490,10 +1491,10 @@ class NonceOption(NDOption, code=Enum_NDOption.Nonce_option):
     """
 
     #: Nonce.
-    nonce: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+    nonce: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', nonce: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, nonce: bytes) -> None: ...
 
 
 @schema_final
@@ -1505,15 +1506,15 @@ class TrustAnchorOption(NDOption, code=Enum_NDOption.Trust_Anchor_option):
     """
 
     #: Name Type.
-    name_type: 'int' = UInt8Field()
+    name_type: int = UInt8Field()
     #: Pad Length.
-    pad_length: 'int' = UInt8Field()
+    pad_length: int = UInt8Field()
     #: Name, then Padding.
-    name: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
+    name: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', name_type: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     pad_length: 'int', name: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, name_type: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     pad_length: int, name: bytes) -> None: ...
 
 
 @schema_final
@@ -1525,15 +1526,15 @@ class CertificateOption(NDOption, code=Enum_NDOption.Certificate_option):
     """
 
     #: Cert Type.
-    cert_type: 'int' = UInt8Field()
+    cert_type: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=1)
+    reserved: bytes = BytesField(length=1)
     #: Certificate, then Padding.
-    certificate: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
+    certificate: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', cert_type: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     reserved: 'bytes', certificate: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, cert_type: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: bytes, certificate: bytes) -> None: ...
 
 
 @schema_final
@@ -1545,21 +1546,21 @@ class RouteInformationOption(NDOption, code=Enum_NDOption.Route_Information_Opti
     """
 
     #: Prefix length.
-    prefix_length: 'int' = UInt8Field()
+    prefix_length: int = UInt8Field()
     #: Reserved, Route Preference and Reserved.
-    flags: 'RouteInformationFlags' = BitField(length=1, namespace={
+    flags: RouteInformationFlags = BitField(length=1, namespace={
         'reserved1': (0, 3),
         'prf': (3, 2),
         'reserved2': (5, 3),
     })
     #: Route lifetime, in seconds.
-    lifetime: 'int' = UInt32Field()
+    lifetime: int = UInt32Field()
     #: Prefix, as many octets of it as the Length leaves.
-    prefix: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
+    prefix: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', prefix_length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     flags: 'RouteInformationFlags', lifetime: 'int', prefix: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, prefix_length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     flags: RouteInformationFlags, lifetime: int, prefix: bytes) -> None: ...
 
 
 @schema_final
@@ -1571,18 +1572,18 @@ class RDNSSOption(NDOption, code=Enum_NDOption.Recursive_DNS_Server_Option):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Lifetime, in seconds.
-    lifetime: 'int' = UInt32Field()
+    lifetime: int = UInt32Field()
     #: Addresses of the recursive DNS servers.
-    addresses: 'list[IPv6Address]' = ListField(
+    addresses: list[IPv6Address] = ListField(
         length=rdnss_address_length,
         item_type=IPv6AddressField(),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     lifetime: 'int', addresses: 'list[IPv6Address | str | bytes | int]') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     lifetime: int, addresses: list[IPv6Address | str | bytes | int]) -> None: ...
 
 
 @schema_final
@@ -1594,10 +1595,10 @@ class RAFlagsExtensionOption(NDOption, code=Enum_NDOption.RA_Flags_Extension_Opt
     """
 
     #: Bits 8 onwards of IANA's Router Advertisement Flags.
-    bits: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+    bits: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', bits: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, bits: bytes) -> None: ...
 
 
 @schema_final
@@ -1609,15 +1610,15 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Lifetime, in seconds.
-    lifetime: 'int' = UInt32Field()
+    lifetime: int = UInt32Field()
     #: Domain names, each uncompressed (:rfc:`1035#section-3.1`), then zero
     #: padding.
-    names: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
+    names: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -1638,8 +1639,8 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
             carry_cut(packet)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     lifetime: 'int', names: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, reserved: bytes,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     lifetime: int, names: bytes) -> None: ...
 
 
 @schema_final
@@ -1651,11 +1652,11 @@ class AddressRegistrationOption(NDOption, code=Enum_NDOption.Address_Registratio
     """
 
     #: Status, its two high-order bits reserved (:rfc:`9010#section-8`).
-    status: 'DuplicateAddressStatus' = BitField(length=1, namespace={'reserved': (0, 2), 'status': (2, 6)})
+    status: DuplicateAddressStatus = BitField(length=1, namespace={'reserved': (0, 2), 'status': (2, 6)})
     #: Opaque.
-    opaque: 'int' = UInt8Field()
+    opaque: int = UInt8Field()
     #: Flags.
-    flags: 'AddressRegistrationFlags' = BitField(length=1, namespace={
+    flags: AddressRegistrationFlags = BitField(length=1, namespace={
         'reserved2': (0, 1),
         'c_flag': (1, 1),
         'p_field': (2, 2),
@@ -1664,16 +1665,16 @@ class AddressRegistrationOption(NDOption, code=Enum_NDOption.Address_Registratio
         't_flag': (7, 1),
     })
     #: TID.
-    tid: 'int' = UInt8Field()
+    tid: int = UInt8Field()
     #: Registration Lifetime, in units of 60 seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: ROVR, the octets the Length leaves.
-    rovr: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
+    rovr: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', status: 'DuplicateAddressStatus',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     opaque: 'int', flags: 'AddressRegistrationFlags', tid: 'int', lifetime: 'int',
-                     rovr: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, status: DuplicateAddressStatus,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     opaque: int, flags: AddressRegistrationFlags, tid: int, lifetime: int,
+                     rovr: bytes) -> None: ...
 
 
 @schema_final
@@ -1685,24 +1686,24 @@ class SixLoWPANContextOption(NDOption, code=Enum_NDOption.NDOption_6LoWPAN_Conte
     """
 
     #: Context Length, in bits.
-    context_length: 'int' = UInt8Field()
+    context_length: int = UInt8Field()
     #: Res, C flag and CID.
-    flags: 'SixLoWPANContextFlags' = BitField(length=1, namespace={
+    flags: SixLoWPANContextFlags = BitField(length=1, namespace={
         'reserved1': (0, 3),
         'c_flag': (3, 1),
         'cid': (4, 4),
     })
     #: Reserved.
-    reserved2: 'bytes' = BytesField(length=2)
+    reserved2: bytes = BytesField(length=2)
     #: Valid Lifetime, in units of 60 seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: Context Prefix, as many octets of it as the Length leaves, up to 16.
-    prefix: 'bytes' = BytesField(length=lambda pkt: min(nd_option_length(pkt, 8), 16))
+    prefix: bytes = BytesField(length=lambda pkt: min(nd_option_length(pkt, 8), 16))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', context_length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     flags: 'SixLoWPANContextFlags', reserved2: 'bytes', lifetime: 'int',
-                     prefix: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, context_length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     flags: SixLoWPANContextFlags, reserved2: bytes, lifetime: int,
+                     prefix: bytes) -> None: ...
 
 
 @schema_final
@@ -1714,17 +1715,17 @@ class AuthoritativeBorderRouterOption(NDOption, code=Enum_NDOption.Authoritative
     """
 
     #: Version Low, the low-order 16 bits of the Version Number.
-    version_low: 'int' = UInt16Field()
+    version_low: int = UInt16Field()
     #: Version High, the high-order 16 bits of the Version Number.
-    version_high: 'int' = UInt16Field()
+    version_high: int = UInt16Field()
     #: Valid Lifetime, in units of 60 seconds.
-    lifetime: 'int' = UInt16Field()
+    lifetime: int = UInt16Field()
     #: 6LBR Address.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', version_low: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     version_high: 'int', lifetime: 'int', address: 'IPv6Address | str | bytes | int') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, version_low: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     version_high: int, lifetime: int, address: IPv6Address | str | bytes | int) -> None: ...
 
 
 @schema_final
@@ -1738,10 +1739,10 @@ class SixLoWPANCapabilityIndicationOption(NDOption,
 
     #: Capability Bits, as IANA's 6LoWPAN Capability Bits assigns them, then
     #: the octets a Length past 1 adds (:rfc:`7400#section-3.4`).
-    bits: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+    bits: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', bits: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, bits: bytes) -> None: ...
 
 
 @schema_final
@@ -1753,10 +1754,10 @@ class CaptivePortalOption(NDOption, code=Enum_NDOption.DHCP_Captive_Portal):
     """
 
     #: URI, then NUL padding.
-    uri: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+    uri: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', uri: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, uri: bytes) -> None: ...
 
 
 @schema_final
@@ -1768,16 +1769,16 @@ class PREF64Option(NDOption, code=Enum_NDOption.PREF64_option):
     """
 
     #: Scaled Lifetime and Prefix Length Code.
-    lifetime: 'PREF64Lifetime' = BitField(length=2, namespace={
+    lifetime: PREF64Lifetime = BitField(length=2, namespace={
         'scaled_lifetime': (0, 13),
         'plc': (13, 3),
     })
     #: Highest 96 bits of the prefix.
-    prefix: 'bytes' = BytesField(length=12)
+    prefix: bytes = BytesField(length=12)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', lifetime: 'PREF64Lifetime',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     prefix: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, lifetime: PREF64Lifetime,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     prefix: bytes) -> None: ...
 
 
 @schema_final
@@ -1789,22 +1790,22 @@ class CryptoIDParametersOption(NDOption, code=Enum_NDOption.Crypto_ID_Parameters
     """
 
     #: Reserved1 and Public Key Length.
-    key_length: 'CryptoIDLength' = BitField(length=2, namespace={
+    key_length: CryptoIDLength = BitField(length=2, namespace={
         'reserved': (0, 5),
         'length': (5, 11),
     })
     #: Crypto-Type.
-    crypto_type: 'int' = UInt8Field()
+    crypto_type: int = UInt8Field()
     #: Modifier.
-    modifier: 'int' = UInt8Field()
+    modifier: int = UInt8Field()
     #: EARO Length.
-    earo_length: 'int' = UInt8Field()
+    earo_length: int = UInt8Field()
     #: Public Key, then Padding.
-    key: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 7))
+    key: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 7))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', key_length: 'CryptoIDLength',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     crypto_type: 'int', modifier: 'int', earo_length: 'int', key: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, key_length: CryptoIDLength,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     crypto_type: int, modifier: int, earo_length: int, key: bytes) -> None: ...
 
 
 @schema_final
@@ -1816,18 +1817,18 @@ class NDPSignatureOption(NDOption, code=Enum_NDOption.NDP_Signature_Option):
     """
 
     #: Reserved1 and Signature Length.
-    signature_length: 'CryptoIDLength' = BitField(length=2, namespace={
+    signature_length: CryptoIDLength = BitField(length=2, namespace={
         'reserved': (0, 5),
         'length': (5, 11),
     })
     #: Reserved2.
-    reserved: 'bytes' = BytesField(length=4)
+    reserved: bytes = BytesField(length=4)
     #: Digital Signature, then Padding.
-    signature: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
+    signature: bytes = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', signature_length: 'CryptoIDLength',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     reserved: 'bytes', signature: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_NDOption, length: int, signature_length: CryptoIDLength,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: bytes, signature: bytes) -> None: ...
 
 
 #: contextvars.ContextVar[dict[int, bool] | None]: For each stream position an
@@ -1851,7 +1852,7 @@ class NDOptionField(OptionField[NDOption]):
 
     """
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'list[NDOption]':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> list[NDOption]:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -1872,8 +1873,8 @@ class NDOptionField(OptionField[NDOption]):
               scoped_set(scapy_nd_list_end, None)):
             return super().unpack(buffer, packet)
 
-    def _read_by_length(self, file: 'Any', option: 'NDOption', schema: 'Type[NDOption]',
-                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'NDOption':
+    def _read_by_length(self, file: Any, option: NDOption, schema: Type[NDOption],
+                        packet: dict[str, Any], offset: int, length: int, where: str) -> NDOption:
         """Take the octets an option's Length declares, rather than those its fields read.
 
         Args:
@@ -1935,7 +1936,7 @@ class NDOptionField(OptionField[NDOption]):
         return _scapy_read_by_length(self, file, option, schema, packet, offset, length, where, reader, refusals)
 
 
-    def _accepts_short_read(self, option: 'NDOption') -> 'bool':
+    def _accepts_short_read(self, option: NDOption) -> bool:
         """Whether an option that read past the end of the data may stand.
 
         Args:
@@ -1972,7 +1973,7 @@ class NDOptionField(OptionField[NDOption]):
         return True
 
 
-def nd_options() -> 'NDOptionField':
+def nd_options() -> NDOptionField:
     """The option list of a Neighbor Discovery message.
 
     Returns:
@@ -2001,12 +2002,12 @@ class RouterSolicitation(ICMPv6Type, code=Enum_Type.Router_Solicitation):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=4)
+    reserved: bytes = BytesField(length=4)
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...
+        def __init__(self, reserved: bytes, options: list[NDOption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2018,9 +2019,9 @@ class RouterAdvertisement(ICMPv6Type, code=Enum_Type.Router_Advertisement):
     """
 
     #: Current hop limit.
-    cur_hop_limit: 'int' = UInt8Field()
+    cur_hop_limit: int = UInt8Field()
     #: Flags, as IANA's Router Advertisement Flags assigns them.
-    flags: 'RAFlags' = BitField(length=1, namespace={
+    flags: RAFlags = BitField(length=1, namespace={
         'm_flag': (0, 1),
         'o_flag': (1, 1),
         'h_flag': (2, 1),
@@ -2030,17 +2031,17 @@ class RouterAdvertisement(ICMPv6Type, code=Enum_Type.Router_Advertisement):
         'reserved': (7, 1),
     })
     #: Router lifetime, in seconds.
-    router_lifetime: 'int' = UInt16Field()
+    router_lifetime: int = UInt16Field()
     #: Reachable time, in milliseconds.
-    reachable_time: 'int' = UInt32Field()
+    reachable_time: int = UInt32Field()
     #: Retransmission timer, in milliseconds.
-    retrans_timer: 'int' = UInt32Field()
+    retrans_timer: int = UInt32Field()
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, cur_hop_limit: 'int', flags: 'RAFlags', router_lifetime: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     reachable_time: 'int', retrans_timer: 'int', options: 'list[NDOption | bytes]') -> 'None': ...
+        def __init__(self, cur_hop_limit: int, flags: RAFlags, router_lifetime: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reachable_time: int, retrans_timer: int, options: list[NDOption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2052,15 +2053,15 @@ class NeighborSolicitation(ICMPv6Type, code=Enum_Type.Neighbor_Solicitation):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=4)
+    reserved: bytes = BytesField(length=4)
     #: Target address.
-    target_address: 'IPv6Address' = IPv6AddressField()
+    target_address: IPv6Address = IPv6AddressField()
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     options: 'list[NDOption | bytes]') -> 'None': ...
+        def __init__(self, reserved: bytes, target_address: IPv6Address | str | bytes | int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: list[NDOption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2072,20 +2073,20 @@ class NeighborAdvertisement(ICMPv6Type, code=Enum_Type.Neighbor_Advertisement):
     """
 
     #: Router, Solicited and Override flags, and Reserved.
-    flags: 'NAFlags' = BitField(length=4, namespace={
+    flags: NAFlags = BitField(length=4, namespace={
         'r_flag': (0, 1),
         's_flag': (1, 1),
         'o_flag': (2, 1),
         'reserved': (3, 29),
     })
     #: Target address.
-    target_address: 'IPv6Address' = IPv6AddressField()
+    target_address: IPv6Address = IPv6AddressField()
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'NAFlags', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     options: 'list[NDOption | bytes]') -> 'None': ...
+        def __init__(self, flags: NAFlags, target_address: IPv6Address | str | bytes | int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: list[NDOption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2097,18 +2098,18 @@ class Redirect(ICMPv6Type, code=Enum_Type.Redirect_Message):
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=4)
+    reserved: bytes = BytesField(length=4)
     #: Target address, the better first hop.
-    target_address: 'IPv6Address' = IPv6AddressField()
+    target_address: IPv6Address = IPv6AddressField()
     #: Destination address, the one redirected.
-    destination_address: 'IPv6Address' = IPv6AddressField()
+    destination_address: IPv6Address = IPv6AddressField()
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', target_address: 'IPv6Address | str | bytes | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     destination_address: 'IPv6Address | str | bytes | int',
-                     options: 'list[NDOption | bytes]') -> 'None': ...
+        def __init__(self, reserved: bytes, target_address: IPv6Address | str | bytes | int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     destination_address: IPv6Address | str | bytes | int,
+                     options: list[NDOption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2120,11 +2121,11 @@ class RouterRenumbering(ICMPv6Type, code=Enum_Type.Router_Renumbering):
     """
 
     #: SequenceNumber.
-    seq: 'int' = UInt32Field()
+    seq: int = UInt32Field()
     #: SegmentNumber.
-    segment: 'int' = UInt8Field()
+    segment: int = UInt8Field()
     #: Flags.
-    flags: 'RouterRenumberingFlags' = BitField(length=1, namespace={
+    flags: RouterRenumberingFlags = BitField(length=1, namespace={
         't_flag': (0, 1),
         'r_flag': (1, 1),
         'a_flag': (2, 1),
@@ -2133,15 +2134,15 @@ class RouterRenumbering(ICMPv6Type, code=Enum_Type.Router_Renumbering):
         'res': (5, 3),
     })
     #: MaxDelay.
-    max_delay: 'int' = UInt16Field()
+    max_delay: int = UInt16Field()
     #: reserved.
-    reserved: 'bytes' = PaddingField(length=4)
+    reserved: bytes = PaddingField(length=4)
     #: RR Message Body.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, seq: 'int', segment: 'int', flags: 'RouterRenumberingFlags', max_delay: 'int',  # pylint: disable=super-init-not-called,unused-argument
-                     reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, seq: int, segment: int, flags: RouterRenumberingFlags, max_delay: int,  # pylint: disable=super-init-not-called,unused-argument
+                     reserved: bytes, data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -2154,16 +2155,16 @@ class NodeInformation(ICMPv6Type, code=[Enum_Type.ICMP_Node_Information_Query,
     """
 
     #: Qtype.
-    qtype: 'Enum_Qtype' = EnumField(length=2, namespace=Enum_Qtype)
+    qtype: Enum_Qtype = EnumField(length=2, namespace=Enum_Qtype)
     #: Flags, as the Qtype defines them.
-    flags: 'int' = UInt16Field()
+    flags: int = UInt16Field()
     #: Nonce.
-    nonce: 'bytes' = BytesField(length=8)
+    nonce: bytes = BytesField(length=8)
     #: Data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, qtype: 'Enum_Qtype', flags: 'int', nonce: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, qtype: Enum_Qtype, flags: int, nonce: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -2176,12 +2177,12 @@ class InverseNeighborDiscovery(ICMPv6Type, code=[Enum_Type.Inverse_Neighbor_Disc
     """
 
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=4)
+    reserved: bytes = BytesField(length=4)
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...
+        def __init__(self, reserved: bytes, options: list[NDOption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2193,18 +2194,18 @@ class HomeAgentAddressDiscoveryRequest(ICMPv6Type, code=Enum_Type.Home_Agent_Add
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Mobile Router Support flag (:rfc:`3963#section-7.1`) and Reserved.
-    flags: 'HAADFlags' = BitField(length=2, namespace={
+    flags: HAADFlags = BitField(length=2, namespace={
         'r_flag': (0, 1),
         'reserved': (1, 15),
     })
     #: Octets past the eight :rfc:`6275#section-6.5` defines, what the message
     #: leaves.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', flags: 'HAADFlags', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, id: int, flags: HAADFlags, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @schema_final
@@ -2216,23 +2217,23 @@ class HomeAgentAddressDiscoveryReply(ICMPv6Type, code=Enum_Type.Home_Agent_Addre
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Mobile Router Support flag (:rfc:`3963#section-7.2`) and Reserved.
-    flags: 'HAADFlags' = BitField(length=2, namespace={
+    flags: HAADFlags = BitField(length=2, namespace={
         'r_flag': (0, 1),
         'reserved': (1, 15),
     })
     #: Home Agent Addresses, see :func:`haad_address_length`.
-    addresses: 'list[IPv6Address]' = ListField(
+    addresses: list[IPv6Address] = ListField(
         length=haad_address_length,
         item_type=IPv6AddressField(),
     )
     #: Octets past the whole addresses, what the message leaves.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', flags: 'HAADFlags',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     addresses: 'list[IPv6Address | str | bytes | int]', data: 'bytes') -> 'None': ...
+        def __init__(self, id: int, flags: HAADFlags,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     addresses: list[IPv6Address | str | bytes | int], data: bytes) -> None: ...
 
 
 @schema_final
@@ -2244,18 +2245,18 @@ class MobilePrefixSolicitation(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Solicita
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Options, none under ``wireshark`` and ``scapy``, as neither engine reads them.
-    options: 'Optional[list[NDOption]]' = ConditionalField(
+    options: Optional[list[NDOption]] = ConditionalField(
         nd_options(), lambda pkt: engine_verdict(MIMIC_RULES.mps_options) != Verdict.ABSENT)
     #: Octets past the Reserved under ``wireshark`` and ``scapy``.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', reserved: 'bytes', options: 'Optional[list[NDOption | bytes]]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, id: int, reserved: bytes, options: Optional[list[NDOption | bytes]],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     data: bytes) -> None: ...
 
 
 @schema_final
@@ -2267,18 +2268,18 @@ class MobilePrefixAdvertisement(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Adverti
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Managed and Other flags, and Reserved.
-    flags: 'MPAFlags' = BitField(length=2, namespace={
+    flags: MPAFlags = BitField(length=2, namespace={
         'm_flag': (0, 1),
         'o_flag': (1, 1),
         'reserved': (2, 14),
     })
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', flags: 'MPAFlags', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, id: int, flags: MPAFlags, options: list[NDOption | bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @schema_final
@@ -2290,14 +2291,14 @@ class CertificationPathSolicitation(ICMPv6Type, code=Enum_Type.Certification_Pat
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Component.
-    component: 'int' = UInt16Field()
+    component: int = UInt16Field()
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', component: 'int', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, id: int, component: int, options: list[NDOption | bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @schema_final
@@ -2309,19 +2310,19 @@ class CertificationPathAdvertisement(ICMPv6Type, code=Enum_Type.Certification_Pa
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: All Components.
-    all_components: 'int' = UInt16Field()
+    all_components: int = UInt16Field()
     #: Component.
-    component: 'int' = UInt16Field()
+    component: int = UInt16Field()
     #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    reserved: bytes = BytesField(length=2)
     #: Options.
-    options: 'list[NDOption]' = nd_options()
+    options: list[NDOption] = nd_options()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', all_components: 'int', component: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...
+        def __init__(self, id: int, all_components: int, component: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     reserved: bytes, options: list[NDOption | bytes]) -> None: ...
 
 
 @schema_final
@@ -2334,14 +2335,14 @@ class ExperimentalMobility(ICMPv6Type,
     """
 
     #: Subtype.
-    subtype: 'Enum_MobilitySubtype' = EnumField(length=1, namespace=Enum_MobilitySubtype)
+    subtype: Enum_MobilitySubtype = EnumField(length=1, namespace=Enum_MobilitySubtype)
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=3)
+    reserved: bytes = PaddingField(length=3)
     #: Body, as the subtype lays it out.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, subtype: 'Enum_MobilitySubtype', reserved: 'bytes', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, subtype: Enum_MobilitySubtype, reserved: bytes, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -2353,14 +2354,14 @@ class MulticastRouterAdvertisement(ICMPv6Type, code=Enum_Type.Multicast_Router_A
     """
 
     #: Query Interval.
-    query_interval: 'int' = UInt16Field()
+    query_interval: int = UInt16Field()
     #: Robustness Variable.
-    robustness: 'int' = UInt16Field()
+    robustness: int = UInt16Field()
     #: Octets past the fixed format.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, query_interval: 'int', robustness: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, query_interval: int, robustness: int, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -2375,10 +2376,10 @@ class MulticastRouterDiscovery(ICMPv6Type, code=[Enum_Type.Multicast_Router_Soli
     """
 
     #: Octets past the fixed format.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -2394,27 +2395,27 @@ class FMIPv6(ICMPv6Type, code=Enum_Type.FMIPv6_Messages):
     """
 
     #: Subtype.
-    subtype: 'Enum_FMIPv6MessageType' = EnumField(length=1, namespace=Enum_FMIPv6MessageType)
+    subtype: Enum_FMIPv6MessageType = EnumField(length=1, namespace=Enum_FMIPv6MessageType)
     #: Flags and Reserved of an HI.
-    flags: 'Optional[FMIPv6HIFlags]' = ConditionalField(BitField(length=1, namespace={
+    flags: Optional[FMIPv6HIFlags] = ConditionalField(BitField(length=1, namespace={
         's_flag': (0, 1),
         'u_flag': (1, 1),
         'reserved': (2, 6),
     }), lambda pkt: pkt['subtype'] == Enum_FMIPv6MessageType.HI_Deprecated)
     #: Reserved.
-    reserved: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: (
+    reserved: Optional[int] = ConditionalField(UInt8Field(), lambda pkt: (
         fmipv6_message_present(pkt) and pkt['subtype'] != Enum_FMIPv6MessageType.HI_Deprecated))
     #: Identifier.
-    id: 'Optional[int]' = ConditionalField(UInt16Field(), fmipv6_message_present)
+    id: Optional[int] = ConditionalField(UInt16Field(), fmipv6_message_present)
     #: Options.
-    options: 'Optional[list[NDOption]]' = ConditionalField(nd_options(), fmipv6_message_present)
+    options: Optional[list[NDOption]] = ConditionalField(nd_options(), fmipv6_message_present)
     #: Octets past the Subtype where the fields above are absent.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, subtype: 'Enum_FMIPv6MessageType | int', flags: 'Optional[FMIPv6HIFlags]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     reserved: 'Optional[int]', id: 'Optional[int]', options: 'Optional[list[NDOption | bytes]]',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, subtype: Enum_FMIPv6MessageType | int, flags: Optional[FMIPv6HIFlags],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     reserved: Optional[int], id: Optional[int], options: Optional[list[NDOption | bytes]],
+                     data: bytes) -> None: ...
 
 
 @schema_final
@@ -2426,17 +2427,17 @@ class ILNPv6LocatorUpdate(ICMPv6Type, code=Enum_Type.ILNPv6_Locator_Update_Messa
     """
 
     #: Num of Locs.
-    num_locs: 'int' = UInt8Field()
+    num_locs: int = UInt8Field()
     #: Operation.
-    operation: 'int' = UInt8Field()
+    operation: int = UInt8Field()
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=2)
+    reserved: bytes = PaddingField(length=2)
     #: Locators, each with its Preference and Lifetime.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, num_locs: 'int', operation: 'int', reserved: 'bytes',  # pylint: disable=super-init-not-called,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, num_locs: int, operation: int, reserved: bytes,  # pylint: disable=super-init-not-called,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -2451,47 +2452,47 @@ class DuplicateAddress(ICMPv6Type, code=[Enum_Type.Duplicate_Address_Request,
     """
 
     #: Status, :data:`None` for an EDAR.
-    status: 'Optional[DuplicateAddressStatus]' = ConditionalField(
+    status: Optional[DuplicateAddressStatus] = ConditionalField(
         BitField(length=1, namespace={'reserved': (0, 2), 'status': (2, 6)}),
         lambda pkt: duplicate_address_edar(pkt) is False,
     )
     #: Flags of an EDAR.
-    flags: 'Optional[EDARFlags]' = ConditionalField(
+    flags: Optional[EDARFlags] = ConditionalField(
         BitField(length=1, namespace={'p': (0, 2), 'reserved': (2, 6)}),
         lambda pkt: duplicate_address_edar(pkt) is True,
     )
     #: TID, the Reserved octet of Code Suffix 0 (:rfc:`8505#section-4.2`).
-    tid: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: duplicate_address_edar(pkt) is not None)
+    tid: Optional[int] = ConditionalField(UInt8Field(), lambda pkt: duplicate_address_edar(pkt) is not None)
     #: Registration Lifetime.
-    lifetime: 'Optional[int]' = ConditionalField(UInt16Field(), lambda pkt: duplicate_address_edar(pkt) is not None)
+    lifetime: Optional[int] = ConditionalField(UInt16Field(), lambda pkt: duplicate_address_edar(pkt) is not None)
     #: ROVR, the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`, :rfc:`8505#section-4.2`).
-    rovr: 'Optional[bytes]' = ConditionalField(
+    rovr: Optional[bytes] = ConditionalField(
         BytesField(length=lambda pkt: DUPLICATE_ADDRESS_ROVR_LENGTH[cast('int', pkt['code']) & 0x0F]),
         lambda pkt: duplicate_address_edar(pkt) is not None,
     )
     #: Registered Address, :data:`None` where :attr:`prefix` is read.
-    address: 'Optional[IPv6Address]' = ConditionalField(
+    address: Optional[IPv6Address] = ConditionalField(
         IPv6AddressField(), lambda pkt: duplicate_address_edar(pkt) is False or (
             duplicate_address_edar(pkt) is True and pkt['flags']['p'] != 3),
     )
     #: Prefix of an EDAR whose P-Field is 3 (:rfc:`9926#section-7.3`).
-    prefix: 'Optional[bytes]' = ConditionalField(
+    prefix: Optional[bytes] = ConditionalField(
         BytesField(length=15), lambda pkt: duplicate_address_edar(pkt) is True and pkt['flags']['p'] == 3)
     #: Reserved bit and Prefix Length, after :attr:`prefix`.
-    prefix_length: 'Optional[EDARPrefixLength]' = ConditionalField(
+    prefix_length: Optional[EDARPrefixLength] = ConditionalField(
         BitField(length=1, namespace={'r': (0, 1), 'prefix_length': (1, 7)}),
         lambda pkt: duplicate_address_edar(pkt) is True and pkt['flags']['p'] == 3,
     )
     #: Options, none under ``wireshark``, as ``dissect_icmpv6`` reads none.
-    options: 'Optional[list[NDOption]]' = ConditionalField(
+    options: Optional[list[NDOption]] = ConditionalField(
         nd_options(),
         lambda pkt: duplicate_address_edar(pkt) is not None \
             and engine_verdict(MIMIC_RULES.duplicate_address_options) != Verdict.ABSENT,
     )
     #: Body of a Code Suffix sizing no ROVR, as captured, or the octets past the Registered Address.
-    data: 'bytes' = PayloadField()
+    data: bytes = PayloadField()
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process.
 
         Args:
@@ -2519,11 +2520,11 @@ class DuplicateAddress(ICMPv6Type, code=[Enum_Type.Duplicate_Address_Request,
                                 f'{DUPLICATE_ADDRESS_ROVR_LENGTH[code & 0x0F]} octets')
 
     if TYPE_CHECKING:
-        def __init__(self, status: 'Optional[DuplicateAddressStatus]', flags: 'Optional[EDARFlags]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     tid: 'Optional[int]', lifetime: 'Optional[int]', rovr: 'Optional[bytes]',
-                     address: 'Optional[IPv6Address | str | bytes | int]', prefix: 'Optional[bytes]',
-                     prefix_length: 'Optional[EDARPrefixLength]', options: 'Optional[list[NDOption | bytes]]',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, status: Optional[DuplicateAddressStatus], flags: Optional[EDARFlags],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     tid: Optional[int], lifetime: Optional[int], rovr: Optional[bytes],
+                     address: Optional[IPv6Address | str | bytes | int], prefix: Optional[bytes],
+                     prefix_length: Optional[EDARPrefixLength], options: Optional[list[NDOption | bytes]],
+                     data: bytes) -> None: ...
 
 
 @schema_final
@@ -2535,10 +2536,10 @@ class MPLControlMessage(ICMPv6Type, code=Enum_Type.MPL_Control_Message):
     """
 
     #: MPL Seed Info entries.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+        def __init__(self, data: bytes) -> None: ...  # pylint: disable=super-init-not-called,unused-argument
 
 
 @schema_final
@@ -2550,20 +2551,20 @@ class ExtendedEchoRequest(ICMPv6Type, code=Enum_Type.Extended_Echo_Request):
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt8Field()
+    seq: int = UInt8Field()
     #: Reserved bits and L bit.
-    flags: 'ExtendedEchoRequestFlags' = BitField(length=1, namespace={
+    flags: ExtendedEchoRequestFlags = BitField(length=1, namespace={
         'reserved': (0, 7),
         'l': (7, 1),
     })
     #: Extension structure.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', flags: 'ExtendedEchoRequestFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: int, seq: int, flags: ExtendedEchoRequestFlags,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -2575,11 +2576,11 @@ class ExtendedEchoReply(ICMPv6Type, code=Enum_Type.Extended_Echo_Reply):
     """
 
     #: Identifier.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Sequence number.
-    seq: 'int' = UInt8Field()
+    seq: int = UInt8Field()
     #: State and flags.
-    flags: 'ExtendedEchoReplyFlags' = BitField(length=1, namespace={
+    flags: ExtendedEchoReplyFlags = BitField(length=1, namespace={
         'state': (0, 3),
         'reserved': (3, 2),
         'a': (5, 1),
@@ -2587,8 +2588,8 @@ class ExtendedEchoReply(ICMPv6Type, code=Enum_Type.Extended_Echo_Reply):
         'ipv6': (7, 1),
     })
     #: Octets after the second word.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', seq: 'int', flags: 'ExtendedEchoReplyFlags',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, id: int, seq: int, flags: ExtendedEchoReplyFlags,  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument

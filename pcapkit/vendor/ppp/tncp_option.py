@@ -14,6 +14,7 @@ Protocol, which defines none but type 0, the Vendor-Specific option of
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.ppp.osinlcp_option import OSINLCPOption
 

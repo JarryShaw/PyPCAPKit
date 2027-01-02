@@ -12,6 +12,7 @@ tables them; see :mod:`pcapkit.vendor.radiotap.flags` for how a row becomes a
 member, and where its name comes from.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radiotap.flags import Flags
 

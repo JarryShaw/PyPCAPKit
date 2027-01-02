@@ -7,6 +7,7 @@
    (:issue:`2882`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -42,7 +43,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: conversation produce the same key; see :meth:`TraceFlow.make_bufid
 #: <pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid>`. The shape is
 #: unchanged either way.
-BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
+BufferID: TypeAlias = tuple[_AT, int, _AT, int]
 
 
 @info_final
@@ -68,52 +69,52 @@ class Packet(Info, Generic[_AT]):
 
     #: Data link type -- the PCAP global header's, or that of the PCAP-NG
     #: interface the packet was captured on.
-    protocol: 'Enum_LinkType'
+    protocol: Enum_LinkType
     #: Frame number.
-    index: 'int'
+    index: int
     #: Extracted frame info -- the default engine's frame, a third-party
     #: engine's :class:`~pcapkit.foundation.traceflow.data.FrameRecord`, or
     #: the :obj:`dict` PyShark's adapter reports, which carries no frame record.
-    frame: 'Data_Frame | FrameRecord | dict[str, Any]'
+    frame: Data_Frame | FrameRecord | dict[str, Any]
     #: TCP synchronise (SYN) flag.
-    syn: 'bool'
+    syn: bool
     #: TCP finish (FIN) flag.
-    fin: 'bool'
+    fin: bool
     #: TCP reset (RST) flag. A connection can end abruptly as well as politely
     #: (:rfc:`9293#section-3.5.3`), and the tracer cannot notice that unless the
     #: flag reaches it, otherwise a reset connection looks merely idle and a later
     #: connection reusing the same endpoints merges into it.
-    rst: 'bool'
+    rst: bool
     #: Source IP.
-    src: '_AT'
+    src: _AT
     #: Destination IP.
-    dst: '_AT'
+    dst: _AT
     #: TCP source port.
-    srcport: 'int'
+    srcport: int
     #: TCP destination port.
-    dstport: 'int'
+    dstport: int
     #: Frame timestamp.
-    timestamp: 'float'
+    timestamp: float
     #: TCP sequence number. Carried so that a tracer asked to analyse the
     #: application layer can hand the segment to
     #: :class:`~pcapkit.foundation.reassembly.tcp.reassembly.TCP` rather than reassemble the
     #: stream itself -- a tracer that simply concatenated payloads in capture order
     #: would be silently wrong on the first retransmission or reordering.
-    seq: 'int'
+    seq: int
     #: TCP acknowledgement number, which is what the reassembler keys a payload
     #: buffer on.
-    ack: 'int'
+    ack: int
     #: Raw :obj:`bytes` type TCP header. The tracer reads the ACK flag from its
     #: flags octet (:rfc:`9293#section-3.1`). With a header too short to hold
     #: one, as PyShark's empty one, only a recorded teardown tells a new
     #: connection's SYN.
-    header: 'bytes'
+    header: bytes
     #: Raw :obj:`bytearray` type TCP payload, i.e. the application-layer octets
     #: this segment carries.
-    payload: 'bytearray'
+    payload: bytearray
 
     if TYPE_CHECKING:
-        def __init__(self, protocol: 'Enum_LinkType', index: 'int', frame: 'Data_Frame | FrameRecord | dict[str, Any]', syn: 'bool', fin: 'bool', rst: 'bool', src: '_AT', dst: '_AT', srcport: 'int', dstport: 'int', timestamp: 'float', seq: 'int', ack: 'int', header: 'bytes', payload: 'bytearray') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, protocol: Enum_LinkType, index: int, frame: Data_Frame | FrameRecord | dict[str, Any], syn: bool, fin: bool, rst: bool, src: _AT, dst: _AT, srcport: int, dstport: int, timestamp: float, seq: int, ack: int, header: bytes, payload: bytearray) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -132,24 +133,24 @@ class Buffer(Info, Generic[_AT]):
     """
 
     #: Output dumper object.
-    fpout: 'Dumper'
+    fpout: Dumper
     #: List of frame index, **both directions**, in capture order. This is the
     #: authoritative ordering; :attr:`forward` and :attr:`reverse` are
     #: subsequences of it.
-    index: 'list[int]'
+    index: list[int]
     #: Flow label, built from the packet that opened the flow, cf.
     #: :meth:`TCP.trace <pcapkit.foundation.traceflow.tcp.traceflow.TCP.trace>`.
-    label: 'str'
+    label: str
     #: ``(address, port)`` of the endpoint whose packet opened this flow. It
     #: defines what "forward" means for the flow, and it is the endpoint the
     #: :attr:`label` names first.
-    origin: 'tuple[_AT, int]'
+    origin: tuple[_AT, int]
     #: List of frame index sent **by** :attr:`origin`, in capture order.
-    forward: 'list[int]'
+    forward: list[int]
     #: List of frame index sent **to** :attr:`origin`, in capture order. Always
     #: empty when tracing unidirectionally, since the reverse half of the
     #: conversation is then a flow of its own.
-    reverse: 'list[int]'
+    reverse: list[int]
     #: Endpoints observed to have sent a TCP **FIN**. A bidirectional flow is a
     #: whole connection, and a connection closes only once *both* halves have
     #: finished (:rfc:`9293#section-3.6`), so the set has to be tracked rather
@@ -157,11 +158,11 @@ class Buffer(Info, Generic[_AT]):
     #: and the final acknowledgement out of the flow. Where the header holds the
     #: flags, a FIN counts only with ACK set, as a receiver reads one
     #: (:rfc:`9293#section-3.10.7.4`).
-    fin: 'set[tuple[_AT, int]]'
+    fin: set[tuple[_AT, int]]
     #: Whether a TCP **RST** has been seen on this flow. A reset ends the
     #: connection at once (:rfc:`9293#section-3.5.3`), where a polite close needs
     #: a FIN from each side, so it is tracked as a flag rather than per endpoint.
-    reset: 'bool'
+    reset: bool
     #: Base sequence number of each direction, keyed by its sender, as
     #: Wireshark's TCP dissector sets it: the sequence number of the first
     #: segment it sends if a SYN, and one less if not, or, if the peer sent a
@@ -170,19 +171,19 @@ class Buffer(Info, Generic[_AT]):
     #: a new flow. Empty where :attr:`Packet.header
     #: <pcapkit.foundation.traceflow.tcp.data.Packet.header>` holds no flags, as
     #: PyShark's holds none.
-    base_seq: 'dict[tuple[_AT, int], int]'
+    base_seq: dict[tuple[_AT, int], int]
     #: The flow's own :class:`~pcapkit.foundation.reassembly.tcp.reassembly.TCP` reassembler,
     #: fed each segment as it is traced, or :data:`None` when the tracer was not
     #: asked to analyse the application layer. One per flow rather than one per
     #: tracer, so that
     #: :attr:`Index.packet <pcapkit.foundation.traceflow.tcp.data.Index.packet>` can
     #: flush *this* conversation without disturbing any other.
-    reassembly: 'Optional[TCP_Reassembly]'
+    reassembly: Optional[TCP_Reassembly]
 
     if TYPE_CHECKING:
         # NOTE: one line, however long: ``# pylint: disable`` is line-scoped and
         # ``unused-argument`` is reported against the ``def``.
-        def __init__(self, fpout: 'Dumper', index: 'list[int]', label: 'str', origin: 'tuple[_AT, int]', forward: 'list[int]', reverse: 'list[int]', fin: 'set[tuple[_AT, int]]', reset: 'bool', base_seq: 'dict[tuple[_AT, int], int]', reassembly: 'Optional[TCP_Reassembly]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, fpout: Dumper, index: list[int], label: str, origin: tuple[_AT, int], forward: list[int], reverse: list[int], fin: set[tuple[_AT, int]], reset: bool, base_seq: dict[tuple[_AT, int], int], reassembly: Optional[TCP_Reassembly]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -205,21 +206,21 @@ class Index(DeferredPacket, Info):
 
     #: Path of the flow's output file, or :data:`None` when the output format
     #: writes no file. Open and finalised flows report the same path.
-    fpout: 'Optional[str]'
+    fpout: Optional[str]
     #: Tuple of frame index, **both directions**, in capture order.
-    index: 'tuple[int, ...]'
+    index: tuple[int, ...]
     #: Flow label, built from the packet that opened the flow, cf.
     #: :meth:`TCP.trace <pcapkit.foundation.traceflow.tcp.traceflow.TCP.trace>`.
-    label: 'str'
+    label: str
     #: Frame index of the packets travelling in the direction that opened the
     #: flow, in capture order. That endpoint is the one the :attr:`label` names
     #: first, so ``frame_number in index.forward`` answers "which way did this
     #: packet go" without having to take the label apart.
-    forward: 'tuple[int, ...]'
+    forward: tuple[int, ...]
     #: Frame index of the packets travelling the other way, in capture order.
     #: Empty when tracing unidirectionally, in which case
     #: :attr:`forward` ``==`` :attr:`index`.
-    reverse: 'tuple[int, ...]'
+    reverse: tuple[int, ...]
     #: Reassembled datagrams of the conversation's **application layer**, one
     #: per direction and acknowledgement number, or :data:`None` when the tracer
     #: was not asked for it (``analyze=False``, the default).
@@ -229,8 +230,8 @@ class Index(DeferredPacket, Info):
     #: :attr:`~pcapkit.foundation.reassembly.tcp.data.Datagram.packet` is parsed
     #: later still -- the same postponement at each layer, so a caller that only
     #: wanted frame numbers pays for none of it.
-    packet: 'Optional[tuple[TCP_Datagram, ...]]'
+    packet: Optional[tuple[TCP_Datagram, ...]]
 
     if TYPE_CHECKING:
         # NOTE: on one line, for the reason given on :class:`Buffer` above.
-        def __init__(self, fpout: 'Optional[str]', index: 'tuple[int, ...]', label: 'str', forward: 'tuple[int, ...]', reverse: 'tuple[int, ...]', packet: 'Optional[tuple[TCP_Datagram, ...] | Deferred]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, fpout: Optional[str], index: tuple[int, ...], label: str, forward: tuple[int, ...], reverse: tuple[int, ...], packet: Optional[tuple[TCP_Datagram, ...] | Deferred]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

@@ -15,6 +15,8 @@ its TCP and UDP ports are not.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.rserpool.asap_message_type import ASAPMessageType as Enum_ASAPMessageType
@@ -39,7 +41,7 @@ __all__ = ['ASAP']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_SCTP: 'ModuleDescriptor[AppType_SCTP]' = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
+_SCTP: ModuleDescriptor[AppType_SCTP] = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
 
 
 class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
@@ -66,12 +68,12 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Aggregate Server Access Protocol"]':
+    def name(self) -> Literal["Aggregate Server Access Protocol"]:
         """Name of current protocol."""
         return 'Aggregate Server Access Protocol'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its message and padding."""
         return len(self.__header__.data)
 
@@ -80,7 +82,7 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ASAP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["ASAP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -89,7 +91,7 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
         """
         return ('ASAP',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_ASAP':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_ASAP:  # pylint: disable=unused-argument
         """Read Aggregate Server Access Protocol (ASAP).
 
         Args:
@@ -132,12 +134,12 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
         return asap
 
     def make(self, *,
-             type: 'Optional[Enum_ASAPMessageType | int]' = None,  # pylint: disable=redefined-builtin
-             flags: 'int' = 0,
-             server_id: 'Optional[int]' = None,
-             parameters: 'Optional[Iterable[Mapping[str, Any]]]' = None,
-             padding: 'Optional[bytes | bytearray]' = None,
-             **kwargs: 'Any') -> 'Schema_ASAP':
+             type: Optional[Enum_ASAPMessageType | int] = None,  # pylint: disable=redefined-builtin
+             flags: int = 0,
+             server_id: Optional[int] = None,
+             parameters: Optional[Iterable[Mapping[str, Any]]] = None,
+             padding: Optional[bytes | bytearray] = None,
+             **kwargs: Any) -> Schema_ASAP:
         """Make (construct) packet data.
 
         Args:
@@ -174,7 +176,7 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
         return Schema_ASAP(data=self._make_message(int(kind), flags, fixed, parameters, padding))
 
     @classmethod
-    def index_member(cls) -> 'AppType_SCTP':
+    def index_member(cls) -> AppType_SCTP:
         """Registry member of the protocol.
 
         Returns:
@@ -197,6 +199,6 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object, the octets of the message header."""
         return 4

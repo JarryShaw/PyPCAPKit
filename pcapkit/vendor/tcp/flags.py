@@ -8,6 +8,7 @@ This module contains the vendor crawler for **TCP Header Flags**,
 which is automatically generating :class:`pcapkit.const.tcp.flags.Flags`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -45,6 +46,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -64,7 +66,7 @@ class {NAME}(EnumRegistry, IntFlag):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -86,7 +88,7 @@ class {NAME}(EnumRegistry, IntFlag):
             raise EnumValueError(f'{{value!r}} is not a valid {{cls.__name__}}')
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -113,7 +115,7 @@ class Flags(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/tcp-parameters/tcp-header-flags.csv'
 
-    def process(self, data: 'list[str]') -> 'list[str]':  # type: ignore[override]
+    def process(self, data: list[str]) -> list[str]:  # type: ignore[override]
         """Process CSV data.
 
         Args:
@@ -159,7 +161,7 @@ class Flags(Vendor):
             enum.append(f'{sufs}\n    {pres}')
         return enum
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

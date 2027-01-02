@@ -4,6 +4,8 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
 
 __all__ = [

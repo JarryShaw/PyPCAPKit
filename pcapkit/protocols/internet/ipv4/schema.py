@@ -8,6 +8,7 @@
    :data:`pcapkit.corekit.const.ip_header.IPV4_HEADER_LEN` (:issue:`2883`).
 
 """
+from __future__ import annotations
 
 import collections
 import datetime
@@ -123,7 +124,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         reserved: int
 
 
-def option_length(option: 'Option') -> 'int':
+def option_length(option: Option) -> int:
     """Return the octets an IPv4 option takes, as its Length declares them.
 
     Args:
@@ -142,7 +143,7 @@ def option_length(option: 'Option') -> 'int':
     return cast('int', option.length)
 
 
-def takes_rest(total_length: 'int', header_length: 'int') -> 'bool':
+def takes_rest(total_length: int, header_length: int) -> bool:
     """Return whether an IPv4 packet's payload takes all the data past its header.
 
     Args:
@@ -165,7 +166,7 @@ def takes_rest(total_length: 'int', header_length: 'int') -> 'bool':
                                 and engine_verdict(MIMIC_RULES.short_total_length) == Verdict.REST)
 
 
-def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
+def quick_start_option_length(schema: Type[QSOption]) -> int:
     """On-the-wire length, in octets, of a resolved Quick-Start (``QS``) suboption.
 
     The Quick-Start suboption schemas carry the option's own ``type`` and
@@ -237,7 +238,7 @@ def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
     return length
 
 
-def quick_start_data_selector(pkt: 'dict[str, Any]') -> 'Field':
+def quick_start_data_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`_QSOption.data` field.
 
     Args:
@@ -288,14 +289,14 @@ class Option(EnumSchema[Enum_OptionNumber]):
     __default__ = lambda: UnassignedOption
 
     #: Option type.
-    type: 'Enum_OptionNumber' = EnumField(length=1, namespace=Enum_OptionNumber)
+    type: Enum_OptionNumber = EnumField(length=1, namespace=Enum_OptionNumber)
     #: Option length.
-    length: 'int' = ConditionalField(
+    length: int = ConditionalField(
         UInt8Field(),
         lambda pkt: pkt['type'] not in (Enum_OptionNumber.EOOL, Enum_OptionNumber.NOP),
     )
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -316,10 +317,10 @@ class UnassignedOption(Option):
     """Header schema for IPv4 unassigned options."""
 
     #: Option data.
-    data: 'bytes' = BytesField(length=option_data_length(2))
+    data: bytes = BytesField(length=option_data_length(2))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -327,7 +328,7 @@ class EOOLOption(Option, code=Enum_OptionNumber.EOOL):
     """Header schema for IPv4 end of option list (``EOOL``) option."""
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int) -> None: ...
 
 
 @schema_final
@@ -335,7 +336,7 @@ class NOPOption(Option, code=Enum_OptionNumber.NOP):
     """Header schema for IPv4 no operation (``NOP``) option."""
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int) -> None: ...
 
 
 @schema_final
@@ -343,15 +344,15 @@ class SECOption(Option, code=Enum_OptionNumber.SEC):
     """Header schema for IPv4 security (``SEC``) option."""
 
     #: Classification level.
-    level: 'Enum_ClassificationLevel' = EnumField(length=1, namespace=Enum_ClassificationLevel)
+    level: Enum_ClassificationLevel = EnumField(length=1, namespace=Enum_ClassificationLevel)
     #: Protection authority flags.
-    data: 'bytes' = ConditionalField(
+    data: bytes = ConditionalField(
         BytesField(length=lambda pkt: pkt['length'] - 3),
         lambda pkt: pkt['length'] > 3,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', level: 'int', data: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, level: int, data: Optional[bytes]) -> None: ...
 
 
 @schema_final
@@ -359,20 +360,20 @@ class LSROption(Option, code=Enum_OptionNumber.LSR):
     """Header schema for IPv4 loose source route (``LSR``) option."""
 
     #: Pointer.
-    pointer: 'int' = UInt8Field()
+    pointer: int = UInt8Field()
     #: Route, i.e. every address slot of the option, those before the pointer and
     #: those at or beyond it alike.
-    route: 'list[IPv4Address]' = ListField(
+    route: list[IPv4Address] = ListField(
         length=lambda pkt: max(pkt['length'] - 3, 0) // 4 * 4,
         item_type=IPv4AddressField(),
     )
     #: Trailing octets that do not make up a whole address slot.
-    remainder: 'bytes' = PaddingField(
+    remainder: bytes = PaddingField(
         length=lambda pkt: max(pkt['length'] - 3, 0) % 4,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', pointer: 'int', route: 'list[IPv4Address | str | bytes | int]') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, pointer: int, route: list[IPv4Address | str | bytes | int]) -> None: ...
 
 
 @schema_final
@@ -380,26 +381,26 @@ class TSOption(Option, code=Enum_OptionNumber.TS):
     """Header schema for IPv4 timestamp (``TS``) option."""
 
     #: Pointer.
-    pointer: 'int' = UInt8Field()
+    pointer: int = UInt8Field()
     #: Overflow and flags.
-    flags: 'TSFlags' = BitField(length=1, namespace={
+    flags: TSFlags = BitField(length=1, namespace={
         'oflw': (0, 4),
         'flag': (4, 4),
     })
     #: Timestamps and internet addresses, i.e. every 32-bit slot of the option,
     #: those before the pointer and those at or beyond it alike.
-    ts_data: 'list[int]' = ListField(
+    ts_data: list[int] = ListField(
         length=lambda pkt: max(pkt['length'] - 4, 0) // 4 * 4,
         item_type=UInt32Field(),
     )
     #: Trailing octets that do not make up a whole 32-bit slot, kept as read
     #: rather than packed as zeros.
-    remainder: 'bytes' = BytesField(
+    remainder: bytes = BytesField(
         length=lambda pkt: max(pkt['length'] - 4, 0) % 4,
         default=b'',
     )
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -500,14 +501,14 @@ class TSOption(Option, code=Enum_OptionNumber.TS):
         return self
 
     if TYPE_CHECKING:
-        ts_flag: 'Enum_TSFlag'
-        data: 'list[int] | OrderedMultiDict[IPv4Address, int]'
-        remaining: 'tuple[int, ...]'
-        timestamp: 'tuple[int | timedelta] | OrderedMultiDict[IPv4Address, int | timedelta]'
+        ts_flag: Enum_TSFlag
+        data: list[int] | OrderedMultiDict[IPv4Address, int]
+        remaining: tuple[int, ...]
+        timestamp: tuple[int | timedelta] | OrderedMultiDict[IPv4Address, int | timedelta]
 
         # NOTE: The keyword is ``ts_data``, not the derived ``data``, which as an unknown field
         # draws only an ``UnknownFieldWarning`` and so drops the timestamps silently.
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', pointer: 'int', flags: 'TSFlags', ts_data: 'list[int]', remainder: 'bytes' = ...) -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, pointer: int, flags: TSFlags, ts_data: list[int], remainder: bytes = ...) -> None: ...
 
 
 @schema_final
@@ -515,15 +516,15 @@ class ESECOption(Option, code=Enum_OptionNumber.E_SEC):
     """Header schema for IPv4 extended security (``ESEC``) option."""
 
     #: Additional security information format code.
-    format: 'int' = UInt8Field()
+    format: int = UInt8Field()
     #: Additional security information.
-    info: 'bytes' = ConditionalField(
+    info: bytes = ConditionalField(
         BytesField(length=lambda pkt: pkt['length'] - 3),
         lambda pkt: pkt['length'] > 3,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', format: 'int', info: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, format: int, info: Optional[bytes]) -> None: ...
 
 
 @schema_final
@@ -531,20 +532,20 @@ class RROption(Option, code=Enum_OptionNumber.RR):
     """Header schema for IPv4 record route (``RR``) option."""
 
     #: Pointer.
-    pointer: 'int' = UInt8Field()
+    pointer: int = UInt8Field()
     #: Route, i.e. every address slot of the option, those before the pointer and
     #: those at or beyond it alike.
-    route: 'list[IPv4Address]' = ListField(
+    route: list[IPv4Address] = ListField(
         length=lambda pkt: max(pkt['length'] - 3, 0) // 4 * 4,
         item_type=IPv4AddressField(),
     )
     #: Trailing octets that do not make up a whole address slot.
-    remainder: 'bytes' = PaddingField(
+    remainder: bytes = PaddingField(
         length=lambda pkt: max(pkt['length'] - 3, 0) % 4,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', pointer: 'int', route: 'list[IPv4Address | str | bytes | int]') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, pointer: int, route: list[IPv4Address | str | bytes | int]) -> None: ...
 
 
 @schema_final
@@ -554,10 +555,10 @@ class SIDOption(Option, code=Enum_OptionNumber.SID):
     #: Stream identifier. Two octets, per :rfc:`791` section 3.1, which gives the
     #: option as four octets in total: one of type, one of length, and a 16-bit
     #: stream identifier.
-    sid: 'int' = UInt16Field()
+    sid: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', sid: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, sid: int) -> None: ...
 
 
 @schema_final
@@ -565,20 +566,20 @@ class SSROption(Option, code=Enum_OptionNumber.SSR):
     """Header schema for IPv4 strict source route (``SSR``) option."""
 
     #: Pointer.
-    pointer: 'int' = UInt8Field()
+    pointer: int = UInt8Field()
     #: Route, i.e. every address slot of the option, those before the pointer and
     #: those at or beyond it alike.
-    route: 'list[IPv4Address]' = ListField(
+    route: list[IPv4Address] = ListField(
         length=lambda pkt: max(pkt['length'] - 3, 0) // 4 * 4,
         item_type=IPv4AddressField(),
     )
     #: Trailing octets that do not make up a whole address slot.
-    remainder: 'bytes' = PaddingField(
+    remainder: bytes = PaddingField(
         length=lambda pkt: max(pkt['length'] - 3, 0) % 4,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', pointer: 'int', route: 'list[IPv4Address | str | bytes | int]') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, pointer: int, route: list[IPv4Address | str | bytes | int]) -> None: ...
 
 
 @schema_final
@@ -586,10 +587,10 @@ class MTUPOption(Option, code=Enum_OptionNumber.MTUP):
     """Header schema for IPv4 MTU probe (``MTUP``) option."""
 
     #: MTU.
-    mtu: 'int' = UInt16Field()
+    mtu: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', mtu: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, mtu: int) -> None: ...
 
 
 @schema_final
@@ -597,10 +598,10 @@ class MTUROption(Option, code=Enum_OptionNumber.MTUR):
     """Header schema for IPv4 MTU reply (``MTUR``) option."""
 
     #: MTU.
-    mtu: 'int' = UInt16Field()
+    mtu: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', mtu: 'int') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, mtu: int) -> None: ...
 
 
 @schema_final
@@ -608,16 +609,16 @@ class TROption(Option, code=Enum_OptionNumber.TR):
     """Header schema for IPv4 traceroute (``TR``) option."""
 
     #: ID number.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Outbound hop count.
-    out: 'int' = UInt16Field()
+    out: int = UInt16Field()
     #: Return hop count.
-    ret: 'int' = UInt16Field()
+    ret: int = UInt16Field()
     #: Originator IP address.
-    origin: 'IPv4Address' = IPv4AddressField()
+    origin: IPv4Address = IPv4AddressField()
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', id: 'int', out: 'int', ret: 'int', origin: 'IPv4Address | str | bytes | int') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, id: int, out: int, ret: int, origin: IPv4Address | str | bytes | int) -> None: ...
 
 
 @schema_final
@@ -625,10 +626,10 @@ class RTRALTOption(Option, code=Enum_OptionNumber.RTRALT):
     """Header schema for IPv4 router alert (``RTRALT``) option."""
 
     #: Router alert value.
-    alert: 'Enum_RouterAlert' = EnumField(length=2, namespace=Enum_RouterAlert)
+    alert: Enum_RouterAlert = EnumField(length=2, namespace=Enum_RouterAlert)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', alert: 'Enum_RouterAlert') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, alert: Enum_RouterAlert) -> None: ...
 
 
 @schema_final
@@ -636,16 +637,16 @@ class _QSOption(Schema):
     """Header schema for IPv4 quick start (``QS``) options in generic representation."""
 
     #: Flags.
-    flags: 'QSTestFlags' = ForwardMatchField(BitField(length=3, namespace={
+    flags: QSTestFlags = ForwardMatchField(BitField(length=3, namespace={
         'length': (8, 8),
         'func': (16, 4),
     }))
     #: QS data.
-    data: 'QuickStartRequestOption | QuickStartReportOption' = SwitchField(
+    data: QuickStartRequestOption | QuickStartReportOption = SwitchField(
         selector=quick_start_data_selector,
     )
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'QSOption | UnassignedOption':
+    def post_process(self, packet: dict[str, Any]) -> QSOption | UnassignedOption:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -668,16 +669,16 @@ Option.register(Enum_OptionNumber.QS, _QSOption)
 class QSOption(Option, EnumSchema[Enum_QSFunction]):
     """Header schema for IPv4 quick start (``QS``) options."""
 
-    __enum__: 'DefaultDict[Enum_QSFunction, Type[QSOption]]' = collections.defaultdict(lambda: None)  # type: ignore[return-value,arg-type]
+    __enum__: DefaultDict[Enum_QSFunction, Type[QSOption]] = collections.defaultdict(lambda: None)  # type: ignore[return-value,arg-type]
 
     #: Flags.
-    flags: 'QuickStartFlags' = BitField(length=1, namespace={
+    flags: QuickStartFlags = BitField(length=1, namespace={
         'func': (0, 4),
         'rate': (4, 4),
     })
 
     if TYPE_CHECKING:
-        func: 'Enum_QSFunction'
+        func: Enum_QSFunction
 
 
 @schema_final
@@ -685,16 +686,16 @@ class QuickStartRequestOption(QSOption, code=Enum_QSFunction.Quick_Start_Request
     """Header schema for IPv4 quick start request options."""
 
     #: QS time-to-live (TTL).
-    ttl: 'int' = UInt8Field()
+    ttl: int = UInt8Field()
     #: QS nonce.
-    nonce: 'QSNonce' = BitField(length=4, namespace={
+    nonce: QSNonce = BitField(length=4, namespace={
         'nonce': (0, 30),
         'reserved': (30, 2),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', flags: 'QuickStartFlags',
-                     ttl: 'int', nonce: 'QSNonce') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, flags: QuickStartFlags,
+                     ttl: int, nonce: QSNonce) -> None: ...
 
 
 @schema_final
@@ -714,16 +715,16 @@ class QuickStartReportOption(QSOption, code=Enum_QSFunction.Report_of_Approved_R
     #: :meth:`~pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_qs` demands of it,
     #: and the ``nonce`` would decode one octet early. Kept as an integer rather
     #: than as padding, so that whatever the sender put there is written back.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
     #: QS nonce.
-    nonce: 'QSNonce' = BitField(length=4, namespace={
+    nonce: QSNonce = BitField(length=4, namespace={
         'nonce': (0, 30),
         'reserved': (30, 2),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_OptionNumber', length: 'int', flags: 'QuickStartFlags',
-                     reserved: 'int', nonce: 'QSNonce') -> 'None': ...
+        def __init__(self, type: Enum_OptionNumber, length: int, flags: QuickStartFlags,
+                     reserved: int, nonce: QSNonce) -> None: ...
 
 
 @schema_final
@@ -744,12 +745,12 @@ class IPv4(Schema):
     """
 
     #: Version and header length.
-    vihl: 'VerIHLField' = BitField(length=1, namespace={
+    vihl: VerIHLField = BitField(length=1, namespace={
         'version': (0, 4),
         'ihl': (4, 4),
     })
     #: Type of service.
-    tos: 'ToSField' = BitField(length=1, namespace={
+    tos: ToSField = BitField(length=1, namespace={
         'pre': (0, 3),
         'del': (3, 1),
         'thr': (4, 1),
@@ -757,28 +758,28 @@ class IPv4(Schema):
         'ecn': (6, 2),
     })
     #: Total length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Identification.
-    id: 'int' = UInt16Field()
+    id: int = UInt16Field()
     #: Flags and fragment offset.
-    flags: 'Flags' = BitField(length=2, namespace={
+    flags: Flags = BitField(length=2, namespace={
         'reserved': (0, 1),
         'df': (1, 1),
         'mf': (2, 1),
         'offset': (3, 13),
     })
     #: Time to live.
-    ttl: 'int' = UInt8Field()
+    ttl: int = UInt8Field()
     #: Protocol.
-    proto: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    proto: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Header checksum.
-    chksum: 'bytes' = BytesField(length=2)
+    chksum: bytes = BytesField(length=2)
     #: Source address.
-    src: 'IPv4Address' = IPv4AddressField()
+    src: IPv4Address = IPv4AddressField()
     #: Destination address.
-    dst: 'IPv4Address' = IPv4AddressField()
+    dst: IPv4Address = IPv4AddressField()
     #: Options.
-    options: 'list[Option]' = OptionField(
+    options: list[Option] = OptionField(
         length=lambda pkt: pkt['vihl']['ihl'] * 4 - IPV4_HEADER_LEN,
         base_schema=Option,
         type_name='type',
@@ -788,7 +789,7 @@ class IPv4(Schema):
         length_site=MIMIC_RULES.option_length,
     )
     #: Padding.
-    padding: 'bytes' = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))
+    padding: bytes = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))
     #: Payload. A Total Length of 0, as TCP segmentation offload leaves it in a
     #: capture taken on the sending host, takes the rest of the data and leaves
     #: no trailer; any other Total Length shorter than the header leaves the
@@ -797,18 +798,18 @@ class IPv4(Schema):
     #: rest as 0 does, as Scapy's ``IP.extract_padding`` keeps no padding then
     #: (:issue:`3361`). The rest is sized as what is left of the length given, so
     #: a frame the capture cut records its cut on it (:issue:`2711`).
-    payload: 'bytes' = PayloadField(length=lambda pkt: (
+    payload: bytes = PayloadField(length=lambda pkt: (
         pkt['__length__'] if takes_rest(pkt['length'], pkt['vihl']['ihl'] * 4)
         else max(pkt['length'] - pkt['vihl']['ihl'] * 4, 0)))
     #: Octets captured past the Total Length, such as Ethernet minimum-frame
     #: padding. A :class:`~pcapkit.corekit.fields.misc.PayloadField` with no
     #: length takes whatever the payload leaves on unpack and writes its value
     #: verbatim on pack, so the octets survive whatever they hold.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, IPV4_HEADER_LEN)
+    trailer: bytes = Extent('length', Covers.PACKET, IPV4_HEADER_LEN)
 
     if TYPE_CHECKING:
-        def __init__(self, vihl: 'VerIHLField', tos: 'ToSField', length: 'int', id: 'int',
-                     flags: 'Flags', ttl: 'int', proto: 'Enum_TransType', chksum: 'bytes',
-                     src: 'IPv4Address | str | bytes | int', dst: 'IPv4Address | str | bytes | int',
-                     options: 'list[Option | bytes] | bytes', payload: 'bytes | ProtocolBase | Schema',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, vihl: VerIHLField, tos: ToSField, length: int, id: int,
+                     flags: Flags, ttl: int, proto: Enum_TransType, chksum: bytes,
+                     src: IPv4Address | str | bytes | int, dst: IPv4Address | str | bytes | int,
+                     options: list[Option | bytes] | bytes, payload: bytes | ProtocolBase | Schema,
+                     trailer: bytes = b'') -> None: ...

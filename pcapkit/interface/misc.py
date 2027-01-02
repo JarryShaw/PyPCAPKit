@@ -8,6 +8,8 @@
 functions and their data models.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.infoclass import Info, info_final
@@ -47,19 +49,19 @@ class Stream(Info):
     """Data model for TCP streams."""
 
     #: Output filename.
-    filename: 'Optional[str]'
+    filename: Optional[str]
     #: Packet list.
-    packets: 'tuple[Packet, ...]'
+    packets: tuple[Packet, ...]
     #: TCP conversation.
-    conversations: 'tuple[bytes | tuple[bytes, ...], ...]'
+    conversations: tuple[bytes | tuple[bytes, ...], ...]
 
     if TYPE_CHECKING:
-        def __init__(self, filename: 'Optional[str]', packets: 'tuple[Packet, ...]', conversations: 'tuple[bytes | tuple[bytes, ...], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, filename: Optional[str], packets: tuple[Packet, ...], conversations: tuple[bytes | tuple[bytes, ...], ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
-def follow_tcp_stream(fin: 'str', *, verbose: 'bool | VerboseHandler' = False,  # Extractor options
-                      engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
-                      traceflow: 'Optional[TraceFlowOptions]' = None) -> 'tuple[Stream, ...]':  # TraceFlow options
+def follow_tcp_stream(fin: str, *, verbose: bool | VerboseHandler = False,  # Extractor options
+                      engine: ExtractorEngine = ExtractorEngine.DEFAULT,
+                      traceflow: Optional[TraceFlowOptions] = None) -> tuple[Stream, ...]:  # TraceFlow options
     """Follow TCP streams.
 
     Arguments:

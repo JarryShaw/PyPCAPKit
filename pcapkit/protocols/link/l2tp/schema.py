@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for L2TP protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -44,7 +45,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         version: Literal[2]
 
 
-def l2tp_payload_length(pkt: 'dict[str, Any]') -> 'int':
+def l2tp_payload_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`L2TP.payload` field.
 
     Args:
@@ -67,7 +68,7 @@ class L2TP(Schema):
     """Header schema for L2TP packet."""
 
     #: Flags and version of L2TP packet.
-    flags: 'FlagsType' = BitField(length=2, namespace={
+    flags: FlagsType = BitField(length=2, namespace={
         'type': (0, 1),
         'len': (1, 1),
         'reserved_1': (2, 2),
@@ -79,45 +80,45 @@ class L2TP(Schema):
         'version': (12, 4),
     })
     #: Length of L2TP packet.
-    length: 'int' = ConditionalField(
+    length: int = ConditionalField(
         UInt16Field(),
         lambda packet: packet['flags']['len'],
     )
     #: Tunnel ID of L2TP packet.
-    tunnel_id: 'int' = UInt16Field()
+    tunnel_id: int = UInt16Field()
     #: Session ID of L2TP packet.
-    session_id: 'int' = UInt16Field()
+    session_id: int = UInt16Field()
     #: Sequence number of L2TP packet.
-    ns: 'int' = ConditionalField(
+    ns: int = ConditionalField(
         UInt16Field(),
         lambda packet: packet['flags']['seq'],
     )
     #: Next sequence number of L2TP packet.
-    nr: 'int' = ConditionalField(
+    nr: int = ConditionalField(
         UInt16Field(),
         lambda packet: packet['flags']['seq'],
     )
     #: Offset size of L2TP packet.
-    offset: 'int' = ConditionalField(
+    offset: int = ConditionalField(
         UInt16Field(),
         lambda packet: packet['flags']['offset'],
     )
     #: Padding of L2TP packet.
-    padding: 'bytes' = ConditionalField(
+    padding: bytes = ConditionalField(
         PaddingField(length=lambda pkt: pkt['offset']),
         lambda packet: packet['flags']['offset'],
     )
     #: Payload of L2TP packet.
-    payload: 'bytes' = PayloadField(length=l2tp_payload_length)
+    payload: bytes = PayloadField(length=l2tp_payload_length)
     #: Octets captured past the Length field, see
     #: :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
     #: Always empty when the ``L`` flag is clear, since the payload then takes
     #: the rest of the datagram.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, 8)
+    trailer: bytes = Extent('length', Covers.PACKET, 8)
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'FlagsType', length: 'Optional[int]', tunnel_id: 'int',
-                     session_id: 'int', ns: 'Optional[int]', nr: 'Optional[int]',
-                     offset: 'Optional[int]', padding: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, flags: FlagsType, length: Optional[int], tunnel_id: int,
+                     session_id: int, ns: Optional[int], nr: Optional[int],
+                     offset: Optional[int], padding: bytes,
+                     payload: bytes | ProtocolBase | Schema,
+                     trailer: bytes = b'') -> None: ...

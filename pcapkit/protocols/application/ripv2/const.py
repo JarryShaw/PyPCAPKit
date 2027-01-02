@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.protocols.application.rip.const import RIP_ENTRY_LENGTH, RIP_EXTENSION_LENGTH
 

@@ -8,6 +8,8 @@ tables for TCP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
 from pcapkit.const.tcp.option import Option as Enum_Option
 from pcapkit.utilities.config import MimicEngine
@@ -16,7 +18,7 @@ from pcapkit.utilities.conformance import Rule, RuleSet, Verdict, engine_verdict
 __all__ = ['MIMIC_RULES', 'capable_keeps_octets']
 
 
-def capable_keeps_octets(ext: 'bool | int') -> 'bool':
+def capable_keeps_octets(ext: bool | int) -> bool:
     """Return whether an MP_CAPABLE option keeps the octets after its Flags as octets.
 
     A parse reads them so, and a construction takes them so: as ``data``, or as

@@ -11,6 +11,8 @@ which is automatically generating
 :mod:`pcapkit.vendor.ngap.procedure_code` reads NGAP's.
 
 """
+from __future__ import annotations
+
 from pcapkit.vendor.ngap.procedure_code import ProcedureCode as NGAP_ProcedureCode
 
 __all__ = ['ProcedureCode']

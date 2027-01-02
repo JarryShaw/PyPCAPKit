@@ -15,6 +15,8 @@ version of an association. It is bound to SCTP payload protocol identifier 9
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import abc
 from typing import TYPE_CHECKING, cast
 
@@ -75,7 +77,7 @@ class TALIContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def version(self) -> 'Literal["1.0", "2.0"]':
+    def version(self) -> Literal["1.0", "2.0"]:
         """TALI version of the association, ``'1.0'`` or ``'2.0'``."""
         return self.__version__
 
@@ -84,7 +86,7 @@ class TALIContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["TALI"]]':
+    def protocol(cls) -> tuple[Literal["TALI"]]:
         """Index ID of the protocol this context applies to."""
         return ('TALI',)
 
@@ -92,12 +94,12 @@ class TALIContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, version: 'Literal["1.0", "2.0"]') -> 'None':
+    def __init__(self, version: Literal["1.0", "2.0"]) -> None:
         if not isinstance(version, str) or version not in TALI_VERSIONS:
             raise ProtocolError(f'TALI: invalid version: {version!r}')
         self.__version__ = version  # type: Literal["1.0", "2.0"]
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, naming its version."""
         return f'{type(self).__name__}({self.__version__!r})'
 
@@ -146,7 +148,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
     #: The context :meth:`__new__` probed on this class, which :meth:`_initialise`
     #: takes over the ``context`` it is given, since an iterator the probe has
     #: consumed no longer holds it. Set for that call alone; otherwise :data:`None`.
-    _probed_context: 'Optional[ContextRegistry]' = None
+    _probed_context: Optional[ContextRegistry] = None
 
     ##########################################################################
     # Properties.
@@ -154,7 +156,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
 
     @property
     @abc.abstractmethod
-    def _version(self) -> 'Literal["1.0", "2.0"]':
+    def _version(self) -> Literal["1.0", "2.0"]:
         """TALI version the member reads, whose LENGTH values it checks a message against.
 
         Each member sets it to its key of
@@ -163,19 +165,19 @@ class TALI(Application[Data_TALI, Schema_TALI],
         """
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Name of current protocol."""
         return f'Transport Adapter Layer Interface version {self._version}'
 
     #: NOTE: On the base, as OSPF's is, so a consumer finds ``tali`` whichever
     #: version was read.
     @property
-    def info_name(self) -> 'Literal["tali"]':
+    def info_name(self) -> Literal["tali"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'tali'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its message."""
         return len(self.__header__.data)
 
@@ -184,7 +186,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["TALIv1"], Literal["TALIv2"]]':
+    def id(cls) -> tuple[Literal["TALIv1"], Literal["TALIv2"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -197,8 +199,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
 
     @classmethod
     def from_fields(cls, *,
-                    context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                    **fields: 'Any') -> 'Self':
+                    context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                    **fields: Any) -> Self:
         """Construct a protocol instance from its fields.
 
         Args:
@@ -224,7 +226,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
         return cast('Self', member.from_fields(context=registry, **fields))
 
     @classmethod
-    def from_data(cls, data: 'Data_TALI | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: Data_TALI | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         Args:
@@ -249,7 +251,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
         member = cls._member_of(kwargs['context'], *cls._message_of_fields({**fields, **kwargs}))
         return cast('Self', member.from_data(data, **kwargs))
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_TALI':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_TALI:  # pylint: disable=unused-argument
         """Read Transport Adapter Layer Interface (TALI).
 
         Args:
@@ -300,11 +302,11 @@ class TALI(Application[Data_TALI, Schema_TALI],
         return tali
 
     def make(self, *,
-             opcode: 'Optional[str]' = None,
-             primitive: 'Optional[bytes | bytearray]' = None,
-             operation: 'Optional[int]' = None,
-             data: 'bytes | bytearray' = b'',
-             **kwargs: 'Any') -> 'Schema_TALI':
+             opcode: Optional[str] = None,
+             primitive: Optional[bytes | bytearray] = None,
+             operation: Optional[int] = None,
+             data: bytes | bytearray = b'',
+             **kwargs: Any) -> Schema_TALI:
         """Make (construct) packet data.
 
         Args:
@@ -362,8 +364,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
     __rebuild_aliases__ = {}
 
     @_read_ahead
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'TALI':
+    def __new__(cls, file: Optional[IO[bytes] | bytes] | NoValueType = NO_VALUE,
+                length: Optional[int] = None, /, **kwargs: Any) -> TALI:
         """Create the member a parse or a construction of this class describes.
 
         The member is the one :meth:`_member_of` picks for the ``context`` keyword
@@ -428,7 +430,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
         self._probed_context = registry
         return self
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the octets of the header."""
         return TALI_HEADER_LENGTH
 
@@ -436,7 +438,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
     # Utilities.
     ##########################################################################
 
-    def _read_version(self, opcode: 'str', size: 'int') -> 'None':
+    def _read_version(self, opcode: str, size: int) -> None:
         """Check the OPCODE and its LENGTH against the member's version.
 
         Args:
@@ -454,10 +456,10 @@ class TALI(Application[Data_TALI, Schema_TALI],
             nonconforming(f'TALI: invalid length: {size} of {opcode!r}, not {least} to {most} '
                           f'in version {self._version}')
 
-    def _initialise(self, layer: 'Layer | str | None' = None,
-                    protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                    context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                    ) -> 'None':
+    def _initialise(self, layer: Layer | str | None = None,
+                    protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                    context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                    ) -> None:
         """Set the stops, the context and the termination flag of this instance.
 
         As :meth:`Protocol._initialise
@@ -484,7 +486,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
         super()._initialise(layer, protocol, registry)
 
     @staticmethod
-    def _member_of(registry: 'ContextRegistry', opcode: 'Optional[str]', size: 'int') -> 'Type[TALI]':
+    def _member_of(registry: ContextRegistry, opcode: Optional[str], size: int) -> Type[TALI]:
         """The member that parses or builds a message.
 
         Args:
@@ -514,7 +516,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
         return _MEMBERS[0][1].klass
 
     @staticmethod
-    def _message_of_fields(fields: 'Mapping[str, Any]') -> 'tuple[str, int]':
+    def _message_of_fields(fields: Mapping[str, Any]) -> tuple[str, int]:
         """The OPCODE and the LENGTH of the message the fields of a construction make.
 
         Args:
@@ -540,8 +542,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
         return opcode, size
 
     @staticmethod
-    def _registry_of(context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]',  # pylint: disable=line-too-long
-                     ) -> 'ContextRegistry':
+    def _registry_of(context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]],  # pylint: disable=line-too-long
+                     ) -> ContextRegistry:
         """The registry of a caller supplied context, made once.
 
         Args:

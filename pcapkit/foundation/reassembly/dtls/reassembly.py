@@ -14,6 +14,8 @@ remains.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic
 
 from pcapkit.foundation.reassembly.data import Completion, Deferred
@@ -76,11 +78,11 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
 
     """
     if TYPE_CHECKING:
-        protocol: 'Type[DTLS_Protocol]'
+        protocol: Type[DTLS_Protocol]
 
         #: The message, if any, that the most recent call to :meth:`reassembly`
         #: completed; see :attr:`last`.
-        _last: 'Optional[Datagram[_AT]]'
+        _last: Optional[Datagram[_AT]]
 
     ##########################################################################
     # Defaults.
@@ -106,7 +108,7 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
     ##########################################################################
 
     @property
-    def last(self) -> 'Optional[Datagram[_AT]]':
+    def last(self) -> Optional[Datagram[_AT]]:
         """The message reassembled by the most recent call to
         :meth:`reassembly`, or :data:`None` if that fragment did not complete
         one.
@@ -125,7 +127,7 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
     # Methods.
     ##########################################################################
 
-    def reassembly(self, info: 'Packet[_AT]') -> 'None':
+    def reassembly(self, info: Packet[_AT]) -> None:
         """Reassembly procedure.
 
         Arguments:
@@ -203,7 +205,7 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
             self._last = datagram
             self._notify([datagram], store=True)
 
-    def submit(self, buf: 'Buffer', *, bufid: 'BufferID', checked: 'bool' = False, expired: 'bool' = False, store: 'bool' = False) -> 'list[Datagram[_AT]]':  # type: ignore[override] # pylint: disable=arguments-differ,unused-argument,line-too-long
+    def submit(self, buf: Buffer, *, bufid: BufferID, checked: bool = False, expired: bool = False, store: bool = False) -> list[Datagram[_AT]]:  # type: ignore[override] # pylint: disable=arguments-differ,unused-argument,line-too-long
         """Submit reassembled payload.
 
         Arguments:
@@ -247,8 +249,8 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
     # Data models.
     ##########################################################################
 
-    def __init__(self, *, strict: 'bool' = True, store: 'bool' = True,
-                 timeout: 'Optional[float]' = None) -> 'None':
+    def __init__(self, *, strict: bool = True, store: bool = True,
+                 timeout: Optional[float] = None) -> None:
         """Initialise packet reassembly.
 
         Args:
@@ -272,8 +274,8 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
     # Utilities.
     ##########################################################################
 
-    def _datagram_from_fragment(self, frag: 'Fragment', bufid: 'BufferID', message_seq: 'int',
-                                completion: 'Completion') -> 'Datagram[_AT]':
+    def _datagram_from_fragment(self, frag: Fragment, bufid: BufferID, message_seq: int,
+                                completion: Completion) -> Datagram[_AT]:
         """Build a :class:`~pcapkit.foundation.reassembly.dtls.data.Datagram`
         from a message's buffered :class:`~pcapkit.foundation.reassembly.dtls.data.Fragment`.
 
@@ -321,7 +323,7 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
         )
 
     @staticmethod
-    def _received_runs(frag: 'Fragment') -> 'tuple[bytes, ...]':
+    def _received_runs(frag: Fragment) -> tuple[bytes, ...]:
         """Extract the octet runs actually received, for ``strict=True``'s
         report of an incomplete message.
 
@@ -345,7 +347,7 @@ class DTLS(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer], Generic
         return tuple(run for run in runs if run)
 
     @staticmethod
-    def _update_hole_descriptors(hdl: 'list[HoleDescriptor]', first: 'int', last: 'int') -> 'None':
+    def _update_hole_descriptors(hdl: list[HoleDescriptor], first: int, last: int) -> None:
         """Punch a received byte range out of a message's hole list.
 
         Offsets are message-relative and inclusive. They never wrap and need

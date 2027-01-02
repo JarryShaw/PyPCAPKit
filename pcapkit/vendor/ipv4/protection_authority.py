@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Protection Authority Bit Assignmen
 which is automatically generating :class:`pcapkit.const.ipv4.protection_authority.ProtectionAuthority`.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -38,7 +39,7 @@ class ProtectionAuthority(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and value >= 0'
 
-    def request(self) -> 'dict[int, str]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, str]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -47,7 +48,7 @@ class ProtectionAuthority(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, str]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, str]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -59,7 +60,7 @@ class ProtectionAuthority(Vendor):
         """
         return collections.Counter(map(self.safe_name, data.values()))
 
-    def process(self, data: 'dict[int, str]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, str]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

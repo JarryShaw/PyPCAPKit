@@ -15,6 +15,7 @@ take the option schemas they choose from. Each module binds the parameters in
 a function of the same name, which is what its fields use.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
@@ -61,19 +62,19 @@ class IPv6_Ext(Schema):
     """
 
     #: Next header.
-    next: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    next: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Raw ``Hdr Ext Len`` octet -- see the class docstring for why its
     #: interpretation is not fixed here.
-    len: 'int' = UInt8Field()
+    len: int = UInt8Field()
     #: Everything after the two fixed octets; opaque at this layer.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'Enum_TransType | int', len: 'int',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, next: Enum_TransType | int, len: int,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
-def rpl_opt_sub_tlv_len(pkt: 'dict[str, Any]') -> 'int':
+def rpl_opt_sub_tlv_len(pkt: dict[str, Any]) -> int:
     """Return RPL option sub-TLV length.
 
     Args:
@@ -88,7 +89,7 @@ def rpl_opt_sub_tlv_len(pkt: 'dict[str, Any]') -> 'int':
     return max(pkt['len'] - 4, 0)
 
 
-def mpl_opt_seed_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
+def mpl_opt_seed_id_len(pkt: dict[str, Any], *, prefix: str) -> int:
     """Return MPL Seed-ID length.
 
     Args:
@@ -114,7 +115,7 @@ def mpl_opt_seed_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
     raise FieldValueError(f'{prefix}: invalid MPL Seed-ID type: {s_type}')
 
 
-def smf_i_dpd_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':  # pylint: disable=unused-argument
+def smf_i_dpd_id_len(pkt: dict[str, Any], *, prefix: str) -> int:  # pylint: disable=unused-argument
     """Return SMF I-DPD identifier length.
 
     Args:
@@ -143,8 +144,8 @@ def smf_i_dpd_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':  # pylin
     return max(pkt['len'] - (1 if pkt['info']['type'] == 0 else (pkt['info']['len'] + 2)), 0)
 
 
-def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
-                          base: 'EnumMeta') -> 'Field':
+def smf_dpd_data_selector(pkt: dict[str, Any], *, prefix: str,
+                          base: EnumMeta) -> Field:
     """Selector function for the ``data`` field of an ``SMF_DPD`` option.
 
     Args:
@@ -206,7 +207,7 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
     test = pkt['test']
     mode = Enum_SMFDPDMode.get(test['mode'])
 
-    schema: 'Optional[Type[Schema]]' = base.registry[mode]
+    schema: Optional[Type[Schema]] = base.registry[mode]
     if schema is None:
         raise FieldValueError(f'{prefix}: invalid SMF DPD mode: {mode}')
     # NOTE: A length the cut left as zero bounds nothing: the option ends with the data, and its
@@ -220,7 +221,7 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
     return SchemaField(length=length, schema=schema, packet=carry_cut({}) if cut else {})
 
 
-def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':  # pylint: disable=unused-argument
+def smf_i_dpd_tid_selector(pkt: dict[str, Any], *, prefix: str) -> Field:  # pylint: disable=unused-argument
     """Selector function for the ``tid`` field of an SMF I-DPD option.
 
     Args:
@@ -264,8 +265,8 @@ def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field': 
     return BytesField(length=tid_len + 1)
 
 
-def quick_start_data_selector(pkt: 'dict[str, Any]', *, base: 'EnumMeta',
-                              unassigned: 'Type[Schema]') -> 'Field':
+def quick_start_data_selector(pkt: dict[str, Any], *, base: EnumMeta,
+                              unassigned: Type[Schema]) -> Field:
     """Selector function for the ``data`` field of a ``Quick_Start`` option.
 
     Args:
@@ -289,7 +290,7 @@ def quick_start_data_selector(pkt: 'dict[str, Any]', *, base: 'EnumMeta',
     func = Enum_QSFunction.get(pkt['flags']['func'])
     pkt['flags']['func'] = func
 
-    schema: 'Optional[Type[Schema]]' = base.registry[func]
+    schema: Optional[Type[Schema]] = base.registry[func]
     if schema is None:
         # An unassigned function has no defined layout, so the option is kept
         # as raw data, sized by its own ``Opt Data Len``.
@@ -300,7 +301,7 @@ def quick_start_data_selector(pkt: 'dict[str, Any]', *, base: 'EnumMeta',
     return SchemaField(length=8, schema=schema)
 
 
-def pad_opt_data_len(pkt: 'dict[str, Any]') -> 'int':
+def pad_opt_data_len(pkt: dict[str, Any]) -> int:
     """Return the length of the padding data of a padding option.
 
     Args:
@@ -333,7 +334,7 @@ def pad_opt_data_len(pkt: 'dict[str, Any]') -> 'int':
     return length
 
 
-def option_length(option: 'Schema') -> 'int':
+def option_length(option: Schema) -> int:
     """Return the octets an option takes, as its ``Opt Data Len`` declares them.
 
     Args:
@@ -354,7 +355,7 @@ def option_length(option: 'Schema') -> 'int':
     return cast('int', option['len']) + 2
 
 
-def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':  # pylint: disable=unused-argument
+def calipso_pad_len(pkt: dict[str, Any], *, prefix: str) -> int:  # pylint: disable=unused-argument
     """Return CALIPSO option padding length.
 
     Args:
@@ -384,7 +385,7 @@ def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':  # pylint
     return max(pkt['len'] - 8 - pkt['cmpt_len'] * 4, 0)
 
 
-def mpl_opt_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
+def mpl_opt_pad_len(pkt: dict[str, Any], *, prefix: str) -> int:
     """Return MPL option padding length.
 
     Args:

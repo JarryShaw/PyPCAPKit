@@ -13,6 +13,8 @@ class, rather than writing the dispatch out (:issue:`3945`).
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, cast
 
 from pcapkit.corekit.io import _read_stream
@@ -29,7 +31,7 @@ if TYPE_CHECKING:
 __all__ = ['VersionedBase']
 
 
-def _listing(items: 'Iterable[str]') -> 'str':
+def _listing(items: Iterable[str]) -> str:
     """Join ``items`` as a refusal lists them, the last after ``or``."""
     *rest, last = items
     return f'{", ".join(rest)} or {last}' if rest else last
@@ -51,33 +53,33 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
     #: Every member of the family, in the order :meth:`from_data` tries their data
     #: models, each resolved on first use (:issue:`2771`). The class declaring it
     #: is the family base.
-    __members__: 'ClassVar[tuple[ModuleDescriptor[Any], ...]]' = ()
+    __members__: ClassVar[tuple[ModuleDescriptor[Any], ...]] = ()
 
     #: Each ``version`` and the member it names, as pairs, a fixed table rather
     #: than a registry map (:issue:`2511`). A family without one takes no
     #: ``version``, its octets naming the member as :meth:`_member_of_octets` reads
     #: them.
-    __versions__: 'ClassVar[tuple[tuple[int, ModuleDescriptor[Any]], ...]]' = ()
+    __versions__: ClassVar[tuple[tuple[int, ModuleDescriptor[Any]], ...]] = ()
 
     #: How many octets a parse naming no ``version`` reads its member from, as
     #: many as the version needs; :obj:`None` for the whole packet, or ``0`` where
     #: the octets carry no version, as the enclosing layer names it.
-    __version_head__: 'ClassVar[Optional[int]]' = None
+    __version_head__: ClassVar[Optional[int]] = None
 
     #: Where :meth:`from_data` reads the member, ``'version'`` from the data's
     #: ``version`` and ``'model'`` from the class of its data model.
-    __from_data__: 'ClassVar[Literal["version", "model"]]' = 'model'
+    __from_data__: ClassVar[Literal["version", "model"]] = 'model'
 
     #: Whether ``version`` is a field each member's ``make`` writes, which stays in
     #: the fields, rather than a keyword naming the member alone.
-    __version_field__: 'ClassVar[bool]' = False
+    __version_field__: ClassVar[bool] = False
 
     ##########################################################################
     # Methods.
     ##########################################################################
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: _PT | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         Args:
@@ -116,8 +118,8 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
     ##########################################################################
 
     @_read_ahead
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'Self':
+    def __new__(cls, file: Optional[IO[bytes] | bytes] | NoValueType = NO_VALUE,
+                length: Optional[int] = None, /, **kwargs: Any) -> Self:
         """Create the member a parse or a construction of the family base describes.
 
         ``version`` names the member, where the family takes one. Without it, the
@@ -169,22 +171,22 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
     ##########################################################################
 
     @classmethod
-    def _family_base(cls) -> 'Type[VersionedBase]':
+    def _family_base(cls) -> Type[VersionedBase]:
         """The family base: the class declaring :attr:`__members__`, this one or one above."""
         return next(klass for klass in cls.__mro__ if '__members__' in vars(klass))
 
     @classmethod
-    def _listing_members(cls) -> 'str':
+    def _listing_members(cls) -> str:
         """The members a refusal names, as ``BOOTP, DHCPv4 or DHCPv6``."""
         return _listing(str(member.name) for member in cls.__members__)
 
     @classmethod
-    def _listing_versions(cls) -> 'str':
+    def _listing_versions(cls) -> str:
         """The ``version`` keywords a refusal names, as ``version=1 or version=2 or version=3``."""
         return ' or '.join(f'version={version}' for version, _ in cls.__versions__)
 
     @classmethod
-    def _peek(cls, file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
+    def _peek(cls, file: IO[bytes], length: Optional[int]) -> bytes:
         """Read the octets :attr:`__version_head__` names, leaving ``file`` where it was.
 
         Args:
@@ -205,7 +207,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         return head
 
     @classmethod
-    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[VersionedBase]':
+    def _member_of_octets(cls, head: bytes, context: Any) -> Type[VersionedBase]:
         """The member that parses a packet opening with ``head``.
 
         Args:
@@ -224,7 +226,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         return cls._member_of_version(cls._version_of(head, context))
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+    def _version_of(cls, head: bytes, context: Any) -> int:  # pylint: disable=unused-argument
         """The version a packet opening with ``head`` carries.
 
         Args:
@@ -242,7 +244,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         raise ProtocolError(f'{cls._family_base().__name__}: no version in the octets')
 
     @classmethod
-    def _member_of_version(cls, version: 'Any') -> 'Type[VersionedBase]':
+    def _member_of_version(cls, version: Any) -> Type[VersionedBase]:
         """The member a ``version`` names.
 
         Args:
@@ -261,7 +263,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         raise ProtocolError(f'{cls._family_base().__name__}: invalid version: {version!r}')
 
     @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
+    def _construction_member(cls, fields: dict[str, Any]) -> Type[Self]:
         """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
 
         On the family base, the member ``version`` names, as no field picks one; on
@@ -303,7 +305,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         return cls
 
     @classmethod
-    def _check_version(cls, version: 'Any') -> 'None':
+    def _check_version(cls, version: Any) -> None:
         """Check that a ``version`` given to a class beneath the family base is its own.
 
         Args:
@@ -323,13 +325,13 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
 
     @classmethod
-    def _is_version(cls, version: 'Any') -> 'bool':
+    def _is_version(cls, version: Any) -> bool:
         """Whether ``version`` names a member: an :obj:`int`, never a :obj:`bool`, that
         :attr:`__versions__` pairs with one."""
         return (isinstance(version, int) and not isinstance(version, bool)
                 and any(key == version for key, _ in cls.__versions__))
 
     @classmethod
-    def _is_member(cls) -> 'bool':
+    def _is_member(cls) -> bool:
         """Whether this class is, or derives from, a member a ``version`` names."""
         return issubclass(cls, tuple(member.klass for _, member in cls.__versions__))

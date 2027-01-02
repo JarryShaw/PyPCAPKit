@@ -37,6 +37,8 @@ to the end of its payload (:rfc:`2341#section-4.2.9`), as
 .. [*] https://en.wikipedia.org/wiki/Layer_2_Forwarding_Protocol
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.l2f.auth_type import AuthType as Enum_AuthType
@@ -77,7 +79,7 @@ if TYPE_CHECKING:
 __all__ = ['L2F']
 
 
-def _verify(alias: 'str', data: 'bytes', field: 'int') -> 'ChecksumStatus':
+def _verify(alias: str, data: bytes, field: int) -> ChecksumStatus:
     """Verify the checksum, the FCS-16 of :rfc:`1662` Appendix C (:rfc:`2341#section-4.2.9`).
 
     Args:
@@ -106,8 +108,8 @@ def _verify(alias: 'str', data: 'bytes', field: 'int') -> 'ChecksumStatus':
     return ChecksumStatus.INVALID
 
 
-def _read_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
+def _read_cover(layer: L2F, octets: bytes, schema: Schema_L2F,  # pylint: disable=unused-argument
+                context: Context) -> Cover | ChecksumStatus:  # pylint: disable=unused-argument
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -131,8 +133,8 @@ def _read_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: 
     return Cover(octets[:schema.length])
 
 
-def _make_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':  # pylint: disable=unused-argument
+def _make_cover(layer: L2F, octets: bytes, schema: Schema_L2F,  # pylint: disable=unused-argument
+                context: Context) -> Optional[Cover]:  # pylint: disable=unused-argument
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -191,17 +193,17 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Layer Two Forwarding Protocol"]':
+    def name(self) -> Literal["Layer Two Forwarding Protocol"]:
         """Name of current protocol."""
         return 'Layer Two Forwarding Protocol'
 
     @property
-    def alias(self) -> 'Literal["L2F"]':
+    def alias(self) -> Literal["L2F"]:
         """Acronym of current protocol."""
         return 'L2F'
 
     @property
-    def version(self) -> 'Literal[1]':
+    def version(self) -> Literal[1]:
         """Version of current protocol.
 
         Always ``1``: :meth:`read` refuses a ``Ver`` other than ``1``
@@ -211,13 +213,13 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
         return 1
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, with what the offset skips and the
         message of an ``L2F_PROTO`` packet."""
         return self._info.hdr_len
 
     @property
-    def protocol(self) -> 'Enum_Protocol':
+    def protocol(self) -> Enum_Protocol:
         """Protocol of the payload."""
         return self._info.protocol
 
@@ -225,7 +227,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_L2F':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_L2F:  # pylint: disable=unused-argument
         """Read Layer Two Forwarding Protocol.
 
         Structure of an L2F packet [:rfc:`2341#section-4.2.2`], where a clear ``S``
@@ -354,24 +356,24 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
         return self._decode_next_layer(l2f, proto, body)
 
     def make(self, *,
-             version: 'Literal[1]' = 1,
-             protocol: 'Enum_Protocol | int' = Enum_Protocol.L2F_PROTO,
-             priority: 'bool' = False,
-             reserved: 'int' = 0,
-             sequence: 'Optional[int]' = None,
-             sequence_present: 'Optional[bool]' = None,
-             mid: 'int' = 0,
-             clid: 'int' = 0,
-             total_length: 'Optional[int]' = None,
-             offset: 'Optional[int]' = None,
-             padding: 'Optional[bytes]' = None,
-             key: 'Optional[int]' = None,
-             message: 'Optional[Data_Message | Mapping[str, Any]]' = None,
-             checksum: 'Optional[int]' = None,
-             checksum_present: 'Optional[bool]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_L2F':  # pylint: disable=unused-argument
+             version: Literal[1] = 1,
+             protocol: Enum_Protocol | int = Enum_Protocol.L2F_PROTO,
+             priority: bool = False,
+             reserved: int = 0,
+             sequence: Optional[int] = None,
+             sequence_present: Optional[bool] = None,
+             mid: int = 0,
+             clid: int = 0,
+             total_length: Optional[int] = None,
+             offset: Optional[int] = None,
+             padding: Optional[bytes] = None,
+             key: Optional[int] = None,
+             message: Optional[Data_Message | Mapping[str, Any]] = None,
+             checksum: Optional[int] = None,
+             checksum_present: Optional[bool] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_L2F:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         The presence of each optional field is inferred from whether its value is
@@ -494,7 +496,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
         return schema
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["L2F"], Literal["L2TPv1"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["L2F"], Literal["L2TPv1"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -524,7 +526,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
         'length': 'total_length',
     }
 
-    def __length_hint__(self) -> 'Literal[16]':
+    def __length_hint__(self) -> Literal[16]:
         """Return an estimated length for the object.
 
         The longest header, as for
@@ -538,7 +540,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
     # Utilities.
     ##########################################################################
 
-    def _read_message(self, octets: 'bytes', *, cut: 'bool') -> 'Optional[Data_Message]':
+    def _read_message(self, octets: bytes, *, cut: bool) -> Optional[Data_Message]:
         """Read a management message (:rfc:`2341#section-4.4`).
 
         Args:
@@ -596,7 +598,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
             offset = start + size
         return Data_Message(type=type_, suboptions=tuple(suboptions), data=octets[offset:])
 
-    def _make_message(self, message: 'Data_Message | Mapping[str, Any]') -> 'bytes':
+    def _make_message(self, message: Data_Message | Mapping[str, Any]) -> bytes:
         """Make a management message.
 
         Args:
@@ -647,7 +649,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
                 octets += bytes((code,)) + self._make_uint(value, bits=8 * size, name=name).to_bytes(size, 'big')
         return bytes(octets) + bytes(data)
 
-    def _check_message(self, message: 'Data_Message', mid: 'int', flags: 'Data_Flags', *, cut: 'bool') -> 'None':
+    def _check_message(self, message: Data_Message, mid: int, flags: Data_Flags, *, cut: bool) -> None:
         """Check a management message against the rules of :rfc:`2341#section-4.4`.
 
         Args:

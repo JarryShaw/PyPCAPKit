@@ -17,6 +17,7 @@ keyword no RFC there defines, such as the ``X``-commands of the Informational
 :rfc:`2980`, resolves to an unregistered member.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -75,6 +76,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -96,7 +98,7 @@ class {NAME}(EnumRegistry, StrEnum):
     {ENUM}
 
     @classmethod
-    def get(cls, key: 'Any', default: 'Any' = NO_DEFAULT) -> '{NAME}':
+    def get(cls, key: Any, default: Any = NO_DEFAULT) -> {NAME}:
         """Resolve ``key`` to a member, folding a :class:`str` to upper case.
 
         Command keywords are not case-sensitive (:rfc:`3977#section-3.1`), and
@@ -122,7 +124,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return super().get(key, default)
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, as :meth:`_missing_` does.
 
         Args:
@@ -136,7 +138,7 @@ class {NAME}(EnumRegistry, StrEnum):
             raise EnumValueError(f'{{value!r}} is not a valid {{cls.__name__}}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> '{NAME}':
+    def _missing_(cls, value: str) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -158,7 +160,7 @@ class {NAME}(EnumRegistry, StrEnum):
 class Command(Vendor):
     """NNTP Command"""
 
-    def request(self) -> 'dict[str, tuple[str, tuple[str, ...]]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[str, tuple[str, tuple[str, ...]]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -167,7 +169,7 @@ class Command(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[str, tuple[str, tuple[str, ...]]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[str, tuple[str, tuple[str, ...]]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -179,7 +181,7 @@ class Command(Vendor):
         """
         return collections.Counter(data)
 
-    def process(self, data: 'dict[str, tuple[str, tuple[str, ...]]]') -> 'list[str]':  # type: ignore[override]
+    def process(self, data: dict[str, tuple[str, tuple[str, ...]]]) -> list[str]:  # type: ignore[override]
         """Process registry data.
 
         Args:
@@ -195,7 +197,7 @@ class Command(Vendor):
             enum.append(f'#: {self.wrap_comment(f"{synopsis} {refs}")}\n    {keyword} = {keyword!r}')
         return enum
 
-    def context(self, data: 'dict[str, tuple[str, tuple[str, ...]]]') -> 'str':  # type: ignore[override]
+    def context(self, data: dict[str, tuple[str, tuple[str, ...]]]) -> str:  # type: ignore[override]
         """Generate constant context.
 
         Args:

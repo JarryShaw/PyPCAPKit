@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for OSPFv2 protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -28,19 +29,19 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def _ospfv2_instance_id(pkt: 'dict[str, Any]') -> 'bool':  # pylint: disable=unused-argument
+def _ospfv2_instance_id(pkt: dict[str, Any]) -> bool:  # pylint: disable=unused-argument
     """Whether the octet before the AuType is the Instance ID (:rfc:`6549#section-2`),
     but where :ref:`mimic-mode-ospfv2` reads it as the high octet of a 16-bit AuType."""
     return engine_verdict(MIMIC_RULES.instance_id) != Verdict.AUTYPE
 
 
-def _ospfv2_auth_type(pkt: 'dict[str, Any]') -> 'Field':
+def _ospfv2_auth_type(pkt: dict[str, Any]) -> Field:
     """The AuType, 8 bits after the Instance ID (:rfc:`6549#section-2`), but 16 bits
     (:rfc:`2328#appendix-A.3.1`) where :ref:`mimic-mode-ospfv2` reads no Instance ID."""
     return EnumField(length=1 if _ospfv2_instance_id(pkt) else 2, namespace=Enum_Authentication)
 
 
-def ospf_auth_data_selector(pkt: 'dict[str, Any]') -> 'Field':
+def ospf_auth_data_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`OSPFv2.auth_data` field.
 
     Args:
@@ -101,16 +102,16 @@ class CryptographicAuthentication(Schema):
     """
 
     #: Reserved bytes, zero (:rfc:`2328#appendix-D.3`).
-    reserved: 'bytes' = PaddingField(length=2, rule=must_be_zero())
+    reserved: bytes = PaddingField(length=2, rule=must_be_zero())
     #: Key ID.
-    key_id: 'int' = UInt8Field()
+    key_id: int = UInt8Field()
     #: Length.
-    len: 'int' = UInt8Field()
+    len: int = UInt8Field()
     #: Sequence number.
-    seq: 'int' = UInt32Field()
+    seq: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', key_id: 'int', len: 'int', seq: 'int') -> 'None': ...
+        def __init__(self, reserved: bytes, key_id: int, len: int, seq: int) -> None: ...
 
 
 @schema_final
@@ -123,17 +124,17 @@ class ExtendedCryptographicAuthentication(Schema):
     """
 
     #: Reserved bytes, zero (:rfc:`7474#section-3`).
-    reserved: 'bytes' = PaddingField(length=3, rule=must_be_zero())
+    reserved: bytes = PaddingField(length=3, rule=must_be_zero())
     #: Length.
-    len: 'int' = UInt8Field()
+    len: int = UInt8Field()
     #: Key ID.
-    key_id: 'int' = UInt32Field()
+    key_id: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', len: 'int', key_id: 'int') -> 'None': ...
+        def __init__(self, reserved: bytes, len: int, key_id: int) -> None: ...
 
 
-def _ospfv2_digest(pkt: 'OSPFv2') -> 'bool':
+def _ospfv2_digest(pkt: OSPFv2) -> bool:
     """Whether cryptographic authentication appends its digest (:rfc:`2328#appendix-D.4.3`),
     with the sequence number before it under AuType 3 (:rfc:`7474#section-2`), but where
     :ref:`mimic-mode-ospfv2` places none."""
@@ -142,14 +143,14 @@ def _ospfv2_digest(pkt: 'OSPFv2') -> 'bool':
         and engine_verdict(MIMIC_RULES.digest) != Verdict.UNPLACED
 
 
-def _ospfv2_lls(pkt: 'OSPFv2') -> 'bool':
+def _ospfv2_lls(pkt: OSPFv2) -> bool:
     """Whether a Hello or DD packet sets the L-bit of its Options (:rfc:`5613#section-2.1`)."""
     # NOTE: A rebuild holds the body as its next layer, a parse as octets.
     body, offset = bytes(pkt.payload), OSPFV2_OPTIONS_OFFSET.get(pkt.type)
     return offset is not None and len(body) > offset and bool(body[offset] & OSPFV2_LLS_BIT)
 
 
-def _lls_size(pkt: 'OSPFv2', block: 'bytes') -> 'int':  # pylint: disable=unused-argument
+def _lls_size(pkt: OSPFv2, block: bytes) -> int:  # pylint: disable=unused-argument
     """Octets of an LLS data block, whose LLS Data Length counts 32-bit words (:rfc:`5613#section-2.2`)."""
     return int.from_bytes(block[2:4], 'big') * 4 if len(block) >= 4 else len(block)
 
@@ -182,42 +183,42 @@ class OSPFv2(Schema):
     """
 
     #: Version.
-    version: 'int' = UInt8Field()
+    version: int = UInt8Field()
     #: Type.
-    type: 'Enum_Packet' = EnumField(length=1, namespace=Enum_Packet)
+    type: Enum_Packet = EnumField(length=1, namespace=Enum_Packet)
     #: Length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Router ID.
-    router_id: 'IPv4Address' = IPv4AddressField()
+    router_id: IPv4Address = IPv4AddressField()
     #: Area ID.
-    area_id: 'IPv4Address' = IPv4AddressField()
+    area_id: IPv4Address = IPv4AddressField()
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Instance ID (:rfc:`6549#section-2`), absent where :ref:`mimic-mode-ospfv2` reads
     #: a 16-bit AuType.
-    instance_id: 'Enum_InstanceID' = ConditionalField(
+    instance_id: Enum_InstanceID = ConditionalField(
         EnumField(length=1, default=Enum_InstanceID.Base_IPv4_Unicast_Instance, namespace=Enum_InstanceID),
         _ospfv2_instance_id,
     )
     #: Authentication type.
-    auth_type: 'Enum_Authentication' = SwitchField(selector=_ospfv2_auth_type)
+    auth_type: Enum_Authentication = SwitchField(selector=_ospfv2_auth_type)
     #: Authentication data.
-    auth_data: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication' = SwitchField(
+    auth_data: bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication = SwitchField(
         selector=ospf_auth_data_selector,
     )
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'] - 24)
+    payload: bytes = PayloadField(length=lambda pkt: pkt['length'] - 24)
     #: Octets captured past the Packet Length, such as the message digest
     #: that cryptographic authentication appends (:rfc:`2328#appendix-D.4.3`),
     #: after AuType 3's sequence number (:rfc:`7474#section-2`);
     #: compare :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, 24, trailing=(DIGEST, LLS))
+    trailer: bytes = Extent('length', Covers.PACKET, 24, trailing=(DIGEST, LLS))
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_Packet', length: 'int',
-                     router_id: 'IPv4Address | bytes | str | int',
-                     area_id: 'IPv4Address | bytes | str | int',
-                     checksum: 'bytes', instance_id: 'Enum_InstanceID', auth_type: 'Enum_Authentication',
-                     auth_data: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication',
-                     payload: 'bytes | ProtocolBase | Schema',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, version: int, type: Enum_Packet, length: int,
+                     router_id: IPv4Address | bytes | str | int,
+                     area_id: IPv4Address | bytes | str | int,
+                     checksum: bytes, instance_id: Enum_InstanceID, auth_type: Enum_Authentication,
+                     auth_data: bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication,
+                     payload: bytes | ProtocolBase | Schema,
+                     trailer: bytes = b'') -> None: ...

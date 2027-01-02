@@ -75,6 +75,8 @@ versions 2 and 3 are reserved.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 from typing import TYPE_CHECKING, cast
@@ -185,13 +187,13 @@ class HTControlVariant(EnumLookup, StrEnum):
     HE = 'HE'
 
 
-def _header_length(fields: 'Layout') -> 'int':
+def _header_length(fields: Layout) -> int:
     """Octets of a MAC header that carries ``fields`` after Address 1."""
     return (10 + 6 * fields.addr2 + 6 * fields.addr3 + 2 * fields.seq_ctrl
             + 6 * fields.addr4 + 2 * fields.qos_control + 4 * fields.ht_control)
 
 
-def _fcs_tail(frame: 'bytes', announced: 'bool', replayed: 'Optional[tuple[str, int]]' = None) -> 'tuple[bool, int]':
+def _fcs_tail(frame: bytes, announced: bool, replayed: Optional[tuple[str, int]] = None) -> tuple[bool, int]:
     """Whether ``frame`` ends with the FCS radiotap announced, and the octets of a cut one it holds.
 
     As Wireshark's ``packet-ieee80211.c`` reads it: none where fewer than four
@@ -217,7 +219,7 @@ def _fcs_tail(frame: 'bytes', announced: 'bool', replayed: 'Optional[tuple[str, 
     return True, 0
 
 
-def _ppe_thresholds_length(octet: 'int') -> 'int':
+def _ppe_thresholds_length(octet: int) -> int:
     """Octets of the PPE Thresholds field of an HE Capabilities element that opens with ``octet``.
 
     NSTS (B0-B2) and RU Index Bitmask (B3-B6) take 7 bits, then a PPET16 and a
@@ -373,17 +375,17 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["IEEE 802.11 Wireless LAN"]':
+    def name(self) -> Literal["IEEE 802.11 Wireless LAN"]:
         """Name of current protocol."""
         return 'IEEE 802.11 Wireless LAN'
 
     @property
-    def alias(self) -> 'Literal["802.11"]':
+    def alias(self) -> Literal["802.11"]:
         """Acronym of corresponding protocol."""
         return '802.11'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, from the fields its Frame Control
         declares, and the Management frame body :meth:`read` decodes."""
         info = self._info
@@ -401,11 +403,11 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IEEE802_11"]]':
+    def id(cls) -> tuple[Literal["IEEE802_11"]]:
         """Index ID of the protocol."""
         return ('IEEE802_11',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IEEE802_11':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_IEEE802_11:  # pylint: disable=unused-argument
         """Read IEEE 802.11 MAC header.
 
         Structure of the MAC header with every field present
@@ -476,32 +478,32 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                                        max(0, length - hdr_len - self._body_length - tail))
 
     def make(self, *,
-             type: 'Enum_Type | int' = Enum_Type.Data,  # pylint: disable=redefined-builtin
-             subtype: 'Subtype | int' = 0,
-             version: 'Literal[0]' = 0,
-             to_ds: 'Optional[bool]' = None,
-             from_ds: 'Optional[bool]' = None,
-             more_fragments: 'Optional[bool]' = None,
-             retry: 'Optional[bool]' = None,
-             control_frame_extension: 'Optional[int]' = None,
-             power_management: 'Optional[bool]' = None,
-             more_data: 'Optional[bool]' = None,
-             protected: 'Optional[bool]' = None,
-             order: 'Optional[bool]' = None,
-             s1g_beacon_flags: 'Optional[int]' = None,
-             duration_id: 'int' = 0,
-             addr1: 'str | bytes | bytearray' = '00:00:00:00:00:00',
-             addr2: 'Optional[str | bytes | bytearray]' = None,
-             addr3: 'Optional[str | bytes | bytearray]' = None,
-             seq_ctrl: 'Optional[Data_SequenceControl | Mapping[str, int]]' = None,
-             addr4: 'Optional[str | bytes | bytearray]' = None,
-             qos_control: 'Optional[Data_QoSControl | Mapping[str, Any]]' = None,
-             ht_control: 'Optional[int]' = None,
-             body: 'Optional[Data_ManagementBody | Mapping[str, Any]]' = None,
-             fcs: 'Optional[int]' = None,
-             trailer: 'bytes' = b'',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_IEEE802_11':
+             type: Enum_Type | int = Enum_Type.Data,  # pylint: disable=redefined-builtin
+             subtype: Subtype | int = 0,
+             version: Literal[0] = 0,
+             to_ds: Optional[bool] = None,
+             from_ds: Optional[bool] = None,
+             more_fragments: Optional[bool] = None,
+             retry: Optional[bool] = None,
+             control_frame_extension: Optional[int] = None,
+             power_management: Optional[bool] = None,
+             more_data: Optional[bool] = None,
+             protected: Optional[bool] = None,
+             order: Optional[bool] = None,
+             s1g_beacon_flags: Optional[int] = None,
+             duration_id: int = 0,
+             addr1: str | bytes | bytearray = '00:00:00:00:00:00',
+             addr2: Optional[str | bytes | bytearray] = None,
+             addr3: Optional[str | bytes | bytearray] = None,
+             seq_ctrl: Optional[Data_SequenceControl | Mapping[str, int]] = None,
+             addr4: Optional[str | bytes | bytearray] = None,
+             qos_control: Optional[Data_QoSControl | Mapping[str, Any]] = None,
+             ht_control: Optional[int] = None,
+             body: Optional[Data_ManagementBody | Mapping[str, Any]] = None,
+             fcs: Optional[int] = None,
+             trailer: bytes = b'',
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_IEEE802_11:
         """Make (construct) packet data.
 
         The Frame Control subfields decide which fields the header carries,
@@ -614,8 +616,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         )
 
     @classmethod
-    def register_management(cls, code: 'Enum_ManagementSubtype',
-                            meth: 'str | tuple[ManagementParser, ManagementConstructor]') -> 'None':
+    def register_management(cls, code: Enum_ManagementSubtype,
+                            meth: str | tuple[ManagementParser, ManagementConstructor]) -> None:
         """Register a Management frame body parser.
 
         Args:
@@ -640,8 +642,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         cls.__management__[code] = meth
 
     @classmethod
-    def register_element(cls, code: 'Enum_ElementID',
-                         meth: 'str | tuple[ElementParser, ElementConstructor]') -> 'None':
+    def register_element(cls, code: Enum_ElementID,
+                         meth: str | tuple[ElementParser, ElementConstructor]) -> None:
         """Register an element parser.
 
         Args:
@@ -666,8 +668,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         cls.__element__[code] = meth
 
     @classmethod
-    def register_extension(cls, code: 'Enum_ElementIDExtension',
-                           meth: 'str | tuple[ExtensionParser, ExtensionConstructor]') -> 'None':
+    def register_extension(cls, code: Enum_ElementIDExtension,
+                           meth: str | tuple[ExtensionParser, ExtensionConstructor]) -> None:
         """Register an extended element parser.
 
         Args:
@@ -692,7 +694,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         cls.__extension__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -730,7 +732,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         'ht_control': ('ht_control', lambda ht_control: None if ht_control is None else ht_control['value']),
     }
 
-    def __length_hint__(self) -> 'Literal[36]':
+    def __length_hint__(self) -> Literal[36]:
         """Return an estimated length for the object.
 
         The longest form -- every optional field present, 36 octets -- per
@@ -740,8 +742,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return 36
 
-    def __post_init__(self, file: 'Optional[Any]' = None, length: 'Optional[int]' = None,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[Any] = None, length: Optional[int] = None,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -786,7 +788,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
     # Utilities.
     ##########################################################################
 
-    def _read_frame_control(self, value: 'int') -> 'Data_FrameControl':
+    def _read_frame_control(self, value: int) -> Data_FrameControl:
         """Read the Frame Control field (:ieee:`802.11-2020` §9.2.4.1).
 
         In a Control Frame Extension frame, B8-B11 are the Control Frame
@@ -824,13 +826,13 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             s1g_beacon_flags=value >> 8 if s1g_beacon else None,
         )
 
-    def _make_frame_control(self, *, version: 'int', type: 'int', subtype: 'int',  # pylint: disable=redefined-builtin
-                            to_ds: 'Optional[bool]', from_ds: 'Optional[bool]',
-                            more_fragments: 'Optional[bool]', retry: 'Optional[bool]',
-                            control_frame_extension: 'Optional[int]',
-                            power_management: 'Optional[bool]', more_data: 'Optional[bool]',
-                            protected: 'Optional[bool]', order: 'Optional[bool]',
-                            s1g_beacon_flags: 'Optional[int]') -> 'int':
+    def _make_frame_control(self, *, version: int, type: int, subtype: int,  # pylint: disable=redefined-builtin
+                            to_ds: Optional[bool], from_ds: Optional[bool],
+                            more_fragments: Optional[bool], retry: Optional[bool],
+                            control_frame_extension: Optional[int],
+                            power_management: Optional[bool], more_data: Optional[bool],
+                            protected: Optional[bool], order: Optional[bool],
+                            s1g_beacon_flags: Optional[int]) -> int:
         """Make the Frame Control field (:ieee:`802.11-2020` §9.2.4.1).
 
         Args:
@@ -898,7 +900,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
 
         return version | type << 2 | subtype << 4 | low << 8 | high << 12
 
-    def _read_seq_ctrl(self, value: 'int') -> 'Data_SequenceControl':
+    def _read_seq_ctrl(self, value: int) -> Data_SequenceControl:
         """Read the Sequence Control field (:ieee:`802.11-2020` §9.2.4.4).
 
         Args:
@@ -913,7 +915,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             sequence_number=value >> 4,
         )
 
-    def _make_seq_ctrl(self, seq_ctrl: 'Optional[Data_SequenceControl | Mapping[str, int]]') -> 'int':
+    def _make_seq_ctrl(self, seq_ctrl: Optional[Data_SequenceControl | Mapping[str, int]]) -> int:
         """Make the Sequence Control field (:ieee:`802.11-2020` §9.2.4.4).
 
         Args:
@@ -932,7 +934,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         sequence_number = self._make_uint(seq_ctrl['sequence_number'], bits=12, name='sequence_number')
         return fragment_number | sequence_number << 4
 
-    def _read_qos_control(self, value: 'int') -> 'Data_QoSControl':
+    def _read_qos_control(self, value: int) -> Data_QoSControl:
         """Read the QoS Control field (:ieee:`802.11-2020` §9.2.4.5).
 
         Args:
@@ -950,7 +952,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             bits_8_15=value >> 8,
         )
 
-    def _make_qos_control(self, qos_control: 'Optional[Data_QoSControl | Mapping[str, Any]]') -> 'int':
+    def _make_qos_control(self, qos_control: Optional[Data_QoSControl | Mapping[str, Any]]) -> int:
         """Make the QoS Control field (:ieee:`802.11-2020` §9.2.4.5).
 
         Args:
@@ -971,7 +973,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 | self._make_uint(qos_control['amsdu_present'], bits=1, name='amsdu_present') << 7
                 | self._make_uint(qos_control['bits_8_15'], bits=8, name='bits_8_15') << 8)
 
-    def _read_ht_control(self, value: 'int') -> 'Data_HTControl':
+    def _read_ht_control(self, value: int) -> Data_HTControl:
         """Read the HT Control field (:ieee:`802.11-2020` §9.2.4.6).
 
         Args:
@@ -989,7 +991,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             variant = HTControlVariant.HE
         return Data_HTControl(variant=variant, value=value)
 
-    def _make_ht_control(self, value: 'Optional[int]') -> 'int':
+    def _make_ht_control(self, value: Optional[int]) -> int:
         """Make the HT Control field (:ieee:`802.11-2020` §9.2.4.6).
 
         Args:
@@ -1006,8 +1008,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             return 0
         return self._make_uint(value, bits=32, name='ht_control')
 
-    def _read_ieee802_11_body(self, code: 'Enum_ManagementSubtype',
-                              data: 'bytes') -> 'tuple[Optional[Data_ManagementBody], int]':
+    def _read_ieee802_11_body(self, code: Enum_ManagementSubtype,
+                              data: bytes) -> tuple[Optional[Data_ManagementBody], int]:
         """Decode a Management frame body, by the parser :attr:`__management__`
         registers for its subtype.
 
@@ -1031,8 +1033,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         except ProtocolError:
             return None, 0
 
-    def _make_ieee802_11_body(self, code: 'Enum_ManagementSubtype',
-                              body: 'Data_ManagementBody | Mapping[str, Any]') -> 'bytes':
+    def _make_ieee802_11_body(self, code: Enum_ManagementSubtype,
+                              body: Data_ManagementBody | Mapping[str, Any]) -> bytes:
         """Make a Management frame body, by the constructor :attr:`__management__`
         registers for its subtype.
 
@@ -1060,8 +1062,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             octets = maker(code, fields)
         return octets
 
-    def _make_mac_addr(self, addr: 'Optional[str | bytes | bytearray]', *, size: 'Optional[int]' = 6,
-                       name: 'str' = 'MAC address', alias: 'Optional[str]' = None) -> 'bytes':
+    def _make_mac_addr(self, addr: Optional[str | bytes | bytearray], *, size: Optional[int] = 6,
+                       name: str = 'MAC address', alias: Optional[str] = None) -> bytes:
         """Make MAC address.
 
         Args:
@@ -1083,8 +1085,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             return bytes(size or 0)
         return super()._make_mac_addr(addr, size=size, name=name, alias=alias)
 
-    def _read_mgmt_unknown(self, code: 'Enum_ManagementSubtype',  # pylint: disable=unused-argument
-                           data: 'bytes') -> 'tuple[None, int]':  # pylint: disable=unused-argument
+    def _read_mgmt_unknown(self, code: Enum_ManagementSubtype,  # pylint: disable=unused-argument
+                           data: bytes) -> tuple[None, int]:  # pylint: disable=unused-argument
         """Read a Management frame body with no decoder registered: none.
 
         Args:
@@ -1097,8 +1099,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return None, 0
 
-    def _read_mgmt_association_request(self, code: 'Enum_ManagementSubtype',
-                                       data: 'bytes') -> 'tuple[Data_AssociationRequest, int]':
+    def _read_mgmt_association_request(self, code: Enum_ManagementSubtype,
+                                       data: bytes) -> tuple[Data_AssociationRequest, int]:
         """Read the body of an Association Request frame (:ieee:`802.11-2020` §9.3.3.5).
 
         Args:
@@ -1120,8 +1122,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             elements=elements,
         ), 4 + used
 
-    def _read_mgmt_association_response(self, code: 'Enum_ManagementSubtype',
-                                        data: 'bytes') -> 'tuple[Data_AssociationResponse, int]':
+    def _read_mgmt_association_response(self, code: Enum_ManagementSubtype,
+                                        data: bytes) -> tuple[Data_AssociationResponse, int]:
         """Read the body of an Association Response or Reassociation Response
         frame (:ieee:`802.11-2020` §9.3.3.6 and §9.3.3.8).
 
@@ -1145,8 +1147,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             elements=elements,
         ), 6 + used
 
-    def _read_mgmt_reassociation_request(self, code: 'Enum_ManagementSubtype',
-                                         data: 'bytes') -> 'tuple[Data_ReassociationRequest, int]':
+    def _read_mgmt_reassociation_request(self, code: Enum_ManagementSubtype,
+                                         data: bytes) -> tuple[Data_ReassociationRequest, int]:
         """Read the body of a Reassociation Request frame (:ieee:`802.11-2020` §9.3.3.7).
 
         Args:
@@ -1169,8 +1171,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             elements=elements,
         ), 10 + used
 
-    def _read_mgmt_probe_request(self, code: 'Enum_ManagementSubtype',  # pylint: disable=unused-argument
-                                 data: 'bytes') -> 'tuple[Data_ProbeRequest, int]':
+    def _read_mgmt_probe_request(self, code: Enum_ManagementSubtype,  # pylint: disable=unused-argument
+                                 data: bytes) -> tuple[Data_ProbeRequest, int]:
         """Read the body of a Probe Request frame (:ieee:`802.11-2020` §9.3.3.9).
 
         Args:
@@ -1184,8 +1186,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         elements, used = self._read_ieee802_11_elements(data)
         return Data_ProbeRequest(elements=elements), used
 
-    def _read_mgmt_beacon(self, code: 'Enum_ManagementSubtype',
-                          data: 'bytes') -> 'tuple[Data_Beacon, int]':
+    def _read_mgmt_beacon(self, code: Enum_ManagementSubtype,
+                          data: bytes) -> tuple[Data_Beacon, int]:
         """Read the body of a Beacon or Probe Response frame (:ieee:`802.11-2020`
         §9.3.3.2 and §9.3.3.10).
 
@@ -1209,8 +1211,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             elements=elements,
         ), 12 + used
 
-    def _read_mgmt_atim(self, code: 'Enum_ManagementSubtype',  # pylint: disable=unused-argument
-                        data: 'bytes') -> 'tuple[Data_ATIM, int]':  # pylint: disable=unused-argument
+    def _read_mgmt_atim(self, code: Enum_ManagementSubtype,  # pylint: disable=unused-argument
+                        data: bytes) -> tuple[Data_ATIM, int]:  # pylint: disable=unused-argument
         """Read the body of an ATIM frame, which is null (:ieee:`802.11-2020` §9.3.3.3).
 
         Args:
@@ -1223,8 +1225,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return Data_ATIM(), 0
 
-    def _read_mgmt_disassociation(self, code: 'Enum_ManagementSubtype',
-                                  data: 'bytes') -> 'tuple[Data_Disassociation, int]':
+    def _read_mgmt_disassociation(self, code: Enum_ManagementSubtype,
+                                  data: bytes) -> tuple[Data_Disassociation, int]:
         """Read the body of a Disassociation or Deauthentication frame
         (:ieee:`802.11-2020` §9.3.3.4 and §9.3.3.12).
 
@@ -1246,8 +1248,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             elements=elements,
         ), 2 + used
 
-    def _read_mgmt_authentication(self, code: 'Enum_ManagementSubtype',
-                                  data: 'bytes') -> 'tuple[Data_Authentication, int]':
+    def _read_mgmt_authentication(self, code: Enum_ManagementSubtype,
+                                  data: bytes) -> tuple[Data_Authentication, int]:
         """Read the body of an Authentication frame (:ieee:`802.11-2020` §9.3.3.11).
 
         The elements are read only for an algorithm in
@@ -1278,7 +1280,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             elements=elements,
         ), 6 + used
 
-    def _read_elem_unknown(self, code: 'Enum_ElementID', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_elem_unknown(self, code: Enum_ElementID, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read an element with no decoder registered: its raw octets.
 
         Args:
@@ -1291,7 +1293,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return data
 
-    def _read_elem_ssid(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_SSID':
+    def _read_elem_ssid(self, code: Enum_ElementID, data: bytes) -> Data_SSID:
         """Read the SSID element, up to 32 octets (:ieee:`802.11-2020` §9.4.2.2).
 
         Args:
@@ -1308,7 +1310,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         self._check_ieee802_11_length(code, data, 0, 32)
         return Data_SSID(ssid=data)
 
-    def _read_elem_rates(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_SupportedRates':
+    def _read_elem_rates(self, code: Enum_ElementID, data: bytes) -> Data_SupportedRates:
         """Read the Supported Rates and BSS Membership Selectors element, 1 to 8
         octets (:ieee:`802.11-2020` §9.4.2.3), or the Extended Supported Rates
         and BSS Membership Selectors element, 1 to 255 (§9.4.2.13).
@@ -1329,7 +1331,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         return Data_SupportedRates(rates=tuple(Data_Rate(basic=bool(octet >> 7), value=octet & 0x7F)
                                                for octet in data))
 
-    def _read_elem_ds_parameter_set(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_DSSSParameterSet':
+    def _read_elem_ds_parameter_set(self, code: Enum_ElementID, data: bytes) -> Data_DSSSParameterSet:
         """Read the DSSS Parameter Set element, one octet (:ieee:`802.11-2020` §9.4.2.4).
 
         Args:
@@ -1346,7 +1348,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         self._check_ieee802_11_length(code, data, 1, 1)
         return Data_DSSSParameterSet(current_channel=data[0])
 
-    def _read_elem_tim(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_TIM':
+    def _read_elem_tim(self, code: Enum_ElementID, data: bytes) -> Data_TIM:
         """Read the TIM element, 4 to 254 octets (:ieee:`802.11-2020` §9.4.2.5).
 
         Args:
@@ -1369,7 +1371,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             partial_virtual_bitmap=data[3:],
         )
 
-    def _read_elem_country(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_Country':
+    def _read_elem_country(self, code: Enum_ElementID, data: bytes) -> Data_Country:
         """Read the Country element (:ieee:`802.11-2020` §9.4.2.8).
 
         The Country String's three octets lead, then one triplet or more, and
@@ -1402,7 +1404,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                                                     max_tx_power=third - 256 if third >= 128 else third))
         return Data_Country(country=data[:3], triplets=tuple(triplets), pad=data[-1] if pad else None)
 
-    def _read_elem_ht_capabilities(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_HTCapabilities':
+    def _read_elem_ht_capabilities(self, code: Enum_ElementID, data: bytes) -> Data_HTCapabilities:
         """Read the HT Capabilities element, 26 octets (:ieee:`802.11-2020` §9.4.2.56).
 
         Args:
@@ -1426,7 +1428,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             asel_capabilities=data[25],
         )
 
-    def _read_elem_rsn(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_RSN':
+    def _read_elem_rsn(self, code: Enum_ElementID, data: bytes) -> Data_RSN:
         """Read the RSNE of version 1 (:ieee:`802.11-2020` §9.4.2.24.1).
 
         Every field after Version is optional, but one present has every field
@@ -1484,7 +1486,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             group_management_cipher=values[5],
         )
 
-    def _read_elem_ht_operation(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_HTOperation':
+    def _read_elem_ht_operation(self, code: Enum_ElementID, data: bytes) -> Data_HTOperation:
         """Read the HT Operation element, 22 octets (:ieee:`802.11-2020` §9.4.2.57).
 
         Args:
@@ -1505,7 +1507,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             basic_mcs_set=data[6:22],
         )
 
-    def _read_elem_vht_capabilities(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_VHTCapabilities':
+    def _read_elem_vht_capabilities(self, code: Enum_ElementID, data: bytes) -> Data_VHTCapabilities:
         """Read the VHT Capabilities element, 12 octets (:ieee:`802.11-2020` §9.4.2.157).
 
         Args:
@@ -1525,7 +1527,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             mcs_nss_set=int.from_bytes(data[4:12], 'little'),
         )
 
-    def _read_elem_vht_operation(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_VHTOperation':
+    def _read_elem_vht_operation(self, code: Enum_ElementID, data: bytes) -> Data_VHTOperation:
         """Read the VHT Operation element, 5 octets (:ieee:`802.11-2020` §9.4.2.158).
 
         Args:
@@ -1547,7 +1549,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             basic_mcs_nss_set=int.from_bytes(data[3:5], 'little'),
         )
 
-    def _read_elem_vendor_specific(self, code: 'Enum_ElementID', data: 'bytes') -> 'Data_VendorSpecific':
+    def _read_elem_vendor_specific(self, code: Enum_ElementID, data: bytes) -> Data_VendorSpecific:
         """Read the Vendor Specific element, 3 octets or more (:ieee:`802.11-2020` §9.4.2.25).
 
         Args:
@@ -1564,7 +1566,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         self._check_ieee802_11_length(code, data, 3, 255)
         return Data_VendorSpecific(oui=data[:3], data=data[3:])
 
-    def _read_ext_unknown(self, code: 'Enum_ElementIDExtension', data: 'bytes') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_ext_unknown(self, code: Enum_ElementIDExtension, data: bytes) -> bytes:  # pylint: disable=unused-argument
         """Read an extended element with no decoder registered: its raw octets.
 
         Args:
@@ -1577,7 +1579,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return data
 
-    def _read_ext_he_capabilities(self, code: 'Enum_ElementIDExtension', data: 'bytes') -> 'Data_HECapabilities':
+    def _read_ext_he_capabilities(self, code: Enum_ElementIDExtension, data: bytes) -> Data_HECapabilities:
         """Read the HE Capabilities element (:ieee:`802.11ax-2021` §9.4.2.248).
 
         Args:
@@ -1608,7 +1610,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             ppe_thresholds=rest if phy >> 55 & 1 else None,
         )
 
-    def _read_ext_he_operation(self, code: 'Enum_ElementIDExtension', data: 'bytes') -> 'Data_HEOperation':
+    def _read_ext_he_operation(self, code: Enum_ElementIDExtension, data: bytes) -> Data_HEOperation:
         """Read the HE Operation element (:ieee:`802.11ax-2021` §9.4.2.249).
 
         Args:
@@ -1639,7 +1641,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             six_ghz_operation_information=six_ghz if sizes[2] else None,
         )
 
-    def _make_mgmt_unknown(self, code: 'Enum_ManagementSubtype', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_unknown(self, code: Enum_ManagementSubtype, data: Mapping[str, Any]) -> bytes:
         """Make a Management frame body with no constructor registered.
 
         Args:
@@ -1657,7 +1659,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             raise ProtocolError(f'{self.alias}: no constructor for {code!r}; give its body as payload')
         return b''
 
-    def _make_mgmt_association_request(self, code: 'Enum_ManagementSubtype', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_association_request(self, code: Enum_ManagementSubtype, data: Mapping[str, Any]) -> bytes:
         """Make the body of an Association Request frame.
 
         Args:
@@ -1674,7 +1676,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                                              name=f'[Subtype {code}] listen_interval')
                 + self._make_ieee802_11_elements(data.get('elements', ())))
 
-    def _make_mgmt_association_response(self, code: 'Enum_ManagementSubtype', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_association_response(self, code: Enum_ManagementSubtype, data: Mapping[str, Any]) -> bytes:
         """Make the body of an Association Response or Reassociation Response frame.
 
         Args:
@@ -1692,8 +1694,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_ieee802_11_uint(data.get('aid', 0), size=2, name=f'[Subtype {code}] aid')
                 + self._make_ieee802_11_elements(data.get('elements', ())))
 
-    def _make_mgmt_reassociation_request(self, code: 'Enum_ManagementSubtype',
-                                         data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_reassociation_request(self, code: Enum_ManagementSubtype,
+                                         data: Mapping[str, Any]) -> bytes:
         """Make the body of a Reassociation Request frame.
 
         Args:
@@ -1711,8 +1713,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_mac_addr(data.get('current_ap'), name=f'[Subtype {code}] current_ap')
                 + self._make_ieee802_11_elements(data.get('elements', ())))
 
-    def _make_mgmt_probe_request(self, code: 'Enum_ManagementSubtype',  # pylint: disable=unused-argument
-                                 data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_probe_request(self, code: Enum_ManagementSubtype,  # pylint: disable=unused-argument
+                                 data: Mapping[str, Any]) -> bytes:
         """Make the body of a Probe Request frame.
 
         Args:
@@ -1725,7 +1727,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return self._make_ieee802_11_elements(data.get('elements', ()))
 
-    def _make_mgmt_beacon(self, code: 'Enum_ManagementSubtype', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_beacon(self, code: Enum_ManagementSubtype, data: Mapping[str, Any]) -> bytes:
         """Make the body of a Beacon or Probe Response frame.
 
         Args:
@@ -1743,8 +1745,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_ieee802_11_uint(data.get('capability', 0), size=2, name=f'[Subtype {code}] capability')
                 + self._make_ieee802_11_elements(data.get('elements', ())))
 
-    def _make_mgmt_atim(self, code: 'Enum_ManagementSubtype',  # pylint: disable=unused-argument
-                        data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_mgmt_atim(self, code: Enum_ManagementSubtype,  # pylint: disable=unused-argument
+                        data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make the body of an ATIM frame, which is null.
 
         Args:
@@ -1757,7 +1759,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return b''
 
-    def _make_mgmt_disassociation(self, code: 'Enum_ManagementSubtype', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_disassociation(self, code: Enum_ManagementSubtype, data: Mapping[str, Any]) -> bytes:
         """Make the body of a Disassociation or Deauthentication frame.
 
         Args:
@@ -1772,7 +1774,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                                            name=f'[Subtype {code}] reason_code')
                 + self._make_ieee802_11_elements(data.get('elements', ())))
 
-    def _make_mgmt_authentication(self, code: 'Enum_ManagementSubtype', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_mgmt_authentication(self, code: Enum_ManagementSubtype, data: Mapping[str, Any]) -> bytes:
         """Make the body of an Authentication frame.
 
         Args:
@@ -1801,7 +1803,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             return head
         return head + self._make_ieee802_11_elements(elements)
 
-    def _make_elem_unknown(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_unknown(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make an element with no constructor registered.
 
         Args:
@@ -1819,7 +1821,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             raise ProtocolError(f'{self.alias}: no constructor for element {code!r}; give its octets')
         return b''
 
-    def _make_elem_ssid(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_ssid(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the SSID element.
 
         Args:
@@ -1832,7 +1834,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return self._make_ieee802_11_octets(data.get('ssid', b''), sizes=range(33), name=f'[Element {code}] ssid')
 
-    def _make_elem_rates(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_rates(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the Supported Rates and BSS Membership Selectors element, or the
         Extended Supported Rates and BSS Membership Selectors element.
 
@@ -1863,7 +1865,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                        | self._make_uint(value, bits=7, name=f'[Element {code}] value'))
         return bytes(out)
 
-    def _make_elem_ds_parameter_set(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_ds_parameter_set(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the DSSS Parameter Set element.
 
         Args:
@@ -1877,7 +1879,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         return self._make_ieee802_11_uint(data.get('current_channel', 0), size=1,
                                           name=f'[Element {code}] current_channel')
 
-    def _make_elem_tim(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_tim(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the TIM element.
 
         Args:
@@ -1899,7 +1901,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_ieee802_11_octets(data.get('partial_virtual_bitmap', b'\x00'), sizes=range(1, 252),
                                                name=f'[Element {code}] partial_virtual_bitmap'))
 
-    def _make_elem_country(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_country(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the Country element.
 
         Args:
@@ -1960,7 +1962,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             out.append(self._make_uint(0 if pad is None else pad, bits=8, name=f'[Element {code}] pad'))
         return bytes(out)
 
-    def _make_elem_ht_capabilities(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_ht_capabilities(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the HT Capabilities element.
 
         Args:
@@ -1985,7 +1987,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_ieee802_11_uint(data.get('asel_capabilities', 0), size=1,
                                              name=f'[Element {code}] asel_capabilities'))
 
-    def _make_elem_rsn(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_rsn(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the RSNE of version 1.
 
         Args:
@@ -2031,7 +2033,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                         out += self._make_ieee802_11_suite(code, item)
         return bytes(out)
 
-    def _make_elem_ht_operation(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_ht_operation(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the HT Operation element.
 
         Args:
@@ -2050,7 +2052,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_ieee802_11_octets(data.get('basic_mcs_set', bytes(16)), sizes=(16,),
                                                name=f'[Element {code}] basic_mcs_set'))
 
-    def _make_elem_vht_capabilities(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_vht_capabilities(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the VHT Capabilities element.
 
         Args:
@@ -2065,7 +2067,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_ieee802_11_uint(data.get('mcs_nss_set', 0), size=8,
                                              name=f'[Element {code}] mcs_nss_set'))
 
-    def _make_elem_vht_operation(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_vht_operation(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the VHT Operation element.
 
         Args:
@@ -2084,7 +2086,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 + self._make_ieee802_11_uint(data.get('basic_mcs_nss_set', 0), size=2,
                                              name=f'[Element {code}] basic_mcs_nss_set'))
 
-    def _make_elem_vendor_specific(self, code: 'Enum_ElementID', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_elem_vendor_specific(self, code: Enum_ElementID, data: Mapping[str, Any]) -> bytes:
         """Make the Vendor Specific element.
 
         Args:
@@ -2099,7 +2101,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                                              name=f'[Element {code}] oui')
                 + self._make_ieee802_11_octets(data.get('data', b''), sizes=None, name=f'[Element {code}] data'))
 
-    def _make_ext_unknown(self, code: 'Enum_ElementIDExtension', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_ext_unknown(self, code: Enum_ElementIDExtension, data: Mapping[str, Any]) -> bytes:
         """Make an extended element with no constructor registered.
 
         Args:
@@ -2117,7 +2119,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             raise ProtocolError(f'{self.alias}: no constructor for element {code!r}; give its octets')
         return b''
 
-    def _make_ext_he_capabilities(self, code: 'Enum_ElementIDExtension', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_ext_he_capabilities(self, code: Enum_ElementIDExtension, data: Mapping[str, Any]) -> bytes:
         """Make the HE Capabilities element.
 
         Args:
@@ -2154,7 +2156,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             raise ProtocolError(f'{self.alias}: [Extension {code}] invalid ppe_thresholds: {ppe!r}')
         return out + bytes(ppe)
 
-    def _make_ext_he_operation(self, code: 'Enum_ElementIDExtension', data: 'Mapping[str, Any]') -> 'bytes':
+    def _make_ext_he_operation(self, code: Enum_ElementIDExtension, data: Mapping[str, Any]) -> bytes:
         """Make the HE Operation element.
 
         Args:
@@ -2190,7 +2192,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 out += self._make_ieee802_11_octets(value, sizes=(size,), name=f'[Extension {code}] {name}')
         return out
 
-    def _read_ieee802_11_elements(self, data: 'bytes') -> 'tuple[tuple[Data_Element, ...], int]':
+    def _read_ieee802_11_elements(self, data: bytes) -> tuple[tuple[Data_Element, ...], int]:
         """Read the elements that open ``data`` (:ieee:`802.11-2020` §9.4.2.1).
 
         Elements are read while one fits: the first that does not, and every
@@ -2231,9 +2233,9 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             offset += 2 + size
         return tuple(elements), offset
 
-    def _read_ieee802_11_data(self, parser: 'Callable[[Any, bytes], Union[Data_ElementData, bytes]]',
-                              code: 'Enum_ElementID | Enum_ElementIDExtension',
-                              data: 'bytes') -> 'Union[Data_ElementData, bytes]':
+    def _read_ieee802_11_data(self, parser: Callable[[Any, bytes], Union[Data_ElementData, bytes]],
+                              code: Enum_ElementID | Enum_ElementIDExtension,
+                              data: bytes) -> Union[Data_ElementData, bytes]:
         """Decode an element's data, keeping its octets where its parser refuses them.
 
         Args:
@@ -2252,7 +2254,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         except ProtocolError:
             return data
 
-    def _make_ieee802_11_elements(self, elements: 'Optional[Iterable[Data_Element | Mapping[str, Any]]]') -> 'bytes':
+    def _make_ieee802_11_elements(self, elements: Optional[Iterable[Data_Element | Mapping[str, Any]]]) -> bytes:
         """Make a run of elements (:ieee:`802.11-2020` §9.4.2.1).
 
         Args:
@@ -2312,9 +2314,9 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             out += bytes([code, len(data)]) + data
         return bytes(out)
 
-    def _make_ieee802_11_data(self, maker: 'Callable[[Any, Mapping[str, Any]], bytes]',
-                              code: 'Enum_ElementID | Enum_ElementIDExtension',
-                              value: 'Optional[Data_ElementData | Mapping[str, Any] | bytes]') -> 'bytes':
+    def _make_ieee802_11_data(self, maker: Callable[[Any, Mapping[str, Any]], bytes],
+                              code: Enum_ElementID | Enum_ElementIDExtension,
+                              value: Optional[Data_ElementData | Mapping[str, Any] | bytes]) -> bytes:
         """Make an element's data, from its octets or by its constructor.
 
         Args:
@@ -2344,7 +2346,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             data = maker(code, fields)
         return data
 
-    def _make_ieee802_11_suite(self, code: 'Enum_ElementID', suite: 'Data_Suite | Mapping[str, Any]') -> 'bytes':
+    def _make_ieee802_11_suite(self, code: Enum_ElementID, suite: Data_Suite | Mapping[str, Any]) -> bytes:
         """Make a cipher or AKM suite selector.
 
         Args:
@@ -2368,7 +2370,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         return (self._make_ieee802_11_octets(oui, sizes=(3,), name=f'[Element {code}] oui')
                 + self._make_ieee802_11_uint(type_, size=1, name=f'[Element {code}] type'))
 
-    def _make_ieee802_11_uint(self, value: 'Any', *, size: 'int', name: 'str') -> 'bytes':
+    def _make_ieee802_11_uint(self, value: Any, *, size: int, name: str) -> bytes:
         """Make an unsigned little-endian field.
 
         Args:
@@ -2385,7 +2387,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         return self._make_uint(value, bits=8 * size, name=name).to_bytes(size, 'little')
 
-    def _make_ieee802_11_octets(self, value: 'Any', *, sizes: 'Optional[Iterable[int]]', name: 'str') -> 'bytes':
+    def _make_ieee802_11_octets(self, value: Any, *, sizes: Optional[Iterable[int]], name: str) -> bytes:
         """Make a field of octets.
 
         Args:
@@ -2405,7 +2407,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}')
         return bytes(value)
 
-    def _check_ieee802_11_fixed(self, code: 'Enum_ManagementSubtype', data: 'bytes', size: 'int') -> 'None':
+    def _check_ieee802_11_fixed(self, code: Enum_ManagementSubtype, data: bytes, size: int) -> None:
         """Check that a Management frame body holds its fixed fields.
 
         Args:
@@ -2422,7 +2424,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         check_length(len(data), (size, False), None, name=f'{self.alias}: [Subtype {code}]', structural=True,
                      message=f'{{name}} invalid body: {{length}} octets, short of its {size} octets of fixed fields')
 
-    def _check_ieee802_11_length(self, code: 'Enum_ElementID', data: 'bytes', low: 'int', high: 'int') -> 'None':
+    def _check_ieee802_11_length(self, code: Enum_ElementID, data: bytes, low: int, high: int) -> None:
         """Check that an element's data is of a length it allows.
 
         Args:
@@ -2438,7 +2440,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         self._check_ieee802_11_size(f'[Element {code}]', data, (range(low, high + 1),))
 
-    def _check_ieee802_11_size(self, label: 'str', data: 'bytes', rule: 'LengthRule') -> 'None':
+    def _check_ieee802_11_size(self, label: str, data: bytes, rule: LengthRule) -> None:
         """Refuse an element's data of a Length its reader does not decode.
 
         Args:
@@ -2456,7 +2458,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         check_length(len(data), rule, None, name=f'{self.alias}: {label}', structural=True,
                      message='{name} invalid length: {length}')
 
-    def _get_payload(self) -> 'bytes':
+    def _get_payload(self) -> bytes:
         """Get the octets after the frame body :meth:`read` decodes.
 
         The header schema's payload starts right after the MAC header, so it
@@ -2470,8 +2472,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         return self.__header__.get_payload()[self._body_length:]
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Binding Revocation Type**,
 which is automatically generating :class:`pcapkit.const.mh.binding_revocation.BindingRevocation`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class BindingRevocation(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/binding-revocation-type.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

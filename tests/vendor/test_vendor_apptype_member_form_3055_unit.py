@@ -39,7 +39,7 @@ ROWS = [
 ]
 
 #: Where ``__new__`` starts, and the member after ``_generate_next_value_``.
-NEW_START = "    def __new__(cls, value: 'int', name: 'str',"
+NEW_START = "    def __new__(cls, value: int, name: str,"
 NEW_END = '    @property\n    def aliases('
 
 

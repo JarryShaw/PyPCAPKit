@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
 from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode

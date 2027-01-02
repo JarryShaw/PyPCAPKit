@@ -9,6 +9,7 @@ This module contains the constant enumeration for **IMAP Response Code**,
 which is automatically generated from :class:`pcapkit.vendor.imap.response_code.ResponseCode`.
 
 """
+from __future__ import annotations
 
 import re
 from typing import TYPE_CHECKING
@@ -215,7 +216,7 @@ class ResponseCode(EnumRegistry, StrEnum):
     TOOFEW = 'TOOFEW'
 
     @classmethod
-    def get(cls, key: 'Any', default: 'Any' = NO_DEFAULT) -> 'ResponseCode':
+    def get(cls, key: Any, default: Any = NO_DEFAULT) -> ResponseCode:
         """Resolve ``key`` to a member, folding a :class:`str` to upper case.
 
         A response code is read case-insensitively (:rfc:`9051#section-9`),
@@ -241,7 +242,7 @@ class ResponseCode(EnumRegistry, StrEnum):
         return super().get(key, default)
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a code, as :meth:`_missing_` does.
 
         Args:
@@ -257,7 +258,7 @@ class ResponseCode(EnumRegistry, StrEnum):
             raise EnumValueError(f'{value!r} is not a valid {cls.__name__}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> 'ResponseCode':
+    def _missing_(cls, value: str) -> ResponseCode:
         """Lookup function used when value is not found.
 
         Args:

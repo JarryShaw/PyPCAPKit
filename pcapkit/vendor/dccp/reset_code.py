@@ -8,6 +8,7 @@ This module contains the vendor crawler for **DCCP Reset Codes**,
 which is automatically generating :class:`pcapkit.const.dccp.reset_code.ResetCode`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

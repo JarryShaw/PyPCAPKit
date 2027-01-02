@@ -8,6 +8,7 @@ This module contains the vendor crawler for **IPv6 Extension Header Types**,
 which is automatically generating :class:`pcapkit.const.ipv6.extension_header.ExtensionHeader`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -34,6 +35,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -54,7 +56,7 @@ class {NAME}(EnumRegistry, IntEnum):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it fits the 8-bit Next Header field.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value` so
@@ -129,7 +131,7 @@ class ExtensionHeader(Vendor):
     #:    exercises that code path on 253, a code this registry *does* list.
     LINK = 'https://www.iana.org/assignments/ipv6-parameters/extension-header.csv'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -145,7 +147,7 @@ class ExtensionHeader(Vendor):
             map(lambda item: self.safe_name(self.NAMES.get(int(item[0]), item[1])),
                 filter(lambda item: len(item[0].split('-')) != 2, reader)))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -200,7 +202,7 @@ class ExtensionHeader(Vendor):
                 miss.append(f"    return extend_enum(cls, '{self.safe_name(name)}_%d' % value, value)")
         return enum, miss
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

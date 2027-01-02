@@ -22,6 +22,8 @@ object whose payload is
    ``pcapkit.protocols.schema.misc.null``, with no alias (:issue:`2529`).
 
 """
+from __future__ import annotations
+
 import io
 from typing import TYPE_CHECKING, overload
 
@@ -52,19 +54,19 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
 
     # name of current protocol
     @property
-    def name(self) -> 'Literal["Null"]':
+    def name(self) -> Literal["Null"]:
         """Name of current protocol."""
         return 'Null'
 
     # header length of current protocol
     @property
-    def length(self) -> 'Literal[0]':
+    def length(self) -> Literal[0]:
         """Header length of current protocol."""
         return 0
 
     # name of next layer protocol
     @property
-    def protocol(self) -> 'NoReturn':
+    def protocol(self) -> NoReturn:
         """Name of next layer protocol.
 
         Raises:
@@ -75,7 +77,7 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
 
     # protocol chain of current instance
     @property
-    def protochain(self) -> 'None':  # type: ignore[override]
+    def protochain(self) -> None:  # type: ignore[override]
         """Protocol chain of current instance, which an empty payload does not
         have.
 
@@ -94,7 +96,7 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_NoPayload':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_NoPayload:  # pylint: disable=unused-argument
         """Read (parse) packet data.
 
         Args:
@@ -107,7 +109,7 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
         """
         return Data_NoPayload()
 
-    def make(self, **kwargs: 'Any') -> 'Schema_NoPayload':
+    def make(self, **kwargs: Any) -> Schema_NoPayload:
         """Make (construct) packet data.
 
         Args:
@@ -120,7 +122,7 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
         return Schema_NoPayload()
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -134,12 +136,12 @@ class NoPayload(ProtocolBase[Data_NoPayload, Schema_NoPayload],
     ##########################################################################
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,  # pylint: disable=unused-argument
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,  # pylint: disable=unused-argument
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:

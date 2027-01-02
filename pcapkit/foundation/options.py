@@ -9,6 +9,8 @@
 an immutable :class:`~pcapkit.corekit.infoclass.Info` built from keywords alone.
 
 """
+from __future__ import annotations
+
 import io
 import sys
 from typing import TYPE_CHECKING
@@ -27,7 +29,7 @@ if TYPE_CHECKING:
 __all__ = ['DumpOptions', 'ReassemblyOptions', 'TraceFlowOptions', 'StreamOptions']
 
 
-def _names(kind: 'str', protocols: 'Iterable[str]', members: 'type[RegistryName]') -> 'tuple[str, ...]':
+def _names(kind: str, protocols: Iterable[str], members: type[RegistryName]) -> tuple[str, ...]:
     """Read ``protocols`` as the names an options class enables.
 
     Arguments:
@@ -82,17 +84,17 @@ class DumpOptions(Info):
     """
 
     #: Output file name, or the directory under ``files``.
-    fout: 'str'
+    fout: str
     #: Output file format.
-    format: 'DumpFormat | str'
+    format: DumpFormat | str
     #: Whether each frame is dumped to a file of its own.
-    files: 'bool'
+    files: bool
     #: Whether the format's file extension is appended to ``fout``.
-    extension: 'bool'
+    extension: bool
 
-    def __init__(self, *, fout: 'str',  # pylint: disable=super-init-not-called
-                 format: 'DumpFormat' = DumpFormat.TREE,  # pylint: disable=redefined-builtin
-                 files: 'bool' = False, extension: 'bool' = True) -> 'None':
+    def __init__(self, *, fout: str,  # pylint: disable=super-init-not-called
+                 format: DumpFormat = DumpFormat.TREE,  # pylint: disable=redefined-builtin
+                 files: bool = False, extension: bool = True) -> None:
         if not isinstance(fout, str):
             raise RegistryError(f'DumpOptions: fout must be a file name, not {fout!r}')
         self.__update__(fout=fout, format=DumpFormat.lookup(format), files=files, extension=extension)
@@ -137,16 +139,16 @@ class ReassemblyOptions(Info):
     """
 
     #: Names of the reassemblers to enable, lower-cased, each once.
-    protocols: 'tuple[ReassemblyName | str, ...]'
+    protocols: tuple[ReassemblyName | str, ...]
     #: Whether an incomplete datagram is reported as its received runs.
-    strict: 'bool'
+    strict: bool
     #: Whether reassembled datagrams are stored.
-    store: 'bool'
+    store: bool
     #: Reassembly timeout in seconds, or :data:`None` for each protocol's own.
-    timeout: 'Optional[float]'
+    timeout: Optional[float]
 
-    def __init__(self, *, protocols: 'Iterable[ReassemblyName | str]',  # pylint: disable=super-init-not-called
-                 strict: 'bool' = True, store: 'bool' = True, timeout: 'Optional[float]' = None) -> 'None':
+    def __init__(self, *, protocols: Iterable[ReassemblyName | str],  # pylint: disable=super-init-not-called
+                 strict: bool = True, store: bool = True, timeout: Optional[float] = None) -> None:
         self.__update__(protocols=_names('ReassemblyOptions', protocols, ReassemblyName),
                         strict=strict, store=store, timeout=timeout)
         self.__post_init__()
@@ -202,29 +204,29 @@ class TraceFlowOptions(Info):
     """
 
     #: Names of the flow tracers to enable, lower-cased, each once.
-    protocols: 'tuple[TraceFlowName | str, ...]'
+    protocols: tuple[TraceFlowName | str, ...]
     #: Output root path.
-    fout: 'str'
+    fout: str
     #: Output file format.
-    format: 'DumpFormat | str'
+    format: DumpFormat | str
     #: Output file byte order.
-    byteorder: 'Literal["big", "little"]'
+    byteorder: Literal["big", "little"]
     #: Output nanosecond-resolution file flag.
-    nanosecond: 'bool'
+    nanosecond: bool
     #: Whether both halves of a conversation are one flow.
-    bidirectional: 'bool'
+    bidirectional: bool
     #: Whether each traced flow reassembles its application layer.
-    analyze: 'bool'
+    analyze: bool
     #: Idle timeout in seconds, on the capture's clock, or :data:`None`.
     #:
     #: .. versionadded:: 1.10.0
-    timeout: 'Optional[float]'
+    timeout: Optional[float]
 
-    def __init__(self, *, protocols: 'Iterable[TraceFlowName | str]',  # pylint: disable=super-init-not-called
-                 fout: 'str' = './tmp', format: 'DumpFormat' = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
-                 byteorder: 'Literal["big", "little"]' = sys.byteorder, nanosecond: 'bool' = False,
-                 bidirectional: 'bool' = True, analyze: 'bool' = False,
-                 timeout: 'Optional[float]' = None) -> 'None':
+    def __init__(self, *, protocols: Iterable[TraceFlowName | str],  # pylint: disable=super-init-not-called
+                 fout: str = './tmp', format: DumpFormat = DumpFormat.PCAP,  # pylint: disable=redefined-builtin
+                 byteorder: Literal["big", "little"] = sys.byteorder, nanosecond: bool = False,
+                 bidirectional: bool = True, analyze: bool = False,
+                 timeout: Optional[float] = None) -> None:
         self.__update__(protocols=_names('TraceFlowOptions', protocols, TraceFlowName), fout=fout,
                         format=DumpFormat.lookup(format), byteorder=byteorder, nanosecond=nanosecond,
                         bidirectional=bidirectional, analyze=analyze, timeout=timeout)
@@ -257,17 +259,17 @@ class StreamOptions(Info):
     """
 
     #: Buffer size for reading the input.
-    buffer_size: 'int'
+    buffer_size: int
     #: Whether the buffered input is saved to a file.
-    buffer_save: 'bool'
+    buffer_save: bool
     #: Path of that file, or :data:`None` for a temporary one.
-    buffer_path: 'Optional[str]'
+    buffer_path: Optional[str]
     #: Whether reaching the end of the input retries rather than stops.
-    no_eof: 'bool'
+    no_eof: bool
 
-    def __init__(self, *, buffer_size: 'int' = io.DEFAULT_BUFFER_SIZE,  # pylint: disable=super-init-not-called
-                 buffer_save: 'bool' = False, buffer_path: 'Optional[str]' = None,
-                 no_eof: 'bool' = False) -> 'None':
+    def __init__(self, *, buffer_size: int = io.DEFAULT_BUFFER_SIZE,  # pylint: disable=super-init-not-called
+                 buffer_save: bool = False, buffer_path: Optional[str] = None,
+                 no_eof: bool = False) -> None:
         self.__update__(buffer_size=buffer_size, buffer_save=buffer_save,
                         buffer_path=buffer_path, no_eof=no_eof)
         self.__post_init__()

@@ -16,6 +16,8 @@ format and the parameters of :rfc:`5354`.
 .. [*] https://en.wikipedia.org/wiki/Reliable_server_pooling
 
 """
+from __future__ import annotations
+
 import ipaddress
 from typing import TYPE_CHECKING, Generic
 
@@ -128,7 +130,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ASAP"], Literal["ENRP"]]':
+    def id(cls) -> tuple[Literal["ASAP"], Literal["ENRP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -142,7 +144,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
     ##########################################################################
 
     @staticmethod
-    def _align(length: 'int') -> 'int':
+    def _align(length: int) -> int:
         """Round ``length`` up to the boundary a message, a parameter and an error cause end on.
 
         Args:
@@ -154,7 +156,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         """
         return -(-length // RSERPOOL_ALIGN) * RSERPOOL_ALIGN
 
-    def _read_header(self, data: 'bytes') -> 'tuple[int, int, int]':
+    def _read_header(self, data: bytes) -> tuple[int, int, int]:
         """Read the Message Type, the Message Flags and the Message Length.
 
         Args:
@@ -175,7 +177,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             raise ProtocolError(f'{self.alias}: invalid message length: {length} of {len(data)} octet(s)')
         return data[0], data[1], length
 
-    def _read_flags(self, flags: 'int', mask: 'int') -> 'None':
+    def _read_flags(self, flags: int, mask: int) -> None:
         """Check the Message Flags, of which the type defines ``mask`` alone.
 
         Args:
@@ -188,7 +190,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             nonconforming(f'{self.alias}: invalid message flags: {flags:#04x}, {defined}',
                           mimic=engine_verdict(MIMIC_RULES.rserpool))
 
-    def _read_message_padding(self, data: 'bytes', length: 'int') -> 'bytes':
+    def _read_message_padding(self, data: bytes, length: int) -> bytes:
         """Read the padding after a message, which is all ``data`` has left.
 
         Args:
@@ -209,7 +211,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         self._read_padding(padding, self._align(length) - length, 'message')
         return padding
 
-    def _read_padding(self, padding: 'bytes', size: 'int', what: 'str') -> 'None':
+    def _read_padding(self, padding: bytes, size: int, what: str) -> None:
         """Check padding read, which should be ``size`` zeros.
 
         Args:
@@ -225,7 +227,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             nonconforming(f'{self.alias}: invalid padding: {padding!r} padding the {what} is not zeros',
                           mimic=engine_verdict(MIMIC_RULES.rserpool))
 
-    def _read_parameters(self, data: 'bytes', depth: 'int' = 0) -> 'tuple[Data_Parameter, ...]':
+    def _read_parameters(self, data: bytes, depth: int = 0) -> tuple[Data_Parameter, ...]:
         """Read the parameters ``data`` holds, the Length of what encloses them having ended it.
 
         Args:
@@ -251,7 +253,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             parameters.append(self._read_parameter(code, length, value, padding, depth))
         return tuple(parameters)
 
-    def _read_tlvs(self, data: 'bytes', what: 'str') -> 'list[tuple[int, int, bytes, bytes]]':
+    def _read_tlvs(self, data: bytes, what: str) -> list[tuple[int, int, bytes, bytes]]:
         """Split ``data`` into the parameters or error causes it holds.
 
         Args:
@@ -288,8 +290,8 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             pos = end
         return tlvs
 
-    def _read_parameter(self, code: 'int', length: 'int', value: 'bytes', padding: 'bytes',
-                        depth: 'int') -> 'Data_Parameter':
+    def _read_parameter(self, code: int, length: int, value: bytes, padding: bytes,
+                        depth: int) -> Data_Parameter:
         """Read a parameter's value by its Parameter Type.
 
         Args:
@@ -364,8 +366,8 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             return Data_OpaqueTransportParameter(type=kind, length=length, data=value, padding=padding)
         return Data_UnknownParameter(type=kind, length=length, data=value, padding=padding)
 
-    def _read_transport(self, kind: 'Enum_ParameterType', length: 'int', value: 'bytes', padding: 'bytes',
-                        depth: 'int') -> 'Data_Parameter':
+    def _read_transport(self, kind: Enum_ParameterType, length: int, value: bytes, padding: bytes,
+                        depth: int) -> Data_Parameter:
         """Read a DCCP, SCTP, TCP, UDP or UDP-Lite Transport parameter's value.
 
         Args:
@@ -408,8 +410,8 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         return Data_TransportParameter(type=kind, length=length, port=port, reserved=second,
                                        parameters=parameters, padding=padding)
 
-    def _read_policy(self, kind: 'Enum_ParameterType', length: 'int', value: 'bytes',
-                     padding: 'bytes') -> 'Data_PolicyParameter':
+    def _read_policy(self, kind: Enum_ParameterType, length: int, value: bytes,
+                     padding: bytes) -> Data_PolicyParameter:
         """Read a Pool Member Selection Policy parameter's value.
 
         Args:
@@ -445,8 +447,8 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
                          for index, name in enumerate(fields)])
         return made
 
-    def _read_size(self, value: 'bytes', size: 'int', kind: 'Enum_ParameterType', *,
-                   least: 'bool' = False) -> 'None':
+    def _read_size(self, value: bytes, size: int, kind: Enum_ParameterType, *,
+                   least: bool = False) -> None:
         """Check the length of a parameter's value.
 
         Args:
@@ -464,7 +466,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
                                 f'not {"at least " if least else ""}{size}')
 
     @staticmethod
-    def _names(parameters: 'tuple[Data_Parameter, ...]') -> 'str':
+    def _names(parameters: tuple[Data_Parameter, ...]) -> str:
         """Name parameters read, for a warning.
 
         Args:
@@ -476,9 +478,9 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         """
         return ', '.join(item.type.name for item in parameters) or 'nothing'
 
-    def _make_message(self, kind: 'int', flags: 'Any', fixed: 'bytes',
-                      parameters: 'Optional[Iterable[Mapping[str, Any]]]',
-                      padding: 'Optional[bytes | bytearray]') -> 'bytes':
+    def _make_message(self, kind: int, flags: Any, fixed: bytes,
+                      parameters: Optional[Iterable[Mapping[str, Any]]],
+                      padding: Optional[bytes | bytearray]) -> bytes:
         """Make a message, its Message Length counting all but its padding.
 
         Args:
@@ -507,8 +509,8 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         return (bytes([kind, flags_]) + length.to_bytes(2, 'big') + body
                 + self._make_padding(padding, length, last=False, what='message'))
 
-    def _make_padding(self, padding: 'Optional[bytes | bytearray]', length: 'int', *, last: 'bool',
-                      what: 'str') -> 'bytes':
+    def _make_padding(self, padding: Optional[bytes | bytearray], length: int, *, last: bool,
+                      what: str) -> bytes:
         """Make the padding after a message, a parameter or an error cause.
 
         Args:
@@ -536,7 +538,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             raise ProtocolError(f'{self.alias}: invalid padding: {padding!r} padding the {what}')
         return bytes(padding)
 
-    def _make_parameters(self, parameters: 'Optional[Iterable[Mapping[str, Any]]]', depth: 'int') -> 'bytes':
+    def _make_parameters(self, parameters: Optional[Iterable[Mapping[str, Any]]], depth: int) -> bytes:
         """Make parameters, each with its padding.
 
         Args:
@@ -561,7 +563,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         return b''.join(self._make_parameter(item, depth, last=index == len(items) - 1)
                         for index, item in enumerate(items))
 
-    def _make_parameter(self, item: 'Mapping[str, Any]', depth: 'int', *, last: 'bool') -> 'bytes':
+    def _make_parameter(self, item: Mapping[str, Any], depth: int, *, last: bool) -> bytes:
         """Make a parameter, with its padding.
 
         Args:
@@ -639,7 +641,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         return (self._make_tlv(code, length, item.get('length'), 'parameter') + value
                 + self._make_padding(item.get('padding'), length, last=last, what='parameter'))
 
-    def _make_cause(self, item: 'Mapping[str, Any]', *, last: 'bool') -> 'bytes':
+    def _make_cause(self, item: Mapping[str, Any], *, last: bool) -> bytes:
         """Make an error cause, with its padding.
 
         Args:
@@ -663,7 +665,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         return (self._make_tlv(int(code), length, item.get('length'), 'error cause') + info
                 + self._make_padding(item.get('padding'), length, last=last, what='error cause'))
 
-    def _make_tlv(self, code: 'int', length: 'int', given: 'Any', what: 'str') -> 'bytes':
+    def _make_tlv(self, code: int, length: int, given: Any, what: str) -> bytes:
         """Make the Type and Length a parameter or an error cause opens with.
 
         Args:
@@ -684,7 +686,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             raise ProtocolError(f'{self.alias}: invalid {what} length: {length if given is None else given!r}')
         return self._make_pack(code, size=2) + self._make_pack(length, size=2)
 
-    def _field(self, item: 'Mapping[str, Any]', name: 'str') -> 'Any':
+    def _field(self, item: Mapping[str, Any], name: str) -> Any:
         """Get a field a parameter or an error cause cannot be made without.
 
         Args:
@@ -702,7 +704,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             raise ProtocolError(f'{self.alias}: invalid format: no {name!r} given')
         return item[name]
 
-    def _make_bytes(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_bytes(self, value: Any, name: str) -> bytes:
         """Check that ``value`` is octets.
 
         Args:

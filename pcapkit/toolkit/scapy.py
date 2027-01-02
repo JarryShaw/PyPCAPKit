@@ -25,6 +25,8 @@ cannot be used for it.
    its constructor instead.
 
 """
+from __future__ import annotations
+
 import decimal
 import ipaddress
 import struct
@@ -98,7 +100,7 @@ RESOLUTION_ATTR = '__pcapkit_resolution__'
 LINKTYPE_ATTR = '__pcapkit_linktype__'
 
 
-def attach_resolution(packet: 'Packet', resolution: 'int') -> 'None':
+def attach_resolution(packet: Packet, resolution: int) -> None:
     """Stash the timestamp resolution of a packet's capture on the packet.
 
     Args:
@@ -110,7 +112,7 @@ def attach_resolution(packet: 'Packet', resolution: 'int') -> 'None':
     setattr(packet, RESOLUTION_ATTR, resolution)
 
 
-def attach_linktype(packet: 'Packet', linktype: 'int') -> 'None':
+def attach_linktype(packet: Packet, linktype: int) -> None:
     """Stash the data link type of a packet's capture on the packet.
 
     Args:
@@ -122,7 +124,7 @@ def attach_linktype(packet: 'Packet', linktype: 'int') -> 'None':
     setattr(packet, LINKTYPE_ATTR, linktype)
 
 
-def packet2chain(packet: 'Packet') -> 'str':
+def packet2chain(packet: Packet) -> str:
     """Fetch Scapy packet protocol chain.
 
     Args:
@@ -147,7 +149,7 @@ def packet2chain(packet: 'Packet') -> 'str':
     return ':'.join(chain)
 
 
-def packet2dict(packet: 'Packet') -> 'dict[str, Any]':
+def packet2dict(packet: Packet) -> dict[str, Any]:
     """Convert Scapy packet into :obj:`dict`.
 
     Args:
@@ -170,7 +172,7 @@ def packet2dict(packet: 'Packet') -> 'dict[str, Any]':
         raise ModuleNotFound("No module named 'scapy'", name='scapy')
     from scapy.packet import NoPayload, Packet
 
-    def convert(value: 'Any') -> 'Any':
+    def convert(value: Any) -> Any:
         if isinstance(value, Packet):
             return wrapper(value)
         if isinstance(value, list):
@@ -179,7 +181,7 @@ def packet2dict(packet: 'Packet') -> 'dict[str, Any]':
             return tuple(convert(item) for item in value)
         return value
 
-    def wrapper(packet: 'Packet') -> 'dict[str, Any]':
+    def wrapper(packet: Packet) -> dict[str, Any]:
         # copy, so the payload names are not written into ``packet.fields``
         dict_ = {key: convert(val) for key, val in packet.fields.items()}
         payload = packet.payload
@@ -193,7 +195,7 @@ def packet2dict(packet: 'Packet') -> 'dict[str, Any]':
     }
 
 
-def packet2frame(packet: 'Packet') -> 'FrameRecord':
+def packet2frame(packet: Packet) -> FrameRecord:
     """Report a Scapy packet to the flow tracer, with its PCAP frame record.
 
     Args:
@@ -247,7 +249,7 @@ def packet2frame(packet: 'Packet') -> 'FrameRecord':
     ), time_epoch=decimal.Decimal(epoch))
 
 
-def _frame(packet: 'Packet') -> 'bytes':
+def _frame(packet: Packet) -> bytes:
     """Return the octets of the frame a Scapy packet stands for.
 
     Args:
@@ -273,7 +275,7 @@ def _frame(packet: 'Packet') -> 'bytes':
     return bytes(packet)
 
 
-def _within_datagrams(layer: 'Packet') -> 'bytes':
+def _within_datagrams(layer: Packet) -> bytes:
     """Return the octets from ``layer`` on that lie inside every IP datagram carrying it.
 
     Args:
@@ -329,7 +331,7 @@ def _within_datagrams(layer: 'Packet') -> 'bytes':
     return data[:end]
 
 
-def _tcp_segment(tcp: 'TCP') -> 'tuple[bytes, bytes] | None':
+def _tcp_segment(tcp: TCP) -> tuple[bytes, bytes] | None:
     """Split the TCP segment ``tcp`` heads into its header and its payload.
 
     Args:
@@ -356,7 +358,7 @@ def _tcp_segment(tcp: 'TCP') -> 'tuple[bytes, bytes] | None':
     return segment[:hdr_len], segment[hdr_len:]
 
 
-def _tcp_behind_extension_headers(segment: 'bytes') -> 'tuple[bytes, bytes] | None':
+def _tcp_behind_extension_headers(segment: bytes) -> tuple[bytes, bytes] | None:
     """Split a TCP segment carried behind an AH or IPv6 extension header in IPv4.
 
     Args:
@@ -385,7 +387,7 @@ def _tcp_behind_extension_headers(segment: 'bytes') -> 'tuple[bytes, bytes] | No
     return segment[:hdr_len], segment[hdr_len:]
 
 
-def _tcp_carrier(packet: 'Packet') -> 'tuple[IP | IPv6, TCP, bytes, bytes] | None':
+def _tcp_carrier(packet: Packet) -> tuple[IP | IPv6, TCP, bytes, bytes] | None:
     """Fetch the TCP segment of a Scapy packet, and the IP layer that carries it.
 
     Args:
@@ -462,7 +464,7 @@ def _tcp_carrier(packet: 'Packet') -> 'tuple[IP | IPv6, TCP, bytes, bytes] | Non
     return carrier, tcp, *segment
 
 
-def _fragment_header(ipv6: 'IPv6') -> 'IPv6ExtHdrFragment | None':
+def _fragment_header(ipv6: IPv6) -> IPv6ExtHdrFragment | None:
     """Fetch the IPv6 Fragment header of an IPv6 layer, if any.
 
     Args:
@@ -482,7 +484,7 @@ def _fragment_header(ipv6: 'IPv6') -> 'IPv6ExtHdrFragment | None':
     return header if isinstance(header, IPv6ExtHdrFragment) else None
 
 
-def _fragment(packet: 'Packet', name: 'str') -> 'IP | IPv6 | None':
+def _fragment(packet: Packet, name: str) -> IP | IPv6 | None:
     """Fetch the IPv4 or IPv6 layer of a packet that IP reassembly reads.
 
     Args:
@@ -524,7 +526,7 @@ def _fragment(packet: 'Packet', name: 'str') -> 'IP | IPv6 | None':
     return outermost
 
 
-def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Address] | None':
+def ipv4_reassembly(packet: Packet, *, count: int = -1) -> IP_Packet[IPv4Address] | None:
     """Make data for IPv4 reassembly.
 
     A packet can be reassembled if it contains an IPv4 layer
@@ -593,7 +595,7 @@ def ipv4_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv4Ad
     return None
 
 
-def ipv6_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv6Address] | None':
+def ipv6_reassembly(packet: Packet, *, count: int = -1) -> IP_Packet[IPv6Address] | None:
     """Make data for IPv6 reassembly.
 
     A packet can be reassembled if it contains an IPv6 layer
@@ -671,7 +673,7 @@ def ipv6_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'IP_Packet[IPv6Ad
     return None
 
 
-def tcp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None':
+def tcp_reassembly(packet: Packet, *, count: int = -1) -> TCP_Packet | None:
     """Make data for TCP reassembly.
 
     A packet can be reassembled if it contains a TCP layer
@@ -721,7 +723,7 @@ def tcp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None
     return None
 
 
-def _sctp_chunks(sctp: 'SCTP') -> 'Iterator[Packet]':
+def _sctp_chunks(sctp: SCTP) -> Iterator[Packet]:
     """Walk the chunks `Scapy`_ dissects in an SCTP packet.
 
     Args:
@@ -757,9 +759,9 @@ def _sctp_chunks(sctp: 'SCTP') -> 'Iterator[Packet]':
         layer = layer.payload
 
 
-def _sctp_fragment(chunk: 'Packet', *, bufid: 'tuple[int, int, int]', src: 'IPv4Address | IPv6Address',
-                   dst: 'IPv4Address | IPv6Address', num: 'int', timestamp: 'float',
-                   whole: 'bool' = False) -> 'Optional[SCTP_Packet]':
+def _sctp_fragment(chunk: Packet, *, bufid: tuple[int, int, int], src: IPv4Address | IPv6Address,
+                   dst: IPv4Address | IPv6Address, num: int, timestamp: float,
+                   whole: bool = False) -> Optional[SCTP_Packet]:
     """Make data for SCTP user-message reassembly from a Scapy SCTP chunk.
 
     Args:
@@ -820,7 +822,7 @@ def _sctp_fragment(chunk: 'Packet', *, bufid: 'tuple[int, int, int]', src: 'IPv4
     )
 
 
-def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[SCTP_Packet, ...]]':
+def sctp_reassembly(packet: Packet, *, count: int = -1) -> Optional[tuple[SCTP_Packet, ...]]:
     """Make data for SCTP user-message reassembly.
 
     A packet can be reassembled if it contains an SCTP layer
@@ -869,7 +871,7 @@ def sctp_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'Optional[tuple[S
     return tuple(packets) or None
 
 
-def tls_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None':
+def tls_reassembly(packet: Packet, *, count: int = -1) -> TCP_Packet | None:
     """Make data for TLS record reassembly.
 
     A packet can be reassembled if it can be for TCP reassembly (see
@@ -894,7 +896,7 @@ def tls_reassembly(packet: 'Packet', *, count: 'int' = -1) -> 'TCP_Packet | None
     return _tls_segment(tcp_reassembly(packet, count=count))
 
 
-def _linktype(packet: 'Packet') -> 'Enum_LinkType':
+def _linktype(packet: Packet) -> Enum_LinkType:
     """Read the data link type of a Scapy packet, for a flow tracing record.
 
     Args:
@@ -925,7 +927,7 @@ def _linktype(packet: 'Packet') -> 'Enum_LinkType':
         raise MissingKeyError(name) from None
 
 
-def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | None':
+def tcp_traceflow(packet: Packet, *, count: int = -1) -> TF_TCP_Packet | None:
     """Trace packet flow for TCP.
 
     A packet can be traced if it contains a TCP layer (:class:`scapy.layers.inet.TCP`),
@@ -969,7 +971,7 @@ def tcp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_TCP_Packet | No
     return None
 
 
-def _carrier(packet: 'Packet', transport: 'type[_TL]') -> 'tuple[IP | IPv6, _TL] | None':
+def _carrier(packet: Packet, transport: type[_TL]) -> tuple[IP | IPv6, _TL] | None:
     """Fetch the UDP or SCTP layer of a Scapy packet, and the IP layer that carries it.
 
     Args:
@@ -1013,7 +1015,7 @@ def _carrier(packet: 'Packet', transport: 'type[_TL]') -> 'tuple[IP | IPv6, _TL]
     return None
 
 
-def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | None':
+def udp_traceflow(packet: Packet, *, count: int = -1) -> TF_UDP_Packet | None:
     """Trace packet flow for UDP.
 
     A packet can be traced if it contains a UDP layer (:class:`scapy.layers.inet.UDP`)
@@ -1055,7 +1057,7 @@ def udp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_UDP_Packet | No
     )
 
 
-def sctp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_SCTP_Packet | None':
+def sctp_traceflow(packet: Packet, *, count: int = -1) -> TF_SCTP_Packet | None:
     """Trace packet flow for SCTP associations.
 
     A packet can be traced if it contains an SCTP layer
@@ -1130,7 +1132,7 @@ def sctp_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_SCTP_Packet | 
     )
 
 
-def ip_traceflow(packet: 'Packet', *, count: 'int' = -1) -> 'TF_IP_Packet | None':
+def ip_traceflow(packet: Packet, *, count: int = -1) -> TF_IP_Packet | None:
     """Trace packet flow for IP conversations.
 
     A packet can be traced if it contains an :class:`~scapy.layers.inet.IP` or

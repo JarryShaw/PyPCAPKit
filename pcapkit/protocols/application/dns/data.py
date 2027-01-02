@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for DNS protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -47,15 +48,15 @@ class Name(Data):
     #: which Wireshark names ``<Name too long>``, or one with a pointer to 4
     #: octets past its own first octet, which it names ``<Name contains a
     #: pointer that loops>``.
-    name: 'Optional[str]'
+    name: Optional[str]
     #: Every label of the name, the root's empty label left out; under
     #: ``'wireshark'``, those before a pointer it takes as looping.
-    labels: 'tuple[bytes, ...]'
+    labels: tuple[bytes, ...]
     #: How many of :attr:`labels` are written in full where the name is.
-    literal: 'int'
+    literal: int
     #: Offset into the message of the compression pointer ending the name, or
     #: :obj:`None` where the root label ends it.
-    pointer: 'Optional[int]'
+    pointer: Optional[int]
 
     if TYPE_CHECKING:
         #: Offset of the name's first compression pointer that refers to no
@@ -63,10 +64,10 @@ class Name(Data):
         #: points to; present only then, for
         #: :meth:`DNS._check_dns_name
         #: <pcapkit.protocols.application.dns.protocol.DNS._check_dns_name>`.
-        __forward__: 'tuple[int, int]'
+        __forward__: tuple[int, int]
 
-        def __init__(self, name: 'Optional[str]', labels: 'tuple[bytes, ...]', literal: 'int',
-                     pointer: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, name: Optional[str], labels: tuple[bytes, ...], literal: int,
+                     pointer: Optional[int]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -74,30 +75,30 @@ class Flags(Data):
     """Data model for the DNS header flags (:rfc:`1035#section-4.1.1`)."""
 
     #: Whether the message is a response.
-    qr: 'bool'
+    qr: bool
     #: Kind of query.
-    opcode: 'Enum_Opcode'
+    opcode: Enum_Opcode
     #: Authoritative answer.
-    aa: 'bool'
+    aa: bool
     #: Truncation.
-    tc: 'bool'
+    tc: bool
     #: Recursion desired.
-    rd: 'bool'
+    rd: bool
     #: Recursion available.
-    ra: 'bool'
+    ra: bool
     #: Reserved bit.
-    z: 'int'
+    z: int
     #: Authentic data (:rfc:`4035#section-3.2.3`).
-    ad: 'bool'
+    ad: bool
     #: Checking disabled (:rfc:`4035#section-3.2.2`).
-    cd: 'bool'
+    cd: bool
     #: Response code, the low four bits of an extended one
     #: (:rfc:`6891#section-6.1.3`).
-    rcode: 'Enum_RCode'
+    rcode: Enum_RCode
 
     if TYPE_CHECKING:
-        def __init__(self, qr: 'bool', opcode: 'Enum_Opcode', aa: 'bool', tc: 'bool', rd: 'bool',
-                     ra: 'bool', z: 'int', ad: 'bool', cd: 'bool', rcode: 'Enum_RCode') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, qr: bool, opcode: Enum_Opcode, aa: bool, tc: bool, rd: bool,
+                     ra: bool, z: int, ad: bool, cd: bool, rcode: Enum_RCode) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -109,9 +110,9 @@ class Question(Data):
     """
 
     #: Domain name asked about.
-    name: 'Name'
+    name: Name
     #: Type of the query.
-    type: 'Enum_RRType'
+    type: Enum_RRType
 
 
 # NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is
@@ -141,15 +142,15 @@ class ResourceRecord(Data):
     """
 
     #: Owner name.
-    name: 'Name'
+    name: Name
     #: Type.
-    type: 'Enum_RRType'
+    type: Enum_RRType
     #: Time to live, in seconds.
-    ttl: 'int'
+    ttl: int
     #: Length of the RDATA.
-    rdlength: 'int'
+    rdlength: int
     #: RDATA, decoded or as raw octets.
-    rdata: 'Union[RData, bytes]'
+    rdata: Union[RData, bytes]
 
 
 # NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is
@@ -177,14 +178,14 @@ class Option(Data):
     """
 
     #: OPTION-CODE.
-    code: 'Enum_Option'
+    code: Enum_Option
     #: OPTION-LENGTH.
-    length: 'int'
+    length: int
     #: OPTION-DATA, decoded or as raw octets.
-    data: 'Union[OptionData, bytes]'
+    data: Union[OptionData, bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Option', length: 'int', data: 'Union[OptionData, bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, code: Enum_Option, length: int, data: Union[OptionData, bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -197,28 +198,28 @@ class OPT(Data):
     """
 
     #: Owner name, the root.
-    name: 'Name'
+    name: Name
     #: Type, :attr:`~pcapkit.const.dns.rr_type.RRType.OPT`.
-    type: 'Enum_RRType'
+    type: Enum_RRType
     #: Requestor's UDP payload size, the CLASS field.
-    udp_payload_size: 'int'
+    udp_payload_size: int
     #: Upper eight bits of the extended RCODE.
-    extended_rcode: 'int'
+    extended_rcode: int
     #: EDNS version.
-    version: 'int'
+    version: int
     #: DNSSEC OK bit (:rfc:`3225#section-3`).
-    do: 'bool'
+    do: bool
     #: The remaining fifteen bits of the TTL field.
-    z: 'int'
+    z: int
     #: Length of the RDATA.
-    rdlength: 'int'
+    rdlength: int
     #: Options, or the raw RDATA where they do not decode.
-    options: 'Union[tuple[Option, ...], bytes]'
+    options: Union[tuple[Option, ...], bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'Name', type: 'Enum_RRType', udp_payload_size: 'int', extended_rcode: 'int',
-                     version: 'int', do: 'bool', z: 'int', rdlength: 'int',
-                     options: 'Union[tuple[Option, ...], bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, name: Name, type: Enum_RRType, udp_payload_size: int, extended_rcode: int,
+                     version: int, do: bool, z: int, rdlength: int,
+                     options: Union[tuple[Option, ...], bytes]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
@@ -226,10 +227,10 @@ class A(RData):
     """Data model for the ``A`` RDATA (:rfc:`1035#section-3.4.1`)."""
 
     #: IPv4 address.
-    address: 'IPv4Address'
+    address: IPv4Address
 
     if TYPE_CHECKING:
-        def __init__(self, address: 'IPv4Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, address: IPv4Address) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -237,10 +238,10 @@ class AAAA(RData):
     """Data model for the ``AAAA`` RDATA (:rfc:`3596#section-2.2`)."""
 
     #: IPv6 address.
-    address: 'IPv6Address'
+    address: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, address: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, address: IPv6Address) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -248,10 +249,10 @@ class NS(RData):
     """Data model for the ``NS`` RDATA (:rfc:`1035#section-3.3.11`)."""
 
     #: Authoritative name server.
-    nsdname: 'Name'
+    nsdname: Name
 
     if TYPE_CHECKING:
-        def __init__(self, nsdname: 'Name') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, nsdname: Name) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -259,10 +260,10 @@ class CNAME(RData):
     """Data model for the ``CNAME`` RDATA (:rfc:`1035#section-3.3.1`)."""
 
     #: Canonical name.
-    cname: 'Name'
+    cname: Name
 
     if TYPE_CHECKING:
-        def __init__(self, cname: 'Name') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, cname: Name) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -270,10 +271,10 @@ class PTR(RData):
     """Data model for the ``PTR`` RDATA (:rfc:`1035#section-3.3.12`)."""
 
     #: Name pointed to.
-    ptrdname: 'Name'
+    ptrdname: Name
 
     if TYPE_CHECKING:
-        def __init__(self, ptrdname: 'Name') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, ptrdname: Name) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -281,23 +282,23 @@ class SOA(RData):
     """Data model for the ``SOA`` RDATA (:rfc:`1035#section-3.3.13`)."""
 
     #: Primary name server of the zone.
-    mname: 'Name'
+    mname: Name
     #: Mailbox of the person responsible for the zone.
-    rname: 'Name'
+    rname: Name
     #: Version number of the zone.
-    serial: 'int'
+    serial: int
     #: Refresh interval, in seconds.
-    refresh: 'int'
+    refresh: int
     #: Retry interval, in seconds.
-    retry: 'int'
+    retry: int
     #: Expiry limit, in seconds.
-    expire: 'int'
+    expire: int
     #: Minimum TTL, in seconds; the negative-caching TTL (:rfc:`2308#section-4`).
-    minimum: 'int'
+    minimum: int
 
     if TYPE_CHECKING:
-        def __init__(self, mname: 'Name', rname: 'Name', serial: 'int', refresh: 'int', retry: 'int',
-                     expire: 'int', minimum: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, mname: Name, rname: Name, serial: int, refresh: int, retry: int,
+                     expire: int, minimum: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -305,12 +306,12 @@ class MX(RData):
     """Data model for the ``MX`` RDATA (:rfc:`1035#section-3.3.9`)."""
 
     #: Preference, lower preferred.
-    preference: 'int'
+    preference: int
     #: Mail exchange host.
-    exchange: 'Name'
+    exchange: Name
 
     if TYPE_CHECKING:
-        def __init__(self, preference: 'int', exchange: 'Name') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, preference: int, exchange: Name) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -318,10 +319,10 @@ class TXT(RData):
     """Data model for the ``TXT`` RDATA (:rfc:`1035#section-3.3.14`)."""
 
     #: The character-strings, each without its length octet.
-    strings: 'tuple[bytes, ...]'
+    strings: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, strings: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, strings: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -329,16 +330,16 @@ class SRV(RData):
     """Data model for the ``SRV`` RDATA (:rfc:`2782`)."""
 
     #: Priority, lower preferred.
-    priority: 'int'
+    priority: int
     #: Weight among targets of equal priority.
-    weight: 'int'
+    weight: int
     #: Port of the service.
-    port: 'int'
+    port: int
     #: Target host.
-    target: 'Name'
+    target: Name
 
     if TYPE_CHECKING:
-        def __init__(self, priority: 'int', weight: 'int', port: 'int', target: 'Name') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, priority: int, weight: int, port: int, target: Name) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -346,16 +347,16 @@ class CAA(RData):
     """Data model for the ``CAA`` RDATA (:rfc:`8659#section-4.1`)."""
 
     #: Flags octet.
-    flags: 'int'
+    flags: int
     #: Issuer Critical flag, the flags octet's high bit.
-    critical: 'bool'
+    critical: bool
     #: Property tag.
-    tag: 'bytes'
+    tag: bytes
     #: Property value.
-    value: 'bytes'
+    value: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'int', critical: 'bool', tag: 'bytes', value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, flags: int, critical: bool, tag: bytes, value: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -363,16 +364,16 @@ class ClientSubnet(OptionData):
     """Data model for the ``edns-client-subnet`` option (:rfc:`7871#section-6`)."""
 
     #: Address family (IANA Address Family Numbers).
-    family: 'int'
+    family: int
     #: Source prefix length.
-    source_prefix: 'int'
+    source_prefix: int
     #: Scope prefix length.
-    scope_prefix: 'int'
+    scope_prefix: int
     #: Address, as many octets as :attr:`source_prefix` covers.
-    address: 'bytes'
+    address: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, family: 'int', source_prefix: 'int', scope_prefix: 'int', address: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, family: int, source_prefix: int, scope_prefix: int, address: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
 
 
 @info_final
@@ -380,12 +381,12 @@ class Cookie(OptionData):
     """Data model for the ``COOKIE`` option (:rfc:`7873#section-4`)."""
 
     #: Client cookie.
-    client: 'bytes'
+    client: bytes
     #: Server cookie, empty when absent.
-    server: 'bytes'
+    server: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, client: 'bytes', server: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, client: bytes, server: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -393,10 +394,10 @@ class TCPKeepalive(OptionData):
     """Data model for the ``edns-tcp-keepalive`` option (:rfc:`7828#section-3.1`)."""
 
     #: Idle timeout, in units of 100 milliseconds, or :obj:`None` when absent.
-    timeout: 'Optional[int]'
+    timeout: Optional[int]
 
     if TYPE_CHECKING:
-        def __init__(self, timeout: 'Optional[int]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, timeout: Optional[int]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -404,12 +405,12 @@ class ExtendedError(OptionData):
     """Data model for the ``Extended DNS Error`` option (:rfc:`8914#section-2`)."""
 
     #: INFO-CODE.
-    info_code: 'int'
+    info_code: int
     #: EXTRA-TEXT, as octets; UTF-8 by the specification.
-    extra_text: 'bytes'
+    extra_text: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, info_code: 'int', extra_text: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, info_code: int, extra_text: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -417,36 +418,36 @@ class DNS(Protocol):
     """Data model for a DNS message (:rfc:`1035#section-4.1`)."""
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: Header flags.
-    flags: 'Flags'
+    flags: Flags
     #: Number of question entries, as the header gives it.
-    qdcount: 'int'
+    qdcount: int
     #: Number of answer records, as the header gives it.
-    ancount: 'int'
+    ancount: int
     #: Number of authority records, as the header gives it.
-    nscount: 'int'
+    nscount: int
     #: Number of additional records, as the header gives it.
-    arcount: 'int'
+    arcount: int
     #: Question section.
-    question: 'tuple[Question, ...]'
+    question: tuple[Question, ...]
     #: Answer section.
-    answer: 'tuple[Union[ResourceRecord, OPT], ...]'
+    answer: tuple[Union[ResourceRecord, OPT], ...]
     #: Authority section.
-    authority: 'tuple[Union[ResourceRecord, OPT], ...]'
+    authority: tuple[Union[ResourceRecord, OPT], ...]
     #: Additional section, holding the OPT pseudo-record of EDNS(0) if any.
-    additional: 'tuple[Union[ResourceRecord, OPT], ...]'
+    additional: tuple[Union[ResourceRecord, OPT], ...]
 
     if TYPE_CHECKING:
         #: Message length, the two-octet field preceding the message over TCP
         #: (:rfc:`1035#section-4.2.2`); present only for such a message.
-        length: 'int'
+        length: int
         #: Octets of the message past its last record, present only when there
         #: are any.
-        trailer: 'bytes'
+        trailer: bytes
 
-        def __init__(self, id: 'int', flags: 'Flags', qdcount: 'int', ancount: 'int', nscount: 'int',
-                     arcount: 'int', question: 'tuple[Question, ...]',
-                     answer: 'tuple[Union[ResourceRecord, OPT], ...]',
-                     authority: 'tuple[Union[ResourceRecord, OPT], ...]',
-                     additional: 'tuple[Union[ResourceRecord, OPT], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, id: int, flags: Flags, qdcount: int, ancount: int, nscount: int,
+                     arcount: int, question: tuple[Question, ...],
+                     answer: tuple[Union[ResourceRecord, OPT], ...],
+                     authority: tuple[Union[ResourceRecord, OPT], ...],
+                     additional: tuple[Union[ResourceRecord, OPT], ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long

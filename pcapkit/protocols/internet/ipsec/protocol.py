@@ -14,6 +14,8 @@ Security (IPsec) protocol family [*]_, e.g.
 .. [*] https://en.wikipedia.org/wiki/IPsec
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic
 
 from pcapkit.protocols.internet.internet import Internet
@@ -38,7 +40,7 @@ class IPsec(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["AH"], Literal["ESP"]]':
+    def id(cls) -> tuple[Literal["AH"], Literal["ESP"]]:
         """Index ID of the protocol.
 
         Returns:

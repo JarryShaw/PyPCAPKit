@@ -11,6 +11,7 @@ This module contains the vendor crawler for **RSVP Policy Elements
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import re
 
@@ -27,7 +28,7 @@ class PType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/cops-parameters/cops-parameters-19.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         The registry's P-Type column is hexadecimal (``0x01``), so each code

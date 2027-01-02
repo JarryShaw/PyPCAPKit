@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for Internet Protocol version 6"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -36,40 +37,40 @@ class IPv6(Protocol):
     __excluded__ = ['__exthdr__']
 
     #: Version.
-    version: 'Literal[6]'
+    version: Literal[6]
     #: Traffic class.
     #class: 'int'
     #: Flow label.
-    label: 'int'
+    label: int
     #: Payload length.
-    payload: 'int'
+    payload: int
     #: Next header.
-    next: 'TransType'
+    next: TransType
     #: Hop limit.
-    limit: 'int'
+    limit: int
     #: Source address.
-    src: 'IPv6Address'
+    src: IPv6Address
     #: Destination address.
-    dst: 'IPv6Address'
+    dst: IPv6Address
 
     if TYPE_CHECKING:
         #: Fragmented packet header & payload (from IPv6-Frag header).
-        fragment: 'Packet'
+        fragment: Packet
         #: Highest header protocol type (extension header excluded).
-        protocol: 'TransType'
+        protocol: TransType
         #: Header length (including extension headers).
-        hdr_len: 'int'
+        hdr_len: int
         #: Raw payload length (excluding extension headers).
-        raw_len: 'int'
+        raw_len: int
         #: Octets captured past the Payload Length -- or, for a jumbogram,
         #: past the Jumbo Payload Length -- present only when there are any.
-        trailer: 'bytes'
+        trailer: bytes
         #: Extension header chain, in wire order, as pairs of the parser
         #: class and its info. The per-header keys hold the same infos, but in
         #: the order of the keys of this :class:`~pcapkit.corekit.infoclass.Info`,
         #: which differs on PyPy, so the chain is rebuilt from this alone
         #: (:issue:`1473`, :issue:`2003`).
-        __exthdr__: 'tuple[tuple[Type[ProtocolBase], Data], ...]'
+        __exthdr__: tuple[tuple[Type[ProtocolBase], Data], ...]
 
 
 # NOTE: ``class`` is a keyword, so info_final's __init__ cannot take it; it is

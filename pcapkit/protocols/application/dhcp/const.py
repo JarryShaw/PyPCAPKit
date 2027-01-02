@@ -4,6 +4,7 @@
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
 
 from pcapkit.const.dhcp.option import Option as Enum_Option
 

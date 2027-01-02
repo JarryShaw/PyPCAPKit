@@ -15,6 +15,7 @@ section 5.1 give ``0x0a``, which the ``0x0b-0xff`` row after it leaves as the on
 code to fit, so :meth:`ENRPMessageType.process` moves the row to ``0x0a``.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.rserpool.asap_message_type import ASAPMessageType
 
@@ -29,7 +30,7 @@ class ENRPMessageType(ASAPMessageType):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/rserpool-parameters/rserpool-parameters-2.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data, with ``ENRP_ERROR`` at the ``0x0a`` its RFC gives.
 
         Args:

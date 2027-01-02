@@ -9,6 +9,7 @@ This module contains the constant enumeration for **SSH Message Numbers**,
 which is automatically generated from :class:`pcapkit.vendor.ssh.message_number.MessageNumber`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -120,7 +121,7 @@ class MessageNumber(EnumRegistry, IntEnum):
     SSH_MSG_CHANNEL_FAILURE = 100
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -144,7 +145,7 @@ class MessageNumber(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'MessageNumber':
+    def _missing_(cls, value: int) -> MessageNumber:
         """Lookup function used when value is not found.
 
         Args:

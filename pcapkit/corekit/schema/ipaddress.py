@@ -18,6 +18,7 @@ part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
    IP address fields share (:issue:`2674`).
 
 """
+from __future__ import annotations
 
 import contextlib
 import ipaddress
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
 
 
 @contextlib.contextmanager
-def _reraise_as_field_value_error(description: str) -> 'Iterator[None]':
+def _reraise_as_field_value_error(description: str) -> Iterator[None]:
     """Translate a bare :exc:`ValueError` from :mod:`ipaddress` into :exc:`FieldValueError`.
 
     Every conversion here and in :mod:`pcapkit.corekit.fields.ipaddress`
@@ -67,7 +68,7 @@ def _reraise_as_field_value_error(description: str) -> 'Iterator[None]':
         raise FieldValueError(f'{description}: {error}') from error
 
 
-def _reject_bool(value: 'object', description: str) -> 'None':
+def _reject_bool(value: object, description: str) -> None:
     """Reject a :obj:`bool` value before it reaches :mod:`ipaddress`.
 
     Args:
@@ -111,9 +112,9 @@ def _reject_bool(value: 'object', description: str) -> 'None':
             f'int({value!r}) if the numeric value is what is wanted')
 
 
-def parse_ip_address(value: 'IPv4Address | IPv6Address | bytes | int | str',
+def parse_ip_address(value: IPv4Address | IPv6Address | bytes | int | str,
                      description: str,
-                     version: 'Optional[int]' = None) -> 'IPv4Address | IPv6Address':
+                     version: Optional[int] = None) -> IPv4Address | IPv6Address:
     """Convert a caller-supplied address on the **construction** path.
 
     Args:

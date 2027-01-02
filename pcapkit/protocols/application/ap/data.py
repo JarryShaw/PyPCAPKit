@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -48,12 +49,12 @@ class BitString(Data):
     """
 
     #: Bits, as a big-endian unsigned integer.
-    value: 'int'
+    value: int
     #: Number of significant bits in :attr:`value`.
-    length: 'int'
+    length: int
 
     if TYPE_CHECKING:
-        def __init__(self, value: 'int', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, value: int, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -69,12 +70,12 @@ class Choice(Data):
     """
 
     #: Name of the selected alternative, as the specification spells it.
-    name: 'str'
+    name: str
     #: Value of the selected alternative.
-    value: 'Any'
+    value: Any
 
     if TYPE_CHECKING:
-        def __init__(self, name: 'str', value: 'Any') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, name: str, value: Any) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -82,19 +83,19 @@ class IE(Data):
     """Data model for one protocol information element."""
 
     #: Protocol IE ID, a member of the protocol's own enumeration.
-    id: 'EnumRegistry'
+    id: EnumRegistry
     #: Criticality, i.e. what a receiver must do when it does not understand
     #: :attr:`id`.
-    criticality: 'Criticality'
+    criticality: Criticality
     #: Name of the IE's open type, as the specification spells it. This is not
     #: always :attr:`id`'s own spelling -- NGAP's IE 21 is
     #: ``id-DefaultPagingDRX`` but its value is keyed ``PagingDRX``.
-    type: 'str'
+    type: str
     #: Value of the IE.
-    value: 'Any'
+    value: Any
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'EnumRegistry', criticality: 'Criticality', type: 'str', value: 'Any') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, id: EnumRegistry, criticality: Criticality, type: str, value: Any) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
@@ -109,22 +110,22 @@ class AP(Protocol):
 
     #: Which alternative of the protocol's PDU this is, a member of its PDU kind
     #: enumeration.
-    kind: 'StrEnum'
+    kind: StrEnum
     #: Procedure code, a member of the protocol's own enumeration; :data:`None`
     #: for an F1AP ``choice-extension``, which names no procedure.
-    procedure: 'Optional[EnumRegistry]'
+    procedure: Optional[EnumRegistry]
     #: Criticality of the procedure, or of an F1AP ``choice-extension``.
-    criticality: 'Criticality'
+    criticality: Criticality
     #: Name of the message type, e.g. ``NGSetupRequest``; :data:`None` for an
     #: F1AP ``choice-extension``.
-    message: 'Optional[str]'
+    message: Optional[str]
     #: Protocol IEs of the message, in the order they were encoded. Empty for
     #: the few messages that carry no ``protocolIEs`` field.
-    ies: 'tuple[IE, ...]'
+    ies: tuple[IE, ...]
     #: The message body, converted in full. :attr:`ies` is a flattened view of
     #: its ``protocolIEs`` field, so anything not surfaced above is reachable
     #: here.
-    value: 'Sequence'
+    value: Sequence
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'StrEnum', procedure: 'Optional[EnumRegistry]', criticality: 'Criticality', message: 'Optional[str]', ies: 'tuple[IE, ...]', value: 'Sequence') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long
+        def __init__(self, kind: StrEnum, procedure: Optional[EnumRegistry], criticality: Criticality, message: Optional[str], ies: tuple[IE, ...], value: Sequence) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long

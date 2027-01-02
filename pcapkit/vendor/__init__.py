@@ -23,6 +23,8 @@ The crawlers need the ``vendor`` extra, ``pip install "pypcapkit[vendor]"``.
    :exc:`ModuleNotFoundError`. Before, importing this package raised it.
 
 """
+from __future__ import annotations
+
 import typing
 
 from pcapkit.utilities.exceptions import stacklevel
@@ -62,7 +64,7 @@ except ModuleNotFoundError:
          VendorWarning, stacklevel=stacklevel())
 
 
-def _missing_message() -> 'str':
+def _missing_message() -> str:
     """Why no crawler was imported, naming the extra to install.
 
     Returns:
@@ -77,7 +79,7 @@ def _missing_message() -> 'str':
 
 
 if _MISSING:
-    def __getattr__(name: 'str') -> 'typing.NoReturn':
+    def __getattr__(name: str) -> typing.NoReturn:
         """Raise for a crawler, or for its base class, which were not imported.
 
         :pep:`562` calls this only for a name missing from this module's

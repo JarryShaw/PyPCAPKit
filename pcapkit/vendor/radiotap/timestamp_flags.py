@@ -12,6 +12,7 @@ The registry is the bits of the timestamp field's ``flags``, as radiotap.org tab
 its name comes from.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radiotap.flags import Flags
 

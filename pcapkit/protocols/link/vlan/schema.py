@@ -9,6 +9,7 @@ The customer tag (802.1Q, TPID ``0x8100``) and the service tag (802.1ad, TPID
 told them apart belongs to the encapsulating header, not to the tag.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -50,17 +51,17 @@ class TCI(Schema):
     """Header schema for 802.1Q/802.1ad VLAN tag control information."""
 
     #: Priority code point.
-    pcp: 'Enum_PriorityLevel' = EnumField(length=1, bit_length=3, namespace=Enum_PriorityLevel)
+    pcp: Enum_PriorityLevel = EnumField(length=1, bit_length=3, namespace=Enum_PriorityLevel)
     #: Drop eligible indicator.
-    dei: 'int' = UInt8Field(bit_length=1)
+    dei: int = UInt8Field(bit_length=1)
     #: VLAN identifier.
-    vid: 'int' = UInt16Field(bit_length=12)
+    vid: int = UInt16Field(bit_length=12)
 
     if TYPE_CHECKING:
-        def __init__(self, pcp: 'Enum_PriorityLevel', dei: 'int', vid: 'int') -> 'None': ...
+        def __init__(self, pcp: Enum_PriorityLevel, dei: int, vid: int) -> None: ...
 
 
-def vlan_payload_length(pkt: 'dict[str, Any]') -> 'int':
+def vlan_payload_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`VLAN.payload` field.
 
     Args:
@@ -93,7 +94,7 @@ class VLAN(Schema):
     """Header schema for an 802.1Q/802.1ad VLAN tag."""
 
     #: Tag control information.
-    tci: 'TCIType' = BitField(
+    tci: TCIType = BitField(
         length=2,
         namespace={
             'pcp': (0, 3),
@@ -102,14 +103,14 @@ class VLAN(Schema):
         },
     )
     #: Length/Type, an EtherType or the length of the payload.
-    type: 'Enum_EtherType' = EnumField(length=2, namespace=Enum_EtherType)
+    type: Enum_EtherType = EnumField(length=2, namespace=Enum_EtherType)
     #: Payload, the MAC client data a length gives, or else the rest of the
     #: frame, so a capture cut is recorded on it (:issue:`4124`).
-    payload: 'bytes' = PayloadField(length=vlan_payload_length)
+    payload: bytes = PayloadField(length=vlan_payload_length)
     #: Octets captured past the length a Length/Type field gives, the pad
     #: among them (:issue:`4424`).
-    trailer: 'bytes' = Extent('type', Covers.PAYLOAD, 0, trailing=(PAD,))
+    trailer: bytes = Extent('type', Covers.PAYLOAD, 0, trailing=(PAD,))
 
     if TYPE_CHECKING:
-        def __init__(self, tci: 'TCIType', type: 'Enum_EtherType',
-                     payload: 'bytes | ProtocolBase | Schema', trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, tci: TCIType, type: Enum_EtherType,
+                     payload: bytes | ProtocolBase | Schema, trailer: bytes = b'') -> None: ...

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for ESP protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -40,40 +41,40 @@ class ESP(Protocol):
     """
 
     #: Security parameters index.
-    spi: 'int'
+    spi: int
     #: Sequence number field.
-    seq: 'int'
+    seq: int
     #: Extended Sequence Number the packet was processed under, whose
     #: low-order 32 bits are :attr:`seq` [:rfc:`4303` §2.2.1]; :data:`None`
     #: unless the matching Security Association uses them.
-    esn: 'Optional[int]'
+    esn: Optional[int]
     #: Total length of the ESP header, payload, trailer and ICV, i.e. every
     #: byte of the packet that ESP owns.
-    length: 'int'
+    length: int
     #: Payload data exactly as transmitted -- ciphertext, prefixed by any
     #: cryptographic synchronisation data (IV) -- excluding the ICV whenever
     #: :attr:`icv` holds it.
-    payload_data: 'bytes'
+    payload_data: bytes
     #: Integrity check value as transmitted; empty when absent, when no
     #: Security Association was available to say how long it is, or when the
     #: packet is shorter than the ICV its Security Association declares.
-    icv: 'bytes'
+    icv: bytes
     #: Outcome of the decryption and integrity check.
-    status: 'ESPStatus'
+    status: ESPStatus
     #: Reason the payload was not decrypted, if it was not.
-    error: 'Optional[str]'
+    error: Optional[str]
     #: Next header, from the decrypted ESP trailer.
-    next: 'Optional[TransType]'
+    next: Optional[TransType]
     #: Pad length, from the decrypted ESP trailer.
-    pad_len: 'Optional[int]'
+    pad_len: Optional[int]
     #: Padding bytes, from the decrypted ESP trailer.
-    padding: 'Optional[bytes]'
+    padding: Optional[bytes]
     #: Decrypted payload, with the ESP trailer stripped, i.e. the next
     #: layer's data.
-    plaintext: 'Optional[bytes]'
+    plaintext: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, spi: 'int', seq: 'int', esn: 'Optional[int]', length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,too-many-arguments
-                     payload_data: 'bytes', icv: 'bytes', status: 'ESPStatus',
-                     error: 'Optional[str]', next: 'Optional[TransType]', pad_len: 'Optional[int]',
-                     padding: 'Optional[bytes]', plaintext: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, spi: int, seq: int, esn: Optional[int], length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin,too-many-arguments
+                     payload_data: bytes, icv: bytes, status: ESPStatus,
+                     error: Optional[str], next: Optional[TransType], pad_len: Optional[int],
+                     padding: Optional[bytes], plaintext: Optional[bytes]) -> None: ...

@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 __all__ = [
     'RIP_LATER_VERSIONS', 'RIP_HEADER_LENGTH', 'RIP_EXTENSION_LENGTH', 'RIP_ENTRY_LENGTH', 'RIP_MAX_ENTRIES',

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **CGA Extension Type Tags**,
 which is automatically generating :class:`pcapkit.const.mh.cga_type.CGAType`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class CGAType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/cga-message-types/cga-message-types-1.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from pcapkit.const.eap.code import Code as Enum_Code
 from pcapkit.const.eap.method_type import MethodType as Enum_MethodType

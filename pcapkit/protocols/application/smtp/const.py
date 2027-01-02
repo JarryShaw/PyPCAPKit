@@ -4,6 +4,8 @@
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 import re
 
 __all__ = ['SMTP_COMMAND', 'SMTP_REPLY']

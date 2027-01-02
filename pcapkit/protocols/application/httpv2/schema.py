@@ -9,6 +9,7 @@
    after its module (:issue:`2529`).
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING, cast
@@ -85,7 +86,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         incr: int
 
 
-def http_frame_selector(pkt: 'dict[str, Any]') -> 'Field':
+def http_frame_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`HTTPv2.frame` field.
 
     Args:
@@ -119,7 +120,7 @@ def http_frame_selector(pkt: 'dict[str, Any]') -> 'Field':
     return FrameField(length=length, schema=schema)
 
 
-def _padding_length(pkt: 'dict[str, Any]') -> 'int':
+def _padding_length(pkt: dict[str, Any]) -> int:
     """Octets of padding a padded frame holds: its Pad Length, but no more than the
     octets its Length leaves after the fields before the padding (:issue:`3273`).
 
@@ -135,7 +136,7 @@ def _padding_length(pkt: 'dict[str, Any]') -> 'int':
     return pkt['pad_len'] if left < 0 else min(pkt['pad_len'], left)
 
 
-def _settings_length(pkt: 'dict[str, Any]') -> 'int':
+def _settings_length(pkt: dict[str, Any]) -> int:
     """Octets of a ``SETTINGS`` frame its whole 6-octet settings take (:issue:`3273`).
 
     Args:
@@ -156,11 +157,11 @@ class HTTPv2(Schema):
     """Header schema for HTTP/2 packet."""
 
     #: Length of the frame payload, the 9-octet header excluded.
-    length: 'int' = NumberField(length=3, signed=False)
+    length: int = NumberField(length=3, signed=False)
     #: Frame type.
-    type: 'Enum_Frame' = EnumField(length=1, namespace=Enum_Frame)
+    type: Enum_Frame = EnumField(length=1, namespace=Enum_Frame)
     #: Frame specific flags.
-    flags: 'FrameFlags' = BitField(length=1, namespace={
+    flags: FrameFlags = BitField(length=1, namespace={
         'bit_7': (0, 1),
         'bit_6': (1, 1),
         'bit_5': (2, 1),
@@ -171,19 +172,19 @@ class HTTPv2(Schema):
         'bit_0': (7, 1),
     })
     #: Stream identifier.
-    stream: 'StreamID' = BitField(length=4, namespace={
+    stream: StreamID = BitField(length=4, namespace={
         'reserved': (0, 1),
         'sid': (1, 31),
     })
     #: Frame payload.
-    frame: 'FrameType' = SwitchField(
+    frame: FrameType = SwitchField(
         selector=http_frame_selector,
     )
     #: Octets after the frame, e.g. the next frame.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Enum_Frame', flags: 'FrameFlags', stream: 'StreamID', frame: 'FrameType | bytes', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, length: int, type: Enum_Frame, flags: FrameFlags, stream: StreamID, frame: FrameType | bytes, payload: bytes | ProtocolBase | Schema) -> None: ...
 
 
 class FrameType(EnumSchema[Enum_Frame]):
@@ -193,7 +194,7 @@ class FrameType(EnumSchema[Enum_Frame]):
         # Qualified rather than ``'Flags'``: documentation tools evaluate a class
         # annotation against the module's globals, not the class body, so the
         # bare nested name cannot be found there (#1857).
-        __flags__: 'FrameType.Flags'
+        __flags__: FrameType.Flags
 
     __enum__ = collections.defaultdict(lambda: UnassignedFrame)
 
@@ -208,7 +209,7 @@ class FrameType(EnumSchema[Enum_Frame]):
 
         """
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -237,7 +238,7 @@ class FrameType(EnumSchema[Enum_Frame]):
         return self
 
 
-def _frame_refused(frame: 'FrameType', packet: 'dict[str, Any]') -> 'bool':  # pylint: disable=unused-argument
+def _frame_refused(frame: FrameType, packet: dict[str, Any]) -> bool:  # pylint: disable=unused-argument
     """Whether :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2` refuses a payload read.
 
     Args:
@@ -264,11 +265,11 @@ class FrameField(RefusableSchemaField[FrameType]):
 
     """
 
-    def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
-                 schema: 'Optional[Type[FrameType]]' = None,
-                 default: 'FrameType | NoValueType | bytes' = NO_VALUE,
-                 packet: 'Optional[dict[str, Any]]' = None,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, length: int | Callable[[dict[str, Any]], int] = lambda _: -1,
+                 schema: Optional[Type[FrameType]] = None,
+                 default: FrameType | NoValueType | bytes = NO_VALUE,
+                 packet: Optional[dict[str, Any]] = None,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(length, schema, default, packet, callback, refused=_frame_refused)
 
 
@@ -277,10 +278,10 @@ class UnassignedFrame(FrameType):
     """Header schema for unassigned HTTP/2 frame payload."""
 
     #: Frame payload.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -294,24 +295,24 @@ class DataFrame(FrameType, code=Enum_Frame.DATA):
         PADDED     = BIT_3 = 0x8
 
     #: Padding length.
-    pad_len: 'int' = ConditionalField(
+    pad_len: int = ConditionalField(
         UInt8Field(),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
     # NOTE: Parenthesised, or ``a - b if t else 0`` reads as ``(a - b) if t else 0`` and an
     # unpadded frame reads no data; the guard leaves ``pad_len`` (``NO_VALUE``) unread.
     #: Data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'] - (
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'] - (
         _padding_length(pkt) if pkt['flags']['bit_3'] else 0
     ))
     #: Padding.
-    padding: 'bytes' = ConditionalField(
+    padding: bytes = ConditionalField(
         PaddingField(length=_padding_length),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
 
     if TYPE_CHECKING:
-        def __init__(self, pad_len: 'Optional[int]', data: 'bytes', padding: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, pad_len: Optional[int], data: bytes, padding: Optional[bytes]) -> None: ...
 
 
 @schema_final
@@ -327,12 +328,12 @@ class HeadersFrame(FrameType, code=Enum_Frame.HEADERS):
         PRIORITY    = BIT_5 = 0x20
 
     #: Padding length.
-    pad_len: 'int' = ConditionalField(
+    pad_len: int = ConditionalField(
         UInt8Field(),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
     #: Stream dependency.
-    stream_dep: 'StreamDependency' = ConditionalField(
+    stream_dep: StreamDependency = ConditionalField(
         BitField(length=4, namespace={
             'exclusive': (0, 1),
             'sid': (1, 31),
@@ -340,23 +341,23 @@ class HeadersFrame(FrameType, code=Enum_Frame.HEADERS):
         lambda pkt: pkt['flags']['bit_5'],  # PRIORITY
     )
     #: Weight.
-    weight: 'int' = ConditionalField(
+    weight: int = ConditionalField(
         UInt8Field(),
         lambda pkt: pkt['flags']['bit_5'],  # PRIORITY
     )
     # NOTE: Parenthesised as in ``DataFrame.data``.
     #: Header block fragment.
-    fragment: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'] - (
+    fragment: bytes = BytesField(length=lambda pkt: pkt['__length__'] - (
         _padding_length(pkt) if pkt['flags']['bit_3'] else 0
     ))
     #: Padding.
-    padding: 'bytes' = ConditionalField(
+    padding: bytes = ConditionalField(
         PaddingField(length=_padding_length),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
 
     if TYPE_CHECKING:
-        def __init__(self, pad_len: 'Optional[int]', stream_dep: 'Optional[StreamDependency]', weight: 'Optional[int]', fragment: 'bytes', padding: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, pad_len: Optional[int], stream_dep: Optional[StreamDependency], weight: Optional[int], fragment: bytes, padding: Optional[bytes]) -> None: ...
 
 
 @schema_final
@@ -364,15 +365,15 @@ class PriorityFrame(FrameType, code=Enum_Frame.PRIORITY):
     """Header schema for HTTP/2 ``PRIORITY`` frames."""
 
     #: Stream dependency (exclusive, stream ID).
-    stream: 'StreamDependency' = BitField(length=4, namespace={
+    stream: StreamDependency = BitField(length=4, namespace={
         'exclusive': (0, 1),
         'sid': (1, 31),
     })
     #: Weight.
-    weight: 'int' = UInt8Field()
+    weight: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, stream: 'StreamDependency', weight: 'int') -> 'None': ...
+        def __init__(self, stream: StreamDependency, weight: int) -> None: ...
 
 
 @schema_final
@@ -380,10 +381,10 @@ class RSTStreamFrame(FrameType, code=Enum_Frame.RST_STREAM):
     """Header schema for HTTP/2 ``RST_STREAM`` frames."""
 
     #: Error code.
-    error: 'Enum_ErrorCode' = EnumField(length=4, namespace=Enum_ErrorCode)
+    error: Enum_ErrorCode = EnumField(length=4, namespace=Enum_ErrorCode)
 
     if TYPE_CHECKING:
-        def __init__(self, error: 'Enum_ErrorCode') -> 'None': ...
+        def __init__(self, error: Enum_ErrorCode) -> None: ...
 
 
 @schema_final
@@ -391,12 +392,12 @@ class SettingPair(Schema):
     """Header schema for HTTP/2 ``SETTINGS`` frame setting pairs."""
 
     #: Identifier.
-    id: 'Enum_Setting' = EnumField(length=2, namespace=Enum_Setting)
+    id: Enum_Setting = EnumField(length=2, namespace=Enum_Setting)
     #: Value.
-    value: 'int' = UInt32Field()
+    value: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'Enum_Setting', value: 'int') -> 'None': ...
+        def __init__(self, id: Enum_Setting, value: int) -> None: ...
 
 
 @schema_final
@@ -409,13 +410,13 @@ class SettingsFrame(FrameType, code=Enum_Frame.SETTINGS):
         ACK = BIT_0 = 0x1
 
     #: Settings.
-    settings: 'list[SettingPair]' = ListField(
+    settings: list[SettingPair] = ListField(
         length=_settings_length,
         item_type=SchemaField(length=6, schema=SettingPair),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, settings: 'list[SettingPair] | bytes') -> 'None': ...
+        def __init__(self, settings: list[SettingPair] | bytes) -> None: ...
 
 
 @schema_final
@@ -429,28 +430,28 @@ class PushPromiseFrame(FrameType, code=Enum_Frame.PUSH_PROMISE):
         PADDED      = BIT_3 = 0x8
 
     #: Padding length.
-    pad_len: 'int' = ConditionalField(
+    pad_len: int = ConditionalField(
         UInt8Field(),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
     #: Promised stream ID.
-    stream: 'StreamID' = BitField(length=4, namespace={
+    stream: StreamID = BitField(length=4, namespace={
         'reserved': (0, 1),
         'sid': (1, 31),
     })
     # NOTE: Parenthesised as in ``DataFrame.data``.
     #: Header block fragment.
-    fragment: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'] - (
+    fragment: bytes = BytesField(length=lambda pkt: pkt['__length__'] - (
         _padding_length(pkt) if pkt['flags']['bit_3'] else 0
     ))
     #: Padding.
-    padding: 'bytes' = ConditionalField(
+    padding: bytes = ConditionalField(
         PaddingField(length=_padding_length),
         lambda pkt: pkt['flags']['bit_3'],  # PADDED
     )
 
     if TYPE_CHECKING:
-        def __init__(self, pad_len: 'Optional[int]', stream: 'StreamID', fragment: 'bytes', padding: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, pad_len: Optional[int], stream: StreamID, fragment: bytes, padding: Optional[bytes]) -> None: ...
 
 
 @schema_final
@@ -463,10 +464,10 @@ class PingFrame(FrameType, code=Enum_Frame.PING):
         ACK = BIT_0 = 0x1
 
     #: Opaque data.
-    data: 'bytes' = BytesField(length=8)
+    data: bytes = BytesField(length=8)
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -474,17 +475,17 @@ class GoawayFrame(FrameType, code=Enum_Frame.GOAWAY):
     """Header schema for HTTP/2 ``GOAWAY`` frames."""
 
     #: Last stream ID.
-    stream: 'StreamID' = BitField(length=4, namespace={
+    stream: StreamID = BitField(length=4, namespace={
         'reserved': (0, 1),
         'sid': (1, 31),
     })
     #: Error code.
-    error: 'Enum_ErrorCode' = EnumField(length=4, namespace=Enum_ErrorCode)
+    error: Enum_ErrorCode = EnumField(length=4, namespace=Enum_ErrorCode)
     #: Additional debug data.
-    debug: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    debug: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, stream: 'StreamID', error: 'Enum_ErrorCode', debug: 'bytes') -> 'None': ...
+        def __init__(self, stream: StreamID, error: Enum_ErrorCode, debug: bytes) -> None: ...
 
 
 @schema_final
@@ -492,13 +493,13 @@ class WindowUpdateFrame(FrameType, code=Enum_Frame.WINDOW_UPDATE):
     """Header schema for HTTP/2 ``WINDOW_UPDATE`` frames."""
 
     #: Window size increment.
-    size: 'WindowSize' = BitField(length=4, namespace={
+    size: WindowSize = BitField(length=4, namespace={
         'reserved': (0, 1),
         'incr': (1, 31),
     })
 
     if TYPE_CHECKING:
-        def __init__(self, size: 'WindowSize') -> 'None': ...
+        def __init__(self, size: WindowSize) -> None: ...
 
 
 @schema_final
@@ -511,7 +512,7 @@ class ContinuationFrame(FrameType, code=Enum_Frame.CONTINUATION):
         END_HEADERS = BIT_2 = 0x4
 
     #: Header block fragment.
-    fragment: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    fragment: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, fragment: 'bytes') -> 'None': ...
+        def __init__(self, fragment: bytes) -> None: ...

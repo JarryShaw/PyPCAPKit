@@ -4,6 +4,8 @@
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
+
 import ipaddress
 
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader

@@ -15,6 +15,8 @@ syntax, which :func:`check_aliases` checks and :func:`apply_aliases` follows.
 .. versionadded:: 1.10.1
 
 """
+from __future__ import annotations
+
 import collections.abc
 import functools
 import types
@@ -30,8 +32,8 @@ if TYPE_CHECKING:
 __all__ = ['apply_aliases', 'check_aliases', 'keyword_aliases']
 
 
-def keyword_aliases(aliases: 'Mapping[str, str | tuple[str, Callable[[Any], Any]] | Mapping[str, str]]', /, *,
-                    overrides: 'Collection[str]' = ()) -> 'Callable[[_FT], _FT]':
+def keyword_aliases(aliases: Mapping[str, str | tuple[str, Callable[[Any], Any]] | Mapping[str, str]], /, *,
+                    overrides: Collection[str] = ()) -> Callable[[_FT], _FT]:
     """Have a function take some of its keywords under other names as well.
 
     The decorated function is called with each value given under one of the
@@ -60,9 +62,9 @@ def keyword_aliases(aliases: 'Mapping[str, str | tuple[str, Callable[[Any], Any]
         :exc:`TypeError` as an argument given twice is.
 
     """
-    def decorator(func: '_FT') -> '_FT':
+    def decorator(func: _FT) -> _FT:
         @functools.wraps(func)
-        def wrapper(*args: 'Any', **kwargs: 'Any') -> 'Any':
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
             apply_aliases(aliases, kwargs, func=func, overrides=overrides)
             return func(*args, **kwargs)
         wrapper.__keyword_aliases__ = types.MappingProxyType(  # type: ignore[attr-defined]
@@ -71,7 +73,7 @@ def keyword_aliases(aliases: 'Mapping[str, str | tuple[str, Callable[[Any], Any]
     return decorator
 
 
-def check_aliases(aliases: 'Mapping[str, Any]', /, *, owner: 'str', skip: 'bool' = False) -> 'frozenset[str]':
+def check_aliases(aliases: Mapping[str, Any], /, *, owner: str, skip: bool = False) -> frozenset[str]:
     """Check a table of aliases given all at once, as a rebuild gives a data model's fields.
 
     Args:
@@ -111,8 +113,8 @@ def check_aliases(aliases: 'Mapping[str, Any]', /, *, owner: 'str', skip: 'bool'
     return frozenset(named)
 
 
-def apply_aliases(aliases: 'Mapping[str, Any]', kwargs: 'MutableMapping[str, Any]', /, *,
-                  func: 'Callable[..., Any]', overrides: 'Collection[str]' = ()) -> 'None':
+def apply_aliases(aliases: Mapping[str, Any], kwargs: MutableMapping[str, Any], /, *,
+                  func: Callable[..., Any], overrides: Collection[str] = ()) -> None:
     """Move each value given under one of ``aliases`` to the keyword it stands for, in place.
 
     Args:
@@ -139,7 +141,7 @@ def apply_aliases(aliases: 'Mapping[str, Any]', kwargs: 'MutableMapping[str, Any
                     _move(func, kwargs, f'{alias}.{key}', target[key], value, overrides)
 
 
-def _split(owner: 'str', alias: 'str', target: 'Any') -> 'tuple[str, Callable[[Any], Any] | None]':
+def _split(owner: str, alias: str, target: Any) -> tuple[str, Callable[[Any], Any] | None]:
     """Read an entry that stands for one keyword.
 
     Args:
@@ -162,8 +164,8 @@ def _split(owner: 'str', alias: 'str', target: 'Any') -> 'tuple[str, Callable[[A
                             'which is no keyword, nor a keyword and a function')
 
 
-def _move(func: 'Callable[..., Any]', kwargs: 'MutableMapping[str, Any]', alias: 'str',
-          target: 'str | tuple[str, Callable[[Any], Any]]', value: 'Any', overrides: 'Collection[str]') -> 'None':
+def _move(func: Callable[..., Any], kwargs: MutableMapping[str, Any], alias: str,
+          target: str | tuple[str, Callable[[Any], Any]], value: Any, overrides: Collection[str]) -> None:
     """Give the value of an alias to the keyword it stands for.
 
     Args:

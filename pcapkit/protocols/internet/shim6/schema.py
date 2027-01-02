@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -31,12 +32,12 @@ class Shim6(Schema):
     """
 
     #: Next header.
-    next: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    next: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Hdr Ext Len, in 8-octet units past the first 8 octets.
-    len: 'int' = UInt8Field()
+    len: int = UInt8Field()
     #: Everything after the two fixed octets.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'Enum_TransType | int', len: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, next: Enum_TransType | int, len: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

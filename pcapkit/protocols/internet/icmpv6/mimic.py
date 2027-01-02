@@ -8,6 +8,8 @@ tables for ICMPv6, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import operator
 from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
@@ -44,7 +46,7 @@ __all__ = ['MIMIC_RULES']
 _WIRESHARK_MAX_DNAME_LEN = 255
 
 
-def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
+def _wireshark_additional_data(data: bytes, count: int) -> int:
     """Octets of an MLDv2 Report's Additional Data that Wireshark reads a record past the end of.
 
     Args:
@@ -74,7 +76,7 @@ def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
     return -1
 
 
-def _wireshark_additional_data_short(schema: 'Schema_MLDv2Report') -> 'bool':
+def _wireshark_additional_data_short(schema: Schema_MLDv2Report) -> bool:
     """Whether Wireshark ends an MLDv2 Report "Malformed Packet" over its Additional Data.
 
     Args:
@@ -88,7 +90,7 @@ def _wireshark_additional_data_short(schema: 'Schema_MLDv2Report') -> 'bool':
     return _wireshark_additional_data(schema.__buffer__['records'] + schema.data, schema.num_records) >= 0
 
 
-def _wireshark_record_overrun(start: 'int', end: 'int', length: 'int') -> 'bool':
+def _wireshark_record_overrun(start: int, end: int, length: int) -> bool:
     """Whether Wireshark refuses an MLDv2 Report whose Number of Records or Aux Data Len runs past it.
 
     Args:
@@ -105,7 +107,7 @@ def _wireshark_record_overrun(start: 'int', end: 'int', length: 'int') -> 'bool'
     return 8 + start < length < 8 + end
 
 
-def _wireshark_cga_parameters(field: 'bytes') -> 'bool':
+def _wireshark_cga_parameters(field: bytes) -> bool:
     """Whether Wireshark refuses CGA Parameters that hold no whole fields.
 
     Args:
@@ -119,7 +121,7 @@ def _wireshark_cga_parameters(field: 'bytes') -> 'bool':
     return len(field) < 27 or der_size(field[25:])[0] is None
 
 
-def _wireshark_public_key(tag: 'int') -> 'bool':
+def _wireshark_public_key(tag: int) -> bool:
     """Whether Wireshark accepts a CGA public key that is not one DER SEQUENCE.
 
     Args:
@@ -133,7 +135,7 @@ def _wireshark_public_key(tag: 'int') -> 'bool':
     return tag == 0x30
 
 
-def _wireshark_domain_name(name: 'bytes') -> 'bool':
+def _wireshark_domain_name(name: bytes) -> bool:
     """Whether Wireshark flags a Trust Anchor Name of Name Type 2.
 
     Args:
@@ -151,7 +153,7 @@ def _wireshark_domain_name(name: 'bytes') -> 'bool':
     return zero >= 0 and any(text[zero:len(name)])
 
 
-def _wireshark_aro_length(layer: 'ICMPv6', schema: 'Schema_AddressRegistrationOption') -> 'bool':
+def _wireshark_aro_length(layer: ICMPv6, schema: Schema_AddressRegistrationOption) -> bool:
     """Whether Wireshark refuses an ARO whose Length is not 2.
 
     Args:
@@ -168,7 +170,7 @@ def _wireshark_aro_length(layer: 'ICMPv6', schema: 'Schema_AddressRegistrationOp
     return False
 
 
-def _wireshark_capability_bits(length: 'int') -> 'bool':
+def _wireshark_capability_bits(length: int) -> bool:
     """Whether Wireshark accepts a 6CIO's unassigned bits set.
 
     Args:
@@ -181,7 +183,7 @@ def _wireshark_capability_bits(length: 'int') -> 'bool':
     return length <= 1
 
 
-def _scapy_octets_left(pkt: 'dict[str, Any]', name: 'str') -> 'int':
+def _scapy_octets_left(pkt: dict[str, Any], name: str) -> int:
     """Octets an MLDv2 or ND message has left under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
 
     Args:
@@ -204,7 +206,7 @@ def _scapy_octets_left(pkt: 'dict[str, Any]', name: 'str') -> 'int':
                               cast('int', pkt['__length__']))
 
 
-def _scapy_octets_held(packet: 'dict[str, Any]', name: 'str', left: 'int') -> 'int':
+def _scapy_octets_held(packet: dict[str, Any], name: str, left: int) -> int:
     """Octets of ``left`` that the data holds under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
 
     Args:
@@ -230,7 +232,7 @@ def _scapy_octets_held(packet: 'dict[str, Any]', name: 'str', left: 'int') -> 'i
     return max(left, 0)
 
 
-def _capture_cut(pkt: 'dict[str, Any]') -> 'bool':
+def _capture_cut(pkt: dict[str, Any]) -> bool:
     """Whether the capture cuts short the ICMPv6 message an ND option is read in.
 
     Args:
@@ -244,7 +246,7 @@ def _capture_cut(pkt: 'dict[str, Any]') -> 'bool':
     return cut_at(pkt.get('__packet__') or {}) is not None
 
 
-def _scapy_capture_cut(pkt: 'dict[str, Any]') -> 'bool':
+def _scapy_capture_cut(pkt: dict[str, Any]) -> bool:
     """Whether an ND option reads a message the capture cuts as Scapy 2.8.0 reads the octets captured.
 
     Args:
@@ -262,7 +264,7 @@ def _scapy_capture_cut(pkt: 'dict[str, Any]') -> 'bool':
         and scapy_reads_captured.get()
 
 
-def _scapy_address_length(pkt: 'dict[str, Any]', length: 'int') -> 'int':
+def _scapy_address_length(pkt: dict[str, Any], length: int) -> int:
     """Length of an ND option's address list under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``.
 
     Args:
@@ -288,7 +290,7 @@ def _scapy_address_length(pkt: 'dict[str, Any]', length: 'int') -> 'int':
     return min(length, _scapy_octets_left(pkt, 'data') // 16 * 16)
 
 
-def _scapy_half_address(option: 'NDOption', fields: 'int', left: 'int') -> 'bool':
+def _scapy_half_address(option: NDOption, fields: int, left: int) -> bool:
     """Whether an ND option leaves the eight octets of half an address past its whole addresses.
 
     Args:
@@ -309,7 +311,7 @@ def _scapy_half_address(option: 'NDOption', fields: 'int', left: 'int') -> 'bool
             and not option.length % 2 and 0 < option.length * 8 == fields + 8 and option.length * 8 <= left)
 
 
-def _scapy_list_past(option: 'NDOption', left: 'int') -> 'bool':
+def _scapy_list_past(option: NDOption, left: int) -> bool:
     """Whether an ND option is an address list whose Length runs past the option list.
 
     Args:
@@ -329,7 +331,7 @@ def _scapy_list_past(option: 'NDOption', left: 'int') -> 'bool':
             and option.length * 8 > left)
 
 
-def _scapy_carries_cut(packet: 'dict[str, Any]', listed: 'bool', refusals: 'Optional[dict[int, bool]]') -> 'bool':
+def _scapy_carries_cut(packet: dict[str, Any], listed: bool, refusals: Optional[dict[int, bool]]) -> bool:
     """Whether an ND option of a message a frame holds reads as cut where the data ends, as Scapy 2.8.0 reads it.
 
     Args:
@@ -353,8 +355,8 @@ def _scapy_carries_cut(packet: 'dict[str, Any]', listed: 'bool', refusals: 'Opti
     return bool(scapy_nd_cut_list.get() or held or again)
 
 
-def _unpack_like_scapy(layer: 'ICMPv6', unpack: 'Callable[..., Data_ICMPv6]', length: 'Optional[int]',
-                       whole: 'bool', **kwargs: 'Any') -> 'Data_ICMPv6':
+def _unpack_like_scapy(layer: ICMPv6, unpack: Callable[..., Data_ICMPv6], length: Optional[int],
+                       whole: bool, **kwargs: Any) -> Data_ICMPv6:
     """Parse an ND message as Scapy 2.8.0 does, for :meth:`ICMPv6.unpack
     <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`.
 
@@ -418,15 +420,15 @@ class _ScapyListAhead(Exception):
 
     """
 
-    def __init__(self, refused: 'bool') -> 'None':
+    def __init__(self, refused: bool) -> None:
         super().__init__(refused)
         #: Whether pcapkit refuses an option read on from there.
         self.refused = refused
 
 
-def _scapy_read_by_length(field: 'NDOptionField', file: 'Any', option: 'NDOption', schema: 'Type[NDOption]',
-                          packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str',
-                          reader: 'Callable[[Any], object]', refusals: 'dict[int, bool]') -> 'NDOption':
+def _scapy_read_by_length(field: NDOptionField, file: Any, option: NDOption, schema: Type[NDOption],
+                          packet: dict[str, Any], offset: int, length: int, where: str,
+                          reader: Callable[[Any], object], refusals: dict[int, bool]) -> NDOption:
     """Take the octets an ND option's Length declares while Scapy 2.8.0's option reader is held.
 
     Args:
@@ -494,8 +496,8 @@ def _scapy_read_by_length(field: 'NDOptionField', file: 'Any', option: 'NDOption
     return option
 
 
-def _scapy_refused_past(field: 'NDOptionField', file: 'Any', packet: 'dict[str, Any]', length: 'int',
-                        refusals: 'dict[int, bool]') -> 'bool':
+def _scapy_refused_past(field: NDOptionField, file: Any, packet: dict[str, Any], length: int,
+                        refusals: dict[int, bool]) -> bool:
     """Whether pcapkit refuses an option Scapy 2.8.0 reads past an address list's whole addresses.
 
     Args:
@@ -541,8 +543,8 @@ def _scapy_refused_past(field: 'NDOptionField', file: 'Any', packet: 'dict[str, 
     return refused
 
 
-def _scapy_read_to_length(field: 'NDOptionField', file: 'Any', schema: 'Type[NDOption]', packet: 'dict[str, Any]',
-                          offset: 'int', length: 'int', where: 'str') -> 'NDOption':
+def _scapy_read_to_length(field: NDOptionField, file: Any, schema: Type[NDOption], packet: dict[str, Any],
+                          offset: int, length: int, where: str) -> NDOption:
     """Read an address list whose Length runs past the message to that Length, cut at the message's end.
 
     Args:
@@ -586,7 +588,7 @@ _SCAPY_FIXED_OPTIONS = (
 )
 
 
-def _address_list_long(option: 'NDOption', mismatch: 'LengthMismatch') -> 'bool':
+def _address_list_long(option: NDOption, mismatch: LengthMismatch) -> bool:
     """Whether an ND option is an RDNSS or Address List option whose Length declares more than its fields.
 
     An even Length's leaves eight octets past its whole addresses

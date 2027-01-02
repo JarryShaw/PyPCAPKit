@@ -8,6 +8,7 @@ This module contains the vendor crawler for **SCTP Chunk Parameter Types**,
 which is automatically generating :class:`pcapkit.const.sctp.parameter.Parameter`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

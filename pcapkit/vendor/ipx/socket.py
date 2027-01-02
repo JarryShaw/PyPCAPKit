@@ -9,6 +9,7 @@ This module contains the vendor crawler for **Socket Types**,
 which is automatically generating :class:`pcapkit.const.ipx.socket.Socket`.
 
 """
+from __future__ import annotations
 
 ###############################################################################
 # NOTE: fix duplicated name of ``socket``; restored in ``finally``, so a failed
@@ -184,7 +185,7 @@ class Socket(Vendor):
     #: Value limit checker.
     FLAG = 'isinstance(value, int) and 0x0000 <= value <= 0xFFFF'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -193,7 +194,7 @@ class Socket(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -205,7 +206,7 @@ class Socket(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

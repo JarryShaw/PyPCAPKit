@@ -13,6 +13,7 @@ past its listing resolves as ``Unassigned`` too.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 
@@ -28,7 +29,7 @@ class Qtype(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-10.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         IANA lists Qtypes up to 255 only, but the field is 16 bits

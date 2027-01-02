@@ -13,6 +13,7 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
 __all__ = ['as_octets']
 
 
-def as_octets(value: 'object') -> 'Optional[bytes]':
+def as_octets(value: object) -> Optional[bytes]:
     """The octets of a bytes-like value.
 
     Args:

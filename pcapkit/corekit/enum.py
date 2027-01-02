@@ -61,6 +61,8 @@ layered on top (:issue:`860`):
    an unknown value does not mint one (:issue:`775`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from aenum import extend_enum
@@ -114,15 +116,15 @@ class EnumLookup:
         #: The enumeration machinery's own lookup tables and member data type,
         #: declared here because they are contributed by the ``aenum.Enum``
         #: base this mix-in is combined with rather than by the mix-in itself.
-        _member_map_: 'dict[str, Self]'
-        _member_names_: 'list[str]'
-        _value2member_map_: 'dict[Any, Self]'
+        _member_map_: dict[str, Self]
+        _member_names_: list[str]
+        _value2member_map_: dict[Any, Self]
         # NOTE: ``Any``, not ``type``, as a precise type makes mypy read
         # ``cls._member_type_.__new__(cls, value)`` as building a class, not an instance.
-        _member_type_: 'Any'
+        _member_type_: Any
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Hook: reject ``value`` if this enumeration's contract does not allow it.
 
         :issue:`877` requires some range-validation logic for the
@@ -216,7 +218,7 @@ class EnumLookup:
         """
 
     @classmethod
-    def get(cls, key: 'Any', default: 'Any' = NO_DEFAULT) -> 'Self':
+    def get(cls, key: Any, default: Any = NO_DEFAULT) -> Self:
         """Resolve ``key`` to the canonical member.
 
         A shortcut for the ``[]`` operation, per the ruling on :issue:`842`:
@@ -416,7 +418,7 @@ class EnumLookup:
             return cls._value2member_map_[default]
 
     @classmethod
-    def get_all(cls, key: 'Any') -> 'tuple[Self, ...]':
+    def get_all(cls, key: Any) -> tuple[Self, ...]:
         """Every member matching ``key``, canonical first.
 
         For a registry that maps one key to one member -- which is every
@@ -472,7 +474,7 @@ class EnumRegistry(EnumLookup):
     """
 
     @classmethod
-    def register(cls, value: 'Any', name: 'str') -> 'Self':
+    def register(cls, value: Any, name: str) -> Self:
         """Mint a new member on this registry at runtime, under ``name``.
 
         The caller-named path, and the only one that grows the registry:
@@ -573,7 +575,7 @@ class EnumRegistry(EnumLookup):
         return member
 
     @classmethod
-    def _extend(cls, value: 'Any', name: 'str') -> 'Self':
+    def _extend(cls, value: Any, name: str) -> Self:
         """The raw ``aenum.extend_enum`` call, shared by :meth:`register`
         and :meth:`register_alias`.
 
@@ -605,7 +607,7 @@ class EnumRegistry(EnumLookup):
             raise ValueError(str(error)) from error
 
     @classmethod
-    def register_alias(cls, value: 'Any', name: 'str') -> 'Self':
+    def register_alias(cls, value: Any, name: str) -> Self:
         """Add ``name`` as a further name for the member already at ``value``.
 
         Per :issue:`842`, an alias adds a further name to a given
@@ -661,7 +663,7 @@ class EnumRegistry(EnumLookup):
         return cls._extend(value, name)
 
     @classmethod
-    def register_aliases(cls, value: 'Any', *names: 'str') -> 'tuple[Self, ...]':
+    def register_aliases(cls, value: Any, *names: str) -> tuple[Self, ...]:
         """Add several aliases for the member at ``value``, left to right.
 
         Args:
@@ -681,7 +683,7 @@ class EnumRegistry(EnumLookup):
         return tuple(cls.register_alias(value, name) for name in names)
 
     @classmethod
-    def _unregistered_member(cls, value: 'Any', name: 'str') -> 'Self':
+    def _unregistered_member(cls, value: Any, name: str) -> Self:
         """Build a member absent from this registry's own lookup tables.
 
         Used by a registry's ``_missing_`` for a declared-but-unassigned value
@@ -708,7 +710,7 @@ class EnumRegistry(EnumLookup):
         return obj
 
     @classmethod
-    def _make_reducible(cls, obj: 'Any', *args: 'Any') -> 'Any':
+    def _make_reducible(cls, obj: Any, *args: Any) -> Any:
         """Make an unregistered member survive :mod:`pickle` and :mod:`copy`.
 
         ``Enum.__reduce_ex__`` reduces a member to ``(cls, (value,))``, i.e. to
@@ -754,7 +756,7 @@ class EnumRegistry(EnumLookup):
         return reduce_to(obj, _rebuild_unregistered_member, cls, args)
 
 
-def _registered_member(namespace: 'Type[EnumRegistry]', value: 'Any') -> 'Optional[Any]':
+def _registered_member(namespace: Type[EnumRegistry], value: Any) -> Optional[Any]:
     """Return the member registered at ``value`` on ``namespace``, if any.
 
     A flag registry's ``_missing_`` caches each composite pseudo-member it builds
@@ -774,13 +776,13 @@ def _registered_member(namespace: 'Type[EnumRegistry]', value: 'Any') -> 'Option
         including when only a composite does.
 
     """
-    member: 'Any' = namespace._value2member_map_.get(value)  # pylint: disable=protected-access
+    member: Any = namespace._value2member_map_.get(value)  # pylint: disable=protected-access
     if member is None or not _is_registered(namespace, member):
         return None
     return member
 
 
-def _is_registered(namespace: 'Type[EnumRegistry]', member: 'Any') -> 'bool':
+def _is_registered(namespace: Type[EnumRegistry], member: Any) -> bool:
     """Tell whether ``member`` is registered on ``namespace``, not a composite.
 
     Args:
@@ -798,7 +800,7 @@ def _is_registered(namespace: 'Type[EnumRegistry]', member: 'Any') -> 'bool':
     return any(item is member for item in table.values())
 
 
-def _drop_composites(namespace: 'Type[EnumRegistry]', bits: 'Any') -> 'None':
+def _drop_composites(namespace: Type[EnumRegistry], bits: Any) -> None:
     """Drop each composite cached on ``namespace`` that holds a bit of ``bits``.
 
     :meth:`EnumRegistry.register` calls this once it has minted ``bits``: a
@@ -820,8 +822,8 @@ def _drop_composites(namespace: 'Type[EnumRegistry]', bits: 'Any') -> 'None':
             del table[key]
 
 
-def _rebuild_unregistered_member(namespace: 'Type[EnumRegistry]',
-                                 args: 'tuple[Any, ...]') -> 'Any':
+def _rebuild_unregistered_member(namespace: Type[EnumRegistry],
+                                 args: tuple[Any, ...]) -> Any:
     """Rebuild the member :meth:`EnumRegistry._make_reducible` reduced.
 
     This is what :mod:`pickle` and :mod:`copy` reconstruct through, in place of

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Authentication Types**,
 which is automatically generating :class:`pcapkit.const.ospf.authentication.Authentication`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

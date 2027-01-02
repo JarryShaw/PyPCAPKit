@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for IEEE 802.11 radiotap headers"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -69,20 +70,20 @@ class Radiotap(Schema):
     """
 
     #: Header revision.
-    it_version: 'int' = UInt8Field()
+    it_version: int = UInt8Field()
     #: Padding octet.
-    it_pad: 'int' = UInt8Field()
+    it_pad: int = UInt8Field()
     #: Total header length, including this fixed start.
-    it_len: 'int' = UInt16Field(byteorder='little')
+    it_len: int = UInt16Field(byteorder='little')
     #: First present-flags word.
-    it_present: 'int' = UInt32Field(byteorder='little')
+    it_present: int = UInt32Field(byteorder='little')
     #: Everything after the fixed start -- see the class docstring.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, it_version: 'int', it_pad: 'int', it_len: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     it_present: 'int',  # pylint: disable=unused-argument
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, it_version: int, it_pad: int, it_len: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     it_present: int,  # pylint: disable=unused-argument
+                     payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument
 
 
 class RadiotapField(EnumSchema[Enum_FieldType]):
@@ -100,7 +101,7 @@ class RadiotapField(EnumSchema[Enum_FieldType]):
     __excluded__ = ['__align__']
 
     #: Alignment of the field, in octets counted from the start of the header.
-    __align__: 'ClassVar[int]' = 1
+    __align__: ClassVar[int] = 1
 
 
 @schema_final
@@ -108,10 +109,10 @@ class Unknown(RadiotapField):
     """Header schema for an octet run a field type does not decode, kept whole."""
 
     #: The octets, to the end of the field-data region.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -121,10 +122,10 @@ class TSFT(RadiotapField, code=Enum_FieldType.TSFT):
     __align__ = 8
 
     #: Time Synchronization Function timer, in microseconds.
-    mactime: 'int' = UInt64Field(byteorder='little')
+    mactime: int = UInt64Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, mactime: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, mactime: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -132,10 +133,10 @@ class Flags(RadiotapField, code=Enum_FieldType.Flags):
     """Header schema for the Flags field, bit 1."""
 
     #: Properties of the frame.
-    flags: 'Enum_Flags' = EnumField(length=1, namespace=Enum_Flags)
+    flags: Enum_Flags = EnumField(length=1, namespace=Enum_Flags)
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'Enum_Flags | int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, flags: Enum_Flags | int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -143,10 +144,10 @@ class Rate(RadiotapField, code=Enum_FieldType.Rate):
     """Header schema for the Rate field, bit 2."""
 
     #: TX/RX data rate, in 500 kbps.
-    rate: 'int' = UInt8Field()
+    rate: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, rate: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, rate: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -156,12 +157,12 @@ class Channel(RadiotapField, code=Enum_FieldType.Channel):
     __align__ = 2
 
     #: TX/RX frequency, in MHz.
-    frequency: 'int' = UInt16Field(byteorder='little')
+    frequency: int = UInt16Field(byteorder='little')
     #: Channel flags.
-    flags: 'Enum_ChannelFlags' = EnumField(length=2, byteorder='little', namespace=Enum_ChannelFlags)
+    flags: Enum_ChannelFlags = EnumField(length=2, byteorder='little', namespace=Enum_ChannelFlags)
 
     if TYPE_CHECKING:
-        def __init__(self, frequency: 'int', flags: 'Enum_ChannelFlags | int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, frequency: int, flags: Enum_ChannelFlags | int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -176,12 +177,12 @@ class FHSS(RadiotapField, code=Enum_FieldType.FHSS):
     __align__ = 2
 
     #: Hop set.
-    hop_set: 'int' = UInt8Field()
+    hop_set: int = UInt8Field()
     #: Hop pattern.
-    hop_pattern: 'int' = UInt8Field()
+    hop_pattern: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, hop_set: 'int', hop_pattern: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, hop_set: int, hop_pattern: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -189,10 +190,10 @@ class AntennaSignal(RadiotapField, code=Enum_FieldType.Antenna_signal):
     """Header schema for the Antenna signal field, bit 5."""
 
     #: RF signal power at the antenna, in dBm.
-    signal: 'int' = Int8Field()
+    signal: int = Int8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, signal: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, signal: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -200,10 +201,10 @@ class AntennaNoise(RadiotapField, code=Enum_FieldType.Antenna_noise):
     """Header schema for the Antenna noise field, bit 6."""
 
     #: RF noise power at the antenna, in dBm.
-    noise: 'int' = Int8Field()
+    noise: int = Int8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, noise: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, noise: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -213,10 +214,10 @@ class LockQuality(RadiotapField, code=Enum_FieldType.Lock_quality):
     __align__ = 2
 
     #: Quality of Barker code lock.
-    quality: 'int' = UInt16Field(byteorder='little')
+    quality: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, quality: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, quality: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -226,10 +227,10 @@ class TXAttenuation(RadiotapField, code=Enum_FieldType.TX_attenuation):
     __align__ = 2
 
     #: Transmit power below the maximum, unitless.
-    attenuation: 'int' = UInt16Field(byteorder='little')
+    attenuation: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, attenuation: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, attenuation: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -239,10 +240,10 @@ class DBTXAttenuation(RadiotapField, code=Enum_FieldType.dB_TX_attenuation):
     __align__ = 2
 
     #: Transmit power below the maximum, in dB.
-    attenuation: 'int' = UInt16Field(byteorder='little')
+    attenuation: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, attenuation: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, attenuation: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -250,10 +251,10 @@ class DBmTXPower(RadiotapField, code=Enum_FieldType.dBm_TX_power):
     """Header schema for the dBm TX power field, bit 10."""
 
     #: Transmit power, in dBm.
-    power: 'int' = Int8Field()
+    power: int = Int8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, power: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, power: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -261,10 +262,10 @@ class Antenna(RadiotapField, code=Enum_FieldType.Antenna):
     """Header schema for the Antenna field, bit 11."""
 
     #: Antenna index.
-    antenna: 'int' = UInt8Field()
+    antenna: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, antenna: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, antenna: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -272,10 +273,10 @@ class DBAntennaSignal(RadiotapField, code=Enum_FieldType.dB_antenna_signal):
     """Header schema for the dB antenna signal field, bit 12."""
 
     #: RF signal power at the antenna, in dB from an arbitrary reference.
-    signal: 'int' = UInt8Field()
+    signal: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, signal: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, signal: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -283,10 +284,10 @@ class DBAntennaNoise(RadiotapField, code=Enum_FieldType.dB_antenna_noise):
     """Header schema for the dB antenna noise field, bit 13."""
 
     #: RF noise power at the antenna, in dB from an arbitrary reference.
-    noise: 'int' = UInt8Field()
+    noise: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, noise: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, noise: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -296,10 +297,10 @@ class RXFlags(RadiotapField, code=Enum_FieldType.RX_flags):
     __align__ = 2
 
     #: Properties of the received frame.
-    flags: 'Enum_RXFlags' = EnumField(length=2, byteorder='little', namespace=Enum_RXFlags)
+    flags: Enum_RXFlags = EnumField(length=2, byteorder='little', namespace=Enum_RXFlags)
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'Enum_RXFlags | int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, flags: Enum_RXFlags | int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -309,10 +310,10 @@ class TXFlags(RadiotapField, code=Enum_FieldType.TX_flags):
     __align__ = 2
 
     #: Properties of the transmitted frame.
-    flags: 'Enum_TXFlags' = EnumField(length=2, byteorder='little', namespace=Enum_TXFlags)
+    flags: Enum_TXFlags = EnumField(length=2, byteorder='little', namespace=Enum_TXFlags)
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'Enum_TXFlags | int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, flags: Enum_TXFlags | int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -320,10 +321,10 @@ class RTSRetries(RadiotapField, code=Enum_FieldType.RTS_retries):
     """Header schema for the RTS retries field, bit 16, from radiotap.org's unofficial fields."""
 
     #: RTS retries.
-    retries: 'int' = UInt8Field()
+    retries: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, retries: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, retries: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -331,10 +332,10 @@ class DataRetries(RadiotapField, code=Enum_FieldType.data_retries):
     """Header schema for the data retries field, bit 17, from radiotap.org's unofficial fields."""
 
     #: Data retries.
-    retries: 'int' = UInt8Field()
+    retries: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, retries: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, retries: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -342,10 +343,10 @@ class MCS(RadiotapField, code=Enum_FieldType.MCS):
     """Header schema for the MCS field, bit 19."""
 
     #: Which of :attr:`flags` and :attr:`mcs` are known.
-    known: 'Enum_MCSKnown' = EnumField(length=1, namespace=Enum_MCSKnown)
+    known: Enum_MCSKnown = EnumField(length=1, namespace=Enum_MCSKnown)
     #: Bandwidth, guard interval, HT format, FEC type, STBC streams and the
     #: low bit of the extension spatial streams.
-    flags: 'dict[str, Any]' = BitmapField(length=1, namespace={
+    flags: dict[str, Any] = BitmapField(length=1, namespace={
         'bandwidth': (0, 2),
         'guard_interval': (2, 1),
         'ht_format': (3, 1),
@@ -354,10 +355,10 @@ class MCS(RadiotapField, code=Enum_FieldType.MCS):
         'ness_bit0': (7, 1),
     })
     #: MCS rate index.
-    mcs: 'int' = UInt8Field()
+    mcs: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, known: 'Enum_MCSKnown | int', flags: 'dict[str, Any]', mcs: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, known: Enum_MCSKnown | int, flags: dict[str, Any], mcs: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -367,17 +368,17 @@ class AMPDUStatus(RadiotapField, code=Enum_FieldType.A_MPDU_status):
     __align__ = 4
 
     #: Reference number of the A-MPDU.
-    reference: 'int' = UInt32Field(byteorder='little')
+    reference: int = UInt32Field(byteorder='little')
     #: Flags.
-    flags: 'Enum_AMPDUFlags' = EnumField(length=2, byteorder='little', namespace=Enum_AMPDUFlags)
+    flags: Enum_AMPDUFlags = EnumField(length=2, byteorder='little', namespace=Enum_AMPDUFlags)
     #: A-MPDU subframe delimiter CRC.
-    delimiter_crc: 'int' = UInt8Field()
+    delimiter_crc: int = UInt8Field()
     #: Reserved.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, reference: 'int', flags: 'Enum_AMPDUFlags | int', delimiter_crc: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, reference: int, flags: Enum_AMPDUFlags | int, delimiter_crc: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -387,24 +388,24 @@ class VHT(RadiotapField, code=Enum_FieldType.VHT):
     __align__ = 2
 
     #: Which of the subfields are known.
-    known: 'Enum_VHTKnown' = EnumField(length=2, byteorder='little', namespace=Enum_VHTKnown)
+    known: Enum_VHTKnown = EnumField(length=2, byteorder='little', namespace=Enum_VHTKnown)
     #: Flags.
-    flags: 'Enum_VHTFlags' = EnumField(length=1, namespace=Enum_VHTFlags)
+    flags: Enum_VHTFlags = EnumField(length=1, namespace=Enum_VHTFlags)
     #: Bandwidth.
-    bandwidth: 'int' = UInt8Field()
+    bandwidth: int = UInt8Field()
     #: MCS and NSS of each of the four users.
-    mcs_nss: 'list[int]' = ListField(length=4, item_type=UInt8Field())
+    mcs_nss: list[int] = ListField(length=4, item_type=UInt8Field())
     #: FEC coding of each user.
-    coding: 'Enum_VHTCoding' = EnumField(length=1, namespace=Enum_VHTCoding)
+    coding: Enum_VHTCoding = EnumField(length=1, namespace=Enum_VHTCoding)
     #: Group ID.
-    group_id: 'int' = UInt8Field()
+    group_id: int = UInt8Field()
     #: Partial AID.
-    partial_aid: 'int' = UInt16Field(byteorder='little')
+    partial_aid: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, known: 'Enum_VHTKnown | int', flags: 'Enum_VHTFlags | int', bandwidth: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     mcs_nss: 'list[int] | tuple[int, ...]', coding: 'Enum_VHTCoding | int',  # pylint: disable=unused-argument
-                     group_id: 'int', partial_aid: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, known: Enum_VHTKnown | int, flags: Enum_VHTFlags | int, bandwidth: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     mcs_nss: list[int] | tuple[int, ...], coding: Enum_VHTCoding | int,  # pylint: disable=unused-argument
+                     group_id: int, partial_aid: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -414,17 +415,17 @@ class Timestamp(RadiotapField, code=Enum_FieldType.timestamp):
     __align__ = 8
 
     #: Timestamp.
-    timestamp: 'int' = UInt64Field(byteorder='little')
+    timestamp: int = UInt64Field(byteorder='little')
     #: Accuracy, in nanoseconds.
-    accuracy: 'int' = UInt16Field(byteorder='little')
+    accuracy: int = UInt16Field(byteorder='little')
     #: Unit and sampling position.
-    unit_position: 'int' = UInt8Field()
+    unit_position: int = UInt8Field()
     #: Flags.
-    flags: 'Enum_TimestampFlags' = EnumField(length=1, namespace=Enum_TimestampFlags)
+    flags: Enum_TimestampFlags = EnumField(length=1, namespace=Enum_TimestampFlags)
 
     if TYPE_CHECKING:
-        def __init__(self, timestamp: 'int', accuracy: 'int', unit_position: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     flags: 'Enum_TimestampFlags | int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, timestamp: int, accuracy: int, unit_position: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     flags: Enum_TimestampFlags | int) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -434,27 +435,27 @@ class HE(RadiotapField, code=Enum_FieldType.HE):
     __align__ = 2
 
     #: PPDU format, and which other subfields are known.
-    data1: 'dict[str, Any]' = BitmapField(length=2, byteorder='little', namespace={
+    data1: dict[str, Any] = BitmapField(length=2, byteorder='little', namespace={
         'ppdu_format': (0, 2),
     }, remainder='known', flags=Enum_HEData1Known)
     #: RU allocation offset, primary or secondary 80 MHz, and which other
     #: subfields are known.
-    data2: 'dict[str, Any]' = BitmapField(length=2, byteorder='little', namespace={
+    data2: dict[str, Any] = BitmapField(length=2, byteorder='little', namespace={
         'ru_offset': (8, 6),
         'pri_sec_80mhz': (15, 1),
     }, remainder='known', flags=Enum_HEData2Known)
     #: Third data word.
-    data3: 'int' = UInt16Field(byteorder='little')
+    data3: int = UInt16Field(byteorder='little')
     #: Fourth data word.
-    data4: 'int' = UInt16Field(byteorder='little')
+    data4: int = UInt16Field(byteorder='little')
     #: Fifth data word.
-    data5: 'int' = UInt16Field(byteorder='little')
+    data5: int = UInt16Field(byteorder='little')
     #: Sixth data word.
-    data6: 'int' = UInt16Field(byteorder='little')
+    data6: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, data1: 'dict[str, Any]', data2: 'dict[str, Any]', data3: 'int', data4: 'int', data5: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     data6: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, data1: dict[str, Any], data2: dict[str, Any], data3: int, data4: int, data5: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     data6: int) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -465,14 +466,14 @@ class HEMU(RadiotapField, code=Enum_FieldType.HE_MU):
 
     #: SIG-B MCS and DCM, the channel 1 center 26-tone RU, and which subfields
     #: are known.
-    flags1: 'dict[str, Any]' = BitmapField(length=2, byteorder='little', namespace={
+    flags1: dict[str, Any] = BitmapField(length=2, byteorder='little', namespace={
         'sig_b_mcs': (0, 4),
         'sig_b_dcm': (5, 1),
         'ch1_center_26_tone_ru': (13, 1),
     }, remainder='known', flags=Enum_HEMUFlags1Known)
     #: Bandwidth, SIG-B compression, SIG-B symbols or MU-MIMO users, preamble
     #: puncturing, the channel 2 center 26-tone RU, and which are known.
-    flags2: 'dict[str, Any]' = BitmapField(length=2, byteorder='little', namespace={
+    flags2: dict[str, Any] = BitmapField(length=2, byteorder='little', namespace={
         'bandwidth': (0, 2),
         'sig_b_compression': (3, 1),
         'sig_b_symbols_users': (4, 4),
@@ -480,14 +481,14 @@ class HEMU(RadiotapField, code=Enum_FieldType.HE_MU):
         'ch2_center_26_tone_ru': (11, 1),
     }, remainder='known', flags=Enum_HEMUFlags2Known)
     #: RU allocation of channel 1.
-    ru_channel1: 'list[int]' = ListField(length=4, item_type=UInt8Field())
+    ru_channel1: list[int] = ListField(length=4, item_type=UInt8Field())
     #: RU allocation of channel 2.
-    ru_channel2: 'list[int]' = ListField(length=4, item_type=UInt8Field())
+    ru_channel2: list[int] = ListField(length=4, item_type=UInt8Field())
 
     if TYPE_CHECKING:
-        def __init__(self, flags1: 'dict[str, Any]', flags2: 'dict[str, Any]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     ru_channel1: 'list[int] | tuple[int, ...]',  # pylint: disable=unused-argument
-                     ru_channel2: 'list[int] | tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, flags1: dict[str, Any], flags2: dict[str, Any],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     ru_channel1: list[int] | tuple[int, ...],  # pylint: disable=unused-argument
+                     ru_channel2: list[int] | tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -497,17 +498,17 @@ class HEMUOtherUser(RadiotapField, code=Enum_FieldType.HE_MU_other_user):
     __align__ = 2
 
     #: First per-user word.
-    per_user_1: 'int' = UInt16Field(byteorder='little')
+    per_user_1: int = UInt16Field(byteorder='little')
     #: Second per-user word.
-    per_user_2: 'int' = UInt16Field(byteorder='little')
+    per_user_2: int = UInt16Field(byteorder='little')
     #: Position of the user.
-    per_user_position: 'int' = UInt8Field()
+    per_user_position: int = UInt8Field()
     #: Which of the per-user subfields are known.
-    per_user_known: 'Enum_HEMUOtherUserKnown' = EnumField(length=1, namespace=Enum_HEMUOtherUserKnown)
+    per_user_known: Enum_HEMUOtherUserKnown = EnumField(length=1, namespace=Enum_HEMUOtherUserKnown)
 
     if TYPE_CHECKING:
-        def __init__(self, per_user_1: 'int', per_user_2: 'int', per_user_position: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     per_user_known: 'Enum_HEMUOtherUserKnown | int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, per_user_1: int, per_user_2: int, per_user_position: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     per_user_known: Enum_HEMUOtherUserKnown | int) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -515,10 +516,10 @@ class ZeroLengthPSDU(RadiotapField, code=Enum_FieldType.FieldType_0_length_PSDU)
     """Header schema for the 0-length-PSDU field, bit 26."""
 
     #: Why no PSDU was captured.
-    psdu_type: 'int' = UInt8Field()
+    psdu_type: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, psdu_type: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, psdu_type: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -528,12 +529,12 @@ class LSIG(RadiotapField, code=Enum_FieldType.L_SIG):
     __align__ = 2
 
     #: Which of the subfields of :attr:`data2` are known.
-    data1: 'Enum_LSIGData1' = EnumField(length=2, byteorder='little', namespace=Enum_LSIGData1)
+    data1: Enum_LSIGData1 = EnumField(length=2, byteorder='little', namespace=Enum_LSIGData1)
     #: Rate and length.
-    data2: 'int' = UInt16Field(byteorder='little')
+    data2: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, data1: 'Enum_LSIGData1 | int', data2: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, data1: Enum_LSIGData1 | int, data2: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -549,14 +550,14 @@ class VendorNamespace(RadiotapField):
     __align__ = 2
 
     #: OUI of the vendor.
-    oui: 'bytes' = BytesField(length=3)
+    oui: bytes = BytesField(length=3)
     #: Sub-namespace of the vendor's.
-    sub_namespace: 'int' = UInt8Field()
+    sub_namespace: int = UInt8Field()
     #: Octets of vendor data that follow.
-    skip_length: 'int' = UInt16Field(byteorder='little')
+    skip_length: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, oui: 'bytes', sub_namespace: 'int', skip_length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, oui: bytes, sub_namespace: int, skip_length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -566,14 +567,14 @@ class S1G(RadiotapField, code=Enum_FieldType.S1G):
     __align__ = 2
 
     #: Which of the subfields are known.
-    known: 'Enum_S1GKnown' = EnumField(length=2, byteorder='little', namespace=Enum_S1GKnown)
+    known: Enum_S1GKnown = EnumField(length=2, byteorder='little', namespace=Enum_S1GKnown)
     #: First data word.
-    data1: 'int' = UInt16Field(byteorder='little')
+    data1: int = UInt16Field(byteorder='little')
     #: Second data word.
-    data2: 'int' = UInt16Field(byteorder='little')
+    data2: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, known: 'Enum_S1GKnown | int', data1: 'int', data2: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, known: Enum_S1GKnown | int, data1: int, data2: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -583,7 +584,7 @@ class USIG(RadiotapField, code=Enum_FieldType.U_SIG):
     __align__ = 4
 
     #: PHY version, bandwidth, UL/DL, BSS color and TXOP, and which are known.
-    common: 'dict[str, Any]' = BitmapField(length=4, byteorder='little', namespace={
+    common: dict[str, Any] = BitmapField(length=4, byteorder='little', namespace={
         'phy_version': (12, 3),
         'bandwidth': (15, 3),
         'ul_dl': (18, 1),
@@ -591,12 +592,12 @@ class USIG(RadiotapField, code=Enum_FieldType.U_SIG):
         'txop': (25, 7),
     }, remainder='known', flags=Enum_USIGCommonKnown)
     #: Value of the U-SIG bits.
-    value: 'int' = UInt32Field(byteorder='little')
+    value: int = UInt32Field(byteorder='little')
     #: Which of :attr:`value`'s bits are known.
-    mask: 'int' = UInt32Field(byteorder='little')
+    mask: int = UInt32Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, common: 'dict[str, Any]', value: 'int', mask: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, common: dict[str, Any], value: int, mask: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @schema_final
@@ -606,16 +607,16 @@ class EHT(RadiotapField, code=Enum_FieldType.EHT):
     __align__ = 4
 
     #: Which of the subfields are known.
-    known: 'Enum_EHTKnown' = EnumField(length=4, byteorder='little', namespace=Enum_EHTKnown)
+    known: Enum_EHTKnown = EnumField(length=4, byteorder='little', namespace=Enum_EHTKnown)
     #: The data words, nine of them.
-    data: 'list[int]' = ListField(length=36, item_type=UInt32Field(byteorder='little'))
+    data: list[int] = ListField(length=36, item_type=UInt32Field(byteorder='little'))
     #: One word per user, to the end of the field.
-    user_info: 'list[int]' = ListField(length=lambda pkt: pkt['__length__'],
+    user_info: list[int] = ListField(length=lambda pkt: pkt['__length__'],
                                        item_type=UInt32Field(byteorder='little'))
 
     if TYPE_CHECKING:
-        def __init__(self, known: 'Enum_EHTKnown | int', data: 'list[int] | tuple[int, ...]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     user_info: 'list[int] | tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, known: Enum_EHTKnown | int, data: list[int] | tuple[int, ...],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     user_info: list[int] | tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @schema_final
@@ -632,12 +633,12 @@ class TLV(RadiotapField):
     __align__ = 4
 
     #: Type of the item, a field type.
-    type: 'Enum_FieldType' = EnumField(length=2, byteorder='little', namespace=Enum_FieldType)
+    type: Enum_FieldType = EnumField(length=2, byteorder='little', namespace=Enum_FieldType)
     #: Octets of the item's data.
-    length: 'int' = UInt16Field(byteorder='little')
+    length: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FieldType | int', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, type: Enum_FieldType | int, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @schema_final
@@ -649,14 +650,14 @@ class VendorTLV(Schema):
     """
 
     #: OUI of the vendor.
-    oui: 'bytes' = BytesField(length=3)
+    oui: bytes = BytesField(length=3)
     #: Sub-namespace of the vendor's.
-    subtype: 'int' = UInt8Field()
+    subtype: int = UInt8Field()
     #: Vendor type of the data.
-    presence_type: 'int' = UInt16Field(byteorder='little')
+    presence_type: int = UInt16Field(byteorder='little')
     #: Reserved.
-    reserved: 'int' = UInt16Field(byteorder='little')
+    reserved: int = UInt16Field(byteorder='little')
 
     if TYPE_CHECKING:
-        def __init__(self, oui: 'bytes', subtype: 'int', presence_type: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, oui: bytes, subtype: int, presence_type: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: int) -> None: ...  # pylint: disable=unused-argument

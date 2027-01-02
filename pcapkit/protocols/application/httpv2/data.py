@@ -8,6 +8,7 @@
    after its module (:issue:`2529`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -45,7 +46,7 @@ class Flags(Data):
     if TYPE_CHECKING:
         #: Flags as in combination value, bits the frame type leaves
         #: undefined included.
-        __value__: 'FrameType.Flags'
+        __value__: FrameType.Flags
 
 
 class HTTPv2(Protocol):
@@ -64,18 +65,18 @@ class HTTPv2(Protocol):
 
     if TYPE_CHECKING:
         #: Octets the frame's Length declares past its fields; present only then.
-        __remainder__: 'bytes'
+        __remainder__: bytes
 
     #: Length of the frame payload, the 9-octet header excluded.
-    length: 'int'
+    length: int
     #: Frame type.
-    type: 'Frame'
+    type: Frame
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Reserved bit of the frame header.
-    reserved: 'int'
+    reserved: int
     #: Stream ID.
-    sid: 'int'
+    sid: int
 
 
 @info_final
@@ -83,12 +84,12 @@ class UnassignedFrame(HTTPv2):
     """Data model for HTTP/2 unassigned frame."""
 
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Frame payload.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -96,12 +97,12 @@ class DataFrameFlags(Flags):
     """Data model for HTTP/2 ``DATA`` frame flags."""
 
     #: ``END_STREAM`` flag.
-    END_STREAM: 'bool'  # bit 0
+    END_STREAM: bool  # bit 0
     #: ``PADDED`` flag.
-    PADDED: 'bool'      # bit 3
+    PADDED: bool      # bit 3
 
     if TYPE_CHECKING:
-        def __init__(self, END_STREAM: 'bool', PADDED: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, END_STREAM: bool, PADDED: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -109,16 +110,16 @@ class DataFrame(HTTPv2):
     """Data model for HTTP/2 ``DATA`` frame."""
 
     #: Flags.
-    flags: 'DataFrameFlags'
+    flags: DataFrameFlags
     #: Padding length.
-    pad_len: 'int'
+    pad_len: int
     #: Frame payload.
-    data: 'bytes'
+    data: bytes
     #: Padding octets, as captured (empty unless ``PADDED``).
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'DataFrameFlags', reserved: 'int', pad_len: 'int', sid: 'int', data: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: DataFrameFlags, reserved: int, pad_len: int, sid: int, data: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -126,16 +127,16 @@ class HeadersFrameFlags(Flags):
     """Data model for HTTP/2 ``HEADERS`` frame flags."""
 
     #: ``END_STREAM`` flag.
-    END_STREAM: 'bool'   # bit 0
+    END_STREAM: bool   # bit 0
     #: ``END_HEADERS`` flag.
-    END_HEADERS: 'bool'  # bit 2
+    END_HEADERS: bool  # bit 2
     #: ``PADDED`` flag.
-    PADDED: 'bool'       # bit 3
+    PADDED: bool       # bit 3
     #: ``PRIORITY`` flag.
-    PRIORITY: 'bool'     # bit 5
+    PRIORITY: bool     # bit 5
 
     if TYPE_CHECKING:
-        def __init__(self, END_STREAM: 'bool', END_HEADERS: 'bool', PADDED: 'bool', PRIORITY: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, END_STREAM: bool, END_HEADERS: bool, PADDED: bool, PRIORITY: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -143,22 +144,22 @@ class HeadersFrame(HTTPv2):
     """Data model for HTTP/2 ``HEADERS`` frame."""
 
     #: Flags.
-    flags: 'HeadersFrameFlags'
+    flags: HeadersFrameFlags
     #: Padding length.
-    pad_len: 'int'
+    pad_len: int
     #: Exclusive dependency.
-    excl_dependency: 'bool'
+    excl_dependency: bool
     #: Stream dependency.
-    stream_dependency: 'int'
+    stream_dependency: int
     #: Weight.
-    weight: 'int'
+    weight: int
     #: Header block fragment.
-    fragment: 'bytes'
+    fragment: bytes
     #: Padding octets, as captured (empty unless ``PADDED``).
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'HeadersFrameFlags', reserved: 'int', pad_len: 'int', sid: 'int', excl_dependency: 'bool', stream_dependency: 'int', weight: 'int', fragment: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: HeadersFrameFlags, reserved: int, pad_len: int, sid: int, excl_dependency: bool, stream_dependency: int, weight: int, fragment: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -166,16 +167,16 @@ class PriorityFrame(HTTPv2):
     """Data model for HTTP/2 ``PRIORITY`` frame."""
 
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Exclusive dependency.
-    excl_dependency: 'bool'
+    excl_dependency: bool
     #: Stream dependency.
-    stream_dependency: 'int'
+    stream_dependency: int
     #: Weight.
-    weight: 'int'
+    weight: int
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', excl_dependency: 'bool', stream_dependency: 'int', weight: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, excl_dependency: bool, stream_dependency: int, weight: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -183,12 +184,12 @@ class RSTStreamFrame(HTTPv2):
     """Data model for HTTP/2 ``RST_STREAM`` frame."""
 
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Error code.
-    error: 'ErrorCode'
+    error: ErrorCode
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', error: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, error: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class Settings(OrderedMultiInfo['Setting', int]):
@@ -209,14 +210,14 @@ class Settings(OrderedMultiInfo['Setting', int]):
 
     """
 
-    def items(self, multi: 'bool' = False) -> 'Iterator[tuple[Setting, int]]':  # type: ignore[override]
+    def items(self, multi: bool = False) -> Iterator[tuple[Setting, int]]:  # type: ignore[override]
         if multi:
             yield from super().items(multi=True)  # pylint: disable=no-value-for-parameter
             return
         for key, _ in super().items():  # pylint: disable=no-value-for-parameter
             yield key, self[key]
 
-    def __getitem__(self, key: 'Setting') -> 'int':  # type: ignore[override]
+    def __getitem__(self, key: Setting) -> int:  # type: ignore[override]
         if key in self:
             return self.getlist(key)[-1]
         return super().__getitem__(key)  # pylint: disable=no-value-for-parameter
@@ -227,10 +228,10 @@ class SettingsFrameFlags(Flags):
     """Data model for HTTP/2 ``SETTINGS`` frame flags."""
 
     #: ``ACK`` flag.
-    ACK: 'bool'  # bit 0
+    ACK: bool  # bit 0
 
     if TYPE_CHECKING:
-        def __init__(self, ACK: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, ACK: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -238,12 +239,12 @@ class SettingsFrame(HTTPv2):
     """Data model for HTTP/2 ``SETTINGS`` frame."""
 
     #: Flags.
-    flags: 'SettingsFrameFlags'
+    flags: SettingsFrameFlags
     #: Settings.
-    settings: 'Settings'
+    settings: Settings
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', settings: 'Settings') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, settings: Settings) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -251,12 +252,12 @@ class PushPromiseFrameFlags(Flags):
     """Data model for HTTP/2 ``PUSH_PROMISE`` frame flags."""
 
     #: ``END_HEADERS`` flag.
-    END_HEADERS: 'bool'  # bit 2
+    END_HEADERS: bool  # bit 2
     #: ``PADDED`` flag.
-    PADDED: 'bool'       # bit 3
+    PADDED: bool       # bit 3
 
     if TYPE_CHECKING:
-        def __init__(self, END_HEADERS: 'bool', PADDED: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, END_HEADERS: bool, PADDED: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -264,20 +265,20 @@ class PushPromiseFrame(HTTPv2):
     """Data model for HTTP/2 ``PUSH_PROMISE`` frame."""
 
     #: Flags.
-    flags: 'PushPromiseFrameFlags'
+    flags: PushPromiseFrameFlags
     #: Padding length.
-    pad_len: 'int'
+    pad_len: int
     #: Reserved bit of the promised stream ID.
-    promised_reserved: 'int'
+    promised_reserved: int
     #: Promised stream ID.
-    promised_sid: 'int'
+    promised_sid: int
     #: Header block fragment.
-    fragment: 'bytes'
+    fragment: bytes
     #: Padding octets, as captured (empty unless ``PADDED``).
-    padding: 'bytes'
+    padding: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', pad_len: 'int', sid: 'int', promised_reserved: 'int', promised_sid: 'int', fragment: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, pad_len: int, sid: int, promised_reserved: int, promised_sid: int, fragment: bytes, padding: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -285,10 +286,10 @@ class PingFrameFlags(Flags):
     """Data model for HTTP/2 ``PING`` frame flags."""
 
     #: ``ACK`` flag.
-    ACK: 'bool'  # bit 0
+    ACK: bool  # bit 0
 
     if TYPE_CHECKING:
-        def __init__(self, ACK: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, ACK: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -296,12 +297,12 @@ class PingFrame(HTTPv2):
     """Data model for HTTP/2 ``PING`` frame."""
 
     #: Flags.
-    flags: 'PingFrameFlags'
+    flags: PingFrameFlags
     #: Opaque data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -309,18 +310,18 @@ class GoawayFrame(HTTPv2):
     """Data model for HTTP/2 ``GOAWAY`` frame."""
 
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Reserved bit of the last stream ID.
-    last_reserved: 'int'
+    last_reserved: int
     #: Last stream ID.
-    last_sid: 'int'
+    last_sid: int
     #: Error code.
-    error: 'ErrorCode'
+    error: ErrorCode
     #: Additional debug data.
-    debug_data: 'bytes'
+    debug_data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', last_reserved: 'int', last_sid: 'int', error: 'int', debug_data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, last_reserved: int, last_sid: int, error: int, debug_data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -328,14 +329,14 @@ class WindowUpdateFrame(HTTPv2):
     """Data model for HTTP/2 ``WINDOW_UPDATE`` frame."""
 
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Reserved bit of the window size increment.
-    increment_reserved: 'int'
+    increment_reserved: int
     #: Window size increment.
-    increment: 'int'
+    increment: int
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', increment_reserved: 'int', increment: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, increment_reserved: int, increment: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -343,10 +344,10 @@ class ContinuationFrameFlags(Flags):
     """Data model for HTTP/2 ``CONTINUATION`` frame flags."""
 
     #: ``END_HEADERS`` flag.
-    END_HEADERS: 'bool'  # bit 2
+    END_HEADERS: bool  # bit 2
 
     if TYPE_CHECKING:
-        def __init__(self, END_HEADERS: 'bool') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, END_HEADERS: bool) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -354,9 +355,9 @@ class ContinuationFrame(HTTPv2):
     """Data model for HTTP/2 ``CONTINUATION`` frame."""
 
     #: Flags.
-    flags: 'ContinuationFrameFlags'
+    flags: ContinuationFrameFlags
     #: Header block fragment.
-    fragment: 'bytes'
+    fragment: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', type: 'Frame', flags: 'Flags', reserved: 'int', sid: 'int', fragment: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, length: int, type: Frame, flags: Flags, reserved: int, sid: int, fragment: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

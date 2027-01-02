@@ -8,6 +8,7 @@ This module contains the vendor crawler for **DCCP Packet Types**,
 which is automatically generating :class:`pcapkit.const.dccp.packet_type.PacketType`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

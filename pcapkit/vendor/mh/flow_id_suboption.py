@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Flow Identification Sub-Options**,
 which is automatically generating :class:`pcapkit.const.mh.flow_id_suboption.FlowIDSuboption`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class FlowIDSuboption(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/flow-id-suboptions.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

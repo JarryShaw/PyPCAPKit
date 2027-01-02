@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for user datagram protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -34,7 +35,7 @@ if TYPE_CHECKING:
 OPTIONS = TrailerBlock('options', lambda pkt: True, lambda pkt, block: len(block))
 
 
-def _value_length(pkt: 'dict[str, Any]') -> 'int':
+def _value_length(pkt: dict[str, Any]) -> int:
     """Octets an option holds past its Kind and Length, or Extended Length.
 
     Args:
@@ -59,19 +60,19 @@ class Option(EnumSchema[Enum_Option]):
     __default__ = lambda: UnassignedOption
 
     #: Option kind.
-    kind: 'Enum_Option' = EnumField(length=1, namespace=Enum_Option)
+    kind: Enum_Option = EnumField(length=1, namespace=Enum_Option)
     #: Option length, absent from EOL and NOP, and 255 in the extended format.
-    length: 'int' = ConditionalField(
+    length: int = ConditionalField(
         UInt8Field(),
         lambda pkt: pkt['kind'] > Enum_Option.No_Operation,
     )
     #: Extended Length, present only in the extended format.
-    ext_length: 'int' = ConditionalField(
+    ext_length: int = ConditionalField(
         UInt16Field(),
         lambda pkt: pkt['kind'] > Enum_Option.No_Operation and pkt['length'] == EXTENDED_LENGTH,
     )
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -95,14 +96,14 @@ class UnassignedOption(Option):
     """
 
     #: Option data, absent from EOL and NOP.
-    data: 'bytes' = ConditionalField(
+    data: bytes = ConditionalField(
         BytesField(length=_value_length),
         lambda pkt: pkt['kind'] > Enum_Option.No_Operation,
     )
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'Optional[bytes]' = None,
-                     ext_length: 'Optional[int]' = None) -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, data: Optional[bytes] = None,
+                     ext_length: Optional[int] = None) -> None: ...
 
 
 @schema_final
@@ -114,7 +115,7 @@ class EndOfOptionList(Option, code=Enum_Option.End_of_Options_List):
     """
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int') -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int) -> None: ...
 
 
 @schema_final
@@ -126,7 +127,7 @@ class NoOperation(Option, code=Enum_Option.No_Operation):
     """
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int') -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int) -> None: ...
 
 
 @schema_final
@@ -138,10 +139,10 @@ class AdditionalPayloadChecksum(Option, code=Enum_Option.Additional_Payload_Chec
     """
 
     #: CRC32c of the UDP user data, in network byte order.
-    checksum: 'bytes' = BytesField(length=4)
+    checksum: bytes = BytesField(length=4)
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', checksum: 'bytes') -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, checksum: bytes) -> None: ...
 
 
 @schema_final
@@ -153,22 +154,22 @@ class Fragmentation(Option, code=Enum_Option.Fragmentation):
     """
 
     #: Frag. Start, where the fragment data begins, from the start of the UDP header.
-    start: 'int' = UInt16Field()
+    start: int = UInt16Field()
     #: Identification.
-    id: 'int' = UInt32Field()
+    id: int = UInt32Field()
     #: Frag. Offset, where the fragment data goes in the original datagram.
-    offset: 'int' = UInt16Field()
+    offset: int = UInt16Field()
     #: Reassembled Datagram Option Start (RDOS), present only in a terminal
     #: fragment's option, of Length 12.
-    rdos: 'int' = ConditionalField(
+    rdos: int = ConditionalField(
         UInt16Field(),
         lambda pkt: pkt['length'] == max(OPTION_LENGTHS[Enum_Option.Fragmentation]),
     )
 
     if TYPE_CHECKING:
         # pylint: disable-next=redefined-builtin
-        def __init__(self, kind: 'Enum_Option', length: 'int', start: 'int', id: 'int', offset: 'int',
-                     rdos: 'Optional[int]' = None) -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, start: int, id: int, offset: int,
+                     rdos: Optional[int] = None) -> None: ...
 
 
 @schema_final
@@ -180,10 +181,10 @@ class MaximumDatagramSize(Option, code=Enum_Option.Maximum_Datagram_Size):
     """
 
     #: MDS size.
-    size: 'int' = UInt16Field()
+    size: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', size: 'int') -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, size: int) -> None: ...
 
 
 @schema_final
@@ -195,12 +196,12 @@ class MaximumReassembledDatagramSize(Option, code=Enum_Option.Maximum_Reassemble
     """
 
     #: MRDS size.
-    size: 'int' = UInt16Field()
+    size: int = UInt16Field()
     #: MRDS segs.
-    segs: 'int' = UInt8Field()
+    segs: int = UInt8Field()
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', size: 'int', segs: 'int') -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, size: int, segs: int) -> None: ...
 
 
 @schema_final
@@ -212,10 +213,10 @@ class Echo(Option, code=[Enum_Option.Request, Enum_Option.Response]):
     """
 
     #: Token.
-    token: 'bytes' = BytesField(length=4)
+    token: bytes = BytesField(length=4)
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', token: 'bytes') -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, token: bytes) -> None: ...
 
 
 @schema_final
@@ -227,12 +228,12 @@ class Timestamp(Option, code=Enum_Option.Timestamp):
     """
 
     #: TS Value (TSval).
-    tsval: 'int' = UInt32Field()
+    tsval: int = UInt32Field()
     #: TS Echo Reply (TSecr).
-    tsecr: 'int' = UInt32Field()
+    tsecr: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', tsval: 'int', tsecr: 'int') -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, tsval: int, tsecr: int) -> None: ...
 
 
 @schema_final
@@ -244,11 +245,11 @@ class Authentication(Option, code=Enum_Option.RESERVED_for_Authentication):
     """
 
     #: Option contents, which no specification defines.
-    data: 'bytes' = BytesField(length=_value_length)
+    data: bytes = BytesField(length=_value_length)
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes',
-                     ext_length: 'Optional[int]' = None) -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, data: bytes,
+                     ext_length: Optional[int] = None) -> None: ...
 
 
 @schema_final
@@ -262,13 +263,13 @@ class Experimental(Option, code=[Enum_Option.RFC_3692_style_experiments,
     """
 
     #: UDP ExID.
-    exid: 'int' = UInt16Field()
+    exid: int = UInt16Field()
     #: Option contents, after the ExID.
-    data: 'bytes' = BytesField(length=lambda pkt: _value_length(pkt) - 2)
+    data: bytes = BytesField(length=lambda pkt: _value_length(pkt) - 2)
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', exid: 'int', data: 'bytes',
-                     ext_length: 'Optional[int]' = None) -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, exid: int, data: bytes,
+                     ext_length: Optional[int] = None) -> None: ...
 
 
 @schema_final
@@ -280,11 +281,11 @@ class Compression(Option, code=Enum_Option.Reserved_for_UNSAFE_Compression):
     """
 
     #: Option contents, which no specification defines.
-    data: 'bytes' = BytesField(length=_value_length)
+    data: bytes = BytesField(length=_value_length)
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes',
-                     ext_length: 'Optional[int]' = None) -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, data: bytes,
+                     ext_length: Optional[int] = None) -> None: ...
 
 
 @schema_final
@@ -296,11 +297,11 @@ class Encryption(Option, code=Enum_Option.Reserved_for_UNSAFE_Encryption):
     """
 
     #: Option contents, which no specification defines.
-    data: 'bytes' = BytesField(length=_value_length)
+    data: bytes = BytesField(length=_value_length)
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'bytes',
-                     ext_length: 'Optional[int]' = None) -> 'None': ...
+        def __init__(self, kind: Enum_Option, length: int, data: bytes,
+                     ext_length: Optional[int] = None) -> None: ...
 
 
 @schema_final
@@ -308,24 +309,24 @@ class UDP(Schema):
     """Header schema for UDP packet."""
 
     #: Source port.
-    srcport: 'Enum_AppType' = PortEnumField(length=2, namespace=Enum_AppType,
+    srcport: Enum_AppType = PortEnumField(length=2, namespace=Enum_AppType,
                                             proto=Enum_TransportProtocol.udp)
     #: Destination port.
-    dstport: 'Enum_AppType' = PortEnumField(length=2, namespace=Enum_AppType,
+    dstport: Enum_AppType = PortEnumField(length=2, namespace=Enum_AppType,
                                             proto=Enum_TransportProtocol.udp)
     #: Length of UDP packet.
-    len: 'int' = UInt16Field()
+    len: int = UInt16Field()
     #: Checksum of UDP packet.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Payload. A Length below the header's own 8 octets leaves the length
     #: negative, which takes the rest of the datagram.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['len'] - 8)
+    payload: bytes = PayloadField(length=lambda pkt: pkt['len'] - 8)
     #: Octets captured past the Length field, the surplus area that holds UDP
     #: options (:rfc:`9868#section-7`); see
     #: :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = Extent('len', Covers.PACKET, 8, trailing=(OPTIONS,))
+    trailer: bytes = Extent('len', Covers.PACKET, 8, trailing=(OPTIONS,))
 
     if TYPE_CHECKING:
-        def __init__(self, srcport: 'Enum_AppType | int', dstport: 'Enum_AppType | int', len: 'int',
-                     checksum: 'bytes', payload: 'bytes | Schema | ProtocolBase',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, srcport: Enum_AppType | int, dstport: Enum_AppType | int, len: int,
+                     checksum: bytes, payload: bytes | Schema | ProtocolBase,
+                     trailer: bytes = b'') -> None: ...

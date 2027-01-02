@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Every name used in a string annotation is one the module actually binds.
+"""Every name used in an annotation is one the module actually binds.
 
-The package writes its annotations as string literals and imports the names they
-need inside an ``if TYPE_CHECKING:`` block. Nothing at runtime evaluates those
-strings, so a name *never imported at all* passes every test until a type checker
-or a documentation build reads it. Issue #642 found these, and mypy 2.3.1 agreed
+The package defers its annotations with ``from __future__ import annotations``
+(#4493), quoted ones before it, and imports the names they need inside an
+``if TYPE_CHECKING:`` block. Nothing at runtime evaluates those annotations, so a
+name *never imported at all* passes every test until a type checker or a
+documentation build reads it. Issue #642 found these, and mypy 2.3.1 agreed
 they were the complete set:
 
 .. code-block:: text
@@ -51,8 +52,8 @@ __tier__ = 'LATEST'
 PACKAGE = ROOT / 'pcapkit'
 
 
-def annotation_strings(tree: 'ast.AST') -> 'Iterator[tuple[str, int]]':
-    """Yield every string literal ``tree`` uses as a type, with its line number.
+def annotation_strings(tree: 'ast.AST', text: 'str' = '') -> 'Iterator[tuple[str, int]]':
+    """Yield the text of every annotation in ``tree``, and every ``cast`` type, with its line.
 
     These are the places a string is a type rather than a value, and each is used
     in this package: a variable annotation, a parameter annotation, a return
@@ -64,20 +65,50 @@ def annotation_strings(tree: 'ast.AST') -> 'Iterator[tuple[str, int]]':
 
     Args:
         tree: Parsed module.
+        text: The module's source, which an unquoted annotation is read from;
+            without it only the quoted ones are yielded.
 
     Yields:
         ``(source, lineno)`` pairs, the source being the annotation text with its
         surrounding quotes already removed.
 
     """
+    lines = text.encode('utf-8').split(b'\n') if text else None
     for node in ast.walk(tree):
         if isinstance(node, (ast.AnnAssign, ast.arg)):
-            yield from _as_string(getattr(node, 'annotation', None))
+            yield from _as_annotation(getattr(node, 'annotation', None), lines)
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            yield from _as_string(node.returns)
+            yield from _as_annotation(node.returns, lines)
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
                 and node.func.id == 'cast' and node.args:
             yield from _as_string(node.args[0])
+
+
+def _as_annotation(node: 'Optional[ast.expr]',
+                   lines: 'Optional[list[bytes]]') -> 'Iterator[tuple[str, int]]':
+    """Yield ``(text, lineno)`` for an annotation, quoted or not.
+
+    Under ``from __future__ import annotations`` (#4493) an annotation is a string
+    without its quotes, so an unquoted one is checked as its source text, in
+    parentheses so that one spanning lines parses. The text is sliced from
+    ``lines``, the module's lines encoded once, because the offsets count UTF-8
+    bytes: :func:`ast.get_source_segment` gives the same text, but splits the whole
+    source again on every call, which is quadratic in a module's length.
+    """
+    if isinstance(node, ast.expr) and not isinstance(node, ast.Constant):
+        if lines is not None:
+            yield f'({_segment(lines, node)})', node.lineno
+    else:
+        yield from _as_string(node)
+
+
+def _segment(lines: 'list[bytes]', node: 'ast.expr') -> str:
+    """``node``'s source text, as :func:`ast.get_source_segment` would give it."""
+    first, last = node.lineno - 1, node.end_lineno - 1  # type: ignore[operator]
+    if first == last:
+        return lines[first][node.col_offset:node.end_col_offset].decode('utf-8')
+    return b'\n'.join([lines[first][node.col_offset:], *lines[first + 1:last],
+                       lines[last][:node.end_col_offset]]).decode('utf-8')
 
 
 def _as_string(node: 'Optional[ast.expr]') -> 'Iterator[tuple[str, int]]':
@@ -273,9 +304,10 @@ def unresolved_annotation_names(package: 'pathlib.Path') -> 'list[str]':
     """
     findings = []  # type: list[str]
     for path in sorted(package.rglob('*.py')):
-        tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+        text = path.read_text(encoding='utf-8')
+        tree = ast.parse(text, filename=str(path))
         bound = bound_names(tree)
-        for source, lineno in annotation_strings(tree):
+        for source, lineno in annotation_strings(tree, text):
             names = referenced_names(source)
             if names is None:
                 continue
@@ -306,7 +338,7 @@ class AnnotationNamesAreInScopeTests(unittest.TestCase):
 
         self.assertEqual(
             unresolved, [],
-            'these names appear in a string annotation but are imported nowhere in '
+            'these names appear in an annotation but are imported nowhere in '
             'their module, so a type checker cannot resolve them; add them to the '
             "module's TYPE_CHECKING block (#642):\n  " + '\n  '.join(unresolved))
 
@@ -343,6 +375,28 @@ class AnnotationNamesAreInScopeTests(unittest.TestCase):
         # ``Optional`` is imported, if only under ``TYPE_CHECKING``, so it is not a
         # finding -- which is the distinction the whole check turns on.
         self.assertNotIn('Optional', findings[0])
+
+    def test_an_unquoted_annotation_is_read_from_its_source(self) -> None:
+        """An annotation the future import defers is checked as written (#4493).
+
+        It is no string literal, so its text is sliced from the source: one line or
+        several, and after a non-ASCII name, whose column offsets count bytes
+        rather than characters.
+
+        """
+        findings = self._findings_for(
+            'from __future__ import annotations\n'
+            '\n'
+            '\n'
+            'def f(caf\u00e9: Missing | None,\n'
+            '      y: dict[str,\n'
+            '              Gone]) -> Absent: ...\n')
+
+        self.assertEqual([finding.split(':', 1)[1] for finding in findings], [
+            "4: Missing  (in '(Missing | None)')",
+            "5: Gone  (in '(dict[str,\\n              Gone])')",
+            "6: Absent  (in '(Absent)')",
+        ])
 
     def test_a_nested_forward_reference_is_followed(self) -> None:
         """A name quoted twice is still a name that has to resolve.

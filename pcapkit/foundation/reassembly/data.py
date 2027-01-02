@@ -10,6 +10,7 @@
    :mod:`pcapkit.foundation.reassembly.tcp.data` (:issue:`2882`).
 
 """
+from __future__ import annotations
 
 from enum import auto
 from typing import TYPE_CHECKING, Generic, TypeVar
@@ -127,7 +128,7 @@ class Completion(EnumLookup, StrEnum):
     #: .. versionadded:: 1.6.0
     OVERLAP = auto()
 
-    def __bool__(self) -> 'bool':
+    def __bool__(self) -> bool:
         """Whether the datagram was reassembled in whole.
 
         Only :attr:`COMPLETE` is truthy; every other member describes an
@@ -284,15 +285,15 @@ class Deferred(ReduceAsProtocol2, Generic[_KT]):
 
     __slots__ = ('analyze', 'proto', 'payload')
 
-    def __init__(self, analyze: 'Callable[[_KT, bytes], ProtocolBase | DTLSHandshake]',
-                 proto: '_KT', payload: 'bytes') -> 'None':
+    def __init__(self, analyze: Callable[[_KT, bytes], ProtocolBase | DTLSHandshake],
+                 proto: _KT, payload: bytes) -> None:
         # NOTE: annotated on assignment, as in :mod:`pcapkit.corekit.multidict`: mypy cannot infer
         # a slotted attribute's type from a type variable.
-        self.analyze: 'Callable[[_KT, bytes], ProtocolBase | DTLSHandshake]' = analyze
-        self.proto: '_KT' = proto
+        self.analyze: Callable[[_KT, bytes], ProtocolBase | DTLSHandshake] = analyze
+        self.proto: _KT = proto
         self.payload = payload
 
-    def __call__(self) -> 'ProtocolBase | DTLSHandshake':
+    def __call__(self) -> ProtocolBase | DTLSHandshake:
         """Run the postponed analysis.
 
         Returns:
@@ -303,8 +304,8 @@ class Deferred(ReduceAsProtocol2, Generic[_KT]):
 
     def __setstate__(
         self,
-        state: 'tuple[Optional[dict[str, Any]], dict[str, Any]] | dict[str, Any]',
-    ) -> 'None':
+        state: tuple[Optional[dict[str, Any]], dict[str, Any]] | dict[str, Any],
+    ) -> None:
         """Unpickling support.
 
         Accepts the ``(dict_or_None, slots)`` pair Python's own default state
@@ -344,33 +345,33 @@ class ReassemblyData(Info):
     """
 
     #: IPv4 reassembled data.
-    ipv4: 'tuple[IP_Datagram, ...]'
+    ipv4: tuple[IP_Datagram, ...]
     #: IPv6 reassembled data.
-    ipv6: 'tuple[IP_Datagram, ...]'
+    ipv6: tuple[IP_Datagram, ...]
     #: TCP reassembled data.
-    tcp: 'tuple[TCP_Datagram, ...]'
+    tcp: tuple[TCP_Datagram, ...]
     #: DTLS reassembled handshake messages.
-    dtls: 'tuple[DTLS_Datagram, ...]'
+    dtls: tuple[DTLS_Datagram, ...]
     #: SCTP reassembled user messages.
     #:
     #: .. versionadded:: 1.9.0
-    sctp: 'tuple[SCTP_Datagram, ...]'
+    sctp: tuple[SCTP_Datagram, ...]
     #: TLS reassembled records.
     #:
     #: .. versionadded:: 1.9.0
-    tls: 'tuple[TLS_Datagram, ...]'
+    tls: tuple[TLS_Datagram, ...]
     #: UDP datagrams reassembled from FRAG fragments.
     #:
     #: .. versionadded:: 1.13.0
-    udp: 'tuple[UDP_Datagram, ...]'
+    udp: tuple[UDP_Datagram, ...]
 
-    def __init__(self, ipv4: 'Optional[tuple[IP_Datagram, ...]]' = None,  # pylint: disable=super-init-not-called
-                 ipv6: 'Optional[tuple[IP_Datagram, ...]]' = None,
-                 tcp: 'Optional[tuple[TCP_Datagram, ...]]' = None,
-                 dtls: 'Optional[tuple[DTLS_Datagram, ...]]' = None,
-                 sctp: 'Optional[tuple[SCTP_Datagram, ...]]' = None,
-                 tls: 'Optional[tuple[TLS_Datagram, ...]]' = None,
-                 udp: 'Optional[tuple[UDP_Datagram, ...]]' = None,
-                 **kwargs: 'Optional[tuple[Any, ...]]') -> 'None':
+    def __init__(self, ipv4: Optional[tuple[IP_Datagram, ...]] = None,  # pylint: disable=super-init-not-called
+                 ipv6: Optional[tuple[IP_Datagram, ...]] = None,
+                 tcp: Optional[tuple[TCP_Datagram, ...]] = None,
+                 dtls: Optional[tuple[DTLS_Datagram, ...]] = None,
+                 sctp: Optional[tuple[SCTP_Datagram, ...]] = None,
+                 tls: Optional[tuple[TLS_Datagram, ...]] = None,
+                 udp: Optional[tuple[UDP_Datagram, ...]] = None,
+                 **kwargs: Optional[tuple[Any, ...]]) -> None:
         self.__update__(ipv4=ipv4, ipv6=ipv6, tcp=tcp, dtls=dtls, sctp=sctp, tls=tls, udp=udp, **kwargs)
         self.__post_init__()

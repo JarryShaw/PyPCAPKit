@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Quality-of-Service Attribute Regis
 which is automatically generating :class:`pcapkit.const.mh.qos_attribute.QoSAttribute`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class QoSAttribute(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/qos-attribute.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

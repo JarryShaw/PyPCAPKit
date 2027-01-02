@@ -9,6 +9,7 @@ which is automatically generating
 :class:`pcapkit.const.dhcpv6.status_code.StatusCode`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 

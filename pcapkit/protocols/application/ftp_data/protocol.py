@@ -20,6 +20,8 @@ keeps undissected.
    (:issue:`2285`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.module import ModuleDescriptor
@@ -37,7 +39,7 @@ __all__ = ['FTP_DATA']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
 class FTP_DATA(Application, Raw):  # pylint: disable=abstract-method
@@ -65,12 +67,12 @@ class FTP_DATA(Application, Raw):  # pylint: disable=abstract-method
 
     # name of current protocol
     @property
-    def name(self) -> 'Literal["FTP_DATA"]':  # type: ignore[override]
+    def name(self) -> Literal["FTP_DATA"]:  # type: ignore[override]
         """Name of current protocol."""
         return 'FTP_DATA'
 
     @property
-    def alias(self) -> 'Literal["FTP-DATA"]':
+    def alias(self) -> Literal["FTP-DATA"]:
         """Acronym of current protocol, the IANA service name of TCP port 20.
 
         .. versionchanged:: 1.12.0
@@ -85,7 +87,7 @@ class FTP_DATA(Application, Raw):  # pylint: disable=abstract-method
     ##########################################################################
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:

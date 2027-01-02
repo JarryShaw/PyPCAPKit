@@ -43,6 +43,8 @@ message is laid out as below, and its data, padding and authenticator follow it.
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ntp.control_opcode import ControlOpcode as Enum_ControlOpcode
@@ -106,12 +108,12 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["NTP Control Message"]':
+    def name(self) -> Literal["NTP Control Message"]:
         """Name of current protocol."""
         return 'NTP Control Message'
 
     @property
-    def alias(self) -> 'Literal["NTP Control Message"]':
+    def alias(self) -> Literal["NTP Control Message"]:
         """Acronym of current protocol, as :rfc:`9327#section-2` names it.
 
         .. versionchanged:: 1.12.0
@@ -122,7 +124,7 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
         return 'NTP Control Message'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Length of the message, its header and the octets after it."""
         return self._length
 
@@ -131,7 +133,7 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["NTPControl"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["NTPControl"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -140,7 +142,7 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
         """
         return ('NTPControl',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_NTPControl':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_NTPControl:  # pylint: disable=unused-argument
         """Read an NTP control message.
 
         Structure of an NTP control message header [:rfc:`9327#section-2`]:
@@ -225,23 +227,23 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
         return ntp
 
     def make(self, *,
-             leap: 'Enum_LeapIndicator | int' = Enum_LeapIndicator.No_Warning,
-             version: 'int' = 4,
-             mode: 'Enum_Mode | int' = Enum_Mode.NTP_Control_Message,
-             response: 'bool' = False,
-             error: 'bool' = False,
-             more: 'bool' = False,
-             opcode: 'Enum_ControlOpcode | int' = Enum_ControlOpcode.Read_Status,
-             sequence: 'int' = 0,
-             status: 'int' = 0,
-             association_id: 'int' = 0,
-             offset: 'int' = 0,
-             count: 'Optional[int]' = None,
-             data: 'Optional[bytes]' = None,
-             padding: 'Optional[bytes]' = None,
-             key_id: 'Optional[int]' = None,
-             digest: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_NTPControl':
+             leap: Enum_LeapIndicator | int = Enum_LeapIndicator.No_Warning,
+             version: int = 4,
+             mode: Enum_Mode | int = Enum_Mode.NTP_Control_Message,
+             response: bool = False,
+             error: bool = False,
+             more: bool = False,
+             opcode: Enum_ControlOpcode | int = Enum_ControlOpcode.Read_Status,
+             sequence: int = 0,
+             status: int = 0,
+             association_id: int = 0,
+             offset: int = 0,
+             count: Optional[int] = None,
+             data: Optional[bytes] = None,
+             padding: Optional[bytes] = None,
+             key_id: Optional[int] = None,
+             digest: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_NTPControl:
         """Make (construct) packet data.
 
         Args:
@@ -318,7 +320,7 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, a control message header's."""
         return NTP_CONTROL_HEADER_LENGTH
 
@@ -327,7 +329,7 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
     ##########################################################################
 
     @staticmethod
-    def _pad_length(count: 'int', *, response: 'bool', opcode: 'int') -> 'int':
+    def _pad_length(count: int, *, response: bool, opcode: int) -> int:
         """The octets of padding before an authenticator.
 
         Args:

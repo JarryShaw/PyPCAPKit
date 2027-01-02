@@ -18,6 +18,7 @@ a member, and the blocks of values its description and comments reserve, as
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import collections
 import re
@@ -45,13 +46,13 @@ class AlarmsSubCode(AdmissionControlFailureSubCode):
     LINK = 'https://www.iana.org/assignments/ianaitualarmtc-mib/ianaitualarmtc-mib'
 
     @staticmethod
-    def _convention(data: 'list[str]') -> 'list[str]':
+    def _convention(data: list[str]) -> list[str]:
         """Lines of ``IANAItuProbableCause``, to the end of its enumeration."""
         start = next(index for index, line in enumerate(data) if line.strip().startswith('IANAItuProbableCause'))
         stop = next(index for index in range(start, len(data)) if data[index].strip() == '}')
         return data[start:stop]
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Split the module's text into lines.
 
         Args:
@@ -65,7 +66,7 @@ class AlarmsSubCode(AdmissionControlFailureSubCode):
             return []
         return text.splitlines()
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count the names of the enumeration.
 
         Args:
@@ -78,7 +79,7 @@ class AlarmsSubCode(AdmissionControlFailureSubCode):
         return collections.Counter(self.safe_name(match.group(1)) for match in map(ENTRY.match, self._convention(data))
                                    if match is not None)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process the module's text.
 
         Args:

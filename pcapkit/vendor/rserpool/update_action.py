@@ -13,6 +13,7 @@ The registry is IANA's ``Update Action Types`` table, which
 an ``ENRP_HANDLE_UPDATE`` message (:rfc:`5353#section-2.4`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.rserpool.asap_message_type import ASAPMessageType
 

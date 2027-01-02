@@ -14,6 +14,7 @@ registry for them. A value is the Variable Byte Integer opening a property.
 .. _MQTT Version 5.0: https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -73,7 +74,7 @@ class PropertyIdentifier(Vendor):
     #: Value limit checker, as an identifier is a Variable Byte Integer.
     FLAG = 'isinstance(value, int) and 0 <= value <= 0x0FFFFFFF'
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -83,7 +84,7 @@ class PropertyIdentifier(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -95,7 +96,7 @@ class PropertyIdentifier(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         Args:

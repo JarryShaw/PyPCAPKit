@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -27,7 +28,7 @@ class NNTP(Protocol):
     """Data model for NNTP protocol."""
 
     #: Type.
-    type: 'NNTP_Type'
+    type: NNTP_Type
 
 
 @info_final
@@ -36,23 +37,23 @@ class Response(NNTP):
     (:rfc:`3977#section-3.1`)."""
 
     #: Type.
-    type: 'Literal[NNTP_Type.RESPONSE]'
+    type: Literal[NNTP_Type.RESPONSE]
     #: Response code.
-    code: 'ResponseCode'
+    code: ResponseCode
     #: Text after the code and SP, arguments included; :obj:`None` where the
     #: line ends with the code, and :class:`bytes` where it is not UTF-8.
-    text: 'Optional[str | bytes]'
+    text: Optional[str | bytes]
     #: Arguments :attr:`code` has (:rfc:`3977#section-3.2`), as sent, empty for
     #: a code with none; :obj:`None` where :attr:`text` does not open with them.
-    args: 'Optional[tuple[str, ...]]'
+    args: Optional[tuple[str, ...]]
     #: Lines of the multi-line data block, as sent, dot-stuffed, without their
     #: CRLF or the terminating line; :obj:`None` for no block.
-    lines: 'Optional[tuple[bytes, ...]]'
+    lines: Optional[tuple[bytes, ...]]
     #: The same lines with the dot-stuffing undone.
-    body: 'Optional[tuple[bytes, ...]]'
+    body: Optional[tuple[bytes, ...]]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[NNTP_Type.RESPONSE]', code: 'ResponseCode', text: 'Optional[str | bytes]', args: 'Optional[tuple[str, ...]]', lines: 'Optional[tuple[bytes, ...]]', body: 'Optional[tuple[bytes, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Literal[NNTP_Type.RESPONSE], code: ResponseCode, text: Optional[str | bytes], args: Optional[tuple[str, ...]], lines: Optional[tuple[bytes, ...]], body: Optional[tuple[bytes, ...]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -62,25 +63,25 @@ class Command(NNTP):
     (:rfc:`4644#section-2.5`)."""
 
     #: Type.
-    type: 'Literal[NNTP_Type.COMMAND]'
+    type: Literal[NNTP_Type.COMMAND]
     #: Command keyword.
-    cmmd: 'Enum_Command'
+    cmmd: Enum_Command
     #: Arguments, in order, each :class:`bytes` where it is not UTF-8.
-    args: 'tuple[str | bytes, ...]'
+    args: tuple[str | bytes, ...]
     #: Keyword as received, in its original case; :attr:`cmmd` is the
     #: case-insensitive lookup of it.
-    raw_cmmd: 'bytes'
+    raw_cmmd: bytes
     #: The run of SP and TAB before each argument, as sent.
-    seps: 'tuple[bytes, ...]'
+    seps: tuple[bytes, ...]
     #: The run of SP and TAB before the CRLF, as sent.
-    trail: 'bytes'
+    trail: bytes
     #: Lines of the multi-line data block, as for :attr:`Response.lines`.
-    lines: 'Optional[tuple[bytes, ...]]'
+    lines: Optional[tuple[bytes, ...]]
     #: The same lines with the dot-stuffing undone.
-    body: 'Optional[tuple[bytes, ...]]'
+    body: Optional[tuple[bytes, ...]]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[NNTP_Type.COMMAND]', cmmd: 'Enum_Command', args: 'tuple[str | bytes, ...]', raw_cmmd: 'bytes', seps: 'tuple[bytes, ...]', trail: 'bytes', lines: 'Optional[tuple[bytes, ...]]', body: 'Optional[tuple[bytes, ...]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Literal[NNTP_Type.COMMAND], cmmd: Enum_Command, args: tuple[str | bytes, ...], raw_cmmd: bytes, seps: tuple[bytes, ...], trail: bytes, lines: Optional[tuple[bytes, ...]], body: Optional[tuple[bytes, ...]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -90,11 +91,11 @@ class Block(NNTP):
     (:rfc:`3977#section-3.1.1`)."""
 
     #: Type.
-    type: 'Literal[NNTP_Type.BLOCK]'
+    type: Literal[NNTP_Type.BLOCK]
     #: Lines as sent, dot-stuffed, without their CRLF or the terminating line.
-    lines: 'tuple[bytes, ...]'
+    lines: tuple[bytes, ...]
     #: The same lines with the dot-stuffing undone.
-    body: 'tuple[bytes, ...]'
+    body: tuple[bytes, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Literal[NNTP_Type.BLOCK]', lines: 'tuple[bytes, ...]', body: 'tuple[bytes, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, type: Literal[NNTP_Type.BLOCK], lines: tuple[bytes, ...], body: tuple[bytes, ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

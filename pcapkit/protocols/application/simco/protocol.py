@@ -16,6 +16,8 @@ are not.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import collections
 import ipaddress
 from typing import TYPE_CHECKING
@@ -60,7 +62,7 @@ __all__ = ['SIMCO']
 #: resolved there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_SCTP: 'ModuleDescriptor[AppType_SCTP]' = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
+_SCTP: ModuleDescriptor[AppType_SCTP] = ModuleDescriptor('pcapkit.const.reg.apptype.sctp', 'SCTP')
 
 
 class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
@@ -114,12 +116,12 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Simple Middlebox Configuration"]':
+    def name(self) -> Literal["Simple Middlebox Configuration"]:
         """Name of current protocol."""
         return 'Simple Middlebox Configuration'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the octets of its message."""
         return len(self.__header__.data)
 
@@ -128,7 +130,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SIMCO"]]':
+    def id(cls) -> tuple[Literal["SIMCO"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -137,7 +139,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
         """
         return ('SIMCO',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SIMCO':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SIMCO:  # pylint: disable=unused-argument
         """Read Simple Middlebox Configuration (SIMCO).
 
         Args:
@@ -190,11 +192,11 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
                           attributes=tuple(attributes))
 
     def make(self, *,
-             type: 'Optional[int]' = None,  # pylint: disable=redefined-builtin
-             subtype: 'Optional[int]' = None,
-             tid: 'int' = 0,
-             attributes: 'Optional[Iterable[Mapping[str, Any]]]' = None,
-             **kwargs: 'Any') -> 'Schema_SIMCO':
+             type: Optional[int] = None,  # pylint: disable=redefined-builtin
+             subtype: Optional[int] = None,
+             tid: int = 0,
+             attributes: Optional[Iterable[Mapping[str, Any]]] = None,
+             **kwargs: Any) -> Schema_SIMCO:
         """Make (construct) packet data.
 
         Args:
@@ -227,7 +229,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
                             + body)
 
     @classmethod
-    def index_member(cls) -> 'AppType_SCTP':
+    def index_member(cls) -> AppType_SCTP:
         """Registry member of the protocol.
 
         Returns:
@@ -250,7 +252,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the octets of the SIMCO header."""
         return SIMCO_HEADER_LENGTH
 
@@ -258,7 +260,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
     # Utilities.
     ##########################################################################
 
-    def _read_attribute(self, code: 'int', value: 'bytes') -> 'Data_Attribute':
+    def _read_attribute(self, code: int, value: bytes) -> Data_Attribute:
         """Read an attribute.
 
         Args:
@@ -294,7 +296,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
             return Data_VersionAttribute(type=code, length=size, major=value[0], minor=value[1],
                                          reserved=int.from_bytes(value[2:4], 'big'))
 
-        attribute: 'Data_Attribute'
+        attribute: Data_Attribute
         if code == 0x0004:
             bits = value[1]
             attribute = Data_CapabilitiesAttribute(
@@ -335,7 +337,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
                               'not one it defines')
         return attribute
 
-    def _make_attribute(self, item: 'Mapping[str, Any]') -> 'bytes':
+    def _make_attribute(self, item: Mapping[str, Any]) -> bytes:
         """Make an attribute.
 
         Args:
@@ -396,7 +398,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
                                 f'of {len(value)} octet(s)')
         return self._make_pack(code, size=2) + self._make_pack(len(value), size=2) + value
 
-    def _read_composition(self, basic: 'int', subtype: 'int', attributes: 'list[Data_Attribute]') -> 'None':
+    def _read_composition(self, basic: int, subtype: int, attributes: list[Data_Attribute]) -> None:
         """Check the attributes of a message against those its type holds.
 
         Args:
@@ -441,7 +443,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
                       f'{", ".join(f"{location:#04x}" for location in held)} in message type {kind}, not '
                       f'{", ".join(f"{location:#04x}" for location in order)}')
 
-    def _make_address(self, item: 'Mapping[str, Any]') -> 'bytes':
+    def _make_address(self, item: Mapping[str, Any]) -> bytes:
         """Make the value of an address tuple attribute.
 
         Args:
@@ -481,7 +483,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
         return bytes([(kind << 4) | version, prefix, int(protocol), location]) + tail
 
     @staticmethod
-    def _read_range(port_range: 'int') -> 'None':
+    def _read_range(port_range: int) -> None:
         """Check a port range.
 
         Args:
@@ -495,7 +497,7 @@ class SIMCO(Application[Data_SIMCO, Schema_SIMCO],
             nonconforming('SIMCO: invalid port range: 0, not at least 1')
 
     @staticmethod
-    def _field(item: 'Mapping[str, Any]', name: 'str') -> 'Any':
+    def _field(item: Mapping[str, Any], name: str) -> Any:
         """Get a field an attribute cannot be made without.
 
         Args:

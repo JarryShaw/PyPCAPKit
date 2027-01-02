@@ -48,6 +48,8 @@ discard.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import ipaddress
 from typing import TYPE_CHECKING, Generic, TypeVar, cast, overload
 
@@ -94,7 +96,7 @@ _AT = TypeVar('_AT', ipaddress.IPv4Address, ipaddress.IPv6Address)
 #: imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`); RIPv1 reads
 #: :data:`~pcapkit.protocols.application.rip.const.RIP_LATER_VERSIONS` too.
-_MEMBERS: 'tuple[tuple[int, ModuleDescriptor[RIP]], ...]' = (
+_MEMBERS: tuple[tuple[int, ModuleDescriptor[RIP]], ...] = (
     (1, ModuleDescriptor('pcapkit.protocols.application.ripv1.protocol', 'RIPv1')),
     (2, ModuleDescriptor('pcapkit.protocols.application.ripv2.protocol', 'RIPv2')),
 )
@@ -103,7 +105,7 @@ _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[RIP]], ...]' = (
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
+_UDP: ModuleDescriptor[AppType_UDP] = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
 class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -151,14 +153,14 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol, the first name of its :meth:`id`."""
         return self.id()[0]
 
     #: NOTE: On the base, as L2TP's is, so a consumer finds ``rip`` whichever
     #: version was on the wire.
     @property
-    def info_name(self) -> 'str':
+    def info_name(self) -> str:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'rip'
 
@@ -167,7 +169,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["RIP"], Literal["RIPv2"], Literal["RIPng"]]':
+    def id(cls) -> tuple[Literal["RIP"], Literal["RIPv2"], Literal["RIPng"]]:
         """Index ID of the protocol.
 
         :rfc:`1058` names the version 1 protocol ``RIP``, without a version, so the
@@ -182,7 +184,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return ('RIP', 'RIPv2', 'RIPng')
 
     @classmethod
-    def index_member(cls) -> 'AppType_UDP':
+    def index_member(cls) -> AppType_UDP:
         """Registry member of the protocol.
 
         Returns:
@@ -201,7 +203,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     # Data models.
     ##########################################################################
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object: the header every version
         opens with, which a message without entries ends with."""
         return 4
@@ -210,24 +212,24 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[int]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[int] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[int]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[int] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[int]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[int] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -271,7 +273,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+    def _version_of(cls, head: bytes, context: Any) -> int:  # pylint: disable=unused-argument
         """The Version octet, the second of ``head``.
 
         Args:
@@ -285,7 +287,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return head[1]
 
     @classmethod
-    def _member_of_version(cls, version: 'Any') -> 'Type[VersionedBase]':
+    def _member_of_version(cls, version: Any) -> Type[VersionedBase]:
         """The member that reads a ``version`` of the Version octet.
 
         Args:
@@ -312,7 +314,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             version = 1
         return super()._member_of_version(version)
 
-    def _make_version(self, version: 'Any') -> 'int':
+    def _make_version(self, version: Any) -> int:
         """Check that ``version`` is one this class reads, for :meth:`make` to write.
 
         Args:
@@ -330,7 +332,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return int(version)
 
     @staticmethod
-    def _rebuilt_version(data: 'Any', own: 'int') -> 'int':
+    def _rebuilt_version(data: Any, own: int) -> int:
         """The version a rebuild of ``data`` writes: its own, or ``own`` if the capture ended first.
 
         A capture that ends before the Version octet leaves it zero, which names no
@@ -351,7 +353,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return data.version
 
     @staticmethod
-    def _held(schema: 'Schema', name: 'str') -> 'Optional[int]':
+    def _held(schema: Schema, name: str) -> Optional[int]:
         """Octets of the field ``name`` of ``schema`` the data holds.
 
         Args:
@@ -369,7 +371,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             return None
         return record.count if record.field == name else 0
 
-    def _check_framing(self, start: 'int', entries: 'bool', length: 'Optional[int]') -> 'None':
+    def _check_framing(self, start: int, entries: bool, length: Optional[int]) -> None:
         """Refuse a message the octets on the wire end inside the headers or an entry of.
 
         Inside a frame, the layers before say how many octets of the message were
@@ -395,7 +397,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: {length - start} octet(s) of entries on the wire, '
                                 f'not a whole number of {RIP_ENTRY_LENGTH}-octet entries')
 
-    def _read_extension(self, schema: 'Schema_RIPv1 | Schema_RIPv2') -> 'list[tuple[str, Any]]':
+    def _read_extension(self, schema: Schema_RIPv1 | Schema_RIPv2) -> list[tuple[str, Any]]:
         """Read the header a triggered or update message adds, and check it.
 
         Args:
@@ -434,8 +436,8 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             return [('update', Data_Update(version=update.version, flush=update.flush, sequence=update.sequence))]
         return []
 
-    def _make_extension(self, command: 'int', trigger: 'Any', update_request: 'Any',
-                        update: 'Any', optional: 'bool' = False) -> 'dict[str, Any]':
+    def _make_extension(self, command: int, trigger: Any, update_request: Any,
+                        update: Any, optional: bool = False) -> dict[str, Any]:
         """Make the header a triggered or update message adds.
 
         Args:
@@ -486,7 +488,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: command {command} carries no update header')
         return made
 
-    def _check_update_version(self, schema: 'Schema', name: 'str', version: 'int') -> 'None':
+    def _check_update_version(self, schema: Schema, name: str, version: int) -> None:
         """Refuse an update header whose Version is not the one :rfc:`2091` defines.
 
         Args:
@@ -503,7 +505,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if version != RIP_UPDATE_VERSION and (held is None or held > 0):
             raise ProtocolError(f'{self.alias}: invalid update version: {version}')
 
-    def _check_entries(self, command: 'int', count: 'int', limit: 'int' = RIP_MAX_ENTRIES) -> 'None':
+    def _check_entries(self, command: int, count: int, limit: int = RIP_MAX_ENTRIES) -> None:
         """Check how many entries a message carries.
 
         Args:
@@ -519,7 +521,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if command in RIP_ENTRY_COMMANDS and count > limit:
             report(f'{self.alias}: {count} entries, over {limit}', verdict=engine_verdict(MIMIC_RULES.entries))
 
-    def _flag_engine(self, site: 'Site', length: 'int | None') -> 'None':
+    def _flag_engine(self, site: Site, length: int | None) -> None:
         """Warn of what the engine mimicked flags in the message, as its replay at ``site`` gives.
 
         Args:
@@ -537,7 +539,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         for message, flagged in flags or ():
             report(message, refused=None, verdict=engine_verdict(flagged))
 
-    def _make_mapping(self, value: 'Any', name: 'str', defaults: 'dict[str, Any]') -> 'dict[str, Any]':
+    def _make_mapping(self, value: Any, name: str, defaults: dict[str, Any]) -> dict[str, Any]:
         """Read the fields of a header or an entry given to :meth:`make`.
 
         Args:
@@ -563,7 +565,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: invalid {name}: unknown field(s) {", ".join(unknown)}')
         return {key: value.get(key, default) for key, default in defaults.items()}
 
-    def _make_items(self, entries: 'Any') -> 'list[Any]':
+    def _make_items(self, entries: Any) -> list[Any]:
         """Check that the ``entries`` given to :meth:`make` are a sequence of entries.
 
         Args:
@@ -583,7 +585,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         except TypeError:
             raise ProtocolError(f'{self.alias}: invalid entries: {entries!r}') from None
 
-    def _make_address(self, value: 'Any', klass: 'Type[_AT]', name: 'str') -> '_AT':
+    def _make_address(self, value: Any, klass: Type[_AT], name: str) -> _AT:
         """Check an address given to :meth:`make`.
 
         Args:
@@ -608,7 +610,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: invalid {name}: {value!r}') from None
 
     @staticmethod
-    def _extension_length(schema: 'Schema_RIPv1 | Schema_RIPv2') -> 'int':
+    def _extension_length(schema: Schema_RIPv1 | Schema_RIPv2) -> int:
         """Octets of the header a triggered or update message adds, ``0`` for none.
 
         Args:

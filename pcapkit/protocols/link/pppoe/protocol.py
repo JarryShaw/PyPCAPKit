@@ -30,6 +30,8 @@ which implements the extractor for PPP over Ethernet
 .. [*] https://en.wikipedia.org/wiki/Point-to-Point_Protocol_over_Ethernet
 
 """
+from __future__ import annotations
+
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
@@ -84,19 +86,19 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["PPP over Ethernet"]':
+    def name(self) -> Literal["PPP over Ethernet"]:
         """Name of current protocol."""
         return 'PPP over Ethernet'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the tags included."""
         if self._info.tags is None:
             return 6
         return 6 + self._info.length
 
     @property
-    def code(self) -> 'Enum_Code':
+    def code(self) -> Enum_Code:
         """Code of current packet."""
         return self._info.code
 
@@ -104,7 +106,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_PPPoE':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_PPPoE:
         """Read PPP over Ethernet.
 
         Structure of PPPoE header [:rfc:`2516`]:
@@ -186,13 +188,13 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
         return self._decode_next_layer(pppoe, -1, 0)
 
     def make(self, *,
-             code: 'Enum_Code | int' = Enum_Code.PPP_Session_Stage,
-             session_id: 'int' = 0,
-             payload_length: 'Optional[int]' = None,
-             tags: 'Optional[Iterable[Data_Tag | Mapping[str, Any] | tuple[Enum_Tag | int, bytes]]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_PPPoE':  # pylint: disable=unused-argument
+             code: Enum_Code | int = Enum_Code.PPP_Session_Stage,
+             session_id: int = 0,
+             payload_length: Optional[int] = None,
+             tags: Optional[Iterable[Data_Tag | Mapping[str, Any] | tuple[Enum_Tag | int, bytes]]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_PPPoE:  # pylint: disable=unused-argument
         """Make (construct) packet data.
 
         Args:
@@ -269,7 +271,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
         )
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -293,7 +295,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
         'length': 'payload_length',
     }
 
-    def __length_hint__(self) -> 'Literal[6]':
+    def __length_hint__(self) -> Literal[6]:
         """Return an estimated length for the object."""
         return 6
 
@@ -301,7 +303,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
     # Utilities.
     ##########################################################################
 
-    def _make_tag(self, tag: 'Data_Tag | Mapping[str, Any] | tuple[Enum_Tag | int, bytes]') -> 'Schema_Tag':
+    def _make_tag(self, tag: Data_Tag | Mapping[str, Any] | tuple[Enum_Tag | int, bytes]) -> Schema_Tag:
         """Make a discovery tag.
 
         Args:

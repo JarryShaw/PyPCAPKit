@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for OSPFv2 protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -39,16 +40,16 @@ class CryptographicAuthentication(Data):
     """
 
     #: The two reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Key ID.
-    key_id: 'int'
+    key_id: int
     #: Authentication data length.
-    len: 'int'
+    len: int
     #: Cryptographic sequence number.
-    seq: 'int'
+    seq: int
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', key_id: 'int', len: 'int', seq: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, reserved: bytes, key_id: int, len: int, seq: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @info_final
@@ -61,20 +62,20 @@ class ExtendedCryptographicAuthentication(Data):
     """
 
     #: The three reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Authentication data length, the sequence number's 8 octets included.
-    len: 'int'
+    len: int
     #: Key ID.
-    key_id: 'int'
+    key_id: int
 
     if TYPE_CHECKING:
         #: Sequence number, the 8 octets after the packet (:rfc:`7474#section-2`), which
         #: hold the boot count and then the packet counter. Present only where the
         #: authentication data length and the trailer hold them.
-        seq: 'int'
+        seq: int
 
         # pylint: disable-next=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-        def __init__(self, reserved: 'bytes', len: 'int', key_id: 'int') -> 'None': ...
+        def __init__(self, reserved: bytes, len: int, key_id: int) -> None: ...
 
 
 @info_final
@@ -96,32 +97,32 @@ class OSPFv2(Protocol):
     """
 
     #: Version number.
-    version: 'int'
+    version: int
     #: Type.
-    type: 'Packet'
+    type: Packet
     #: Packet length (header included).
-    len: 'int'
+    len: int
     #: Router ID.
-    router_id: 'IPv4Address'
+    router_id: IPv4Address
     #: Area ID.
-    area_id: 'IPv4Address'
+    area_id: IPv4Address
     #: Checksum.
-    chksum: 'bytes'
+    chksum: bytes
     #: Authentication type.
-    autype: 'Authentication'
+    autype: Authentication
 
     if TYPE_CHECKING:
         #: Instance ID (:rfc:`6549#section-2`), absent where :ref:`mimic-mode-ospfv2`
         #: reads its octet as the high octet of a 16-bit :attr:`autype`.
-        instance_id: 'InstanceID'
+        instance_id: InstanceID
         #: Authentication.
-        auth: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication'
+        auth: bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication
         #: Octets captured past the Packet Length, present only when there are
         #: any.
-        trailer: 'bytes'
+        trailer: bytes
         #: Outcome of verifying :attr:`chksum`, present only for version 2 when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, version: 'int', type: 'Packet', len: 'int', router_id: 'IPv4Address',
-                     area_id: 'IPv4Address', chksum: 'bytes', autype: 'Authentication') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,line-too-long,multiple-statements,redefined-builtin
+        def __init__(self, version: int, type: Packet, len: int, router_id: IPv4Address,
+                     area_id: IPv4Address, chksum: bytes, autype: Authentication) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,line-too-long,multiple-statements,redefined-builtin

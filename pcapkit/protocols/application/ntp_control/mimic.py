@@ -9,6 +9,8 @@ and the engine facts their records read.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.ntp.control_opcode import ControlOpcode as Enum_ControlOpcode
 from pcapkit.protocols.application.ntp.const import NTP_CONTROL_HEADER_LENGTH
 from pcapkit.utilities.config import MimicEngine
@@ -40,14 +42,14 @@ NTP_WIRESHARK_AUTH_OPCODES = frozenset({
 })
 
 
-def _wireshark_authenticated(count: 'int', response: 'bool', opcode: 'int') -> 'bool':
+def _wireshark_authenticated(count: int, response: bool, opcode: int) -> bool:
     """Whether ``dissect_ntp_ctrl`` reads an authenticator after a control message's
     data: in a request, or in a response of data to an Opcode of
     :data:`NTP_WIRESHARK_AUTH_OPCODES`."""
     return not response or bool(count and opcode in NTP_WIRESHARK_AUTH_OPCODES)
 
 
-def _wireshark_padding(count: 'int', response: 'bool', opcode: 'int') -> 'int':  # pylint: disable=unused-argument
+def _wireshark_padding(count: int, response: bool, opcode: int) -> int:  # pylint: disable=unused-argument
     """The octets of padding ``dissect_ntp_ctrl`` reads before an authenticator, to an
     eight-octet boundary from the message's first octet."""
     return -(NTP_CONTROL_HEADER_LENGTH + count) % NTP_WIRESHARK_CONTROL_ALIGN

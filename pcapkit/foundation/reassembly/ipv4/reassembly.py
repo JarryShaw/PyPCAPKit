@@ -10,6 +10,8 @@ only, which reconstructs fragmented IPv4 packets back to
 origin. Please refer to :doc:`ip` for more information.
 
 """
+from __future__ import annotations
+
 from pcapkit.foundation.reassembly.ip.reassembly import IP
 from pcapkit.protocols.internet.ipv4.protocol import IPv4 as IPv4_Protocol
 

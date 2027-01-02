@@ -38,6 +38,8 @@ written.
    :data:`pcapkit.protocols.application.ssl.const.DTLS13_VERSION` (:issue:`2896`).
 
 """
+from __future__ import annotations
+
 import collections
 import functools
 import types
@@ -569,7 +571,7 @@ if TYPE_CHECKING:
 __all__ = ['SSL', 'TLSContext']
 
 
-def _negotiated_versions(message: 'Any') -> 'tuple[int, ...]':
+def _negotiated_versions(message: Any) -> tuple[int, ...]:
     """The versions a ``supported_versions`` extension on ``message`` lists.
 
     Args:
@@ -591,7 +593,7 @@ def _negotiated_versions(message: 'Any') -> 'tuple[int, ...]':
     return _listed_versions(getattr(message, 'extensions', None) or ())
 
 
-def _listed_versions(extensions: 'Iterable[Data_Extension]') -> 'tuple[int, ...]':
+def _listed_versions(extensions: Iterable[Data_Extension]) -> tuple[int, ...]:
     """The versions the ``supported_versions`` extension among ``extensions`` lists.
 
     Args:
@@ -613,7 +615,7 @@ def _listed_versions(extensions: 'Iterable[Data_Extension]') -> 'tuple[int, ...]
     return ()
 
 
-def _offers_only(message: 'Any', version: 'Optional[int]') -> 'bool':
+def _offers_only(message: Any, version: Optional[int]) -> bool:
     """Whether the ``supported_versions`` extension on ``message`` lists ``version`` and no other.
 
     Args:
@@ -628,7 +630,7 @@ def _offers_only(message: 'Any', version: 'Optional[int]') -> 'bool':
     return {item for item in _negotiated_versions(message) if item not in _GREASE_VERSIONS} == {version}
 
 
-def _read_whole(schema: 'Schema', size: 'int') -> 'bool':
+def _read_whole(schema: Schema, size: int) -> bool:
     """Whether ``schema`` was read from exactly ``size`` octets, and each structure in it from
     exactly its own span.
 
@@ -657,7 +659,7 @@ def _read_whole(schema: 'Schema', size: 'int') -> 'bool':
     return True
 
 
-def _items_length(proto: 'SSL', items: 'Iterable[Schema]') -> 'int':
+def _items_length(proto: SSL, items: Iterable[Schema]) -> int:
     """Octets ``items`` make, each checked by :meth:`SSL._make_ext_values` first.
 
     Args:
@@ -678,8 +680,8 @@ def _items_length(proto: 'SSL', items: 'Iterable[Schema]') -> 'int':
     return total
 
 
-def _make_opaque(schema: 'Type[Schema_Opaque8] | Type[Schema_Opaque16] | Type[Schema_Opaque24]',
-                 octets: 'bytes') -> 'Any':
+def _make_opaque(schema: Type[Schema_Opaque8] | Type[Schema_Opaque16] | Type[Schema_Opaque24],
+                 octets: bytes) -> Any:
     """An ``opaque`` vector item of ``octets``.
 
     Args:
@@ -695,7 +697,7 @@ def _make_opaque(schema: 'Type[Schema_Opaque8] | Type[Schema_Opaque16] | Type[Sc
     return schema(length=len(octets), data=octets)
 
 
-def _read_responder_ids(octets: 'bytes') -> 'tuple[bytes, ...] | bytes':
+def _read_responder_ids(octets: bytes) -> tuple[bytes, ...] | bytes:
     """The ``ResponderID`` values of a ``responder_id_list`` read as its octets (:rfc:`6066#section-8`).
 
     Args:
@@ -718,7 +720,7 @@ def _read_responder_ids(octets: 'bytes') -> 'tuple[bytes, ...] | bytes':
     return tuple(ids)
 
 
-def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_WiresharkOCSPStatusRequest | Schema_ScapyOCSPStatusRequest | Schema_CertificateStatusRequestItemV2') -> 'Data_OCSPStatusRequest':  # pylint: disable=line-too-long
+def _read_ocsp_status_request(request: Schema_OCSPStatusRequest | Schema_WiresharkOCSPStatusRequest | Schema_ScapyOCSPStatusRequest | Schema_CertificateStatusRequestItemV2) -> Data_OCSPStatusRequest:  # pylint: disable=line-too-long
     """Read one ``OCSPStatusRequest`` (:rfc:`6066#section-8`).
 
     A ``responder_id_list`` read as its octets, as Wireshark and Scapy read it,
@@ -748,7 +750,7 @@ def _read_ocsp_status_request(request: 'Schema_OCSPStatusRequest | Schema_Wiresh
     return data
 
 
-def _responder_octets(request: 'Data_OCSPStatusRequest') -> 'bool':
+def _responder_octets(request: Data_OCSPStatusRequest) -> bool:
     """Whether ``request``'s ``responder_id_list`` is octets that only Wireshark's and Scapy's structures hold.
 
     Empty octets are the empty list, which every structure holds, as
@@ -765,7 +767,7 @@ def _responder_octets(request: 'Data_OCSPStatusRequest') -> 'bool':
     return isinstance(responders, bytes) and bool(responders)
 
 
-def _make_ocsp_status_request(proto: 'SSL', request: 'Data_OCSPStatusRequest', *, octets: 'bool') -> 'dict[str, Any]':
+def _make_ocsp_status_request(proto: SSL, request: Data_OCSPStatusRequest, *, octets: bool) -> dict[str, Any]:
     """Make the fields of one ``OCSPStatusRequest`` -- the inverse of :func:`_read_ocsp_status_request`.
 
     Args:
@@ -796,7 +798,7 @@ def _make_ocsp_status_request(proto: 'SSL', request: 'Data_OCSPStatusRequest', *
             'request_extensions_length': len(extensions), 'request_extensions': extensions}
 
 
-def _read_key_share_entry(entry: 'Schema_KeyShareEntry') -> 'Data_KeyShareEntry':
+def _read_key_share_entry(entry: Schema_KeyShareEntry) -> Data_KeyShareEntry:
     """Read one ``KeyShareEntry`` (:rfc:`9846#section-4.3.8`).
 
     Args:
@@ -809,13 +811,13 @@ def _read_key_share_entry(entry: 'Schema_KeyShareEntry') -> 'Data_KeyShareEntry'
     return Data_KeyShareEntry(group=entry.group, key_exchange=entry.key_exchange)
 
 
-def _make_key_share_entry(entry: 'Data_KeyShareEntry') -> 'Schema_KeyShareEntry':
+def _make_key_share_entry(entry: Data_KeyShareEntry) -> Schema_KeyShareEntry:
     """Make one ``KeyShareEntry`` -- the inverse of :func:`_read_key_share_entry`."""
     return Schema_KeyShareEntry(group=entry.group, length=len(entry.key_exchange), key_exchange=entry.key_exchange)
 
 
-def _make_trusted_authority(proto: 'SSL', ext_type: 'Enum_ExtensionType',
-                            authority: 'Data_TrustedAuthority') -> 'Schema_TrustedAuthority':
+def _make_trusted_authority(proto: SSL, ext_type: Enum_ExtensionType,
+                            authority: Data_TrustedAuthority) -> Schema_TrustedAuthority:
     """Make one ``TrustedAuthority`` (:rfc:`6066#section-6`).
 
     Args:
@@ -855,8 +857,8 @@ def _make_trusted_authority(proto: 'SSL', ext_type: 'Enum_ExtensionType',
     return Schema_TrustedAuthority(identifier_type=kind)
 
 
-def _make_codes(proto: 'SSL', values: 'Iterable[Any]', namespace: 'Type[_ET]', *, size: 'int',
-                name: 'str') -> 'list[int]':
+def _make_codes(proto: SSL, values: Iterable[Any], namespace: Type[_ET], *, size: int,
+                name: str) -> list[int]:
     """Resolve ``values``, members of ``namespace`` or :class:`int` codes, as
     ``size``-octet codes, each by :meth:`~pcapkit.protocols.protocol.Protocol._make_index`.
 
@@ -879,7 +881,7 @@ def _make_codes(proto: 'SSL', values: 'Iterable[Any]', namespace: 'Type[_ET]', *
             for value in values]
 
 
-def _read_empty(schema: 'Any') -> 'Data_Empty | bytes':
+def _read_empty(schema: Any) -> Data_Empty | bytes:
     """Read an ``extension_data`` that has to be empty where its structure is defined.
 
     Args:
@@ -897,7 +899,7 @@ def _read_empty(schema: 'Any') -> 'Data_Empty | bytes':
     return Data_Empty()
 
 
-def _layout(proto: 'SSL', schema: 'Type[Schema_Extension]', msg_type: 'Enum_HandshakeType') -> 'Optional[Type[Schema]]':
+def _layout(proto: SSL, schema: Type[Schema_Extension], msg_type: Enum_HandshakeType) -> Optional[Type[Schema]]:
     """The structure ``schema`` reads in ``msg_type``, which a constructor builds from keyword arguments.
 
     Args:
@@ -912,7 +914,7 @@ def _layout(proto: 'SSL', schema: 'Type[Schema_Extension]', msg_type: 'Enum_Hand
     return schema.__structure__.layout(msg_type, dtls=proto._dtls)  # pylint: disable=protected-access
 
 
-def _takes_structure(proto: 'SSL', schema: 'Type[Schema]', msg_type: 'Enum_HandshakeType') -> 'bool':
+def _takes_structure(proto: SSL, schema: Type[Schema], msg_type: Enum_HandshakeType) -> bool:
     """Whether a ``status_request`` that only an engine's structure holds builds as
     ``schema`` in ``msg_type``: one of ``ocsp_multi``, as Wireshark's holds, one
     with a ``responder_id_list`` of octets, as Wireshark's and Scapy's hold, or one
@@ -936,7 +938,7 @@ def _takes_structure(proto: 'SSL', schema: 'Type[Schema]', msg_type: 'Enum_Hands
     return constructing.get() == 'data' or _layout(proto, Schema_StatusRequestExtension, msg_type) is schema
 
 
-def _make_empty(proto: 'SSL', ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ExtensionData]') -> 'Schema_Empty':
+def _make_empty(proto: SSL, ext_type: Enum_ExtensionType, data: Optional[Data_ExtensionData]) -> Schema_Empty:
     """Make an ``extension_data`` that has to be empty -- the inverse of :func:`_read_empty`.
 
     Args:
@@ -958,7 +960,7 @@ def _make_empty(proto: 'SSL', ext_type: 'Enum_ExtensionType', data: 'Optional[Da
     return Schema_Empty()
 
 
-def _defined_empty(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', *, dtls: 'bool') -> 'bool':
+def _defined_empty(ext_type: Enum_ExtensionType, msg_type: Enum_HandshakeType, *, dtls: bool) -> bool:
     """Whether the RFC of ``ext_type`` defines its ``extension_data`` empty in ``msg_type``.
 
     Args:
@@ -978,7 +980,7 @@ def _defined_empty(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType
     return structures.rfc.get(int(msg_type)) is Schema_Empty
 
 
-def _read_hpke_cipher_suite(suite: 'Schema_HpkeSymmetricCipherSuite') -> 'Data_HpkeSymmetricCipherSuite':
+def _read_hpke_cipher_suite(suite: Schema_HpkeSymmetricCipherSuite) -> Data_HpkeSymmetricCipherSuite:
     """Read one ``HpkeSymmetricCipherSuite`` (:rfc:`9849#section-4`).
 
     Args:
@@ -991,7 +993,7 @@ def _read_hpke_cipher_suite(suite: 'Schema_HpkeSymmetricCipherSuite') -> 'Data_H
     return Data_HpkeSymmetricCipherSuite(kdf_id=suite.kdf_id, aead_id=suite.aead_id)
 
 
-def _make_hpke_cipher_suite(proto: 'SSL', suite: 'Data_HpkeSymmetricCipherSuite') -> 'Schema_HpkeSymmetricCipherSuite':  # pylint: disable=line-too-long
+def _make_hpke_cipher_suite(proto: SSL, suite: Data_HpkeSymmetricCipherSuite) -> Schema_HpkeSymmetricCipherSuite:  # pylint: disable=line-too-long
     """Make one ``HpkeSymmetricCipherSuite`` -- the inverse of :func:`_read_hpke_cipher_suite`.
 
     Each identifier is a member of its enumeration or an :class:`int` code.
@@ -1009,7 +1011,7 @@ def _make_hpke_cipher_suite(proto: 'SSL', suite: 'Data_HpkeSymmetricCipherSuite'
     )
 
 
-def _read_ech_config(config: 'Schema_ECHConfig') -> 'Data_ECHConfig':
+def _read_ech_config(config: Schema_ECHConfig) -> Data_ECHConfig:
     """Read one ``ECHConfig`` (:rfc:`9849#section-4`).
 
     Structure of ``ECHConfig``:
@@ -1076,7 +1078,7 @@ def _read_ech_config(config: 'Schema_ECHConfig') -> 'Data_ECHConfig':
     ))
 
 
-def _make_ech_config(proto: 'SSL', config: 'Data_ECHConfig') -> 'Schema_ECHConfig':
+def _make_ech_config(proto: SSL, config: Data_ECHConfig) -> Schema_ECHConfig:
     """Make one ``ECHConfig`` -- the inverse of :func:`_read_ech_config`.
 
     ``contents`` given as octets is written as it is, whatever the version. The
@@ -1107,7 +1109,7 @@ def _make_ech_config(proto: 'SSL', config: 'Data_ECHConfig') -> 'Schema_ECHConfi
     return Schema_ECHConfig(version=config.version, length=_items_length(proto, (body,)), contents=body)
 
 
-def _tlmsp_flag(proto: 'SSL', ext_type: 'Enum_ExtensionType', value: 'int', name: 'str') -> 'bool':
+def _tlmsp_flag(proto: SSL, ext_type: Enum_ExtensionType, value: int, name: str) -> bool:
     """Whether a TLMSP ``enum { false(0), true(1), (255) }`` that a ``select`` reads,
     or a ``cipher_suite_options``, is its second value (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
 
@@ -1130,7 +1132,7 @@ def _tlmsp_flag(proto: 'SSL', ext_type: 'Enum_ExtensionType', value: 'int', name
     return value == _TLMSP_TRUE
 
 
-def _tlmsp_id(proto: 'SSL', ext_type: 'Enum_ExtensionType', value: 'bytes', name: 'str') -> 'bytes':
+def _tlmsp_id(proto: SSL, ext_type: Enum_ExtensionType, value: bytes, name: str) -> bytes:
     """Check a TLMSP ``HopID`` or ``HandshakeID`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
 
     Args:
@@ -1151,8 +1153,8 @@ def _tlmsp_id(proto: 'SSL', ext_type: 'Enum_ExtensionType', value: 'bytes', name
     return value
 
 
-def _read_tlmsp_address(proto: 'SSL', ext_type: 'Enum_ExtensionType',
-                        address: 'Schema_TLMSPAddress') -> 'Data_TLMSPAddress':
+def _read_tlmsp_address(proto: SSL, ext_type: Enum_ExtensionType,
+                        address: Schema_TLMSPAddress) -> Data_TLMSPAddress:
     """Read a TLMSP ``Address`` over TCP (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
 
     Args:
@@ -1174,8 +1176,8 @@ def _read_tlmsp_address(proto: 'SSL', ext_type: 'Enum_ExtensionType',
                              secondary=address.secondary if kind in _TLMSP_PORT_TYPES else None)
 
 
-def _make_tlmsp_address(proto: 'SSL', ext_type: 'Enum_ExtensionType',
-                        address: 'Data_TLMSPAddress') -> 'Schema_TLMSPAddress':
+def _make_tlmsp_address(proto: SSL, ext_type: Enum_ExtensionType,
+                        address: Data_TLMSPAddress) -> Schema_TLMSPAddress:
     """Make a TLMSP ``Address`` over TCP -- the inverse of :func:`_read_tlmsp_address`.
 
     Args:
@@ -1215,8 +1217,8 @@ def _make_tlmsp_address(proto: 'SSL', ext_type: 'Enum_ExtensionType',
     return Schema_TLMSPAddress(**fields)
 
 
-def _read_tlmsp_middlebox(proto: 'SSL', ext_type: 'Enum_ExtensionType',
-                          item: 'Schema_TLMSPMiddleboxInfo | Schema_TLMSPResumedMiddleboxInfo') -> 'Data_TLMSPMiddleboxInfo':  # pylint: disable=line-too-long
+def _read_tlmsp_middlebox(proto: SSL, ext_type: Enum_ExtensionType,
+                          item: Schema_TLMSPMiddleboxInfo | Schema_TLMSPResumedMiddleboxInfo) -> Data_TLMSPMiddleboxInfo:  # pylint: disable=line-too-long
     """Read a TLMSP ``MiddleboxInfo`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
 
     Args:
@@ -1249,8 +1251,8 @@ def _read_tlmsp_middlebox(proto: 'SSL', ext_type: 'Enum_ExtensionType',
                                    cipher_suite_options=item.cipher_suite_options, alt_cs=alt_cs)
 
 
-def _make_tlmsp_middlebox(proto: 'SSL', ext_type: 'Enum_ExtensionType', item: 'Data_TLMSPMiddleboxInfo', *,
-                          resumed: 'bool') -> 'Schema_TLMSPMiddleboxInfo | Schema_TLMSPResumedMiddleboxInfo':
+def _make_tlmsp_middlebox(proto: SSL, ext_type: Enum_ExtensionType, item: Data_TLMSPMiddleboxInfo, *,
+                          resumed: bool) -> Schema_TLMSPMiddleboxInfo | Schema_TLMSPResumedMiddleboxInfo:
     """Make a TLMSP ``MiddleboxInfo`` -- the inverse of :func:`_read_tlmsp_middlebox`.
 
     Args:
@@ -1295,8 +1297,8 @@ def _make_tlmsp_middlebox(proto: 'SSL', ext_type: 'Enum_ExtensionType', item: 'D
     return Schema_TLMSPMiddleboxInfo(**common)
 
 
-def _read_tlmsp_middlebox_list(proto: 'SSL', ext_type: 'Enum_ExtensionType', octets: 'bytes', *,
-                               resumed: 'bool') -> 'tuple[Data_TLMSPMiddleboxInfo, ...]':
+def _read_tlmsp_middlebox_list(proto: SSL, ext_type: Enum_ExtensionType, octets: bytes, *,
+                               resumed: bool) -> tuple[Data_TLMSPMiddleboxInfo, ...]:
     """Read the octets of a TLMSP ``MiddleboxList`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
 
     Args:
@@ -1328,8 +1330,8 @@ def _read_tlmsp_middlebox_list(proto: 'SSL', ext_type: 'Enum_ExtensionType', oct
     return tuple(_read_tlmsp_middlebox(proto, ext_type, item) for item in items)
 
 
-def _make_tlmsp(proto: 'SSL', ext_type: 'Enum_ExtensionType',
-                data: 'Data_TLMSPClient | Data_TLMSPServer') -> 'Schema_TLMSPClient | Schema_TLMSPServer':
+def _make_tlmsp(proto: SSL, ext_type: Enum_ExtensionType,
+                data: Data_TLMSPClient | Data_TLMSPServer) -> Schema_TLMSPClient | Schema_TLMSPServer:
     """Make a ``TLMSP`` (ETSI TS 103 523-2 V1.2.1 clause 4.3.5), a client's or a server's as ``data`` is.
 
     Args:
@@ -1395,7 +1397,7 @@ def _make_tlmsp(proto: 'SSL', ext_type: 'Enum_ExtensionType',
     return Schema_TLMSPClient(**fields)
 
 
-def _hello_type(random: 'bytes') -> 'Enum_HandshakeType':
+def _hello_type(random: bytes) -> Enum_HandshakeType:
     """The message a ``ServerHello`` with ``random`` is: a ``HelloRetryRequest``
     for :data:`~pcapkit.protocols.application.ssl.const._HRR_RANDOM`, a
     ``ServerHello`` otherwise."""
@@ -1404,7 +1406,7 @@ def _hello_type(random: 'bytes') -> 'Enum_HandshakeType':
     return cast('Enum_HandshakeType', Enum_HandshakeType.server_hello)
 
 
-def _tls_version(version: 'int', *, dtls: 'bool') -> 'int':
+def _tls_version(version: int, *, dtls: bool) -> int:
     """The TLS version whose structures a handshake message read under ``version`` keeps.
 
     Args:
@@ -1424,7 +1426,7 @@ def _tls_version(version: 'int', *, dtls: 'bool') -> 'int':
     return int(version)
 
 
-def _selected_version(hello: 'Data_ServerHello') -> 'int':
+def _selected_version(hello: Data_ServerHello) -> int:
     """The version a ``ServerHello`` selects: the one its ``supported_versions``
     selects (:rfc:`9846#section-4.3.1`), else its ``legacy_version``.
 
@@ -1447,7 +1449,7 @@ def _selected_version(hello: 'Data_ServerHello') -> 'int':
     return int(hello.version)
 
 
-def _tls_handshake_tiles(fragment: 'bytes') -> 'bool':
+def _tls_handshake_tiles(fragment: bytes) -> bool:
     """Whether ``fragment`` is tiled exactly by handshake-message headers.
 
     Once keys are derived a ``handshake`` record carries ciphertext, and its
@@ -1475,7 +1477,7 @@ def _tls_handshake_tiles(fragment: 'bytes') -> 'bool':
     return pos == total
 
 
-def _tlmsp_rules(data: 'Data_TLMSPClient | Data_TLMSPServer') -> 'Iterator[str]':
+def _tlmsp_rules(data: Data_TLMSPClient | Data_TLMSPServer) -> Iterator[str]:
     """The vector bounds and value rules a decoded ``TLMSP`` breaks (ETSI TS 103 523-2 V1.2.1 clause 4.3.5).
 
     Args:
@@ -1522,7 +1524,7 @@ def _tlmsp_rules(data: 'Data_TLMSPClient | Data_TLMSPServer') -> 'Iterator[str]'
     yield from dict.fromkeys(found)
 
 
-def _client_name(name: 'bytes') -> 'bool':
+def _client_name(name: bytes) -> bool:
     """Whether ``name`` is a ``dane_clientid``'s ``ClientName``: a domain name of at most 253 octets,
     without the trailing dot, whose labels are ASCII letters, digits, hyphens and underscores
     (draft-ietf-dance-client-auth-18 section 7).
@@ -1616,8 +1618,8 @@ _NONEMPTY = (
 )  # type: tuple[tuple[Type[Any], str, Site], ...]
 
 
-def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *, ends_hello: 'bool' = False,
-                     msg_type: 'Optional[Enum_HandshakeType]' = None) -> 'Iterator[tuple[Any, ...]]':
+def _extension_rules(ext_type: Enum_ExtensionType, data: Any, *, ends_hello: bool = False,
+                     msg_type: Optional[Enum_HandshakeType] = None) -> Iterator[tuple[Any, ...]]:
     """The vector bounds and value rules a decoded ``extension_data`` breaks.
 
     Each is a bound its RFC gives a vector, or a value rule, that the decoder
@@ -1868,7 +1870,7 @@ _PAIRED = {
 }  # type: dict[Type[Schema], str]
 
 
-def _leading_field(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, Optional[str]]]':
+def _leading_field(layout: Type[Schema]) -> Optional[tuple[str, int, Optional[str]]]:
     """The number field or fixed-length opaque an ``extension_data`` structure opens with,
     as ``ECHHelloRetryRequest``'s ``confirmation[8]`` (:rfc:`9849#section-5`, :issue:`3518`).
 
@@ -1897,7 +1899,7 @@ def _leading_field(layout: 'Type[Schema]') -> 'Optional[tuple[str, int, Optional
     return name, field.length, vector
 
 
-def _fixed_width(layout: 'Type[Schema]') -> 'Optional[int]':
+def _fixed_width(layout: Type[Schema]) -> Optional[int]:
     """The width of an ``extension_data`` structure made only of fixed-width fields, as a
     ``ServerHello``'s ``supported_versions`` (:rfc:`9846#section-4.3.1`, :issue:`3526`).
 
@@ -1918,7 +1920,7 @@ def _fixed_width(layout: 'Type[Schema]') -> 'Optional[int]':
     return width
 
 
-def _vectors(layout: 'Type[Schema]') -> 'tuple[tuple[str, int, int, bool], ...]':
+def _vectors(layout: Type[Schema]) -> tuple[tuple[str, int, int, bool], ...]:
     """The vectors an ``extension_data`` structure's fixed fields lead to, in turn.
 
     Args:
@@ -1954,7 +1956,7 @@ def _vectors(layout: 'Type[Schema]') -> 'tuple[tuple[str, int, int, bool], ...]'
     return tuple(found)
 
 
-def _ech_past(octets: 'bytes') -> 'bool':
+def _ech_past(octets: bytes) -> bool:
     """Whether Wireshark's ``ssl_dissect_hnd_hello_ext_ech`` reads an ``ECHClientHello``
     past ``octets``, as it reads a ``type`` and an ``outer`` one's ``enc`` and
     ``payload`` unbounded by the body (:file:`epan/dissectors/packet-tls-utils.c`).
@@ -1976,8 +1978,8 @@ def _ech_past(octets: 'bytes') -> 'bool':
     return end + 2 > len(octets) or end + 2 + int.from_bytes(octets[end:end + 2], 'big') > len(octets)
 
 
-def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'bytes', *,
-                 dtls: 'bool', after: 'bytes') -> 'Iterator[tuple[Any, ...]]':
+def _short_rules(ext_type: Enum_ExtensionType, msg_type: Enum_HandshakeType, data: bytes, *,
+                 dtls: bool, after: bytes) -> Iterator[tuple[Any, ...]]:
     """The rules an ``extension_data`` kept as its octets breaks by its length alone.
 
     Its structure is the one :data:`~pcapkit.utilities.config.MIMIC` reads it
@@ -2064,7 +2066,7 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
         pos = offset + width + length
 
 
-def _ech_cipher_suites_lengths(data: 'bytes') -> 'Iterator[int]':
+def _ech_cipher_suites_lengths(data: bytes) -> Iterator[int]:
     """The ``cipher_suites`` length of each version ``0xFE0D`` config in a raw ``ECHConfigList``.
 
     The list is walked as far as its framing holds (:rfc:`9849#section-4`), for
@@ -2090,8 +2092,8 @@ def _ech_cipher_suites_lengths(data: 'bytes') -> 'Iterator[int]':
             yield int.from_bytes(contents[key_end:key_end + 2], 'big')
 
 
-def _read_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'bytes', *,
-                    msg_type: 'Enum_HandshakeType') -> 'Data_ExtensionData | bytes':
+def _read_extension(proto: SSL, ext_type: Enum_ExtensionType, ext_data: bytes, *,
+                    msg_type: Enum_HandshakeType) -> Data_ExtensionData | bytes:
     """Read an ``extension_data`` by the schema and the parser registered for its type.
 
     Args:
@@ -2123,8 +2125,8 @@ def _read_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'byt
         return ext_data if share is None else share
 
 
-def _read_server_share(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'bytes', *,
-                       msg_type: 'Enum_HandshakeType') -> 'Optional[Data_KeyShareServerHello]':
+def _read_server_share(proto: SSL, ext_type: Enum_ExtensionType, ext_data: bytes, *,
+                       msg_type: Enum_HandshakeType) -> Optional[Data_KeyShareServerHello]:
     """A ``ServerHello``'s ``key_share`` holding octets after its ``KeyShareEntry``, read
     from the entry alone, as no ``KeyShareServerHello`` reads them (:rfc:`9846#section-4.3.8`,
     :issue:`3474`).
@@ -2154,8 +2156,8 @@ def _read_server_share(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: '
     return keep_declared(share, ext_data) if isinstance(share, Data_KeyShareServerHello) else None
 
 
-def _reread_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', kind: 'Type[Data_ExtensionData]',
-                      ext_data: 'bytes', *, msg_type: 'Enum_HandshakeType') -> 'Data_ExtensionData':
+def _reread_extension(proto: SSL, ext_type: Enum_ExtensionType, kind: Type[Data_ExtensionData],
+                      ext_data: bytes, *, msg_type: Enum_HandshakeType) -> Data_ExtensionData:
     """Read an ``extension_data`` as :func:`_read_extension` does, as the data model ``kind``.
 
     Args:
@@ -2180,8 +2182,8 @@ def _reread_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', kind: 'Type[
     return data
 
 
-def _reread_status_request(proto: 'SSL', ext_type: 'Enum_ExtensionType', code: 'int', request: 'bytes', *,
-                           msg_type: 'Enum_HandshakeType') -> 'Data_OCSPStatusRequest':
+def _reread_status_request(proto: SSL, ext_type: Enum_ExtensionType, code: int, request: bytes, *,
+                           msg_type: Enum_HandshakeType) -> Data_OCSPStatusRequest:
     """Read the octets of an ``OCSPStatusRequest`` as the ``status_request`` of ``code`` they close reads them.
 
     Args:
@@ -2234,7 +2236,7 @@ class TLSContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def cipher_suite(self) -> 'Optional[int]':
+    def cipher_suite(self) -> Optional[int]:
         """Cipher suite the connection negotiated, or :data:`None` before one is known."""
         return self.__cipher_suite__
 
@@ -2243,11 +2245,11 @@ class TLSContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["TLS"]]':
+    def protocol(cls) -> tuple[Literal["TLS"]]:
         """Index ID of the protocol this context applies to."""
         return ('TLS',)
 
-    def negotiate(self, cipher_suite: 'int') -> 'None':
+    def negotiate(self, cipher_suite: int) -> None:
         """Set :attr:`cipher_suite`, as a ``ServerHello`` selects it.
 
         Args:
@@ -2265,7 +2267,7 @@ class TLSContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, cipher_suite: 'Optional[int]' = None) -> 'None':
+    def __init__(self, cipher_suite: Optional[int] = None) -> None:
         self.__cipher_suite__ = None
         if cipher_suite is not None:
             self.negotiate(cipher_suite)
@@ -2734,7 +2736,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SSLv2"], Literal["TLS"], Literal["DTLS"]]':
+    def id(cls) -> tuple[Literal["SSLv2"], Literal["TLS"], Literal["DTLS"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -2746,8 +2748,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return ('SSLv2', 'TLS', 'DTLS')
 
     @classmethod
-    def register_extension(cls, code: 'Enum_ExtensionType',
-                           meth: 'str | tuple[ExtensionParser, ExtensionConstructor]') -> 'None':
+    def register_extension(cls, code: Enum_ExtensionType,
+                           meth: str | tuple[ExtensionParser, ExtensionConstructor]) -> None:
         """Register an extension parser.
 
         Args:
@@ -2781,8 +2783,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         cls.__extension__[code] = meth
 
     @classmethod
-    def register_handshake(cls, code: 'Enum_HandshakeType',
-                           meth: 'str | tuple[HandshakeParser, HandshakeConstructor]') -> 'None':
+    def register_handshake(cls, code: Enum_HandshakeType,
+                           meth: str | tuple[HandshakeParser, HandshakeConstructor]) -> None:
         """Register a handshake message parser.
 
         Args:
@@ -2812,8 +2814,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     # Utilities.
     ##########################################################################
 
-    def _read_ext_unknown(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_Extension', *,  # pylint: disable=unused-argument
-                          msg_type: 'Enum_HandshakeType') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_ext_unknown(self, ext_type: Enum_ExtensionType, schema: Schema_Extension, *,  # pylint: disable=unused-argument
+                          msg_type: Enum_HandshakeType) -> bytes:  # pylint: disable=unused-argument
         """Read an extension with no decoder registered: its raw octets.
 
         Args:
@@ -2827,8 +2829,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return bytes(schema)
 
-    def _read_ext_server_name(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ServerNameExtension', *,  # pylint: disable=unused-argument
-                              msg_type: 'Enum_HandshakeType') -> 'Data_ServerNameList | Data_Empty | bytes':  # pylint: disable=unused-argument
+    def _read_ext_server_name(self, ext_type: Enum_ExtensionType, schema: Schema_ServerNameExtension, *,  # pylint: disable=unused-argument
+                              msg_type: Enum_HandshakeType) -> Data_ServerNameList | Data_Empty | bytes:  # pylint: disable=unused-argument
         """Read a ``server_name`` extension.
 
         Structure of ``ServerNameList`` [:rfc:`6066#section-3`]:
@@ -2887,8 +2889,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             names.append(Data_ServerName(name_type=item.name_type, name=item.name))
         return Data_ServerNameList(server_name_list=tuple(names))
 
-    def _read_ext_max_fragment_length(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_MaxFragmentLengthExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                      msg_type: 'Enum_HandshakeType') -> 'Data_MaxFragmentLength | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_max_fragment_length(self, ext_type: Enum_ExtensionType, schema: Schema_MaxFragmentLengthExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                      msg_type: Enum_HandshakeType) -> Data_MaxFragmentLength | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``max_fragment_length`` extension.
 
         Structure of ``MaxFragmentLength`` [:rfc:`6066#section-4`]:
@@ -2914,8 +2916,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_MaxFragmentLength(max_fragment_length=body.max_fragment_length)
 
-    def _read_ext_client_certificate_url(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ClientCertificateURLExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                         msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_client_certificate_url(self, ext_type: Enum_ExtensionType, schema: Schema_ClientCertificateURLExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                         msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``client_certificate_url`` extension, whose ``extension_data``
         is empty [:rfc:`6066#section-5`].
 
@@ -2931,8 +2933,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_trusted_ca_keys(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TrustedCAKeysExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                  msg_type: 'Enum_HandshakeType') -> 'Data_TrustedAuthorities | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_trusted_ca_keys(self, ext_type: Enum_ExtensionType, schema: Schema_TrustedCAKeysExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                  msg_type: Enum_HandshakeType) -> Data_TrustedAuthorities | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``trusted_ca_keys`` extension.
 
         Structure of ``TrustedAuthorities`` [:rfc:`6066#section-6`]:
@@ -2999,8 +3001,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             authorities.append(Data_TrustedAuthority(identifier_type=kind, identifier=identifier))
         return Data_TrustedAuthorities(trusted_authorities_list=tuple(authorities))
 
-    def _read_ext_truncated_hmac(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TruncatedHMACExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_truncated_hmac(self, ext_type: Enum_ExtensionType, schema: Schema_TruncatedHMACExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``truncated_hmac`` extension, whose ``extension_data``
         is empty [:rfc:`6066#section-7`].
 
@@ -3016,8 +3018,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_status_request(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_StatusRequestExtension', *,  # pylint: disable=unused-argument
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_status_request(self, ext_type: Enum_ExtensionType, schema: Schema_StatusRequestExtension, *,  # pylint: disable=unused-argument
+                                 msg_type: Enum_HandshakeType) -> Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``status_request`` extension.
 
         Structure of ``CertificateStatusRequest`` [:rfc:`6066#section-8`]:
@@ -3115,8 +3117,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_CertificateStatus(status_type=status_type, response=body.response)
         return Data_CertificateStatusRequest(status_type=status_type, request=_read_ocsp_status_request(body.request))
 
-    def _read_ext_user_mapping(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_UserMappingExtension', *,  # pylint: disable=unused-argument,line-too-long
-                               msg_type: 'Enum_HandshakeType') -> 'Data_UserMappingTypeList | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_user_mapping(self, ext_type: Enum_ExtensionType, schema: Schema_UserMappingExtension, *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: Enum_HandshakeType) -> Data_UserMappingTypeList | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``user_mapping`` extension.
 
         Structure of ``UserMappingTypeList`` [:rfc:`4681#section-2`]:
@@ -3144,8 +3146,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_UserMappingTypeList(user_mapping_types=tuple(body.user_mapping_types))
 
-    def _read_ext_client_authz(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ClientAuthzExtension', *,  # pylint: disable=unused-argument,line-too-long
-                               msg_type: 'Enum_HandshakeType') -> 'Data_AuthzDataFormats | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_client_authz(self, ext_type: Enum_ExtensionType, schema: Schema_ClientAuthzExtension, *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: Enum_HandshakeType) -> Data_AuthzDataFormats | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``client_authz`` extension.
 
         Structure of ``AuthzDataFormats`` [:rfc:`5878#section-2.3`]:
@@ -3177,8 +3179,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_AuthzDataFormats(authz_format_list=tuple(body.authz_format_list))
 
-    def _read_ext_server_authz(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ServerAuthzExtension', *,  # pylint: disable=unused-argument,line-too-long
-                               msg_type: 'Enum_HandshakeType') -> 'Data_AuthzDataFormats | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_server_authz(self, ext_type: Enum_ExtensionType, schema: Schema_ServerAuthzExtension, *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: Enum_HandshakeType) -> Data_AuthzDataFormats | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``server_authz`` extension.
 
         Structure of ``AuthzDataFormats`` [:rfc:`5878#section-2.3`]:
@@ -3210,8 +3212,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_AuthzDataFormats(authz_format_list=tuple(body.authz_format_list))
 
-    def _read_ext_cert_type(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CertTypeExtension', *,  # pylint: disable=unused-argument,line-too-long
-                            msg_type: 'Enum_HandshakeType') -> 'Data_CertificateTypeList | Data_ScapyCertificateTypeList | Data_CertificateTypeSelection | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_cert_type(self, ext_type: Enum_ExtensionType, schema: Schema_CertTypeExtension, *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: Enum_HandshakeType) -> Data_CertificateTypeList | Data_ScapyCertificateTypeList | Data_CertificateTypeSelection | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``cert_type`` extension.
 
         Structure of ``CertificateTypeExtension`` [:rfc:`6091#section-3.1`]:
@@ -3254,8 +3256,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_ScapyCertificateTypeList(certificate_types=tuple(body.certificate_types))
         return Data_Empty()
 
-    def _read_ext_supported_groups(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SupportedGroupsExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                   msg_type: 'Enum_HandshakeType') -> 'Data_NamedGroupList | bytes':  # pylint: disable=unused-argument
+    def _read_ext_supported_groups(self, ext_type: Enum_ExtensionType, schema: Schema_SupportedGroupsExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                   msg_type: Enum_HandshakeType) -> Data_NamedGroupList | bytes:  # pylint: disable=unused-argument
         """Read a ``supported_groups`` extension.
 
         Structure of ``NamedGroupList`` [:rfc:`9846#section-4.3.7`]:
@@ -3281,8 +3283,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_NamedGroupList(named_group_list=tuple(body.named_group_list))
 
-    def _read_ext_ec_point_formats(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ECPointFormatsExtension', *,  # pylint: disable=unused-argument
-                                   msg_type: 'Enum_HandshakeType') -> 'Data_ECPointFormatList | bytes':  # pylint: disable=unused-argument
+    def _read_ext_ec_point_formats(self, ext_type: Enum_ExtensionType, schema: Schema_ECPointFormatsExtension, *,  # pylint: disable=unused-argument
+                                   msg_type: Enum_HandshakeType) -> Data_ECPointFormatList | bytes:  # pylint: disable=unused-argument
         """Read an ``ec_point_formats`` extension.
 
         Structure of ``ECPointFormatList`` [:rfc:`8422#section-5.1.2`]:
@@ -3314,8 +3316,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_ECPointFormatList(ec_point_format_list=tuple(
             Enum_ECPointFormat.get(code) for code in body.ec_point_format_list))
 
-    def _read_ext_srp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SRPExtension', *,  # pylint: disable=unused-argument,line-too-long
-                      msg_type: 'Enum_HandshakeType') -> 'Data_SRPIdentity | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_srp(self, ext_type: Enum_ExtensionType, schema: Schema_SRPExtension, *,  # pylint: disable=unused-argument,line-too-long
+                      msg_type: Enum_HandshakeType) -> Data_SRPIdentity | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``srp`` extension.
 
         Structure of ``srp_I`` [:rfc:`5054#section-2.8.1`]:
@@ -3339,8 +3341,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_SRPIdentity(identity=body.identity)
 
-    def _read_ext_signature_algorithms(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SignatureAlgorithmsExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                       msg_type: 'Enum_HandshakeType') -> 'Data_SignatureSchemeList | bytes':  # pylint: disable=unused-argument
+    def _read_ext_signature_algorithms(self, ext_type: Enum_ExtensionType, schema: Schema_SignatureAlgorithmsExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: Enum_HandshakeType) -> Data_SignatureSchemeList | bytes:  # pylint: disable=unused-argument
         """Read a ``signature_algorithms`` extension.
 
         Structure of ``SignatureSchemeList`` [:rfc:`9846#section-4.3.3`]:
@@ -3366,8 +3368,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_SignatureSchemeList(supported_signature_algorithms=tuple(body.supported_signature_algorithms))
 
-    def _read_ext_use_srtp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_UseSRTPExtension', *,  # pylint: disable=unused-argument,line-too-long
-                           msg_type: 'Enum_HandshakeType') -> 'Data_UseSRTPData | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_use_srtp(self, ext_type: Enum_ExtensionType, schema: Schema_UseSRTPExtension, *,  # pylint: disable=unused-argument,line-too-long
+                           msg_type: Enum_HandshakeType) -> Data_UseSRTPData | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``use_srtp`` extension.
 
         Structure of ``UseSRTPData`` [:rfc:`5764#section-4.1.1`]:
@@ -3405,8 +3407,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_UseSRTPData(protection_profiles=tuple(body.protection_profiles), srtp_mki=body.srtp_mki)
 
-    def _read_ext_heartbeat(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_HeartbeatExtension', *,  # pylint: disable=unused-argument,line-too-long
-                            msg_type: 'Enum_HandshakeType') -> 'Data_HeartbeatMode | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_heartbeat(self, ext_type: Enum_ExtensionType, schema: Schema_HeartbeatExtension, *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: Enum_HandshakeType) -> Data_HeartbeatMode | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``heartbeat`` extension.
 
         Structure of ``HeartbeatExtension`` [:rfc:`6520#section-2`]:
@@ -3438,8 +3440,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_HeartbeatMode(mode=body.mode)
 
-    def _read_ext_alpn(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ALPNExtension', *,  # pylint: disable=unused-argument
-                       msg_type: 'Enum_HandshakeType') -> 'Data_ProtocolNameList | bytes':  # pylint: disable=unused-argument
+    def _read_ext_alpn(self, ext_type: Enum_ExtensionType, schema: Schema_ALPNExtension, *,  # pylint: disable=unused-argument
+                       msg_type: Enum_HandshakeType) -> Data_ProtocolNameList | bytes:  # pylint: disable=unused-argument
         """Read an ``application_layer_protocol_negotiation`` extension.
 
         Structure of ``ProtocolNameList`` [:rfc:`7301#section-3.1`]:
@@ -3471,8 +3473,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_ProtocolNameList(protocol_name_list=tuple(item.data for item in body.protocol_name_list))
 
-    def _read_ext_status_request_v2(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_StatusRequestV2Extension', *,  # pylint: disable=unused-argument,line-too-long
-                                    msg_type: 'Enum_HandshakeType') -> 'Data_CertificateStatusRequestListV2 | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_status_request_v2(self, ext_type: Enum_ExtensionType, schema: Schema_StatusRequestV2Extension, *,  # pylint: disable=unused-argument,line-too-long
+                                    msg_type: Enum_HandshakeType) -> Data_CertificateStatusRequestListV2 | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``status_request_v2`` extension.
 
         Structure of ``CertificateStatusRequestListV2`` [:rfc:`6961#section-2.2`]:
@@ -3527,8 +3529,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                                              request_length=item.request_length, request=request))
         return Data_CertificateStatusRequestListV2(certificate_status_req_list=tuple(items))
 
-    def _read_ext_signed_certificate_timestamp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SignedCertificateTimestampExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                               msg_type: 'Enum_HandshakeType') -> 'Data_SignedCertificateTimestampList | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_signed_certificate_timestamp(self, ext_type: Enum_ExtensionType, schema: Schema_SignedCertificateTimestampExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                               msg_type: Enum_HandshakeType) -> Data_SignedCertificateTimestampList | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``signed_certificate_timestamp`` extension.
 
         Structure of ``SignedCertificateTimestampList`` [:rfc:`6962#section-3.3`]:
@@ -3563,8 +3565,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_SignedCertificateTimestampList(sct_list=tuple(item.data for item in body.sct_list))
 
-    def _read_ext_client_certificate_type(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ClientCertificateTypeExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                          msg_type: 'Enum_HandshakeType') -> 'Data_ClientCertificateTypeList | Data_ClientCertificateTypeSelection | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_client_certificate_type(self, ext_type: Enum_ExtensionType, schema: Schema_ClientCertificateTypeExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                          msg_type: Enum_HandshakeType) -> Data_ClientCertificateTypeList | Data_ClientCertificateTypeSelection | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``client_certificate_type`` extension.
 
         Structure of ``ClientCertTypeExtension`` [:rfc:`7250#section-3`]:
@@ -3600,8 +3602,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_ClientCertificateTypeList(client_certificate_types=tuple(body.client_certificate_types))
         return Data_Empty()
 
-    def _read_ext_server_certificate_type(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ServerCertificateTypeExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                          msg_type: 'Enum_HandshakeType') -> 'Data_ServerCertificateTypeList | Data_ServerCertificateTypeSelection | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_server_certificate_type(self, ext_type: Enum_ExtensionType, schema: Schema_ServerCertificateTypeExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                          msg_type: Enum_HandshakeType) -> Data_ServerCertificateTypeList | Data_ServerCertificateTypeSelection | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``server_certificate_type`` extension.
 
         Structure of ``ServerCertTypeExtension`` [:rfc:`7250#section-3`]:
@@ -3637,8 +3639,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_ServerCertificateTypeList(server_certificate_types=tuple(body.server_certificate_types))
         return Data_Empty()
 
-    def _read_ext_padding(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PaddingExtension', *,  # pylint: disable=unused-argument
-                          msg_type: 'Enum_HandshakeType') -> 'Data_Padding | bytes':  # pylint: disable=unused-argument
+    def _read_ext_padding(self, ext_type: Enum_ExtensionType, schema: Schema_PaddingExtension, *,  # pylint: disable=unused-argument
+                          msg_type: Enum_HandshakeType) -> Data_Padding | bytes:  # pylint: disable=unused-argument
         """Read a ``padding`` extension.
 
         Its ``extension_data`` is any number of zero octets [:rfc:`7685#section-3`],
@@ -3659,8 +3661,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_Padding(padding=body.padding)
 
-    def _read_ext_encrypt_then_mac(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_EncryptThenMACExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                   msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_encrypt_then_mac(self, ext_type: Enum_ExtensionType, schema: Schema_EncryptThenMACExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                   msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``encrypt_then_mac`` extension, whose ``extension_data``
         is empty [:rfc:`7366#section-2`].
 
@@ -3676,8 +3678,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_extended_main_secret(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ExtendedMainSecretExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                       msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
+    def _read_ext_extended_main_secret(self, ext_type: Enum_ExtensionType, schema: Schema_ExtendedMainSecretExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument
         """Read an ``extended_main_secret`` extension, whose ``extension_data``
         is empty [:rfc:`7627#section-5.1`].
 
@@ -3693,8 +3695,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_token_binding(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TokenBindingExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                msg_type: 'Enum_HandshakeType') -> 'Data_TokenBindingParameters | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_token_binding(self, ext_type: Enum_ExtensionType, schema: Schema_TokenBindingExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: Enum_HandshakeType) -> Data_TokenBindingParameters | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``token_binding`` extension.
 
         Structure of ``TokenBindingParameters`` [:rfc:`8472#section-2`]:
@@ -3734,8 +3736,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_TokenBindingParameters(major=body.major, minor=body.minor,
                                            key_parameters_list=tuple(body.key_parameters_list))
 
-    def _read_ext_cached_info(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CachedInfoExtension', *,  # pylint: disable=unused-argument,line-too-long
-                              msg_type: 'Enum_HandshakeType') -> 'Data_CachedInformationClient | Data_CachedInformationServer | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_cached_info(self, ext_type: Enum_ExtensionType, schema: Schema_CachedInfoExtension, *,  # pylint: disable=unused-argument,line-too-long
+                              msg_type: Enum_HandshakeType) -> Data_CachedInformationClient | Data_CachedInformationServer | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``cached_info`` extension.
 
         Structure of ``CachedInformation`` [:rfc:`7924#section-3`]:
@@ -3779,8 +3781,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_CachedInformationClient(cached_info=tuple(
             Data_CachedObject(type=item.type, hash_value=item.hash_value) for item in body.cached_info))
 
-    def _read_ext_tls_lts(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLSLTSExtension', *,  # pylint: disable=unused-argument,line-too-long
-                          msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
+    def _read_ext_tls_lts(self, ext_type: Enum_ExtensionType, schema: Schema_TLSLTSExtension, *,  # pylint: disable=unused-argument,line-too-long
+                          msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument
         """Read a ``tls_lts`` extension, whose ``extension_data``
         is empty [draft-gutmann-tls-lts-18 section 2].
 
@@ -3796,8 +3798,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_compress_certificate(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CompressCertificateExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                       msg_type: 'Enum_HandshakeType') -> 'Data_CertificateCompressionAlgorithms | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_compress_certificate(self, ext_type: Enum_ExtensionType, schema: Schema_CompressCertificateExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: Enum_HandshakeType) -> Data_CertificateCompressionAlgorithms | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``compress_certificate`` extension.
 
         Structure of ``CertificateCompressionAlgorithms`` [:rfc:`8879#section-3`]:
@@ -3835,8 +3837,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_CertificateCompressionAlgorithms(algorithms=tuple(
             Enum_CertificateCompressionAlgorithm.get(code) for code in body.algorithms))
 
-    def _read_ext_record_size_limit(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_RecordSizeLimitExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                    msg_type: 'Enum_HandshakeType') -> 'Data_RecordSizeLimit | bytes':  # pylint: disable=unused-argument
+    def _read_ext_record_size_limit(self, ext_type: Enum_ExtensionType, schema: Schema_RecordSizeLimitExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                    msg_type: Enum_HandshakeType) -> Data_RecordSizeLimit | bytes:  # pylint: disable=unused-argument
         """Read a ``record_size_limit`` extension.
 
         Structure of ``RecordSizeLimit`` [:rfc:`8449#section-4`]:
@@ -3865,8 +3867,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_RecordSizeLimit(record_size_limit=body.record_size_limit)
 
-    def _read_ext_pwd_protect(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PwdProtectExtension', *,  # pylint: disable=unused-argument,line-too-long
-                              msg_type: 'Enum_HandshakeType') -> 'Data_PwdName | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_pwd_protect(self, ext_type: Enum_ExtensionType, schema: Schema_PwdProtectExtension, *,  # pylint: disable=unused-argument,line-too-long
+                              msg_type: Enum_HandshakeType) -> Data_PwdName | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``pwd_protect`` extension.
 
         Structure of ``pwd_name`` [:rfc:`8492#section-4.4.3`]:
@@ -3892,8 +3894,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_PwdName(pwd_name=body.pwd_name)
 
-    def _read_ext_pwd_clear(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PwdClearExtension', *,  # pylint: disable=unused-argument,line-too-long
-                            msg_type: 'Enum_HandshakeType') -> 'Data_PwdName | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_pwd_clear(self, ext_type: Enum_ExtensionType, schema: Schema_PwdClearExtension, *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: Enum_HandshakeType) -> Data_PwdName | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``pwd_clear`` extension.
 
         Structure of ``pwd_name`` [:rfc:`8492#section-4.4.3`]:
@@ -3919,8 +3921,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_PwdName(pwd_name=body.pwd_name)
 
-    def _read_ext_password_salt(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PasswordSaltExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                msg_type: 'Enum_HandshakeType') -> 'Data_PasswordSalt | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_password_salt(self, ext_type: Enum_ExtensionType, schema: Schema_PasswordSaltExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: Enum_HandshakeType) -> Data_PasswordSalt | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``password_salt`` extension.
 
         Structure of ``password_salt`` [:rfc:`8492#section-4.5.2.4`]:
@@ -3949,8 +3951,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_PasswordSalt(pwd_salt=body.pwd_salt)
 
-    def _read_ext_ticket_pinning(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TicketPinningExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_PinningTicketClient | Data_PinningTicketServer | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_ticket_pinning(self, ext_type: Enum_ExtensionType, schema: Schema_TicketPinningExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: Enum_HandshakeType) -> Data_PinningTicketClient | Data_PinningTicketServer | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``ticket_pinning`` extension.
 
         Structure of ``PinningTicketExtension`` [:rfc:`8672#section-3`]:
@@ -3992,8 +3994,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                             ticket=tuple(item.data for item in body.ticket), lifetime=body.lifetime)
         return Data_PinningTicketClient(ticket=tuple(item.data for item in body.ticket))
 
-    def _read_ext_tls_cert_with_extern_psk(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLSCertWithExternPSKExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                           msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_tls_cert_with_extern_psk(self, ext_type: Enum_ExtensionType, schema: Schema_TLSCertWithExternPSKExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                           msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``tls_cert_with_extern_psk`` extension, whose ``extension_data``
         is empty [:rfc:`9973#section-5`].
 
@@ -4009,8 +4011,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_delegated_credential(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_DelegatedCredentialExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                       msg_type: 'Enum_HandshakeType') -> 'Data_SignatureSchemeList | Data_DelegatedCredential | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_delegated_credential(self, ext_type: Enum_ExtensionType, schema: Schema_DelegatedCredentialExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: Enum_HandshakeType) -> Data_SignatureSchemeList | Data_DelegatedCredential | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``delegated_credential`` extension.
 
         Structure of ``DelegatedCredential`` [:rfc:`9345#section-4`]:
@@ -4053,8 +4055,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                asn1_subject_public_key_info=body.asn1_subject_public_key_info)
         return Data_DelegatedCredential(cred=cred, algorithm=body.algorithm, signature=body.signature)
 
-    def _read_ext_session_ticket(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SessionTicketExtension', *,  # pylint: disable=unused-argument
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_SessionTicket | bytes':  # pylint: disable=unused-argument
+    def _read_ext_session_ticket(self, ext_type: Enum_ExtensionType, schema: Schema_SessionTicketExtension, *,  # pylint: disable=unused-argument
+                                 msg_type: Enum_HandshakeType) -> Data_SessionTicket | bytes:  # pylint: disable=unused-argument
         """Read a ``session_ticket`` extension, whose ``extension_data`` is the
         ticket itself, with no length of its own [:rfc:`5077#section-3.2`].
 
@@ -4073,8 +4075,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_SessionTicket(ticket=body.ticket)
 
-    def _read_ext_tlmsp(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLMSPExtension', *,  # pylint: disable=unused-argument,line-too-long
-                        msg_type: 'Enum_HandshakeType') -> 'Data_TLMSPClient | Data_TLMSPServer | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_tlmsp(self, ext_type: Enum_ExtensionType, schema: Schema_TLMSPExtension, *,  # pylint: disable=unused-argument,line-too-long
+                        msg_type: Enum_HandshakeType) -> Data_TLMSPClient | Data_TLMSPServer | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``TLMSP`` extension.
 
         Structure of ``TLMSP`` [ETSI TS 103 523-2 V1.2.1 clause 4.3.5]:
@@ -4166,8 +4168,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_TLMSPClient(previous_entity_id=body.previous_entity_id, discovery_ack=body.discovery_ack,
                                 hs_id=body.hs_id, pre_discovery=body.pre_discovery, ml_d=ml_d, **common)
 
-    def _read_ext_tlmsp_proxying(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLMSPProxyingExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_TLMSPHandshakeID | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_tlmsp_proxying(self, ext_type: Enum_ExtensionType, schema: Schema_TLMSPProxyingExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: Enum_HandshakeType) -> Data_TLMSPHandshakeID | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``TLMSP_proxying`` extension.
 
         Structure of its ``extension_data`` [ETSI TS 103 523-2 V1.2.1 clause C.2.3.1]:
@@ -4193,8 +4195,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_TLMSPHandshakeID(hs_id=body.hs_id)
 
-    def _read_ext_tlmsp_delegate(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLMSPDelegateExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_TLMSPDelegateToken | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_tlmsp_delegate(self, ext_type: Enum_ExtensionType, schema: Schema_TLMSPDelegateExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: Enum_HandshakeType) -> Data_TLMSPDelegateToken | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``TLMSP_delegate`` extension.
 
         Structure of ``DelegateToken`` [ETSI TS 103 523-2 V1.2.1 clause C.2.3.1]:
@@ -4222,8 +4224,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_TLMSPDelegateToken(hs_id=body.hs_id, token_value=body.token_value)
 
-    def _read_ext_supported_ekt_ciphers(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SupportedEKTCiphersExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                        msg_type: 'Enum_HandshakeType') -> 'Data_SupportedEKTCiphers | Data_SelectedEKTCipher | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_supported_ekt_ciphers(self, ext_type: Enum_ExtensionType, schema: Schema_SupportedEKTCiphersExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                        msg_type: Enum_HandshakeType) -> Data_SupportedEKTCiphers | Data_SelectedEKTCipher | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``supported_ekt_ciphers`` extension.
 
         Structure of ``EKTCipher`` [:rfc:`8870#section-5.2.1`]:
@@ -4267,8 +4269,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_SelectedEKTCipher(selected_cipher=body.selected_cipher)
         return Data_SupportedEKTCiphers(supported_ciphers=tuple(body.supported_ciphers))
 
-    def _read_ext_pre_shared_key(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PreSharedKeyExtension', *,  # pylint: disable=unused-argument
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_OfferedPsks | Data_PreSharedKeyServerHello | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_pre_shared_key(self, ext_type: Enum_ExtensionType, schema: Schema_PreSharedKeyExtension, *,  # pylint: disable=unused-argument
+                                 msg_type: Enum_HandshakeType) -> Data_OfferedPsks | Data_PreSharedKeyServerHello | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``pre_shared_key`` extension.
 
         Structure of ``PreSharedKeyExtension`` [:rfc:`9846#section-4.3.11`]:
@@ -4318,8 +4320,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             binders=tuple(item.data for item in body.binders),
         )
 
-    def _read_ext_early_data(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_EarlyDataExtension', *,  # pylint: disable=unused-argument
-                             msg_type: 'Enum_HandshakeType') -> 'Data_EarlyDataNewSessionTicket | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_early_data(self, ext_type: Enum_ExtensionType, schema: Schema_EarlyDataExtension, *,  # pylint: disable=unused-argument
+                             msg_type: Enum_HandshakeType) -> Data_EarlyDataNewSessionTicket | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read an ``early_data`` extension.
 
         Structure of ``EarlyDataIndication`` [:rfc:`9846#section-4.3.10`]:
@@ -4352,8 +4354,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_EarlyDataNewSessionTicket(max_early_data_size=body.max_early_data_size)
         return _read_empty(schema)
 
-    def _read_ext_supported_versions(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SupportedVersionsExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                     msg_type: 'Enum_HandshakeType') -> 'Data_SupportedVersionsClientHello | Data_SupportedVersionsServerHello | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_supported_versions(self, ext_type: Enum_ExtensionType, schema: Schema_SupportedVersionsExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                     msg_type: Enum_HandshakeType) -> Data_SupportedVersionsClientHello | Data_SupportedVersionsServerHello | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``supported_versions`` extension.
 
         Structure of ``SupportedVersions`` [:rfc:`9846#section-4.3.1`]:
@@ -4390,8 +4392,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_SupportedVersionsClientHello(versions=tuple(body.versions))
 
-    def _read_ext_cookie(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CookieExtension', *,  # pylint: disable=unused-argument
-                         msg_type: 'Enum_HandshakeType') -> 'Data_Cookie | bytes':  # pylint: disable=unused-argument
+    def _read_ext_cookie(self, ext_type: Enum_ExtensionType, schema: Schema_CookieExtension, *,  # pylint: disable=unused-argument
+                         msg_type: Enum_HandshakeType) -> Data_Cookie | bytes:  # pylint: disable=unused-argument
         """Read a ``cookie`` extension.
 
         Structure of ``Cookie`` [:rfc:`9846#section-4.3.2`]:
@@ -4417,8 +4419,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_Cookie(cookie=body.cookie)
 
-    def _read_ext_psk_key_exchange_modes(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PskKeyExchangeModesExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                         msg_type: 'Enum_HandshakeType') -> 'Data_PskKeyExchangeModes | bytes':  # pylint: disable=unused-argument
+    def _read_ext_psk_key_exchange_modes(self, ext_type: Enum_ExtensionType, schema: Schema_PskKeyExchangeModesExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                         msg_type: Enum_HandshakeType) -> Data_PskKeyExchangeModes | bytes:  # pylint: disable=unused-argument
         """Read a ``psk_key_exchange_modes`` extension.
 
         Structure of ``PskKeyExchangeModes`` [:rfc:`9846#section-4.3.9`]:
@@ -4446,8 +4448,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_PskKeyExchangeModes(ke_modes=tuple(Enum_PskKeyExchangeMode.get(code) for code in body.ke_modes))
 
-    def _read_ext_certificate_authorities(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_CertificateAuthoritiesExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                          msg_type: 'Enum_HandshakeType') -> 'Data_CertificateAuthorities | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_certificate_authorities(self, ext_type: Enum_ExtensionType, schema: Schema_CertificateAuthoritiesExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                          msg_type: Enum_HandshakeType) -> Data_CertificateAuthorities | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``certificate_authorities`` extension.
 
         Structure of ``CertificateAuthoritiesExtension`` [:rfc:`9846#section-4.3.4`]:
@@ -4475,8 +4477,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_CertificateAuthorities(authorities=tuple(item.data for item in body.authorities))
 
-    def _read_ext_oid_filters(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_OIDFiltersExtension', *,  # pylint: disable=unused-argument,line-too-long
-                              msg_type: 'Enum_HandshakeType') -> 'Data_OIDFilterExtension | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_oid_filters(self, ext_type: Enum_ExtensionType, schema: Schema_OIDFiltersExtension, *,  # pylint: disable=unused-argument,line-too-long
+                              msg_type: Enum_HandshakeType) -> Data_OIDFilterExtension | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read an ``oid_filters`` extension.
 
         Structure of ``OIDFilterExtension`` [:rfc:`9846#section-4.3.5`]:
@@ -4509,8 +4511,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             certificate_extension_oid=item.certificate_extension_oid,
             certificate_extension_values=item.certificate_extension_values) for item in body.filters))
 
-    def _read_ext_post_handshake_auth(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_PostHandshakeAuthExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                      msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
+    def _read_ext_post_handshake_auth(self, ext_type: Enum_ExtensionType, schema: Schema_PostHandshakeAuthExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                      msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument
         """Read a ``post_handshake_auth`` extension, whose ``extension_data`` is
         empty [:rfc:`9846#section-4.3.6`].
 
@@ -4526,8 +4528,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_signature_algorithms_cert(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SignatureAlgorithmsCertExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                            msg_type: 'Enum_HandshakeType') -> 'Data_SignatureSchemeList | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_signature_algorithms_cert(self, ext_type: Enum_ExtensionType, schema: Schema_SignatureAlgorithmsCertExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                            msg_type: Enum_HandshakeType) -> Data_SignatureSchemeList | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``signature_algorithms_cert`` extension.
 
         Structure of ``SignatureSchemeList`` [:rfc:`9846#section-4.3.3`]:
@@ -4553,8 +4555,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_SignatureSchemeList(supported_signature_algorithms=tuple(body.supported_signature_algorithms))
 
-    def _read_ext_key_share(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_KeyShareExtension', *,  # pylint: disable=unused-argument
-                            msg_type: 'Enum_HandshakeType') -> 'Data_KeyShareClientHello | Data_KeyShareHelloRetryRequest | Data_KeyShareServerHello | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_key_share(self, ext_type: Enum_ExtensionType, schema: Schema_KeyShareExtension, *,  # pylint: disable=unused-argument
+                            msg_type: Enum_HandshakeType) -> Data_KeyShareClientHello | Data_KeyShareHelloRetryRequest | Data_KeyShareServerHello | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``key_share`` extension.
 
         Structure of ``key_share`` [:rfc:`9846#section-4.3.8`]:
@@ -4600,8 +4602,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_KeyShareClientHello(client_shares=tuple(map(_read_key_share_entry, body.client_shares)))
 
-    def _read_ext_transparency_info(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TransparencyInfoExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                    msg_type: 'Enum_HandshakeType') -> 'Data_TransItemList | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_transparency_info(self, ext_type: Enum_ExtensionType, schema: Schema_TransparencyInfoExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                    msg_type: Enum_HandshakeType) -> Data_TransItemList | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``transparency_info`` extension.
 
         Structure of ``TransItemList`` [:rfc:`9162#section-6.3`]:
@@ -4636,8 +4638,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_Empty()
         return Data_TransItemList(trans_item_list=tuple(item.data for item in body.trans_item_list))
 
-    def _read_ext_connection_id(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ConnectionIdExtension', *,  # pylint: disable=unused-argument
-                                msg_type: 'Enum_HandshakeType') -> 'Data_ConnectionId | bytes':  # pylint: disable=unused-argument
+    def _read_ext_connection_id(self, ext_type: Enum_ExtensionType, schema: Schema_ConnectionIdExtension, *,  # pylint: disable=unused-argument
+                                msg_type: Enum_HandshakeType) -> Data_ConnectionId | bytes:  # pylint: disable=unused-argument
         """Read a ``connection_id`` extension.
 
         Structure of ``ConnectionId`` [:rfc:`9146#section-3`]:
@@ -4673,8 +4675,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_ConnectionId(cid=body.cid)
 
-    def _read_ext_external_id_hash(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ExternalIdHashExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                   msg_type: 'Enum_HandshakeType') -> 'Data_ExternalIdentityHash | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_external_id_hash(self, ext_type: Enum_ExtensionType, schema: Schema_ExternalIdHashExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                   msg_type: Enum_HandshakeType) -> Data_ExternalIdentityHash | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``external_id_hash`` extension.
 
         Structure of ``ExternalIdentityHash`` [:rfc:`8844#section-3.2`]:
@@ -4700,8 +4702,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_ExternalIdentityHash(binding_hash=body.binding_hash)
 
-    def _read_ext_external_session_id(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ExternalSessionIdExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                      msg_type: 'Enum_HandshakeType') -> 'Data_ExternalSessionId | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_external_session_id(self, ext_type: Enum_ExtensionType, schema: Schema_ExternalSessionIdExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                      msg_type: Enum_HandshakeType) -> Data_ExternalSessionId | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``external_session_id`` extension.
 
         Structure of ``ExternalSessionId`` [:rfc:`8844#section-4.3`]:
@@ -4727,8 +4729,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_ExternalSessionId(session_id=body.session_id)
 
-    def _read_ext_ticket_request(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TicketRequestExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                 msg_type: 'Enum_HandshakeType') -> 'Data_ClientTicketRequest | Data_ServerTicketRequestHint | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_ticket_request(self, ext_type: Enum_ExtensionType, schema: Schema_TicketRequestExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: Enum_HandshakeType) -> Data_ClientTicketRequest | Data_ServerTicketRequestHint | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``ticket_request`` extension.
 
         Structure of ``ClientTicketRequest`` [:rfc:`9149#section-3`]:
@@ -4763,8 +4765,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_ClientTicketRequest(new_session_count=body.new_session_count,
                                         resumption_count=body.resumption_count)
 
-    def _read_ext_dnssec_chain(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_DnssecChainExtension', *,  # pylint: disable=unused-argument,line-too-long
-                               msg_type: 'Enum_HandshakeType') -> 'Data_DnssecChainClient | Data_DnssecChainServer | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_dnssec_chain(self, ext_type: Enum_ExtensionType, schema: Schema_DnssecChainExtension, *,  # pylint: disable=unused-argument,line-too-long
+                               msg_type: Enum_HandshakeType) -> Data_DnssecChainClient | Data_DnssecChainServer | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``dnssec_chain`` extension.
 
         Structure of ``DnssecChainExtension`` [:rfc:`9102#section-2.3`]:
@@ -4805,8 +4807,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                           prefixed=body.length is not None)
         return Data_DnssecChainClient(port_number=body.port_number)
 
-    def _read_ext_sequence_number_encryption_algorithms(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_SequenceNumberEncryptionAlgorithmsExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                                        msg_type: 'Enum_HandshakeType') -> 'Data_SupportedSeqNumEncAlgs | Data_SelectedSeqNumEncAlg | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_sequence_number_encryption_algorithms(self, ext_type: Enum_ExtensionType, schema: Schema_SequenceNumberEncryptionAlgorithmsExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                                        msg_type: Enum_HandshakeType) -> Data_SupportedSeqNumEncAlgs | Data_SelectedSeqNumEncAlg | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``sequence_number_encryption_algorithms`` extension.
 
         Structure of ``SupportedSequenceNumberEncryptionAlgorithms``
@@ -4853,8 +4855,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_SelectedSeqNumEncAlg(selected_alg=body.selected_alg)
         return Data_SupportedSeqNumEncAlgs(supported_algs=tuple(body.supported_algs))
 
-    def _read_ext_rrc(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_RRCExtension', *,  # pylint: disable=unused-argument,line-too-long
-                      msg_type: 'Enum_HandshakeType') -> 'Data_Empty | bytes':  # pylint: disable=unused-argument
+    def _read_ext_rrc(self, ext_type: Enum_ExtensionType, schema: Schema_RRCExtension, *,  # pylint: disable=unused-argument,line-too-long
+                      msg_type: Enum_HandshakeType) -> Data_Empty | bytes:  # pylint: disable=unused-argument
         """Read a ``rrc`` extension, whose ``extension_data``
         is empty [:rfc:`9853#section-3`].
 
@@ -4870,8 +4872,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _read_empty(schema)
 
-    def _read_ext_tls_flags(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TLSFlagsExtension', *,  # pylint: disable=unused-argument,line-too-long
-                            msg_type: 'Enum_HandshakeType') -> 'Data_FlagExtensions | bytes':  # pylint: disable=unused-argument
+    def _read_ext_tls_flags(self, ext_type: Enum_ExtensionType, schema: Schema_TLSFlagsExtension, *,  # pylint: disable=unused-argument,line-too-long
+                            msg_type: Enum_HandshakeType) -> Data_FlagExtensions | bytes:  # pylint: disable=unused-argument
         """Read a ``tls_flags`` extension.
 
         Structure of ``FlagExtensions`` [draft-ietf-tls-tlsflags-18 section 2]:
@@ -4897,8 +4899,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_FlagExtensions(flags=body.flags)
 
-    def _read_ext_dane_clientid(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_DaneClientIdExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                msg_type: 'Enum_HandshakeType') -> 'Data_ClientName | bytes':  # pylint: disable=unused-argument
+    def _read_ext_dane_clientid(self, ext_type: Enum_ExtensionType, schema: Schema_DaneClientIdExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: Enum_HandshakeType) -> Data_ClientName | bytes:  # pylint: disable=unused-argument
         """Read a ``dane_clientid`` extension.
 
         Structure of its ``extension_data`` [draft-ietf-dance-client-auth-18 section 7]:
@@ -4925,8 +4927,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_ClientName(client_name=body.client_name)
 
-    def _read_ext_trust_anchors(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_TrustAnchorsExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                msg_type: 'Enum_HandshakeType') -> 'Data_RequestedTrustAnchorList | Data_AvailableTrustAnchorList | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_trust_anchors(self, ext_type: Enum_ExtensionType, schema: Schema_TrustAnchorsExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                msg_type: Enum_HandshakeType) -> Data_RequestedTrustAnchorList | Data_AvailableTrustAnchorList | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read a ``trust_anchors`` extension.
 
         Structure of its ``extension_data`` [draft-ietf-tls-trust-anchor-ids-08 section 5.1]:
@@ -4965,8 +4967,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_RequestedTrustAnchorList(trust_anchors=tuple(item.data for item in body.trust_anchors))
         return Data_Empty()
 
-    def _read_ext_ech_outer_extensions(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ECHOuterExtensionsExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                       msg_type: 'Enum_HandshakeType') -> 'Data_OuterExtensions | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_ech_outer_extensions(self, ext_type: Enum_ExtensionType, schema: Schema_ECHOuterExtensionsExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: Enum_HandshakeType) -> Data_OuterExtensions | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read an ``ech_outer_extensions`` extension.
 
         Structure of ``OuterExtensions`` [:rfc:`9849#section-5.1`]:
@@ -4996,8 +4998,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_OuterExtensions(outer_extensions=tuple(
             Enum_ExtensionType.get(code) for code in body.outer_extensions))
 
-    def _read_ext_ech(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_ECHExtension', *,  # pylint: disable=unused-argument
-                      msg_type: 'Enum_HandshakeType') -> 'Data_ECHClientHelloOuter | Data_ECHClientHelloInner | Data_ECHHelloRetryRequest | Data_ECHEncryptedExtensions | Data_Empty | bytes':  # pylint: disable=unused-argument,line-too-long
+    def _read_ext_ech(self, ext_type: Enum_ExtensionType, schema: Schema_ECHExtension, *,  # pylint: disable=unused-argument
+                      msg_type: Enum_HandshakeType) -> Data_ECHClientHelloOuter | Data_ECHClientHelloInner | Data_ECHHelloRetryRequest | Data_ECHEncryptedExtensions | Data_Empty | bytes:  # pylint: disable=unused-argument,line-too-long
         """Read an ``encrypted_client_hello`` extension.
 
         Structure of ``encrypted_client_hello`` [:rfc:`9849#section-5`]:
@@ -5064,8 +5066,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_ECHClientHelloOuter(cipher_suite=_read_hpke_cipher_suite(body.cipher_suite),
                                         config_id=body.config_id, enc=body.enc, payload=body.payload)
 
-    def _read_ext_renegotiation_info(self, ext_type: 'Enum_ExtensionType', schema: 'Schema_RenegotiationInfoExtension', *,  # pylint: disable=unused-argument,line-too-long
-                                     msg_type: 'Enum_HandshakeType') -> 'Data_RenegotiationInfo | bytes':  # pylint: disable=unused-argument
+    def _read_ext_renegotiation_info(self, ext_type: Enum_ExtensionType, schema: Schema_RenegotiationInfoExtension, *,  # pylint: disable=unused-argument,line-too-long
+                                     msg_type: Enum_HandshakeType) -> Data_RenegotiationInfo | bytes:  # pylint: disable=unused-argument
         """Read a ``renegotiation_info`` extension.
 
         Structure of ``RenegotiationInfo`` [:rfc:`5746#section-3.2`]:
@@ -5091,8 +5093,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return body
         return Data_RenegotiationInfo(renegotiated_connection=body.renegotiated_connection)
 
-    def _read_hnd_unknown(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                          dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _read_hnd_unknown(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                          dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Read the body of a handshake message type with no registered parser.
 
         Args:
@@ -5110,8 +5112,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return body
 
-    def _read_hnd_hello_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                dtls: 'bool', version: 'int') -> 'Data_HelloRequest | bytes':
+    def _read_hnd_hello_request(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                dtls: bool, version: int) -> Data_HelloRequest | bytes:
         """Read a ``HelloRequest`` handshake message body.
 
         Structure of ``HelloRequest`` [:rfc:`5246#section-7.4.1.1`]:
@@ -5145,8 +5147,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: hello_request carries octets')
         return Data_HelloRequest()
 
-    def _read_hnd_client_hello(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                               dtls: 'bool', version: 'int') -> 'Data_ClientHello':  # pylint: disable=unused-argument
+    def _read_hnd_client_hello(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                               dtls: bool, version: int) -> Data_ClientHello:  # pylint: disable=unused-argument
         """Decode a ``ClientHello`` handshake message body.
 
         Structure of TLS's ``ClientHello`` [:rfc:`9846#section-4.2.2`]:
@@ -5273,8 +5275,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'invalid client_hello.extensions: shorter than {minimum} octets')
         return hello
 
-    def _read_hnd_server_hello(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                               dtls: 'bool', version: 'int') -> 'Data_ServerHello':  # pylint: disable=unused-argument
+    def _read_hnd_server_hello(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                               dtls: bool, version: int) -> Data_ServerHello:  # pylint: disable=unused-argument
         """Decode a ``ServerHello`` handshake message body, or a
         ``HelloRetryRequest``'s, whose ``random`` is
         :data:`~pcapkit.protocols.application.ssl.const._HRR_RANDOM`.
@@ -5334,8 +5336,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             compression_method=compression_method, extensions=extensions,
         )
 
-    def _read_hnd_hello_verify_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                       dtls: 'bool', version: 'int') -> 'Data_HelloVerifyRequest | bytes':
+    def _read_hnd_hello_verify_request(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                       dtls: bool, version: int) -> Data_HelloVerifyRequest | bytes:
         """Read a DTLS ``HelloVerifyRequest`` handshake message body.
 
         Structure of ``HelloVerifyRequest`` [:rfc:`6347#section-4.2.1`]:
@@ -5384,8 +5386,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                           MIMIC_RULES.verify_cookie_long, refused=None)
         return Data_HelloVerifyRequest(server_version=server_version, cookie=cookie)
 
-    def _read_hnd_new_session_ticket(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
-                                     dtls: 'bool', version: 'int') -> 'Data_NewSessionTicket | Data_NewSessionTicket13':
+    def _read_hnd_new_session_ticket(self, msg_type: Enum_HandshakeType, body: bytes, *,
+                                     dtls: bool, version: int) -> Data_NewSessionTicket | Data_NewSessionTicket13:
         """Read a ``NewSessionTicket`` handshake message body.
 
         Structure of ``NewSessionTicket`` before TLS 1.3 and DTLS 1.3
@@ -5452,8 +5454,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_NewSessionTicket13(ticket_lifetime=lifetime, ticket_age_add=age_add, ticket_nonce=nonce,
                                        ticket=ticket, extensions=extensions)
 
-    def _read_hnd_end_of_early_data(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'Data_EndOfEarlyData | bytes':
+    def _read_hnd_end_of_early_data(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> Data_EndOfEarlyData | bytes:
         """Read a TLS 1.3 ``EndOfEarlyData`` handshake message body.
 
         Structure of ``EndOfEarlyData`` [:rfc:`9846#section-4.6`]:
@@ -5490,8 +5492,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: end_of_early_data carries octets')
         return Data_EndOfEarlyData()
 
-    def _read_hnd_encrypted_extensions(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                       dtls: 'bool', version: 'int') -> 'Data_EncryptedExtensions':  # pylint: disable=unused-argument
+    def _read_hnd_encrypted_extensions(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                       dtls: bool, version: int) -> Data_EncryptedExtensions:  # pylint: disable=unused-argument
         """Decode an ``EncryptedExtensions`` handshake message body.
 
         Structure of ``EncryptedExtensions`` [:rfc:`9846#section-4.4.1`]:
@@ -5523,8 +5525,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         extensions_raw = self._read_whole_vector(body, size=2, what='encrypted_extensions.extensions')
         return Data_EncryptedExtensions(extensions=self._read_tls_extensions(extensions_raw, msg_type=msg_type))
 
-    def _read_hnd_request_connection_id(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                        dtls: 'bool', version: 'int') -> 'Data_RequestConnectionId | bytes':
+    def _read_hnd_request_connection_id(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                        dtls: bool, version: int) -> Data_RequestConnectionId | bytes:
         """Read a DTLS 1.3 ``RequestConnectionId`` handshake message body.
 
         Structure of ``RequestConnectionId`` [:rfc:`9147#section-9`]:
@@ -5564,8 +5566,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: request_connection_id carries excess octets')
         return Data_RequestConnectionId(num_cids=num_cids)
 
-    def _read_hnd_new_connection_id(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'Data_NewConnectionId | bytes':
+    def _read_hnd_new_connection_id(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> Data_NewConnectionId | bytes:
         """Read a DTLS 1.3 ``NewConnectionId`` handshake message body.
 
         Structure of ``NewConnectionId`` [:rfc:`9147#section-9`]:
@@ -5611,8 +5613,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: new_connection_id carries excess octets')
         return Data_NewConnectionId(cids=cids, usage=usage)
 
-    def _read_hnd_certificate(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
-                              dtls: 'bool', version: 'int') -> 'Data_Certificate | Data_Certificate13':
+    def _read_hnd_certificate(self, msg_type: Enum_HandshakeType, body: bytes, *,
+                              dtls: bool, version: int) -> Data_Certificate | Data_Certificate13:
         """Read a ``Certificate`` handshake message body.
 
         Structure of ``Certificate`` before TLS 1.3 and DTLS 1.3
@@ -5698,8 +5700,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform('invalid certificate.cert_data: empty', MIMIC_RULES.cert_data_empty)
         return Data_Certificate13(certificate_request_context=context, certificate_list=tuple(entries))
 
-    def _read_hnd_server_key_exchange(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                      dtls: 'bool', version: 'int') -> 'Data_ServerKeyExchange | bytes':
+    def _read_hnd_server_key_exchange(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                      dtls: bool, version: int) -> Data_ServerKeyExchange | bytes:
         """Read a ``ServerKeyExchange`` handshake message body.
 
         Structure of ``ServerKeyExchange`` [:rfc:`5246#section-7.4.3`,
@@ -5819,8 +5821,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_ServerKeyExchange(psk_identity_hint=hint, params=params, algorithm=algorithm,
                                       signature=signature)
 
-    def _read_hnd_certificate_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *, dtls: 'bool',
-                                      version: 'int') -> 'Data_CertificateRequest | Data_CertificateRequest13':
+    def _read_hnd_certificate_request(self, msg_type: Enum_HandshakeType, body: bytes, *, dtls: bool,
+                                      version: int) -> Data_CertificateRequest | Data_CertificateRequest13:
         """Read a ``CertificateRequest`` handshake message body.
 
         Structure of ``CertificateRequest`` of TLS 1.2 and DTLS 1.2
@@ -5910,8 +5912,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_CertificateRequest(certificate_types=tuple(types_raw), supported_signature_algorithms=algorithms,
                                        certificate_authorities=authorities)
 
-    def _read_hnd_server_hello_done(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'Data_ServerHelloDone | bytes':
+    def _read_hnd_server_hello_done(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> Data_ServerHelloDone | bytes:
         """Read a ``ServerHelloDone`` handshake message body.
 
         Structure of ``ServerHelloDone`` [:rfc:`5246#section-7.4.5`]:
@@ -5945,8 +5947,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: server_hello_done carries octets')
         return Data_ServerHelloDone()
 
-    def _read_hnd_certificate_verify(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                     dtls: 'bool', version: 'int') -> 'Data_CertificateVerify':
+    def _read_hnd_certificate_verify(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                     dtls: bool, version: int) -> Data_CertificateVerify:
         """Read a ``CertificateVerify`` handshake message body.
 
         Structure of ``CertificateVerify`` of TLS 1.3 and DTLS 1.3
@@ -5998,8 +6000,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: certificate_verify carries excess octets')
         return Data_CertificateVerify(algorithm=algorithm, signature=signature)
 
-    def _read_hnd_client_key_exchange(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                      dtls: 'bool', version: 'int') -> 'Data_ClientKeyExchange | bytes':
+    def _read_hnd_client_key_exchange(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                      dtls: bool, version: int) -> Data_ClientKeyExchange | bytes:
         """Read a ``ClientKeyExchange`` handshake message body.
 
         Structure of ``ClientKeyExchange`` [:rfc:`5246#section-7.4.7`,
@@ -6111,8 +6113,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform('invalid client_key_exchange.ecdh_Yc: empty')
         return Data_ClientKeyExchange(psk_identity=identity, pre_master_secret=secret, dh_yc=dh_yc, ecdh_yc=ecdh_yc)
 
-    def _read_hnd_client_certificate_request(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
-                                             dtls: 'bool', version: 'int') -> 'Data_ClientCertificateRequest | bytes':
+    def _read_hnd_client_certificate_request(self, msg_type: Enum_HandshakeType, body: bytes, *,
+                                             dtls: bool, version: int) -> Data_ClientCertificateRequest | bytes:
         """Read a ``ClientCertificateRequest`` handshake message body.
 
         Structure of ``ClientCertificateRequest`` [:rfc:`9261#section-4`]:
@@ -6161,8 +6163,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'invalid {what}.extensions: empty')
         return Data_ClientCertificateRequest(certificate_request_context=context, extensions=extensions)
 
-    def _read_hnd_finished(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                           dtls: 'bool', version: 'int') -> 'Data_Finished':  # pylint: disable=unused-argument
+    def _read_hnd_finished(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                           dtls: bool, version: int) -> Data_Finished:  # pylint: disable=unused-argument
         """Read a ``Finished`` handshake message body.
 
         Structure of ``Finished`` [:rfc:`5246#section-7.4.9`, :rfc:`9846#section-4.5.3`]:
@@ -6191,8 +6193,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return Data_Finished(verify_data=body)
 
-    def _read_hnd_certificate_url(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                  dtls: 'bool', version: 'int') -> 'Data_CertificateURL | bytes':
+    def _read_hnd_certificate_url(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                  dtls: bool, version: int) -> Data_CertificateURL | bytes:
         """Read a ``CertificateURL`` handshake message body.
 
         Structure of ``CertificateURL`` [:rfc:`6066#section-5`]:
@@ -6268,8 +6270,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'invalid certificate_url.padding: {paddings[0]}, not {_URL_AND_HASH_PADDING}')
         return Data_CertificateURL(type=chain_type, url_and_hash_list=tuple(items))
 
-    def _read_hnd_certificate_status(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                     dtls: 'bool', version: 'int') -> 'Data_CertificateStatus | bytes':
+    def _read_hnd_certificate_status(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                     dtls: bool, version: int) -> Data_CertificateStatus | bytes:
         """Read a ``CertificateStatus`` handshake message body.
 
         Structure of ``CertificateStatus`` [:rfc:`6066#section-8`]:
@@ -6335,8 +6337,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_CertificateStatus(status_type=status_type,
                                       response=Data_OCSPResponseList(ocsp_response_list=responses))
 
-    def _read_hnd_supplemental_data(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'Data_SupplementalData | bytes':
+    def _read_hnd_supplemental_data(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> Data_SupplementalData | bytes:
         """Read a ``SupplementalData`` handshake message body.
 
         Structure of ``SupplementalData`` [:rfc:`4680#section-2`]:
@@ -6390,8 +6392,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform('invalid supplemental_data.supp_data: empty')
         return Data_SupplementalData(supp_data=tuple(entries))
 
-    def _read_hnd_key_update(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                             dtls: 'bool', version: 'int') -> 'Data_KeyUpdate | bytes':
+    def _read_hnd_key_update(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                             dtls: bool, version: int) -> Data_KeyUpdate | bytes:
         """Read a TLS 1.3 or DTLS 1.3 ``KeyUpdate`` handshake message body.
 
         Structure of ``KeyUpdate`` [:rfc:`9846#section-4.7.3`]:
@@ -6438,8 +6440,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'invalid key_update.request_update: {request_update}, neither 0 nor 1')
         return Data_KeyUpdate(request_update=request_update)
 
-    def _read_hnd_compressed_certificate(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                                         dtls: 'bool', version: 'int') -> 'Data_CompressedCertificate | bytes':
+    def _read_hnd_compressed_certificate(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                                         dtls: bool, version: int) -> Data_CompressedCertificate | bytes:
         """Read a TLS 1.3 or DTLS 1.3 ``CompressedCertificate`` handshake message body.
 
         Structure of ``CompressedCertificate`` [:rfc:`8879#section-4`]:
@@ -6496,8 +6498,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                           uncompressed_length=uncompressed_length,
                                           compressed_certificate_message=message)
 
-    def _read_hnd_ekt_key(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
-                          dtls: 'bool', version: 'int') -> 'Data_EKTKey | bytes':  # pylint: disable=unused-argument
+    def _read_hnd_ekt_key(self, msg_type: Enum_HandshakeType, body: bytes, *,  # pylint: disable=unused-argument
+                          dtls: bool, version: int) -> Data_EKTKey | bytes:  # pylint: disable=unused-argument
         """Read a DTLS ``EKTKey`` handshake message body.
 
         Structure of ``EKTKey`` [:rfc:`8870#section-5.2.2`]:
@@ -6549,8 +6551,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 self._conform(f'invalid ekt_key.{name}: longer than {_EKT_KEY_MAX} octets')
         return Data_EKTKey(ekt_key_value=key, srtp_master_salt=salt, ekt_spi=spi, ekt_ttl=ttl)
 
-    def _make_ext_unknown(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ExtensionData]' = None, *,  # pylint: disable=unused-argument
-                          msg_type: 'Enum_HandshakeType', **kwargs: 'Any') -> 'Schema_UnknownExtension':  # pylint: disable=unused-argument
+    def _make_ext_unknown(self, ext_type: Enum_ExtensionType, data: Optional[Data_ExtensionData] = None, *,  # pylint: disable=unused-argument
+                          msg_type: Enum_HandshakeType, **kwargs: Any) -> Schema_UnknownExtension:  # pylint: disable=unused-argument
         """Make an extension with no constructor registered.
 
         Args:
@@ -6572,11 +6574,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'{type(data).__name__}; pass the raw octets instead')
         return Schema_UnknownExtension(data=b'')
 
-    def _make_ext_server_name(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                              data: 'Optional[Data_ServerNameList | Data_Empty]' = None, *,
-                              msg_type: 'Enum_HandshakeType',
-                              server_name_list: 'Iterable[Data_ServerName]' = (),
-                              **kwargs: 'Any') -> 'Schema_ServerNameExtension':
+    def _make_ext_server_name(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                              data: Optional[Data_ServerNameList | Data_Empty] = None, *,
+                              msg_type: Enum_HandshakeType,
+                              server_name_list: Iterable[Data_ServerName] = (),
+                              **kwargs: Any) -> Schema_ServerNameExtension:
         """Make a ``server_name`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise. With
@@ -6615,11 +6617,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Schema_ServerNameExtension(data=Schema_Empty())
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no server_name structure for {msg_type!r}')
 
-    def _make_ext_max_fragment_length(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                      data: 'Optional[Data_MaxFragmentLength]' = None, *,
-                                      msg_type: 'Enum_HandshakeType',
-                                      max_fragment_length: 'Optional[int]' = None,
-                                      **kwargs: 'Any') -> 'Schema_MaxFragmentLengthExtension':
+    def _make_ext_max_fragment_length(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                      data: Optional[Data_MaxFragmentLength] = None, *,
+                                      msg_type: Enum_HandshakeType,
+                                      max_fragment_length: Optional[int] = None,
+                                      **kwargs: Any) -> Schema_MaxFragmentLengthExtension:
         """Make a ``max_fragment_length`` extension.
 
         Args:
@@ -6646,10 +6648,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] max_fragment_length missing')
         return Schema_MaxFragmentLengthExtension(data=Schema_MaxFragmentLength(max_fragment_length=int(length)))
 
-    def _make_ext_client_certificate_url(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                         data: 'Optional[Data_Empty]' = None, *,
-                                         msg_type: 'Enum_HandshakeType',
-                                         **kwargs: 'Any') -> 'Schema_ClientCertificateURLExtension':  # pylint: disable=line-too-long
+    def _make_ext_client_certificate_url(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                         data: Optional[Data_Empty] = None, *,
+                                         msg_type: Enum_HandshakeType,
+                                         **kwargs: Any) -> Schema_ClientCertificateURLExtension:  # pylint: disable=line-too-long
         """Make a ``client_certificate_url`` extension.
 
         Args:
@@ -6672,11 +6674,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_ClientCertificateURLExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_trusted_ca_keys(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                  data: 'Optional[Data_TrustedAuthorities | Data_Empty]' = None, *,
-                                  msg_type: 'Enum_HandshakeType',
-                                  trusted_authorities_list: 'Iterable[Data_TrustedAuthority]' = (),
-                                  **kwargs: 'Any') -> 'Schema_TrustedCAKeysExtension':
+    def _make_ext_trusted_ca_keys(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                  data: Optional[Data_TrustedAuthorities | Data_Empty] = None, *,
+                                  msg_type: Enum_HandshakeType,
+                                  trusted_authorities_list: Iterable[Data_TrustedAuthority] = (),
+                                  **kwargs: Any) -> Schema_TrustedCAKeysExtension:
         """Make a ``trusted_ca_keys`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -6715,10 +6717,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no trusted_ca_keys structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_truncated_hmac(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_Empty]' = None, *,
-                                 msg_type: 'Enum_HandshakeType',
-                                 **kwargs: 'Any') -> 'Schema_TruncatedHMACExtension':
+    def _make_ext_truncated_hmac(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                 data: Optional[Data_Empty] = None, *,
+                                 msg_type: Enum_HandshakeType,
+                                 **kwargs: Any) -> Schema_TruncatedHMACExtension:
         """Make a ``truncated_hmac`` extension.
 
         Args:
@@ -6741,14 +6743,14 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_TruncatedHMACExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_status_request(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                 msg_type: 'Enum_HandshakeType',
-                                 status_type: 'Enum_CertificateStatusType | int' = Enum_CertificateStatusType.ocsp,
-                                 responder_id_list: 'Iterable[bytes] | bytes' = (), request_extensions: 'bytes' = b'',
-                                 response: 'Optional[bytes]' = None,
-                                 ocsp_response_list: 'Optional[Iterable[bytes]]' = None,
-                                 **kwargs: 'Any') -> 'Schema_StatusRequestExtension':
+    def _make_ext_status_request(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                 data: Optional[Data_CertificateStatusRequest | Data_CertificateStatus | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                 msg_type: Enum_HandshakeType,
+                                 status_type: Enum_CertificateStatusType | int = Enum_CertificateStatusType.ocsp,
+                                 responder_id_list: Iterable[bytes] | bytes = (), request_extensions: bytes = b'',
+                                 response: Optional[bytes] = None,
+                                 ocsp_response_list: Optional[Iterable[bytes]] = None,
+                                 **kwargs: Any) -> Schema_StatusRequestExtension:
         """Make a ``status_request`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise. Each of
@@ -6869,11 +6871,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Schema_StatusRequestExtension(data=Schema_Empty())
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no status_request structure for {msg_type!r}')
 
-    def _make_ext_user_mapping(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                               data: 'Optional[Data_UserMappingTypeList]' = None, *,
-                               msg_type: 'Enum_HandshakeType',
-                               user_mapping_types: 'Iterable[int]' = (),
-                               **kwargs: 'Any') -> 'Schema_UserMappingExtension':
+    def _make_ext_user_mapping(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                               data: Optional[Data_UserMappingTypeList] = None, *,
+                               msg_type: Enum_HandshakeType,
+                               user_mapping_types: Iterable[int] = (),
+                               **kwargs: Any) -> Schema_UserMappingExtension:
         """Make a ``user_mapping`` extension.
 
         Args:
@@ -6899,11 +6901,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_UserMappingExtension(data=Schema_UserMappingTypeList(
             length=len(values), user_mapping_types=values))
 
-    def _make_ext_client_authz(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                               data: 'Optional[Data_AuthzDataFormats | Data_Empty]' = None, *,
-                               msg_type: 'Enum_HandshakeType',
-                               authz_format_list: 'Iterable[int]' = (),
-                               **kwargs: 'Any') -> 'Schema_ClientAuthzExtension':
+    def _make_ext_client_authz(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                               data: Optional[Data_AuthzDataFormats | Data_Empty] = None, *,
+                               msg_type: Enum_HandshakeType,
+                               authz_format_list: Iterable[int] = (),
+                               **kwargs: Any) -> Schema_ClientAuthzExtension:
         """Make a ``client_authz`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -6939,11 +6941,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no client_authz structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_server_authz(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                               data: 'Optional[Data_AuthzDataFormats | Data_Empty]' = None, *,
-                               msg_type: 'Enum_HandshakeType',
-                               authz_format_list: 'Iterable[int]' = (),
-                               **kwargs: 'Any') -> 'Schema_ServerAuthzExtension':
+    def _make_ext_server_authz(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                               data: Optional[Data_AuthzDataFormats | Data_Empty] = None, *,
+                               msg_type: Enum_HandshakeType,
+                               authz_format_list: Iterable[int] = (),
+                               **kwargs: Any) -> Schema_ServerAuthzExtension:
         """Make a ``server_authz`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -6979,12 +6981,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no server_authz structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_cert_type(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                            data: 'Optional[Data_CertificateTypeList | Data_ScapyCertificateTypeList | Data_CertificateTypeSelection | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                            msg_type: 'Enum_HandshakeType',
-                            certificate_types: 'Iterable[int]' = (),
-                            certificate_type: 'Optional[int]' = None,
-                            **kwargs: 'Any') -> 'Schema_CertTypeExtension':
+    def _make_ext_cert_type(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                            data: Optional[Data_CertificateTypeList | Data_ScapyCertificateTypeList | Data_CertificateTypeSelection | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                            msg_type: Enum_HandshakeType,
+                            certificate_types: Iterable[int] = (),
+                            certificate_type: Optional[int] = None,
+                            **kwargs: Any) -> Schema_CertTypeExtension:
         """Make a ``cert_type`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7040,9 +7042,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no cert_type structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_supported_groups(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_NamedGroupList]' = None, *,  # pylint: disable=unused-argument,line-too-long
-                                   msg_type: 'Enum_HandshakeType', named_group_list: 'Iterable[int]' = (),
-                                   **kwargs: 'Any') -> 'Schema_SupportedGroupsExtension':
+    def _make_ext_supported_groups(self, ext_type: Enum_ExtensionType, data: Optional[Data_NamedGroupList] = None, *,  # pylint: disable=unused-argument,line-too-long
+                                   msg_type: Enum_HandshakeType, named_group_list: Iterable[int] = (),
+                                   **kwargs: Any) -> Schema_SupportedGroupsExtension:
         """Make a ``supported_groups`` extension.
 
         Args:
@@ -7067,10 +7069,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_SupportedGroupsExtension(data=Schema_NamedGroupList(length=2 * len(groups),
                                                                           named_group_list=groups))
 
-    def _make_ext_ec_point_formats(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ECPointFormatList]' = None, *,  # pylint: disable=unused-argument,line-too-long
-                                   msg_type: 'Enum_HandshakeType',
-                                   ec_point_format_list: 'Iterable[Enum_ECPointFormat | int]' = (),
-                                   **kwargs: 'Any') -> 'Schema_ECPointFormatsExtension':
+    def _make_ext_ec_point_formats(self, ext_type: Enum_ExtensionType, data: Optional[Data_ECPointFormatList] = None, *,  # pylint: disable=unused-argument,line-too-long
+                                   msg_type: Enum_HandshakeType,
+                                   ec_point_format_list: Iterable[Enum_ECPointFormat | int] = (),
+                                   **kwargs: Any) -> Schema_ECPointFormatsExtension:
         """Make an ``ec_point_formats`` extension.
 
         Args:
@@ -7098,11 +7100,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_ECPointFormatsExtension(data=Schema_ECPointFormatList(length=len(formats),
                                                                             ec_point_format_list=formats))
 
-    def _make_ext_srp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                      data: 'Optional[Data_SRPIdentity]' = None, *,
-                      msg_type: 'Enum_HandshakeType',
-                      identity: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_SRPExtension':
+    def _make_ext_srp(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                      data: Optional[Data_SRPIdentity] = None, *,
+                      msg_type: Enum_HandshakeType,
+                      identity: bytes = b'',
+                      **kwargs: Any) -> Schema_SRPExtension:
         """Make a ``srp`` extension.
 
         Args:
@@ -7126,10 +7128,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.identity if data is not None else identity)
         return Schema_SRPExtension(data=Schema_SRPIdentity(length=len(value), identity=value))
 
-    def _make_ext_signature_algorithms(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_SignatureSchemeList]' = None, *,  # pylint: disable=unused-argument,line-too-long
-                                       msg_type: 'Enum_HandshakeType',
-                                       supported_signature_algorithms: 'Iterable[int]' = (),
-                                       **kwargs: 'Any') -> 'Schema_SignatureAlgorithmsExtension':
+    def _make_ext_signature_algorithms(self, ext_type: Enum_ExtensionType, data: Optional[Data_SignatureSchemeList] = None, *,  # pylint: disable=unused-argument,line-too-long
+                                       msg_type: Enum_HandshakeType,
+                                       supported_signature_algorithms: Iterable[int] = (),
+                                       **kwargs: Any) -> Schema_SignatureAlgorithmsExtension:
         """Make a ``signature_algorithms`` extension.
 
         Args:
@@ -7155,11 +7157,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_SignatureAlgorithmsExtension(data=Schema_SignatureSchemeList(
             length=2 * len(schemes), supported_signature_algorithms=schemes))
 
-    def _make_ext_use_srtp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                           data: 'Optional[Data_UseSRTPData | Data_Empty]' = None, *,
-                           msg_type: 'Enum_HandshakeType',
-                           protection_profiles: 'Iterable[int]' = (), srtp_mki: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_UseSRTPExtension':
+    def _make_ext_use_srtp(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                           data: Optional[Data_UseSRTPData | Data_Empty] = None, *,
+                           msg_type: Enum_HandshakeType,
+                           protection_profiles: Iterable[int] = (), srtp_mki: bytes = b'',
+                           **kwargs: Any) -> Schema_UseSRTPExtension:
         """Make a ``use_srtp`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7199,11 +7201,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no use_srtp structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_heartbeat(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                            data: 'Optional[Data_HeartbeatMode]' = None, *,
-                            msg_type: 'Enum_HandshakeType',
-                            mode: 'Optional[int]' = None,
-                            **kwargs: 'Any') -> 'Schema_HeartbeatExtension':
+    def _make_ext_heartbeat(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                            data: Optional[Data_HeartbeatMode] = None, *,
+                            msg_type: Enum_HandshakeType,
+                            mode: Optional[int] = None,
+                            **kwargs: Any) -> Schema_HeartbeatExtension:
         """Make a ``heartbeat`` extension.
 
         Args:
@@ -7230,9 +7232,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] mode missing')
         return Schema_HeartbeatExtension(data=Schema_HeartbeatMode(mode=int(mode)))
 
-    def _make_ext_alpn(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ProtocolNameList]' = None, *,  # pylint: disable=unused-argument
-                       msg_type: 'Enum_HandshakeType',
-                       protocol_name_list: 'Iterable[bytes]' = (), **kwargs: 'Any') -> 'Schema_ALPNExtension':
+    def _make_ext_alpn(self, ext_type: Enum_ExtensionType, data: Optional[Data_ProtocolNameList] = None, *,  # pylint: disable=unused-argument
+                       msg_type: Enum_HandshakeType,
+                       protocol_name_list: Iterable[bytes] = (), **kwargs: Any) -> Schema_ALPNExtension:
         """Make an ``application_layer_protocol_negotiation`` extension.
 
         Args:
@@ -7259,11 +7261,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_ALPNExtension(data=Schema_ProtocolNameList(length=_items_length(self, names),
                                                                  protocol_name_list=names))
 
-    def _make_ext_status_request_v2(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                    data: 'Optional[Data_CertificateStatusRequestListV2 | Data_Empty]' = None, *,
-                                    msg_type: 'Enum_HandshakeType',
-                                    certificate_status_req_list: 'Iterable[Data_CertificateStatusRequestItemV2]' = (),
-                                    **kwargs: 'Any') -> 'Schema_StatusRequestV2Extension':
+    def _make_ext_status_request_v2(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                    data: Optional[Data_CertificateStatusRequestListV2 | Data_Empty] = None, *,
+                                    msg_type: Enum_HandshakeType,
+                                    certificate_status_req_list: Iterable[Data_CertificateStatusRequestItemV2] = (),
+                                    **kwargs: Any) -> Schema_StatusRequestV2Extension:
         """Make a ``status_request_v2`` extension.
 
         It builds only in a message whose structure reads it, as with
@@ -7311,10 +7313,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Schema_StatusRequestV2Extension(data=Schema_Empty())
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no status_request_v2 structure for {msg_type!r}')
 
-    def _make_ext_signed_certificate_timestamp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                               data: 'Optional[Data_SignedCertificateTimestampList | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                               msg_type: 'Enum_HandshakeType', sct_list: 'Iterable[bytes]' = (),
-                                               **kwargs: 'Any') -> 'Schema_SignedCertificateTimestampExtension':
+    def _make_ext_signed_certificate_timestamp(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                               data: Optional[Data_SignedCertificateTimestampList | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                               msg_type: Enum_HandshakeType, sct_list: Iterable[bytes] = (),
+                                               **kwargs: Any) -> Schema_SignedCertificateTimestampExtension:
         """Make a ``signed_certificate_timestamp`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7349,12 +7351,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no signed_certificate_timestamp structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_client_certificate_type(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                          data: 'Optional[Data_ClientCertificateTypeList | Data_ClientCertificateTypeSelection | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                          msg_type: 'Enum_HandshakeType',
-                                          client_certificate_types: 'Iterable[int]' = (),
-                                          client_certificate_type: 'Optional[int]' = None,
-                                          **kwargs: 'Any') -> 'Schema_ClientCertificateTypeExtension':  # pylint: disable=line-too-long
+    def _make_ext_client_certificate_type(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                          data: Optional[Data_ClientCertificateTypeList | Data_ClientCertificateTypeSelection | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                          msg_type: Enum_HandshakeType,
+                                          client_certificate_types: Iterable[int] = (),
+                                          client_certificate_type: Optional[int] = None,
+                                          **kwargs: Any) -> Schema_ClientCertificateTypeExtension:  # pylint: disable=line-too-long
         """Make a ``client_certificate_type`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7398,12 +7400,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no client_certificate_type structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_server_certificate_type(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                          data: 'Optional[Data_ServerCertificateTypeList | Data_ServerCertificateTypeSelection | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                          msg_type: 'Enum_HandshakeType',
-                                          server_certificate_types: 'Iterable[int]' = (),
-                                          server_certificate_type: 'Optional[int]' = None,
-                                          **kwargs: 'Any') -> 'Schema_ServerCertificateTypeExtension':  # pylint: disable=line-too-long
+    def _make_ext_server_certificate_type(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                          data: Optional[Data_ServerCertificateTypeList | Data_ServerCertificateTypeSelection | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                          msg_type: Enum_HandshakeType,
+                                          server_certificate_types: Iterable[int] = (),
+                                          server_certificate_type: Optional[int] = None,
+                                          **kwargs: Any) -> Schema_ServerCertificateTypeExtension:  # pylint: disable=line-too-long
         """Make a ``server_certificate_type`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7447,9 +7449,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no server_certificate_type structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_padding(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Padding]' = None, *,  # pylint: disable=unused-argument
-                          msg_type: 'Enum_HandshakeType',
-                          padding: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_PaddingExtension':
+    def _make_ext_padding(self, ext_type: Enum_ExtensionType, data: Optional[Data_Padding] = None, *,  # pylint: disable=unused-argument
+                          msg_type: Enum_HandshakeType,
+                          padding: bytes = b'', **kwargs: Any) -> Schema_PaddingExtension:
         """Make a ``padding`` extension.
 
         Args:
@@ -7473,10 +7475,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.padding if data is not None else padding)
         return Schema_PaddingExtension(data=Schema_Padding(padding=value))
 
-    def _make_ext_encrypt_then_mac(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                   data: 'Optional[Data_Empty]' = None, *,
-                                   msg_type: 'Enum_HandshakeType',
-                                   **kwargs: 'Any') -> 'Schema_EncryptThenMACExtension':
+    def _make_ext_encrypt_then_mac(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                   data: Optional[Data_Empty] = None, *,
+                                   msg_type: Enum_HandshakeType,
+                                   **kwargs: Any) -> Schema_EncryptThenMACExtension:
         """Make a ``encrypt_then_mac`` extension.
 
         Args:
@@ -7499,9 +7501,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_EncryptThenMACExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_extended_main_secret(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Empty]' = None, *,  # pylint: disable=unused-argument
-                                       msg_type: 'Enum_HandshakeType',
-                                       **kwargs: 'Any') -> 'Schema_ExtendedMainSecretExtension':  # pylint: disable=unused-argument
+    def _make_ext_extended_main_secret(self, ext_type: Enum_ExtensionType, data: Optional[Data_Empty] = None, *,  # pylint: disable=unused-argument
+                                       msg_type: Enum_HandshakeType,
+                                       **kwargs: Any) -> Schema_ExtendedMainSecretExtension:  # pylint: disable=unused-argument
         """Make an ``extended_main_secret`` extension.
 
         Args:
@@ -7524,11 +7526,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_ExtendedMainSecretExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_token_binding(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                data: 'Optional[Data_TokenBindingParameters | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                msg_type: 'Enum_HandshakeType',
-                                major: 'int' = 1, minor: 'int' = 0, key_parameters_list: 'Iterable[int]' = (),  # pylint: disable=line-too-long
-                                **kwargs: 'Any') -> 'Schema_TokenBindingExtension':
+    def _make_ext_token_binding(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                data: Optional[Data_TokenBindingParameters | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                msg_type: Enum_HandshakeType,
+                                major: int = 1, minor: int = 0, key_parameters_list: Iterable[int] = (),  # pylint: disable=line-too-long
+                                **kwargs: Any) -> Schema_TokenBindingExtension:
         """Make a ``token_binding`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7568,11 +7570,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no token_binding structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_cached_info(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                              data: 'Optional[Data_CachedInformationClient | Data_CachedInformationServer]' = None, *,  # pylint: disable=line-too-long
-                              msg_type: 'Enum_HandshakeType',
-                              cached_info: 'Iterable[Data_CachedObject | int]' = (),
-                              **kwargs: 'Any') -> 'Schema_CachedInfoExtension':
+    def _make_ext_cached_info(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                              data: Optional[Data_CachedInformationClient | Data_CachedInformationServer] = None, *,  # pylint: disable=line-too-long
+                              msg_type: Enum_HandshakeType,
+                              cached_info: Iterable[Data_CachedObject | int] = (),
+                              **kwargs: Any) -> Schema_CachedInfoExtension:
         """Make a ``cached_info`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7612,10 +7614,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no cached_info structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_tls_lts(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                          data: 'Optional[Data_Empty]' = None, *,
-                          msg_type: 'Enum_HandshakeType',
-                          **kwargs: 'Any') -> 'Schema_TLSLTSExtension':
+    def _make_ext_tls_lts(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                          data: Optional[Data_Empty] = None, *,
+                          msg_type: Enum_HandshakeType,
+                          **kwargs: Any) -> Schema_TLSLTSExtension:
         """Make a ``tls_lts`` extension.
 
         Args:
@@ -7638,11 +7640,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_TLSLTSExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_compress_certificate(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                       data: 'Optional[Data_CertificateCompressionAlgorithms | Data_Empty]' = None, *,
-                                       msg_type: 'Enum_HandshakeType',
-                                       algorithms: 'Iterable[Enum_CertificateCompressionAlgorithm | int]' = (),
-                                       **kwargs: 'Any') -> 'Schema_CompressCertificateExtension':
+    def _make_ext_compress_certificate(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                       data: Optional[Data_CertificateCompressionAlgorithms | Data_Empty] = None, *,
+                                       msg_type: Enum_HandshakeType,
+                                       algorithms: Iterable[Enum_CertificateCompressionAlgorithm | int] = (),
+                                       **kwargs: Any) -> Schema_CompressCertificateExtension:
         """Make a ``compress_certificate`` extension.
 
         Args:
@@ -7676,9 +7678,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_CompressCertificateExtension(data=Schema_CertificateCompressionAlgorithms(
             length=2 * len(values), algorithms=values))
 
-    def _make_ext_record_size_limit(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_RecordSizeLimit]' = None, *,  # pylint: disable=unused-argument,line-too-long
-                                    msg_type: 'Enum_HandshakeType', record_size_limit: 'Optional[int]' = None,
-                                    **kwargs: 'Any') -> 'Schema_RecordSizeLimitExtension':
+    def _make_ext_record_size_limit(self, ext_type: Enum_ExtensionType, data: Optional[Data_RecordSizeLimit] = None, *,  # pylint: disable=unused-argument,line-too-long
+                                    msg_type: Enum_HandshakeType, record_size_limit: Optional[int] = None,
+                                    **kwargs: Any) -> Schema_RecordSizeLimitExtension:
         """Make a ``record_size_limit`` extension.
 
         Args:
@@ -7705,11 +7707,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: [Extension {ext_type}] record_size_limit missing')
         return Schema_RecordSizeLimitExtension(data=Schema_RecordSizeLimit(record_size_limit=int(limit)))
 
-    def _make_ext_pwd_protect(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                              data: 'Optional[Data_PwdName]' = None, *,
-                              msg_type: 'Enum_HandshakeType',
-                              pwd_name: 'bytes' = b'',
-                              **kwargs: 'Any') -> 'Schema_PwdProtectExtension':
+    def _make_ext_pwd_protect(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                              data: Optional[Data_PwdName] = None, *,
+                              msg_type: Enum_HandshakeType,
+                              pwd_name: bytes = b'',
+                              **kwargs: Any) -> Schema_PwdProtectExtension:
         """Make a ``pwd_protect`` extension.
 
         Args:
@@ -7733,11 +7735,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.pwd_name if data is not None else pwd_name)
         return Schema_PwdProtectExtension(data=Schema_PwdName(length=len(value), pwd_name=value))
 
-    def _make_ext_pwd_clear(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                            data: 'Optional[Data_PwdName]' = None, *,
-                            msg_type: 'Enum_HandshakeType',
-                            pwd_name: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_PwdClearExtension':
+    def _make_ext_pwd_clear(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                            data: Optional[Data_PwdName] = None, *,
+                            msg_type: Enum_HandshakeType,
+                            pwd_name: bytes = b'',
+                            **kwargs: Any) -> Schema_PwdClearExtension:
         """Make a ``pwd_clear`` extension.
 
         Args:
@@ -7761,11 +7763,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.pwd_name if data is not None else pwd_name)
         return Schema_PwdClearExtension(data=Schema_PwdName(length=len(value), pwd_name=value))
 
-    def _make_ext_password_salt(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                data: 'Optional[Data_PasswordSalt]' = None, *,
-                                msg_type: 'Enum_HandshakeType',
-                                pwd_salt: 'bytes' = b'',
-                                **kwargs: 'Any') -> 'Schema_PasswordSaltExtension':
+    def _make_ext_password_salt(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                data: Optional[Data_PasswordSalt] = None, *,
+                                msg_type: Enum_HandshakeType,
+                                pwd_salt: bytes = b'',
+                                **kwargs: Any) -> Schema_PasswordSaltExtension:
         """Make a ``password_salt`` extension.
 
         Args:
@@ -7789,11 +7791,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.pwd_salt if data is not None else pwd_salt)
         return Schema_PasswordSaltExtension(data=Schema_PasswordSalt(length=len(value), pwd_salt=value))
 
-    def _make_ext_ticket_pinning(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_PinningTicketClient | Data_PinningTicketServer]' = None, *,  # pylint: disable=line-too-long
-                                 msg_type: 'Enum_HandshakeType',
-                                 ticket: 'Iterable[bytes]' = (), proof: 'Iterable[bytes]' = (), lifetime: 'Optional[int]' = None,  # pylint: disable=line-too-long
-                                 **kwargs: 'Any') -> 'Schema_TicketPinningExtension':
+    def _make_ext_ticket_pinning(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                 data: Optional[Data_PinningTicketClient | Data_PinningTicketServer] = None, *,  # pylint: disable=line-too-long
+                                 msg_type: Enum_HandshakeType,
+                                 ticket: Iterable[bytes] = (), proof: Iterable[bytes] = (), lifetime: Optional[int] = None,  # pylint: disable=line-too-long
+                                 **kwargs: Any) -> Schema_TicketPinningExtension:
         """Make a ``ticket_pinning`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7836,10 +7838,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no ticket_pinning structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_tls_cert_with_extern_psk(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                           data: 'Optional[Data_Empty]' = None, *,
-                                           msg_type: 'Enum_HandshakeType',
-                                           **kwargs: 'Any') -> 'Schema_TLSCertWithExternPSKExtension':  # pylint: disable=line-too-long
+    def _make_ext_tls_cert_with_extern_psk(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                           data: Optional[Data_Empty] = None, *,
+                                           msg_type: Enum_HandshakeType,
+                                           **kwargs: Any) -> Schema_TLSCertWithExternPSKExtension:  # pylint: disable=line-too-long
         """Make a ``tls_cert_with_extern_psk`` extension.
 
         Args:
@@ -7862,12 +7864,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_TLSCertWithExternPSKExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_delegated_credential(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                       data: 'Optional[Data_SignatureSchemeList | Data_DelegatedCredential]' = None, *,  # pylint: disable=line-too-long
-                                       msg_type: 'Enum_HandshakeType',
-                                       supported_signature_algorithms: 'Iterable[int]' = (), cred: 'Optional[Data_Credential]' = None,  # pylint: disable=line-too-long
-                                       algorithm: 'Optional[int]' = None, signature: 'bytes' = b'',
-                                       **kwargs: 'Any') -> 'Schema_DelegatedCredentialExtension':
+    def _make_ext_delegated_credential(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                       data: Optional[Data_SignatureSchemeList | Data_DelegatedCredential] = None, *,  # pylint: disable=line-too-long
+                                       msg_type: Enum_HandshakeType,
+                                       supported_signature_algorithms: Iterable[int] = (), cred: Optional[Data_Credential] = None,  # pylint: disable=line-too-long
+                                       algorithm: Optional[int] = None, signature: bytes = b'',
+                                       **kwargs: Any) -> Schema_DelegatedCredentialExtension:
         """Make a ``delegated_credential`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -7910,9 +7912,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no delegated_credential structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_session_ticket(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_SessionTicket]' = None, *,  # pylint: disable=unused-argument,line-too-long
-                                 msg_type: 'Enum_HandshakeType',
-                                 ticket: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_SessionTicketExtension':
+    def _make_ext_session_ticket(self, ext_type: Enum_ExtensionType, data: Optional[Data_SessionTicket] = None, *,  # pylint: disable=unused-argument,line-too-long
+                                 msg_type: Enum_HandshakeType,
+                                 ticket: bytes = b'', **kwargs: Any) -> Schema_SessionTicketExtension:
         """Make a ``session_ticket`` extension.
 
         Args:
@@ -7936,26 +7938,26 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_SessionTicketExtension(data=Schema_SessionTicket(
             ticket=bytes(data.ticket if data is not None else ticket)))
 
-    def _make_ext_tlmsp(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                        data: 'Optional[Data_TLMSPClient | Data_TLMSPServer]' = None, *,
-                        msg_type: 'Enum_HandshakeType',
-                        tlmsp_version: 'int' = _TLMSP_VERSION,
-                        tlmsp_cipher_suites: 'Iterable[int]' = (),
-                        server_anon: 'int' = _TLMSP_FALSE,
-                        hbh_id: 'bytes' = bytes(_TLMSP_ID_LENGTH),
-                        previous_entity_id: 'int' = _TLMSP_CLIENT,
-                        discovery_ack: 'int' = _TLMSP_FALSE,
-                        hs_id: 'Optional[bytes]' = None,
-                        pre_discovery: 'Optional[bytes]' = None,
-                        ml_d: 'Optional[Iterable[Data_TLMSPMiddleboxInfo]]' = None,
-                        supported_sig_algs: 'Iterable[int]' = (),
-                        client_address: 'Optional[Data_TLMSPAddress]' = None,
-                        server_address: 'Optional[Data_TLMSPAddress]' = None,
-                        is_client_resumption_req: 'int' = _TLMSP_FALSE,
-                        resumption_hs_id: 'Optional[bytes]' = None,
-                        context_list: 'Optional[Iterable[Data_TLMSPContextDescription]]' = None,
-                        ml_i: 'Iterable[Data_TLMSPMiddleboxInfo]' = (),
-                        **kwargs: 'Any') -> 'Schema_TLMSPExtension':
+    def _make_ext_tlmsp(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                        data: Optional[Data_TLMSPClient | Data_TLMSPServer] = None, *,
+                        msg_type: Enum_HandshakeType,
+                        tlmsp_version: int = _TLMSP_VERSION,
+                        tlmsp_cipher_suites: Iterable[int] = (),
+                        server_anon: int = _TLMSP_FALSE,
+                        hbh_id: bytes = bytes(_TLMSP_ID_LENGTH),
+                        previous_entity_id: int = _TLMSP_CLIENT,
+                        discovery_ack: int = _TLMSP_FALSE,
+                        hs_id: Optional[bytes] = None,
+                        pre_discovery: Optional[bytes] = None,
+                        ml_d: Optional[Iterable[Data_TLMSPMiddleboxInfo]] = None,
+                        supported_sig_algs: Iterable[int] = (),
+                        client_address: Optional[Data_TLMSPAddress] = None,
+                        server_address: Optional[Data_TLMSPAddress] = None,
+                        is_client_resumption_req: int = _TLMSP_FALSE,
+                        resumption_hs_id: Optional[bytes] = None,
+                        context_list: Optional[Iterable[Data_TLMSPContextDescription]] = None,
+                        ml_i: Iterable[Data_TLMSPMiddleboxInfo] = (),
+                        **kwargs: Any) -> Schema_TLMSPExtension:
         """Make a ``TLMSP`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise, and
@@ -8028,11 +8030,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no TLMSP structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_tlmsp_proxying(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_TLMSPHandshakeID]' = None, *,
-                                 msg_type: 'Enum_HandshakeType',
-                                 hs_id: 'bytes' = bytes(_TLMSP_ID_LENGTH),
-                                 **kwargs: 'Any') -> 'Schema_TLMSPProxyingExtension':
+    def _make_ext_tlmsp_proxying(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                 data: Optional[Data_TLMSPHandshakeID] = None, *,
+                                 msg_type: Enum_HandshakeType,
+                                 hs_id: bytes = bytes(_TLMSP_ID_LENGTH),
+                                 **kwargs: Any) -> Schema_TLMSPProxyingExtension:
         """Make a ``TLMSP_proxying`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8060,12 +8062,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no TLMSP_proxying structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_tlmsp_delegate(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_TLMSPDelegateToken]' = None, *,
-                                 msg_type: 'Enum_HandshakeType',
-                                 hs_id: 'bytes' = bytes(_TLMSP_ID_LENGTH),
-                                 token_value: 'bytes' = b'',
-                                 **kwargs: 'Any') -> 'Schema_TLMSPDelegateExtension':
+    def _make_ext_tlmsp_delegate(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                 data: Optional[Data_TLMSPDelegateToken] = None, *,
+                                 msg_type: Enum_HandshakeType,
+                                 hs_id: bytes = bytes(_TLMSP_ID_LENGTH),
+                                 token_value: bytes = b'',
+                                 **kwargs: Any) -> Schema_TLMSPDelegateExtension:
         """Make a ``TLMSP_delegate`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8096,12 +8098,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no TLMSP_delegate structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_supported_ekt_ciphers(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                        data: 'Optional[Data_SupportedEKTCiphers | Data_SelectedEKTCipher]' = None, *,  # pylint: disable=line-too-long
-                                        msg_type: 'Enum_HandshakeType',
-                                        supported_ciphers: 'Iterable[int]' = (),
-                                        selected_cipher: 'Optional[int]' = None,
-                                        **kwargs: 'Any') -> 'Schema_SupportedEKTCiphersExtension':
+    def _make_ext_supported_ekt_ciphers(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                        data: Optional[Data_SupportedEKTCiphers | Data_SelectedEKTCipher] = None, *,  # pylint: disable=line-too-long
+                                        msg_type: Enum_HandshakeType,
+                                        supported_ciphers: Iterable[int] = (),
+                                        selected_cipher: Optional[int] = None,
+                                        **kwargs: Any) -> Schema_SupportedEKTCiphersExtension:
         """Make a ``supported_ekt_ciphers`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8141,11 +8143,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no supported_ekt_ciphers structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_pre_shared_key(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_OfferedPsks | Data_PreSharedKeyServerHello | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                 msg_type: 'Enum_HandshakeType', identities: 'Iterable[Data_PskIdentity]' = (),
-                                 binders: 'Iterable[bytes]' = (), selected_identity: 'Optional[int]' = None,
-                                 **kwargs: 'Any') -> 'Schema_PreSharedKeyExtension':
+    def _make_ext_pre_shared_key(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                 data: Optional[Data_OfferedPsks | Data_PreSharedKeyServerHello | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                 msg_type: Enum_HandshakeType, identities: Iterable[Data_PskIdentity] = (),
+                                 binders: Iterable[bytes] = (), selected_identity: Optional[int] = None,
+                                 **kwargs: Any) -> Schema_PreSharedKeyExtension:
         """Make a ``pre_shared_key`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8192,10 +8194,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 selected_identity=data.selected_identity))
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no pre_shared_key structure for {msg_type!r}')
 
-    def _make_ext_early_data(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                             data: 'Optional[Data_EarlyDataNewSessionTicket | Data_Empty]' = None, *,
-                             msg_type: 'Enum_HandshakeType', max_early_data_size: 'Optional[int]' = None,
-                             **kwargs: 'Any') -> 'Schema_EarlyDataExtension':
+    def _make_ext_early_data(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                             data: Optional[Data_EarlyDataNewSessionTicket | Data_Empty] = None, *,
+                             msg_type: Enum_HandshakeType, max_early_data_size: Optional[int] = None,
+                             **kwargs: Any) -> Schema_EarlyDataExtension:
         """Make an ``early_data`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8230,11 +8232,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 max_early_data_size=data.max_early_data_size))
         return Schema_EarlyDataExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_supported_versions(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                     data: 'Optional[Data_SupportedVersionsClientHello | Data_SupportedVersionsServerHello | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                     msg_type: 'Enum_HandshakeType', versions: 'Iterable[int]' = (),
-                                     selected_version: 'Optional[int]' = None,
-                                     **kwargs: 'Any') -> 'Schema_SupportedVersionsExtension':
+    def _make_ext_supported_versions(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                     data: Optional[Data_SupportedVersionsClientHello | Data_SupportedVersionsServerHello | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                     msg_type: Enum_HandshakeType, versions: Iterable[int] = (),
+                                     selected_version: Optional[int] = None,
+                                     **kwargs: Any) -> Schema_SupportedVersionsExtension:
         """Make a ``supported_versions`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8278,9 +8280,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no supported_versions structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_cookie(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Cookie]' = None, *,  # pylint: disable=unused-argument
-                         msg_type: 'Enum_HandshakeType',
-                         cookie: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_CookieExtension':
+    def _make_ext_cookie(self, ext_type: Enum_ExtensionType, data: Optional[Data_Cookie] = None, *,  # pylint: disable=unused-argument
+                         msg_type: Enum_HandshakeType,
+                         cookie: bytes = b'', **kwargs: Any) -> Schema_CookieExtension:
         """Make a ``cookie`` extension.
 
         Args:
@@ -8304,11 +8306,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = data.cookie if data is not None else cookie
         return Schema_CookieExtension(data=Schema_Cookie(length=len(value), cookie=value))
 
-    def _make_ext_psk_key_exchange_modes(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                         data: 'Optional[Data_PskKeyExchangeModes]' = None, *,
-                                         msg_type: 'Enum_HandshakeType',
-                                         ke_modes: 'Iterable[Enum_PskKeyExchangeMode | int]' = (),
-                                         **kwargs: 'Any') -> 'Schema_PskKeyExchangeModesExtension':
+    def _make_ext_psk_key_exchange_modes(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                         data: Optional[Data_PskKeyExchangeModes] = None, *,
+                                         msg_type: Enum_HandshakeType,
+                                         ke_modes: Iterable[Enum_PskKeyExchangeMode | int] = (),
+                                         **kwargs: Any) -> Schema_PskKeyExchangeModesExtension:
         """Make a ``psk_key_exchange_modes`` extension.
 
         Args:
@@ -8335,11 +8337,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_PskKeyExchangeModesExtension(data=Schema_PskKeyExchangeModes(length=len(modes),
                                                                                     ke_modes=modes))
 
-    def _make_ext_certificate_authorities(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                          data: 'Optional[Data_CertificateAuthorities]' = None, *,
-                                          msg_type: 'Enum_HandshakeType',
-                                          authorities: 'Iterable[bytes]' = (),
-                                          **kwargs: 'Any') -> 'Schema_CertificateAuthoritiesExtension':  # pylint: disable=line-too-long
+    def _make_ext_certificate_authorities(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                          data: Optional[Data_CertificateAuthorities] = None, *,
+                                          msg_type: Enum_HandshakeType,
+                                          authorities: Iterable[bytes] = (),
+                                          **kwargs: Any) -> Schema_CertificateAuthoritiesExtension:  # pylint: disable=line-too-long
         """Make a ``certificate_authorities`` extension.
 
         Args:
@@ -8366,11 +8368,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_CertificateAuthoritiesExtension(data=Schema_CertificateAuthorities(
             length=_items_length(self, names), authorities=names))
 
-    def _make_ext_oid_filters(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                              data: 'Optional[Data_OIDFilterExtension]' = None, *,
-                              msg_type: 'Enum_HandshakeType',
-                              filters: 'Iterable[Data_OIDFilter]' = (),
-                              **kwargs: 'Any') -> 'Schema_OIDFiltersExtension':
+    def _make_ext_oid_filters(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                              data: Optional[Data_OIDFilterExtension] = None, *,
+                              msg_type: Enum_HandshakeType,
+                              filters: Iterable[Data_OIDFilter] = (),
+                              **kwargs: Any) -> Schema_OIDFiltersExtension:
         """Make an ``oid_filters`` extension.
 
         Args:
@@ -8400,9 +8402,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_OIDFiltersExtension(data=Schema_OIDFilterExtension(
             length=_items_length(self, items), filters=items))
 
-    def _make_ext_post_handshake_auth(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_Empty]' = None, *,  # pylint: disable=unused-argument
-                                      msg_type: 'Enum_HandshakeType',
-                                      **kwargs: 'Any') -> 'Schema_PostHandshakeAuthExtension':  # pylint: disable=unused-argument
+    def _make_ext_post_handshake_auth(self, ext_type: Enum_ExtensionType, data: Optional[Data_Empty] = None, *,  # pylint: disable=unused-argument
+                                      msg_type: Enum_HandshakeType,
+                                      **kwargs: Any) -> Schema_PostHandshakeAuthExtension:  # pylint: disable=unused-argument
         """Make a ``post_handshake_auth`` extension.
 
         Args:
@@ -8424,11 +8426,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_PostHandshakeAuthExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_signature_algorithms_cert(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                            data: 'Optional[Data_SignatureSchemeList]' = None, *,
-                                            msg_type: 'Enum_HandshakeType',
-                                            supported_signature_algorithms: 'Iterable[int]' = (),
-                                            **kwargs: 'Any') -> 'Schema_SignatureAlgorithmsCertExtension':  # pylint: disable=line-too-long
+    def _make_ext_signature_algorithms_cert(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                            data: Optional[Data_SignatureSchemeList] = None, *,
+                                            msg_type: Enum_HandshakeType,
+                                            supported_signature_algorithms: Iterable[int] = (),
+                                            **kwargs: Any) -> Schema_SignatureAlgorithmsCertExtension:  # pylint: disable=line-too-long
         """Make a ``signature_algorithms_cert`` extension.
 
         Args:
@@ -8456,12 +8458,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_SignatureAlgorithmsCertExtension(data=Schema_SignatureSchemeList(
             length=2 * len(schemes), supported_signature_algorithms=schemes))
 
-    def _make_ext_key_share(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                            data: 'Optional[Data_KeyShareClientHello | Data_KeyShareHelloRetryRequest | Data_KeyShareServerHello | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                            msg_type: 'Enum_HandshakeType', client_shares: 'Iterable[Data_KeyShareEntry]' = (),
-                            selected_group: 'Optional[int]' = None,
-                            server_share: 'Optional[Data_KeyShareEntry]' = None,
-                            **kwargs: 'Any') -> 'Schema_KeyShareExtension':
+    def _make_ext_key_share(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                            data: Optional[Data_KeyShareClientHello | Data_KeyShareHelloRetryRequest | Data_KeyShareServerHello | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                            msg_type: Enum_HandshakeType, client_shares: Iterable[Data_KeyShareEntry] = (),
+                            selected_group: Optional[int] = None,
+                            server_share: Optional[Data_KeyShareEntry] = None,
+                            **kwargs: Any) -> Schema_KeyShareExtension:
         """Make a ``key_share`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise. A
@@ -8522,11 +8524,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 server_share=_make_key_share_entry(data.server_share)))
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no key_share structure for {msg_type!r}')
 
-    def _make_ext_transparency_info(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                    data: 'Optional[Data_TransItemList | Data_Empty]' = None, *,
-                                    msg_type: 'Enum_HandshakeType',
-                                    trans_item_list: 'Optional[Iterable[bytes]]' = None,
-                                    **kwargs: 'Any') -> 'Schema_TransparencyInfoExtension':
+    def _make_ext_transparency_info(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                    data: Optional[Data_TransItemList | Data_Empty] = None, *,
+                                    msg_type: Enum_HandshakeType,
+                                    trans_item_list: Optional[Iterable[bytes]] = None,
+                                    **kwargs: Any) -> Schema_TransparencyInfoExtension:
         """Make a ``transparency_info`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise; a
@@ -8566,9 +8568,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no transparency_info structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_connection_id(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_ConnectionId]' = None, *,  # pylint: disable=unused-argument
-                                msg_type: 'Enum_HandshakeType',
-                                cid: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_ConnectionIdExtension':
+    def _make_ext_connection_id(self, ext_type: Enum_ExtensionType, data: Optional[Data_ConnectionId] = None, *,  # pylint: disable=unused-argument
+                                msg_type: Enum_HandshakeType,
+                                cid: bytes = b'', **kwargs: Any) -> Schema_ConnectionIdExtension:
         """Make a ``connection_id`` extension.
 
         Args:
@@ -8593,11 +8595,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = data.cid if data is not None else cid
         return Schema_ConnectionIdExtension(data=Schema_ConnectionId(length=len(value), cid=value))
 
-    def _make_ext_external_id_hash(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                   data: 'Optional[Data_ExternalIdentityHash]' = None, *,
-                                   msg_type: 'Enum_HandshakeType',
-                                   binding_hash: 'bytes' = b'',
-                                   **kwargs: 'Any') -> 'Schema_ExternalIdHashExtension':
+    def _make_ext_external_id_hash(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                   data: Optional[Data_ExternalIdentityHash] = None, *,
+                                   msg_type: Enum_HandshakeType,
+                                   binding_hash: bytes = b'',
+                                   **kwargs: Any) -> Schema_ExternalIdHashExtension:
         """Make a ``external_id_hash`` extension.
 
         Args:
@@ -8621,11 +8623,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.binding_hash if data is not None else binding_hash)
         return Schema_ExternalIdHashExtension(data=Schema_ExternalIdentityHash(length=len(value), binding_hash=value))
 
-    def _make_ext_external_session_id(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                      data: 'Optional[Data_ExternalSessionId]' = None, *,
-                                      msg_type: 'Enum_HandshakeType',
-                                      session_id: 'bytes' = b'',
-                                      **kwargs: 'Any') -> 'Schema_ExternalSessionIdExtension':
+    def _make_ext_external_session_id(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                      data: Optional[Data_ExternalSessionId] = None, *,
+                                      msg_type: Enum_HandshakeType,
+                                      session_id: bytes = b'',
+                                      **kwargs: Any) -> Schema_ExternalSessionIdExtension:
         """Make a ``external_session_id`` extension.
 
         Args:
@@ -8649,12 +8651,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         value = bytes(data.session_id if data is not None else session_id)
         return Schema_ExternalSessionIdExtension(data=Schema_ExternalSessionId(length=len(value), session_id=value))
 
-    def _make_ext_ticket_request(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                 data: 'Optional[Data_ClientTicketRequest | Data_ServerTicketRequestHint]' = None, *,  # pylint: disable=line-too-long
-                                 msg_type: 'Enum_HandshakeType',
-                                 new_session_count: 'Optional[int]' = None, resumption_count: 'Optional[int]' = None,  # pylint: disable=line-too-long
-                                 expected_count: 'Optional[int]' = None,
-                                 **kwargs: 'Any') -> 'Schema_TicketRequestExtension':
+    def _make_ext_ticket_request(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                 data: Optional[Data_ClientTicketRequest | Data_ServerTicketRequestHint] = None, *,  # pylint: disable=line-too-long
+                                 msg_type: Enum_HandshakeType,
+                                 new_session_count: Optional[int] = None, resumption_count: Optional[int] = None,  # pylint: disable=line-too-long
+                                 expected_count: Optional[int] = None,
+                                 **kwargs: Any) -> Schema_TicketRequestExtension:
         """Make a ``ticket_request`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8694,12 +8696,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no ticket_request structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_dnssec_chain(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                               data: 'Optional[Data_DnssecChainClient | Data_DnssecChainServer]' = None, *,  # pylint: disable=line-too-long
-                               msg_type: 'Enum_HandshakeType',
-                               port_number: 'Optional[int]' = None, ext_support_lifetime: 'Optional[int]' = None,  # pylint: disable=line-too-long
-                               authentication_chain: 'bytes' = b'', prefixed: 'bool' = True,
-                               **kwargs: 'Any') -> 'Schema_DnssecChainExtension':
+    def _make_ext_dnssec_chain(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                               data: Optional[Data_DnssecChainClient | Data_DnssecChainServer] = None, *,  # pylint: disable=line-too-long
+                               msg_type: Enum_HandshakeType,
+                               port_number: Optional[int] = None, ext_support_lifetime: Optional[int] = None,  # pylint: disable=line-too-long
+                               authentication_chain: bytes = b'', prefixed: bool = True,
+                               **kwargs: Any) -> Schema_DnssecChainExtension:
         """Make a ``dnssec_chain`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8749,12 +8751,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no dnssec_chain structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_sequence_number_encryption_algorithms(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                                        data: 'Optional[Data_SupportedSeqNumEncAlgs | Data_SelectedSeqNumEncAlg]' = None, *,  # pylint: disable=line-too-long
-                                                        msg_type: 'Enum_HandshakeType',
-                                                        supported_algs: 'Iterable[int]' = (),
-                                                        selected_alg: 'Optional[int]' = None,
-                                                        **kwargs: 'Any') -> 'Schema_SequenceNumberEncryptionAlgorithmsExtension':  # pylint: disable=line-too-long
+    def _make_ext_sequence_number_encryption_algorithms(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                                        data: Optional[Data_SupportedSeqNumEncAlgs | Data_SelectedSeqNumEncAlg] = None, *,  # pylint: disable=line-too-long
+                                                        msg_type: Enum_HandshakeType,
+                                                        supported_algs: Iterable[int] = (),
+                                                        selected_alg: Optional[int] = None,
+                                                        **kwargs: Any) -> Schema_SequenceNumberEncryptionAlgorithmsExtension:  # pylint: disable=line-too-long
         """Make a ``sequence_number_encryption_algorithms`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8794,10 +8796,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no sequence_number_encryption_algorithms '
                             f'structure for {msg_type!r}')
 
-    def _make_ext_rrc(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                      data: 'Optional[Data_Empty]' = None, *,
-                      msg_type: 'Enum_HandshakeType',
-                      **kwargs: 'Any') -> 'Schema_RRCExtension':
+    def _make_ext_rrc(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                      data: Optional[Data_Empty] = None, *,
+                      msg_type: Enum_HandshakeType,
+                      **kwargs: Any) -> Schema_RRCExtension:
         """Make a ``rrc`` extension.
 
         Args:
@@ -8820,11 +8822,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 f'for {msg_type!r}')
         return Schema_RRCExtension(data=_make_empty(self, ext_type, data))
 
-    def _make_ext_tls_flags(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                            data: 'Optional[Data_FlagExtensions]' = None, *,
-                            msg_type: 'Enum_HandshakeType',
-                            flags: 'bytes' = b'',
-                            **kwargs: 'Any') -> 'Schema_TLSFlagsExtension':
+    def _make_ext_tls_flags(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                            data: Optional[Data_FlagExtensions] = None, *,
+                            msg_type: Enum_HandshakeType,
+                            flags: bytes = b'',
+                            **kwargs: Any) -> Schema_TLSFlagsExtension:
         """Make a ``tls_flags`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8852,11 +8854,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no tls_flags structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_dane_clientid(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                data: 'Optional[Data_ClientName]' = None, *,
-                                msg_type: 'Enum_HandshakeType',
-                                client_name: 'bytes' = b'',
-                                **kwargs: 'Any') -> 'Schema_DaneClientIdExtension':
+    def _make_ext_dane_clientid(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                data: Optional[Data_ClientName] = None, *,
+                                msg_type: Enum_HandshakeType,
+                                client_name: bytes = b'',
+                                **kwargs: Any) -> Schema_DaneClientIdExtension:
         """Make a ``dane_clientid`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8886,11 +8888,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no dane_clientid structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_trust_anchors(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                data: 'Optional[Data_RequestedTrustAnchorList | Data_AvailableTrustAnchorList | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                                msg_type: 'Enum_HandshakeType',
-                                trust_anchors: 'Iterable[bytes]' = (),
-                                **kwargs: 'Any') -> 'Schema_TrustAnchorsExtension':
+    def _make_ext_trust_anchors(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                data: Optional[Data_RequestedTrustAnchorList | Data_AvailableTrustAnchorList | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                                msg_type: Enum_HandshakeType,
+                                trust_anchors: Iterable[bytes] = (),
+                                **kwargs: Any) -> Schema_TrustAnchorsExtension:
         """Make a ``trust_anchors`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -8931,11 +8933,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no trust_anchors structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_ech_outer_extensions(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                                       data: 'Optional[Data_OuterExtensions]' = None, *,
-                                       msg_type: 'Enum_HandshakeType',
-                                       outer_extensions: 'Iterable[Enum_ExtensionType | int]' = (),
-                                       **kwargs: 'Any') -> 'Schema_ECHOuterExtensionsExtension':
+    def _make_ext_ech_outer_extensions(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                                       data: Optional[Data_OuterExtensions] = None, *,
+                                       msg_type: Enum_HandshakeType,
+                                       outer_extensions: Iterable[Enum_ExtensionType | int] = (),
+                                       **kwargs: Any) -> Schema_ECHOuterExtensionsExtension:
         """Make an ``ech_outer_extensions`` extension.
 
         Args:
@@ -8963,12 +8965,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_ECHOuterExtensionsExtension(data=Schema_OuterExtensions(
             length=2 * len(codes), outer_extensions=codes))
 
-    def _make_ext_ech(self, ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
-                      data: 'Optional[Data_ECHClientHelloOuter | Data_ECHClientHelloInner | Data_ECHHelloRetryRequest | Data_ECHEncryptedExtensions | Data_Empty]' = None, *,  # pylint: disable=line-too-long
-                      msg_type: 'Enum_HandshakeType', inner: 'bool' = False,
-                      cipher_suite: 'Optional[Data_HpkeSymmetricCipherSuite]' = None, config_id: 'int' = 0,
-                      enc: 'bytes' = b'', payload: 'bytes' = b'', confirmation: 'Optional[bytes]' = None,
-                      retry_configs: 'Iterable[Data_ECHConfig]' = (), **kwargs: 'Any') -> 'Schema_ECHExtension':
+    def _make_ext_ech(self, ext_type: Enum_ExtensionType,  # pylint: disable=unused-argument
+                      data: Optional[Data_ECHClientHelloOuter | Data_ECHClientHelloInner | Data_ECHHelloRetryRequest | Data_ECHEncryptedExtensions | Data_Empty] = None, *,  # pylint: disable=line-too-long
+                      msg_type: Enum_HandshakeType, inner: bool = False,
+                      cipher_suite: Optional[Data_HpkeSymmetricCipherSuite] = None, config_id: int = 0,
+                      enc: bytes = b'', payload: bytes = b'', confirmation: Optional[bytes] = None,
+                      retry_configs: Iterable[Data_ECHConfig] = (), **kwargs: Any) -> Schema_ECHExtension:
         """Make an ``encrypted_client_hello`` extension.
 
         ``data`` decides the structure when given, ``msg_type`` otherwise.
@@ -9036,9 +9038,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Extension {ext_type}] no encrypted_client_hello structure '
                             f'for {msg_type!r}')
 
-    def _make_ext_renegotiation_info(self, ext_type: 'Enum_ExtensionType', data: 'Optional[Data_RenegotiationInfo]' = None, *,  # pylint: disable=unused-argument,line-too-long
-                                     msg_type: 'Enum_HandshakeType', renegotiated_connection: 'bytes' = b'',
-                                     **kwargs: 'Any') -> 'Schema_RenegotiationInfoExtension':
+    def _make_ext_renegotiation_info(self, ext_type: Enum_ExtensionType, data: Optional[Data_RenegotiationInfo] = None, *,  # pylint: disable=unused-argument,line-too-long
+                                     msg_type: Enum_HandshakeType, renegotiated_connection: bytes = b'',
+                                     **kwargs: Any) -> Schema_RenegotiationInfoExtension:
         """Make a ``renegotiation_info`` extension.
 
         Args:
@@ -9064,8 +9066,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Schema_RenegotiationInfoExtension(data=Schema_RenegotiationInfo(length=len(value),
                                                                                renegotiated_connection=value))
 
-    def _make_hnd_unknown(self, msg_type: 'Enum_HandshakeType', data: 'Data_HandshakeBody', *,  # pylint: disable=unused-argument
-                          dtls: 'bool', version: 'int') -> 'bytes':
+    def _make_hnd_unknown(self, msg_type: Enum_HandshakeType, data: Data_HandshakeBody, *,  # pylint: disable=unused-argument
+                          dtls: bool, version: int) -> bytes:
         """Make the body of a handshake message type with no registered constructor.
 
         Args:
@@ -9084,8 +9086,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Handshake {msg_type}] no constructor for '
                             f'{type(data).__name__}; pass the raw octets instead')
 
-    def _make_hnd_hello_request(self, msg_type: 'Enum_HandshakeType', data: 'Data_HelloRequest', *,  # pylint: disable=unused-argument
-                                dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_hello_request(self, msg_type: Enum_HandshakeType, data: Data_HelloRequest, *,  # pylint: disable=unused-argument
+                                dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``HelloRequest`` handshake message body -- the inverse of
         :meth:`_read_hnd_hello_request`.
 
@@ -9108,8 +9110,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_HelloRequest)
         return b''
 
-    def _make_hnd_client_hello(self, msg_type: 'Enum_HandshakeType', data: 'Data_ClientHello', *,  # pylint: disable=unused-argument
-                               dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_client_hello(self, msg_type: Enum_HandshakeType, data: Data_ClientHello, *,  # pylint: disable=unused-argument
+                               dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Encode a ``ClientHello`` handshake message body -- the inverse of
         :meth:`_read_hnd_client_hello`.
 
@@ -9154,8 +9156,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             out += self._make_vector(extensions_raw, size=2)
         return bytes(out)
 
-    def _make_hnd_server_hello(self, msg_type: 'Enum_HandshakeType', data: 'Data_ServerHello', *,  # pylint: disable=unused-argument
-                               dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_server_hello(self, msg_type: Enum_HandshakeType, data: Data_ServerHello, *,  # pylint: disable=unused-argument
+                               dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Encode a ``ServerHello`` handshake message body -- the inverse of
         :meth:`_read_hnd_server_hello`.
 
@@ -9190,8 +9192,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             out += self._make_vector(extensions_raw, size=2)
         return bytes(out)
 
-    def _make_hnd_hello_verify_request(self, msg_type: 'Enum_HandshakeType', data: 'Data_HelloVerifyRequest', *,  # pylint: disable=unused-argument
-                                       dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_hello_verify_request(self, msg_type: Enum_HandshakeType, data: Data_HelloVerifyRequest, *,  # pylint: disable=unused-argument
+                                       dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a DTLS ``HelloVerifyRequest`` handshake message body -- the inverse
         of :meth:`_read_hnd_hello_verify_request`.
 
@@ -9214,9 +9216,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_HelloVerifyRequest)
         return self._make_pack(int(data.server_version), size=2) + self._make_vector(data.cookie, size=1)
 
-    def _make_hnd_new_session_ticket(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
-                                     data: 'Data_NewSessionTicket | Data_NewSessionTicket13', *,
-                                     dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_new_session_ticket(self, msg_type: Enum_HandshakeType,  # pylint: disable=unused-argument
+                                     data: Data_NewSessionTicket | Data_NewSessionTicket13, *,
+                                     dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``NewSessionTicket`` handshake message body -- the inverse of
         :meth:`_read_hnd_new_session_ticket`.
 
@@ -9243,8 +9245,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 + self._make_vector(data.ticket_nonce, size=1) + self._make_vector(data.ticket, size=2)
                 + self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2))
 
-    def _make_hnd_end_of_early_data(self, msg_type: 'Enum_HandshakeType', data: 'Data_EndOfEarlyData', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_end_of_early_data(self, msg_type: Enum_HandshakeType, data: Data_EndOfEarlyData, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a TLS 1.3 ``EndOfEarlyData`` handshake message body -- the inverse of
         :meth:`_read_hnd_end_of_early_data`.
 
@@ -9267,8 +9269,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_EndOfEarlyData)
         return b''
 
-    def _make_hnd_encrypted_extensions(self, msg_type: 'Enum_HandshakeType', data: 'Data_EncryptedExtensions', *,  # pylint: disable=unused-argument
-                                       dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_encrypted_extensions(self, msg_type: Enum_HandshakeType, data: Data_EncryptedExtensions, *,  # pylint: disable=unused-argument
+                                       dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Encode an ``EncryptedExtensions`` handshake message body -- the
         inverse of :meth:`_read_hnd_encrypted_extensions`.
 
@@ -9293,8 +9295,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_EncryptedExtensions)
         return self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2)
 
-    def _make_hnd_request_connection_id(self, msg_type: 'Enum_HandshakeType', data: 'Data_RequestConnectionId', *,  # pylint: disable=unused-argument
-                                        dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_request_connection_id(self, msg_type: Enum_HandshakeType, data: Data_RequestConnectionId, *,  # pylint: disable=unused-argument
+                                        dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a DTLS 1.3 ``RequestConnectionId`` handshake message body -- the
         inverse of :meth:`_read_hnd_request_connection_id`.
 
@@ -9317,8 +9319,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_RequestConnectionId)
         return self._make_pack(data.num_cids, size=1)
 
-    def _make_hnd_new_connection_id(self, msg_type: 'Enum_HandshakeType', data: 'Data_NewConnectionId', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_new_connection_id(self, msg_type: Enum_HandshakeType, data: Data_NewConnectionId, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a DTLS 1.3 ``NewConnectionId`` handshake message body -- the inverse
         of :meth:`_read_hnd_new_connection_id`.
 
@@ -9341,8 +9343,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_NewConnectionId)
         return self._make_tls_vectors(data.cids, size=1, outer=2) + self._make_pack(int(data.usage), size=1)
 
-    def _make_hnd_certificate(self, msg_type: 'Enum_HandshakeType', data: 'Data_Certificate | Data_Certificate13', *,  # pylint: disable=unused-argument
-                              dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_certificate(self, msg_type: Enum_HandshakeType, data: Data_Certificate | Data_Certificate13, *,  # pylint: disable=unused-argument
+                              dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``Certificate`` handshake message body -- the inverse of
         :meth:`_read_hnd_certificate`.
 
@@ -9371,8 +9373,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             entries += self._make_vector(self._make_tls_extensions(entry.extensions, msg_type=msg_type), size=2)
         return self._make_vector(data.certificate_request_context, size=1) + self._make_vector(bytes(entries), size=3)
 
-    def _make_hnd_server_key_exchange(self, msg_type: 'Enum_HandshakeType', data: 'Data_ServerKeyExchange', *,  # pylint: disable=unused-argument
-                                      dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_server_key_exchange(self, msg_type: Enum_HandshakeType, data: Data_ServerKeyExchange, *,  # pylint: disable=unused-argument
+                                      dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``ServerKeyExchange`` handshake message body -- the inverse of
         :meth:`_read_hnd_server_key_exchange`.
 
@@ -9406,9 +9408,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             out += self._make_tls_signed(data.algorithm, data.signature)
         return out
 
-    def _make_hnd_certificate_request(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
-                                      data: 'Data_CertificateRequest | Data_CertificateRequest13', *,
-                                      dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_certificate_request(self, msg_type: Enum_HandshakeType,  # pylint: disable=unused-argument
+                                      data: Data_CertificateRequest | Data_CertificateRequest13, *,
+                                      dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``CertificateRequest`` handshake message body -- the inverse of
         :meth:`_read_hnd_certificate_request`.
 
@@ -9439,8 +9441,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             out += self._make_vector(self._make_uints(data.supported_signature_algorithms, size=2), size=2)
         return out + self._make_tls_vectors(data.certificate_authorities, size=2, outer=2)
 
-    def _make_hnd_server_hello_done(self, msg_type: 'Enum_HandshakeType', data: 'Data_ServerHelloDone', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_server_hello_done(self, msg_type: Enum_HandshakeType, data: Data_ServerHelloDone, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``ServerHelloDone`` handshake message body -- the inverse of
         :meth:`_read_hnd_server_hello_done`.
 
@@ -9463,8 +9465,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_ServerHelloDone)
         return b''
 
-    def _make_hnd_certificate_verify(self, msg_type: 'Enum_HandshakeType', data: 'Data_CertificateVerify', *,  # pylint: disable=unused-argument
-                                     dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_certificate_verify(self, msg_type: Enum_HandshakeType, data: Data_CertificateVerify, *,  # pylint: disable=unused-argument
+                                     dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``CertificateVerify`` handshake message body -- the inverse of
         :meth:`_read_hnd_certificate_verify`.
 
@@ -9495,8 +9497,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         algorithm = b'' if data.algorithm is None else self._make_pack(int(data.algorithm), size=2)
         return algorithm + self._make_vector(data.signature, size=2)
 
-    def _make_hnd_client_key_exchange(self, msg_type: 'Enum_HandshakeType', data: 'Data_ClientKeyExchange', *,  # pylint: disable=unused-argument
-                                      dtls: 'bool', version: 'int') -> 'bytes':
+    def _make_hnd_client_key_exchange(self, msg_type: Enum_HandshakeType, data: Data_ClientKeyExchange, *,  # pylint: disable=unused-argument
+                                      dtls: bool, version: int) -> bytes:
         """Make a ``ClientKeyExchange`` handshake message body -- the inverse of
         :meth:`_read_hnd_client_key_exchange`.
 
@@ -9530,9 +9532,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             out += self._make_vector(data.ecdh_yc, size=1)
         return out
 
-    def _make_hnd_client_certificate_request(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
-                                             data: 'Data_ClientCertificateRequest', *,
-                                             dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_client_certificate_request(self, msg_type: Enum_HandshakeType,  # pylint: disable=unused-argument
+                                             data: Data_ClientCertificateRequest, *,
+                                             dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``ClientCertificateRequest`` handshake message body -- the inverse of
         :meth:`_read_hnd_client_certificate_request`.
 
@@ -9556,8 +9558,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return (self._make_vector(data.certificate_request_context, size=1)
                 + self._make_vector(self._make_tls_extensions(data.extensions, msg_type=msg_type), size=2))
 
-    def _make_hnd_finished(self, msg_type: 'Enum_HandshakeType', data: 'Data_Finished', *,  # pylint: disable=unused-argument
-                           dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_finished(self, msg_type: Enum_HandshakeType, data: Data_Finished, *,  # pylint: disable=unused-argument
+                           dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``Finished`` handshake message body -- the inverse of
         :meth:`_read_hnd_finished`.
 
@@ -9580,8 +9582,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_Finished)
         return bytes(data.verify_data)
 
-    def _make_hnd_certificate_url(self, msg_type: 'Enum_HandshakeType', data: 'Data_CertificateURL', *,  # pylint: disable=unused-argument
-                                  dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_certificate_url(self, msg_type: Enum_HandshakeType, data: Data_CertificateURL, *,  # pylint: disable=unused-argument
+                                  dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``CertificateURL`` handshake message body -- the inverse of
         :meth:`_read_hnd_certificate_url`.
 
@@ -9612,8 +9614,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             items += bytes(item.sha1_hash)
         return self._make_pack(int(data.type), size=1) + self._make_vector(bytes(items), size=2)
 
-    def _make_hnd_certificate_status(self, msg_type: 'Enum_HandshakeType', data: 'Data_CertificateStatus', *,  # pylint: disable=unused-argument
-                                     dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_certificate_status(self, msg_type: Enum_HandshakeType, data: Data_CertificateStatus, *,  # pylint: disable=unused-argument
+                                     dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``CertificateStatus`` handshake message body -- the inverse of
         :meth:`_read_hnd_certificate_status`.
 
@@ -9648,8 +9650,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         raise ProtocolError(f'{self.alias}: [Handshake {msg_type}] no response structure for '
                             f'status type {int(code)}')
 
-    def _make_hnd_supplemental_data(self, msg_type: 'Enum_HandshakeType', data: 'Data_SupplementalData', *,  # pylint: disable=unused-argument
-                                    dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_supplemental_data(self, msg_type: Enum_HandshakeType, data: Data_SupplementalData, *,  # pylint: disable=unused-argument
+                                    dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a ``SupplementalData`` handshake message body -- the inverse of
         :meth:`_read_hnd_supplemental_data`.
 
@@ -9679,8 +9681,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             + self._make_vector(entry.data, size=2) for entry in data.supp_data)
         return self._make_vector(entries, size=3)
 
-    def _make_hnd_key_update(self, msg_type: 'Enum_HandshakeType', data: 'Data_KeyUpdate', *,  # pylint: disable=unused-argument
-                             dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_key_update(self, msg_type: Enum_HandshakeType, data: Data_KeyUpdate, *,  # pylint: disable=unused-argument
+                             dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a TLS 1.3 or DTLS 1.3 ``KeyUpdate`` handshake message body -- the
         inverse of :meth:`_read_hnd_key_update`.
 
@@ -9703,9 +9705,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_hnd_body(msg_type, data, Data_KeyUpdate)
         return self._make_pack(int(data.request_update), size=1)
 
-    def _make_hnd_compressed_certificate(self, msg_type: 'Enum_HandshakeType',  # pylint: disable=unused-argument
-                                         data: 'Data_CompressedCertificate', *,
-                                         dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_compressed_certificate(self, msg_type: Enum_HandshakeType,  # pylint: disable=unused-argument
+                                         data: Data_CompressedCertificate, *,
+                                         dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a TLS 1.3 or DTLS 1.3 ``CompressedCertificate`` handshake message body --
         the inverse of :meth:`_read_hnd_compressed_certificate`.
 
@@ -9733,8 +9735,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return (self._make_pack(int(algorithm), size=2) + self._make_pack(data.uncompressed_length, size=3)
                 + self._make_vector(data.compressed_certificate_message, size=3))
 
-    def _make_hnd_ekt_key(self, msg_type: 'Enum_HandshakeType', data: 'Data_EKTKey', *,  # pylint: disable=unused-argument
-                          dtls: 'bool', version: 'int') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_hnd_ekt_key(self, msg_type: Enum_HandshakeType, data: Data_EKTKey, *,  # pylint: disable=unused-argument
+                          dtls: bool, version: int) -> bytes:  # pylint: disable=unused-argument
         """Make a DTLS ``EKTKey`` handshake message body -- the inverse of
         :meth:`_read_hnd_ekt_key`.
 
@@ -9758,7 +9760,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return (self._make_vector(data.ekt_key_value, size=2) + self._make_vector(data.srtp_master_salt, size=2)
                 + self._make_pack(data.ekt_spi, size=2) + self._make_pack(data.ekt_ttl, size=3))
 
-    def _check_hnd_body(self, msg_type: 'Enum_HandshakeType', data: 'Any', *kinds: 'type') -> 'None':
+    def _check_hnd_body(self, msg_type: Enum_HandshakeType, data: Any, *kinds: type) -> None:
         """Refuse a handshake message body its type's constructor cannot write.
 
         Args:
@@ -9775,7 +9777,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if not isinstance(data, kinds):
             raise ProtocolError(f'{self.alias}: [Handshake {msg_type}] no constructor for {type(data).__name__}')
 
-    def _read_tls_vectors(self, data: 'bytes', *, size: 'int', what: 'str') -> 'tuple[bytes, ...]':
+    def _read_tls_vectors(self, data: bytes, *, size: int, what: str) -> tuple[bytes, ...]:
         """Decode a vector of opaque vectors, each with a ``size``-octet length.
 
         Args:
@@ -9799,7 +9801,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             items.append(item)
         return tuple(items)
 
-    def _make_tls_vectors(self, items: 'Iterable[bytes]', *, size: 'int', outer: 'int') -> 'bytes':
+    def _make_tls_vectors(self, items: Iterable[bytes], *, size: int, outer: int) -> bytes:
         """Encode a vector of opaque vectors -- the inverse of :meth:`_read_tls_vectors`.
 
         Args:
@@ -9815,8 +9817,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return self._make_vector(b''.join(self._make_vector(item, size=size) for item in items), size=outer)
 
-    def _read_tls_signed(self, body: 'bytes', pos: 'int', *, dtls: 'bool', version: 'int',
-                         what: 'str') -> 'tuple[Optional[int], bytes, int]':
+    def _read_tls_signed(self, body: bytes, pos: int, *, dtls: bool, version: int,
+                         what: str) -> tuple[Optional[int], bytes, int]:
         """Read a ``digitally-signed`` element of a handshake message.
 
         From TLS 1.2 and DTLS 1.2 on, it is a ``SignatureAndHashAlgorithm`` and an
@@ -9849,7 +9851,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         signature, pos = self._read_vector(body, pos, size=2, what=f'{what}.signature')
         return algorithm, signature, pos
 
-    def _make_tls_signed(self, algorithm: 'Optional[int]', signature: 'bytes') -> 'bytes':
+    def _make_tls_signed(self, algorithm: Optional[int], signature: bytes) -> bytes:
         """Make a ``digitally-signed`` element -- the inverse of :meth:`_read_tls_signed`.
 
         Args:
@@ -9865,7 +9867,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         out = b'' if algorithm is None else self._make_pack(int(algorithm), size=2)
         return out + self._make_vector(signature, size=2)
 
-    def _key_exchange(self, version: 'int', *, dtls: 'bool') -> 'Optional[str]':
+    def _key_exchange(self, version: int, *, dtls: bool) -> Optional[str]:
         """The key exchange a ``ServerKeyExchange`` or ``ClientKeyExchange`` is read by.
 
         It is that of :attr:`_cipher_suite`, the cipher suite a ``ServerHello``
@@ -9904,7 +9906,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return None
         return kind
 
-    def _tls_context(self) -> 'Optional[TLSContext]':
+    def _tls_context(self) -> Optional[TLSContext]:
         """The parse's :class:`TLSContext`, looked up as ``TLS`` from a TLS and a DTLS record alike.
 
         Returns:
@@ -9916,7 +9918,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         registry = self._exctx
         return None if registry is None else registry.match(TLSContext.protocol(), TLSContext)
 
-    def _learn_cipher_suite(self, content: 'Any') -> 'None':
+    def _learn_cipher_suite(self, content: Any) -> None:
         """Set the parse's :class:`TLSContext` to the suite of the last ``ServerHello``
         in ``content`` that is no ``HelloRetryRequest``, before the next record is read.
 
@@ -9934,7 +9936,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             if isinstance(body, Data_ServerHello) and _hello_type(body.random) == Enum_HandshakeType.server_hello:
                 context.negotiate(body.cipher_suite)
 
-    def _read_tls_dh_params(self, body: 'bytes', pos: 'int') -> 'tuple[Data_ServerDHParams, int]':
+    def _read_tls_dh_params(self, body: bytes, pos: int) -> tuple[Data_ServerDHParams, int]:
         """Read the ``ServerDHParams`` of a ``ServerKeyExchange``
         (:meth:`_read_hnd_server_key_exchange`).
 
@@ -9956,7 +9958,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         dh_ys, pos = self._read_vector(body, pos, size=2, what='server_key_exchange.dh_Ys')
         return Data_ServerDHParams(dh_p=dh_p, dh_g=dh_g, dh_ys=dh_ys), pos
 
-    def _read_tls_ecdh_params(self, body: 'bytes', pos: 'int') -> 'tuple[Data_ServerECDHParams, int]':
+    def _read_tls_ecdh_params(self, body: bytes, pos: int) -> tuple[Data_ServerECDHParams, int]:
         """Read the ``ServerECDHParams`` of a ``ServerKeyExchange``
         (:meth:`_read_hnd_server_key_exchange`).
 
@@ -9982,7 +9984,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         public, pos = self._read_vector(body, pos + 3, size=1, what='server_key_exchange.point')
         return Data_ServerECDHParams(named_curve=named_curve, public=public), pos
 
-    def _dtls13_reads(self, version: 'int', *, dtls: 'bool') -> 'bool':
+    def _dtls13_reads(self, version: int, *, dtls: bool) -> bool:
         """Whether a message DTLS 1.3 alone defines decodes.
 
         Its records carry DTLS 1.2's legacy version (:rfc:`9147#section-4`), so it
@@ -10003,7 +10005,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return (dtls and _tls_version(version, dtls=dtls) >= _TLSV1_2_VERSION
                 and engine_verdict(MIMIC_RULES.dtls13_message) != Verdict.OCTETS)
 
-    def _extension_negotiated(self, version: 'int', *, dtls: 'bool') -> 'bool':
+    def _extension_negotiated(self, version: int, *, dtls: bool) -> bool:
         """Whether a message a hello extension negotiates before TLS 1.3 decodes.
 
         A ``CertificateURL``, ``CertificateStatus`` or ``SupplementalData`` follows
@@ -10023,7 +10025,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         return _TLSV1_0_VERSION <= _tls_version(version, dtls=dtls) < _TLS13_VERSION
 
-    def _adopt_dispatched(self, obj: 'Any') -> 'Any':
+    def _adopt_dispatched(self, obj: Any) -> Any:
         """Adopt the parse of a sibling tier this dispatcher delegated to.
 
         Copies the delegate's :attr:`alias` and :attr:`name`, and any next
@@ -10046,7 +10048,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._protos = ProtoChain(self.__class__, self.alias, basis=next_.protochain)  # pylint: disable=attribute-defined-outside-init
         return obj.info
 
-    def _validate_tls_record(self, schema: 'Any', *, available: 'int', dtls: 'bool') -> 'None':
+    def _validate_tls_record(self, schema: Any, *, available: int, dtls: bool) -> None:
         """Reject octets that cannot be a genuine TLS/DTLS record.
 
         Dispatch hands this class every payload on its port, most of them
@@ -10098,7 +10100,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 f'{self.alias}: invalid format: record length {schema.length} runs past '
                 'the end of the buffer')
 
-    def _tls_negotiates(self, schema: 'Any', target: 'int', *, dtls: 'bool') -> 'bool':
+    def _tls_negotiates(self, schema: Any, target: int, *, dtls: bool) -> bool:
         """Whether this record's first handshake message negotiates ``target``.
 
         A best-effort peek ahead of the real parse: any decoding failure here
@@ -10131,8 +10133,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         body = getattr(content[0], 'body', None)
         return target in _negotiated_versions(body)
 
-    def _tls_content_is_cleartext(self, content_type: 'Enum_ContentType', fragment: 'bytes', *,
-                                  dtls: 'bool', epoch: 'int') -> 'bool':
+    def _tls_content_is_cleartext(self, content_type: Enum_ContentType, fragment: bytes, *,
+                                  dtls: bool, epoch: int) -> bool:
         """Whether a record's fragment is cleartext to decode structurally.
 
         ``handshake``, ``alert``, ``change_cipher_spec`` and ``heartbeat`` carry
@@ -10179,8 +10181,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     + _HEARTBEAT_PADDING_MIN <= len(fragment))
         return False
 
-    def _read_tls_content(self, content_type: 'Enum_ContentType', fragment: 'bytes', *,
-                          dtls: 'bool', version: 'int', epoch: 'int' = 0) -> 'Any':
+    def _read_tls_content(self, content_type: Enum_ContentType, fragment: bytes, *,
+                          dtls: bool, version: int, epoch: int = 0) -> Any:
         """Decode a record fragment by its content type.
 
         Args:
@@ -10266,8 +10268,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return self._read_tls_ack(fragment)
         return fragment
 
-    def _read_tls_handshake_messages(self, fragment: 'bytes', *,
-                                     dtls: 'bool', version: 'int') -> 'tuple[Any, ...]':
+    def _read_tls_handshake_messages(self, fragment: bytes, *,
+                                     dtls: bool, version: int) -> tuple[Any, ...]:
         """Decode a ``handshake`` record fragment into its handshake messages.
 
         A record may coalesce several handshake messages.
@@ -10389,8 +10391,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 messages.append(Data_ServerShareTail(data=split[1]))
         return tuple(messages)
 
-    def _make_tls_handshake_messages(self, messages: 'tuple[Any, ...]', *,
-                                     dtls: 'bool', version: 'int') -> 'bytes':
+    def _make_tls_handshake_messages(self, messages: tuple[Any, ...], *,
+                                     dtls: bool, version: int) -> bytes:
         """Encode handshake messages back into a record fragment -- the
         inverse of :meth:`_read_tls_handshake_messages`.
 
@@ -10499,8 +10501,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             out += body_bytes
         return bytes(out)
 
-    def _read_tls_handshake_body(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
-                                 dtls: 'bool', version: 'int', cipher_suite: 'Optional[int]' = None) -> 'Any':
+    def _read_tls_handshake_body(self, msg_type: Enum_HandshakeType, body: bytes, *,
+                                 dtls: bool, version: int, cipher_suite: Optional[int] = None) -> Any:
         """Decode a whole handshake message's body by its ``msg_type``, with the
         parser :attr:`__handshake__` registers for it.
 
@@ -10576,7 +10578,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         finally:
             self._cipher_suite = suite  # pylint: disable=attribute-defined-outside-init
 
-    def _read_tls_heartbeat(self, fragment: 'bytes') -> 'Data_HeartbeatMessage | bytes':
+    def _read_tls_heartbeat(self, fragment: bytes) -> Data_HeartbeatMessage | bytes:
         """Decode a cleartext ``heartbeat`` record fragment.
 
         Structure of ``HeartbeatMessage`` [:rfc:`6520#section-4`]:
@@ -10627,7 +10629,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return Data_HeartbeatMessage(type=fragment[0], payload=fragment[_HEARTBEAT_HEADER_LENGTH:end],
                                      padding=padding)
 
-    def _read_tls_ack(self, fragment: 'bytes') -> 'Data_ACK | bytes':
+    def _read_tls_ack(self, fragment: bytes) -> Data_ACK | bytes:
         """Decode a cleartext DTLS ``ack`` record fragment.
 
         Structure of ``ACK`` [:rfc:`9147#section-7`], which EKT sends under DTLS
@@ -10672,7 +10674,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform('invalid ack.record_numbers: empty', MIMIC_RULES.ack_numbers_empty, refused=None)
         return Data_ACK(record_numbers=numbers)
 
-    def _read_tls_extensions(self, data: 'bytes', *, msg_type: 'Enum_HandshakeType') -> 'tuple[Data_Extension, ...]':
+    def _read_tls_extensions(self, data: bytes, *, msg_type: Enum_HandshakeType) -> tuple[Data_Extension, ...]:
         """Decode an extension list.
 
         Structure of one extension [:rfc:`9846#section-4.3`]:
@@ -10734,8 +10736,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._check_placement(extensions, afters, msg_type=msg_type)
         return tuple(extensions)
 
-    def _read_ext_schema(self, ext_type: 'Enum_ExtensionType', data: 'bytes', *,
-                         msg_type: 'Enum_HandshakeType') -> 'Schema_Extension':
+    def _read_ext_schema(self, ext_type: Enum_ExtensionType, data: bytes, *,
+                         msg_type: Enum_HandshakeType) -> Schema_Extension:
         """Unpack an ``extension_data`` by the schema registered for its type.
 
         Args:
@@ -10766,8 +10768,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                 'does not match its structure')
         return schema
 
-    def _make_tls_content(self, content_type: 'Enum_ContentType', content: 'Any', *,
-                          dtls: 'bool', version: 'int') -> 'bytes':
+    def _make_tls_content(self, content_type: Enum_ContentType, content: Any, *,
+                          dtls: bool, version: int) -> bytes:
         """Encode a record fragment by its content type -- the inverse of
         :meth:`_read_tls_content`.
 
@@ -10801,7 +10803,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return self._make_tls_ack(content)
         return bytes(content)
 
-    def _make_tls_heartbeat(self, data: 'Data_HeartbeatMessage') -> 'bytes':
+    def _make_tls_heartbeat(self, data: Data_HeartbeatMessage) -> bytes:
         """Encode a ``heartbeat`` record fragment -- the inverse of
         :meth:`_read_tls_heartbeat`.
 
@@ -10825,7 +10827,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'invalid heartbeat.padding: shorter than {_HEARTBEAT_PADDING_MIN} octets')
         return self._make_pack(int(data.type), size=1) + self._make_vector(data.payload, size=2) + bytes(data.padding)
 
-    def _make_tls_ack(self, data: 'Data_ACK') -> 'bytes':
+    def _make_tls_ack(self, data: Data_ACK) -> bytes:
         """Encode a DTLS ``ack`` record fragment -- the inverse of
         :meth:`_read_tls_ack`.
 
@@ -10842,8 +10844,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                            for number in data.record_numbers)
         return self._make_vector(numbers, size=2)
 
-    def _make_tls_extensions(self, extensions: 'Iterable[Data_Extension | tuple[Enum_ExtensionType | int, dict[str, Any]]]',  # pylint: disable=line-too-long
-                             *, msg_type: 'Enum_HandshakeType') -> 'bytes':
+    def _make_tls_extensions(self, extensions: Iterable[Data_Extension | tuple[Enum_ExtensionType | int, dict[str, Any]]],  # pylint: disable=line-too-long
+                             *, msg_type: Enum_HandshakeType) -> bytes:
         """Encode an extension list -- the inverse of :meth:`_read_tls_extensions`.
 
         Raw ``extension_data`` octets are written as they are; anything else
@@ -10913,7 +10915,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             out += self._make_pack(int(ext_type), size=2) + self._make_vector(ext_data, size=2)
         return bytes(out)
 
-    def _make_ext_values(self, schema: 'Schema') -> 'None':
+    def _make_ext_values(self, schema: Schema) -> None:
         """Check the values of a made ``extension_data`` schema fit their fields.
 
         A :class:`~pcapkit.corekit.fields.numbers.NumberField` masks an
@@ -10956,7 +10958,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             elif isinstance(field, BytesField):
                 schema.__dict__[key] = bytes(memoryview(value))
 
-    def _make_ext_value(self, value: 'Any', size: 'int') -> 'int':
+    def _make_ext_value(self, value: Any, size: int) -> int:
         """Check ``value`` fits a ``size``-octet field, as :meth:`_make_ext_values` does each.
 
         Args:
@@ -10975,7 +10977,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self._make_pack(integer, size=size)
         return integer
 
-    def _check_tls_record(self, schema: 'Any', *, tls13: 'bool', trailing: 'bool') -> 'None':
+    def _check_tls_record(self, schema: Any, *, tls13: bool, trailing: bool) -> None:
         """Report the format rules a legacy-format record header breaks, through :meth:`_conform`.
 
         * A ``length`` past ``2 ** 14 + 2048`` (:rfc:`5246#section-6.2.3`), or past
@@ -11006,7 +11008,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                                   Enum_ContentType.change_cipher_spec):
             self._conform(f'invalid {content_type.name} record: empty', MIMIC_RULES.record_empty, trailing)
 
-    def _check_session_id(self, message: 'str', session_id: 'bytes') -> 'None':
+    def _check_session_id(self, message: str, session_id: bytes) -> None:
         """Report a ``legacy_session_id`` past its 32 octets (:rfc:`9846#section-4.2.2`,
         :rfc:`5246#section-7.4.1.2`), through :meth:`_conform`.
 
@@ -11018,8 +11020,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if len(session_id) > _SESSION_ID_MAX_LENGTH:
             self._conform(f'invalid {message}.session_id: longer than {_SESSION_ID_MAX_LENGTH} octets')
 
-    def _check_extension(self, ext_type: 'Enum_ExtensionType', data: 'Any', *,
-                         msg_type: 'Enum_HandshakeType', after: 'bytes') -> 'None':
+    def _check_extension(self, ext_type: Enum_ExtensionType, data: Any, *,
+                         msg_type: Enum_HandshakeType, after: bytes) -> None:
         """Report the vector bounds and value rules an extension breaks, through :meth:`_conform`.
 
         Those of a decoded ``extension_data`` are :func:`_extension_rules`'s,
@@ -11132,8 +11134,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             for message, site, *facts in _short_rules(ext_type, msg_type, data, dtls=self._dtls, after=after):
                 self._conform(f'[Extension {ext_type}] {message}', site, *facts, refused=not empty)
 
-    def _check_placement(self, extensions: 'list[Data_Extension]', afters: 'list[bytes]', *,
-                         msg_type: 'Enum_HandshakeType') -> 'None':
+    def _check_placement(self, extensions: list[Data_Extension], afters: list[bytes], *,
+                         msg_type: Enum_HandshakeType) -> None:
         """Report each extension a TLS 1.3 or DTLS 1.3 message does not carry, through :meth:`_conform`.
 
         The table of :rfc:`9846#section-4.3`, the ``TLS 1.3`` column of the IANA
@@ -11191,8 +11193,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'[Extension {extension.type}] invalid placement: not specified for {where}',
                           MIMIC_RULES.placement, extension.type, msg_type, unread, octets, after)
 
-    def _conform(self, message: 'str', site: 'Site | None' = None, *facts: 'Any',
-                 refused: 'Optional[bool]' = True) -> 'None':
+    def _conform(self, message: str, site: Site | None = None, *facts: Any,
+                 refused: Optional[bool] = True) -> None:
         """Report a value at a site of the record, through
         :func:`~pcapkit.utilities.conformance.report` (:ref:`rfc-conformance`).
 
@@ -11223,7 +11225,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             verdict = self._mimic(MIMIC_RULES.conform if site is None else site, *facts)
             report(f'{self.alias}: {message}', refused=refused, verdict=verdict)
 
-    def _mimic(self, site: 'Site', *facts: 'Any') -> 'Optional[Verdict]':
+    def _mimic(self, site: Site, *facts: Any) -> Optional[Verdict]:
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value
         :meth:`_conform` reports, as the module's ``MIMIC_RULES`` gives it.
 

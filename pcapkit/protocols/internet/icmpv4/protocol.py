@@ -24,6 +24,8 @@ Octets      Bits        Name                    Description
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections
 import collections.abc
 import ipaddress
@@ -136,8 +138,8 @@ if TYPE_CHECKING:
 __all__ = ['ICMPv4']
 
 
-def _read_cover(layer: 'ICMPv4', octets: 'bytes', schema: 'Schema_ICMPv4',
-                context: 'Context') -> 'Cover | ChecksumStatus':
+def _read_cover(layer: ICMPv4, octets: bytes, schema: Schema_ICMPv4,
+                context: Context) -> Cover | ChecksumStatus:
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -159,7 +161,7 @@ def _read_cover(layer: 'ICMPv4', octets: 'bytes', schema: 'Schema_ICMPv4',
     return Cover(layer._checksum_octets(octets), {'length': context.length})  # pylint: disable=protected-access
 
 
-def _make_cover(layer: 'ICMPv4', octets: 'bytes', schema: 'Schema_ICMPv4', context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+def _make_cover(layer: ICMPv4, octets: bytes, schema: Schema_ICMPv4, context: Context) -> Cover:  # pylint: disable=unused-argument
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -337,12 +339,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internet Control Message Protocol"]':
+    def name(self) -> Literal["Internet Control Message Protocol"]:
         """Name of current protocol."""
         return 'Internet Control Message Protocol'
 
     @property
-    def alias(self) -> 'Literal["ICMPv4"]':
+    def alias(self) -> Literal["ICMPv4"]:
         """Acronym of corresponding protocol, as :rfc:`4884#section-1` names it.
 
         .. versionchanged:: 1.12.0
@@ -353,7 +355,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return 'ICMPv4'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.length
 
@@ -362,7 +364,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["ICMP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["ICMP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         :rfc:`792` names the protocol ``ICMP``, without a version.
@@ -376,8 +378,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         """
         return ('ICMP',)
 
-    def read(self, length: 'Optional[int]' = None, *,
-             __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_ICMPv4':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *,
+             __packet__: Optional[dict[str, Any]] = None, **kwargs: Any) -> Data_ICMPv4:  # pylint: disable=unused-argument
         """Read Internet Control Message Protocol (ICMP).
 
         Structure of ICMP header [:rfc:`792`]:
@@ -457,12 +459,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return icmp
 
     def make(self, *,
-             type: 'Enum_Type | int' = Enum_Type.Echo,  # pylint: disable=redefined-builtin
-             code: 'int' = 0,
-             checksum: 'Optional[bytes]' = None,
+             type: Enum_Type | int = Enum_Type.Echo,  # pylint: disable=redefined-builtin
+             code: int = 0,
+             checksum: Optional[bytes] = None,
              # Echo identifier and sequence number, the shortest body.
-             body: 'bytes | Data_ICMPv4 | Schema_ICMPv4Type | dict[str, Any]' = b'\x00\x00\x00\x00',
-             **kwargs: 'Any') -> 'Schema_ICMPv4':
+             body: bytes | Data_ICMPv4 | Schema_ICMPv4Type | dict[str, Any] = b'\x00\x00\x00\x00',
+             **kwargs: Any) -> Schema_ICMPv4:
         """Make (construct) packet data.
 
         Args:
@@ -550,7 +552,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return schema
 
     @classmethod
-    def register_type(cls, code: 'Enum_Type', meth: 'str | tuple[TypeParser, TypeConstructor]') -> 'None':
+    def register_type(cls, code: Enum_Type, meth: str | tuple[TypeParser, TypeConstructor]) -> None:
         """Register a message body parser.
 
         Args:
@@ -572,7 +574,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         cls.__type__[code] = meth
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -590,7 +592,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
@@ -599,7 +601,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_ICMPv4') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_ICMPv4) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -618,8 +620,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         # NOTE: ``make`` takes the message data whole, which no entry of the table can name (#4407).
         return {**super()._make_data(data), 'body': data}
 
-    def _read_data_type_none(self, schema: 'Schema_Unknown', *, header: 'Schema_ICMPv4',
-                             length: 'int') -> 'Data_Unknown':
+    def _read_data_type_none(self, schema: Schema_Unknown, *, header: Schema_ICMPv4,
+                             length: int) -> Data_Unknown:
         """Read ICMP message of unknown type.
 
         Args:
@@ -639,8 +641,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_echo(self, schema: 'Schema_Echo', *, header: 'Schema_ICMPv4',
-                             length: 'int') -> 'Data_Echo':
+    def _read_data_type_echo(self, schema: Schema_Echo, *, header: Schema_ICMPv4,
+                             length: int) -> Data_Echo:
         """Read ICMP Echo Request/Reply message.
 
         Structure of ICMP Echo Request/Reply message [:rfc:`792`]:
@@ -678,9 +680,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_destination_unreachable(self, schema: 'Schema_DestinationUnreachable', *,
-                                                header: 'Schema_ICMPv4',
-                                                length: 'int') -> 'Data_DestinationUnreachable':
+    def _read_data_type_destination_unreachable(self, schema: Schema_DestinationUnreachable, *,
+                                                header: Schema_ICMPv4,
+                                                length: int) -> Data_DestinationUnreachable:
         """Read ICMP Destination Unreachable message.
 
         Structure of ICMP Destination Unreachable message [:rfc:`4884#section-4.1`],
@@ -735,8 +737,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             extension=extension,
         )
 
-    def _read_data_type_source_quench(self, schema: 'Schema_SourceQuench', *, header: 'Schema_ICMPv4',
-                                      length: 'int') -> 'Data_SourceQuench':
+    def _read_data_type_source_quench(self, schema: Schema_SourceQuench, *, header: Schema_ICMPv4,
+                                      length: int) -> Data_SourceQuench:
         """Read ICMP Source Quench message.
 
         Structure of ICMP Source Quench message [:rfc:`792`]:
@@ -773,8 +775,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_redirect(self, schema: 'Schema_Redirect', *, header: 'Schema_ICMPv4',
-                                 length: 'int') -> 'Data_Redirect':
+    def _read_data_type_redirect(self, schema: Schema_Redirect, *, header: Schema_ICMPv4,
+                                 length: int) -> Data_Redirect:
         """Read ICMP Redirect message.
 
         Structure of ICMP Redirect message [:rfc:`792`]:
@@ -811,9 +813,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_router_advertisement(self, schema: 'Schema_RouterAdvertisement', *,
-                                             header: 'Schema_ICMPv4',
-                                             length: 'int') -> 'Data_RouterAdvertisement':
+    def _read_data_type_router_advertisement(self, schema: Schema_RouterAdvertisement, *,
+                                             header: Schema_ICMPv4,
+                                             length: int) -> Data_RouterAdvertisement:
         """Read ICMP Router Advertisement message.
 
         Structure of ICMP Router Advertisement message [:rfc:`1256#section-3`]:
@@ -898,9 +900,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_router_solicitation(self, schema: 'Schema_RouterSolicitation', *,
-                                            header: 'Schema_ICMPv4',
-                                            length: 'int') -> 'Data_RouterSolicitation':
+    def _read_data_type_router_solicitation(self, schema: Schema_RouterSolicitation, *,
+                                            header: Schema_ICMPv4,
+                                            length: int) -> Data_RouterSolicitation:
         """Read ICMP Router Solicitation message.
 
         Structure of ICMP Router Solicitation message [:rfc:`1256#section-3`]:
@@ -944,8 +946,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_time_exceeded(self, schema: 'Schema_TimeExceeded', *, header: 'Schema_ICMPv4',
-                                      length: 'int') -> 'Data_TimeExceeded':
+    def _read_data_type_time_exceeded(self, schema: Schema_TimeExceeded, *, header: Schema_ICMPv4,
+                                      length: int) -> Data_TimeExceeded:
         """Read ICMP Time Exceeded message.
 
         Structure of ICMP Time Exceeded message [:rfc:`4884#section-4.2`]:
@@ -997,9 +999,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             extension=extension,
         )
 
-    def _read_data_type_parameter_problem(self, schema: 'Schema_ParameterProblem', *,
-                                          header: 'Schema_ICMPv4',
-                                          length: 'int') -> 'Data_ParameterProblem':
+    def _read_data_type_parameter_problem(self, schema: Schema_ParameterProblem, *,
+                                          header: Schema_ICMPv4,
+                                          length: int) -> Data_ParameterProblem:
         """Read ICMP Parameter Problem message.
 
         Structure of ICMP Parameter Problem message [:rfc:`4884#section-4.3`]:
@@ -1051,8 +1053,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             extension=extension,
         )
 
-    def _read_data_type_timestamp(self, schema: 'Schema_Timestamp', *, header: 'Schema_ICMPv4',
-                                  length: 'int') -> 'Data_Timestamp':
+    def _read_data_type_timestamp(self, schema: Schema_Timestamp, *, header: Schema_ICMPv4,
+                                  length: int) -> Data_Timestamp:
         """Read ICMP Timestamp or Timestamp Reply message.
 
         Structure of ICMP Timestamp and Timestamp Reply messages [:rfc:`792`]:
@@ -1097,8 +1099,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_information(self, schema: 'Schema_Information', *, header: 'Schema_ICMPv4',
-                                    length: 'int') -> 'Data_Information':
+    def _read_data_type_information(self, schema: Schema_Information, *, header: Schema_ICMPv4,
+                                    length: int) -> Data_Information:
         """Read ICMP Information Request or Information Reply message.
 
         Structure of ICMP Information Request and Information Reply messages
@@ -1135,8 +1137,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_address_mask(self, schema: 'Schema_AddressMask', *, header: 'Schema_ICMPv4',
-                                     length: 'int') -> 'Data_AddressMask':
+    def _read_data_type_address_mask(self, schema: Schema_AddressMask, *, header: Schema_ICMPv4,
+                                     length: int) -> Data_AddressMask:
         """Read ICMP Address Mask Request or Address Mask Reply message.
 
         Structure of ICMP Address Mask Request and Address Mask Reply messages
@@ -1176,8 +1178,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_traceroute(self, schema: 'Schema_Traceroute', *, header: 'Schema_ICMPv4',
-                                   length: 'int') -> 'Data_Traceroute':
+    def _read_data_type_traceroute(self, schema: Schema_Traceroute, *, header: Schema_ICMPv4,
+                                   length: int) -> Data_Traceroute:
         """Read ICMP Traceroute message.
 
         Structure of ICMP Traceroute message [:rfc:`1393#section-2.3`]:
@@ -1223,9 +1225,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_datagram_conversion_error(self, schema: 'Schema_DatagramConversionError', *,
-                                                  header: 'Schema_ICMPv4',
-                                                  length: 'int') -> 'Data_DatagramConversionError':
+    def _read_data_type_datagram_conversion_error(self, schema: Schema_DatagramConversionError, *,
+                                                  header: Schema_ICMPv4,
+                                                  length: int) -> Data_DatagramConversionError:
         """Read ICMP Datagram Conversion Error message.
 
         Structure of ICMP Datagram Conversion Error message [:rfc:`1475#section-6.2`]:
@@ -1262,8 +1264,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_where_are_you(self, schema: 'Schema_WhereAreYou', *, header: 'Schema_ICMPv4',
-                                      length: 'int') -> 'Data_WhereAreYou':
+    def _read_data_type_where_are_you(self, schema: Schema_WhereAreYou, *, header: Schema_ICMPv4,
+                                      length: int) -> Data_WhereAreYou:
         """Read ICMP IPv6 Where-Are-You message.
 
         Structure of ICMP IPv6 Where-Are-You message
@@ -1306,8 +1308,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_i_am_here(self, schema: 'Schema_IAmHere', *, header: 'Schema_ICMPv4',
-                                  length: 'int') -> 'Data_IAmHere':
+    def _read_data_type_i_am_here(self, schema: Schema_IAmHere, *, header: Schema_ICMPv4,
+                                  length: int) -> Data_IAmHere:
         """Read ICMP IPv6 I-Am-Here message.
 
         Structure of ICMP IPv6 I-Am-Here message
@@ -1351,9 +1353,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_mobile_registration_request(self, schema: 'Schema_MobileRegistrationRequest', *,
-                                                    header: 'Schema_ICMPv4',
-                                                    length: 'int') -> 'Data_MobileRegistrationRequest':
+    def _read_data_type_mobile_registration_request(self, schema: Schema_MobileRegistrationRequest, *,
+                                                    header: Schema_ICMPv4,
+                                                    length: int) -> Data_MobileRegistrationRequest:
         """Read ICMP Mobile Registration Request message.
 
         Structure of ICMP Mobile Registration Request message
@@ -1413,9 +1415,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_mobile_registration_reply(self, schema: 'Schema_MobileRegistrationReply', *,
-                                                  header: 'Schema_ICMPv4',
-                                                  length: 'int') -> 'Data_MobileRegistrationReply':
+    def _read_data_type_mobile_registration_reply(self, schema: Schema_MobileRegistrationReply, *,
+                                                  header: Schema_ICMPv4,
+                                                  length: int) -> Data_MobileRegistrationReply:
         """Read ICMP Mobile Registration Reply message.
 
         Structure of ICMP Mobile Registration Reply message
@@ -1465,9 +1467,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_domain_name_request(self, schema: 'Schema_DomainNameRequest', *,
-                                            header: 'Schema_ICMPv4',
-                                            length: 'int') -> 'Data_DomainNameRequest':
+    def _read_data_type_domain_name_request(self, schema: Schema_DomainNameRequest, *,
+                                            header: Schema_ICMPv4,
+                                            length: int) -> Data_DomainNameRequest:
         """Read ICMP Domain Name Request message.
 
         Structure of ICMP Domain Name Request message [:rfc:`1788#section-2`]:
@@ -1503,9 +1505,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_domain_name_reply(self, schema: 'Schema_DomainNameReply', *,
-                                          header: 'Schema_ICMPv4',
-                                          length: 'int') -> 'Data_DomainNameReply':
+    def _read_data_type_domain_name_reply(self, schema: Schema_DomainNameReply, *,
+                                          header: Schema_ICMPv4,
+                                          length: int) -> Data_DomainNameReply:
         """Read ICMP Domain Name Reply message.
 
         Structure of ICMP Domain Name Reply message [:rfc:`1788#section-3`]:
@@ -1555,8 +1557,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_skip(self, schema: 'Schema_SKIP', *, header: 'Schema_ICMPv4',
-                             length: 'int') -> 'Data_SKIP':
+    def _read_data_type_skip(self, schema: Schema_SKIP, *, header: Schema_ICMPv4,
+                             length: int) -> Data_SKIP:
         """Read ICMP SKIP message.
 
         Structure of ICMP SKIP message [draft-ietf-ipsec-skip-adp-00 section 1]:
@@ -1624,8 +1626,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_photuris(self, schema: 'Schema_Photuris', *, header: 'Schema_ICMPv4',
-                                 length: 'int') -> 'Data_Photuris':
+    def _read_data_type_photuris(self, schema: Schema_Photuris, *, header: Schema_ICMPv4,
+                                 length: int) -> Data_Photuris:
         """Read ICMP Photuris message.
 
         Structure of ICMP Photuris message [:rfc:`2521#section-2`]:
@@ -1665,9 +1667,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _read_data_type_experimental_mobility(self, schema: 'Schema_ExperimentalMobility', *,
-                                              header: 'Schema_ICMPv4',
-                                              length: 'int') -> 'Data_ExperimentalMobility':
+    def _read_data_type_experimental_mobility(self, schema: Schema_ExperimentalMobility, *,
+                                              header: Schema_ICMPv4,
+                                              length: int) -> Data_ExperimentalMobility:
         """Read ICMP message utilized by experimental mobility protocols.
 
         Structure of ICMP Experimental Mobility message [:rfc:`4065#section-8`]:
@@ -1736,9 +1738,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_extended_echo_request(self, schema: 'Schema_ExtendedEchoRequest', *,
-                                              header: 'Schema_ICMPv4',
-                                              length: 'int') -> 'Data_ExtendedEchoRequest':
+    def _read_data_type_extended_echo_request(self, schema: Schema_ExtendedEchoRequest, *,
+                                              header: Schema_ICMPv4,
+                                              length: int) -> Data_ExtendedEchoRequest:
         """Read ICMP Extended Echo Request message.
 
         Structure of ICMP Extended Echo Request message [:rfc:`8335#section-2`]:
@@ -1786,9 +1788,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _read_data_type_extended_echo_reply(self, schema: 'Schema_ExtendedEchoReply', *,
-                                            header: 'Schema_ICMPv4',
-                                            length: 'int') -> 'Data_ExtendedEchoReply':
+    def _read_data_type_extended_echo_reply(self, schema: Schema_ExtendedEchoReply, *,
+                                            header: Schema_ICMPv4,
+                                            length: int) -> Data_ExtendedEchoReply:
         """Read ICMP Extended Echo Reply message.
 
         Structure of ICMP Extended Echo Reply message [:rfc:`8335#section-3`]:
@@ -1829,8 +1831,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=schema.data,
         )
 
-    def _make_data_type_none(self, type: 'Enum_Type', message: 'Optional[Data_Unknown]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                             data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_Unknown':
+    def _make_data_type_none(self, type: Enum_Type, message: Optional[Data_Unknown] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                             data: bytes = b'', **kwargs: Any) -> Schema_Unknown:
         """Make ICMP message of unknown type.
 
         Args:
@@ -1852,9 +1854,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data = message.data
         return Schema_Unknown(data=data)
 
-    def _make_data_type_echo(self, type: 'Enum_Type', message: 'Optional[Data_Echo]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
-                             id: 'int' = 0, seq: 'int' = 0, data: 'bytes' = b'',  # pylint: disable=redefined-builtin
-                             **kwargs: 'Any') -> 'Schema_Echo':
+    def _make_data_type_echo(self, type: Enum_Type, message: Optional[Data_Echo] = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
+                             id: int = 0, seq: int = 0, data: bytes = b'',  # pylint: disable=redefined-builtin
+                             **kwargs: Any) -> Schema_Echo:
         """Make ICMP Echo Request/Reply message.
 
         Args:
@@ -1882,15 +1884,15 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_Echo(id=id, seq=seq, data=data)
 
     @_computes('datagram_length')
-    def _make_data_type_destination_unreachable(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                message: 'Optional[Data_DestinationUnreachable]' = None, /, *,
-                                                unused: 'bytes' = b'\x00',
-                                                datagram_length: 'Optional[int]' = None,
-                                                next_hop_mtu: 'Optional[int]' = None,
-                                                unused_2: 'Optional[bytes]' = None,
-                                                data: 'bytes' = b'',
-                                                extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
-                                                **kwargs: 'Any') -> 'Schema_DestinationUnreachable':
+    def _make_data_type_destination_unreachable(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                message: Optional[Data_DestinationUnreachable] = None, /, *,
+                                                unused: bytes = b'\x00',
+                                                datagram_length: Optional[int] = None,
+                                                next_hop_mtu: Optional[int] = None,
+                                                unused_2: Optional[bytes] = None,
+                                                data: bytes = b'',
+                                                extension: Optional[Data_Extension | Mapping[str, Any]] = None,
+                                                **kwargs: Any) -> Schema_DestinationUnreachable:
         """Make ICMP Destination Unreachable message.
 
         Args:
@@ -1949,10 +1951,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_DestinationUnreachable(unused=self._make_octets(unused, size=1, name='unused octet'),
                                              length=words, unused_2=last, data=octets)
 
-    def _make_data_type_source_quench(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                      message: 'Optional[Data_SourceQuench]' = None, /, *,
-                                      unused: 'bytes' = b'\x00\x00\x00\x00', data: 'bytes' = b'',
-                                      **kwargs: 'Any') -> 'Schema_SourceQuench':
+    def _make_data_type_source_quench(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                      message: Optional[Data_SourceQuench] = None, /, *,
+                                      unused: bytes = b'\x00\x00\x00\x00', data: bytes = b'',
+                                      **kwargs: Any) -> Schema_SourceQuench:
         """Make ICMP Source Quench message.
 
         Args:
@@ -1977,12 +1979,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data = message.data
         return Schema_SourceQuench(unused=self._make_octets(unused, size=4, name='unused octets'), data=data)
 
-    def _make_data_type_redirect(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                 message: 'Optional[Data_Redirect]' = None, /, *,
+    def _make_data_type_redirect(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                 message: Optional[Data_Redirect] = None, /, *,
                                  # NOTE: bandit's B104 takes any ``'0.0.0.0'`` for a bind to all interfaces;
                                  # this one is the unspecified gateway a Redirect carries by default (#4005).
-                                 gateway: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec B104
-                                 data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_Redirect':
+                                 gateway: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec B104
+                                 data: bytes = b'', **kwargs: Any) -> Schema_Redirect:
         """Make ICMP Redirect message.
 
         Args:
@@ -2003,13 +2005,13 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             gateway, data = message.gateway, message.data
         return Schema_Redirect(gateway=gateway, data=data)
 
-    def _make_data_type_router_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                             message: 'Optional[Data_RouterAdvertisement]' = None, /, *,
-                                             num_addrs: 'Optional[int]' = None, entry_size: 'Optional[int]' = None,
-                                             lifetime: 'int' = 0,
-                                             entries: 'Iterable[Data_RouterAddress | Mapping[str, Any]]' = (),
-                                             data: 'bytes' = b'',
-                                             **kwargs: 'Any') -> 'Schema_RouterAdvertisement':
+    def _make_data_type_router_advertisement(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                             message: Optional[Data_RouterAdvertisement] = None, /, *,
+                                             num_addrs: Optional[int] = None, entry_size: Optional[int] = None,
+                                             lifetime: int = 0,
+                                             entries: Iterable[Data_RouterAddress | Mapping[str, Any]] = (),
+                                             data: bytes = b'',
+                                             **kwargs: Any) -> Schema_RouterAdvertisement:
         """Make ICMP Router Advertisement message.
 
         Args:
@@ -2053,10 +2055,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=octets + bytes(data),
         )
 
-    def _make_data_type_router_solicitation(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                            message: 'Optional[Data_RouterSolicitation]' = None, /, *,
-                                            reserved: 'bytes' = b'\x00\x00\x00\x00', data: 'bytes' = b'',
-                                            **kwargs: 'Any') -> 'Schema_RouterSolicitation':
+    def _make_data_type_router_solicitation(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                            message: Optional[Data_RouterSolicitation] = None, /, *,
+                                            reserved: bytes = b'\x00\x00\x00\x00', data: bytes = b'',
+                                            **kwargs: Any) -> Schema_RouterSolicitation:
         """Make ICMP Router Solicitation message.
 
         Args:
@@ -2082,12 +2084,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                          data=data)
 
     @_computes('datagram_length')
-    def _make_data_type_time_exceeded(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                      message: 'Optional[Data_TimeExceeded]' = None, /, *,
-                                      unused: 'bytes' = b'\x00', datagram_length: 'Optional[int]' = None,
-                                      unused_2: 'bytes' = b'\x00\x00', data: 'bytes' = b'',
-                                      extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
-                                      **kwargs: 'Any') -> 'Schema_TimeExceeded':
+    def _make_data_type_time_exceeded(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                      message: Optional[Data_TimeExceeded] = None, /, *,
+                                      unused: bytes = b'\x00', datagram_length: Optional[int] = None,
+                                      unused_2: bytes = b'\x00\x00', data: bytes = b'',
+                                      extension: Optional[Data_Extension | Mapping[str, Any]] = None,
+                                      **kwargs: Any) -> Schema_TimeExceeded:
         """Make ICMP Time Exceeded message.
 
         Args:
@@ -2137,12 +2139,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                    unused_2=self._make_octets(unused_2, size=2, name='unused octets'), data=octets)
 
     @_computes('datagram_length')
-    def _make_data_type_parameter_problem(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                          message: 'Optional[Data_ParameterProblem]' = None, /, *,
-                                          pointer: 'int' = 0, datagram_length: 'Optional[int]' = None,
-                                          unused: 'bytes' = b'\x00\x00', data: 'bytes' = b'',
-                                          extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
-                                          **kwargs: 'Any') -> 'Schema_ParameterProblem':
+    def _make_data_type_parameter_problem(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                          message: Optional[Data_ParameterProblem] = None, /, *,
+                                          pointer: int = 0, datagram_length: Optional[int] = None,
+                                          unused: bytes = b'\x00\x00', data: bytes = b'',
+                                          extension: Optional[Data_Extension | Mapping[str, Any]] = None,
+                                          **kwargs: Any) -> Schema_ParameterProblem:
         """Make ICMP Parameter Problem message.
 
         Args:
@@ -2191,11 +2193,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                        unused=self._make_octets(unused, size=2, name='unused octets'),
                                        data=octets)
 
-    def _make_data_type_timestamp(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                  message: 'Optional[Data_Timestamp]' = None, /, *,
-                                  id: 'int' = 0, seq: 'int' = 0, originate: 'int' = 0,  # pylint: disable=redefined-builtin
-                                  receive: 'int' = 0, transmit: 'int' = 0, data: 'bytes' = b'',
-                                  **kwargs: 'Any') -> 'Schema_Timestamp':
+    def _make_data_type_timestamp(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                  message: Optional[Data_Timestamp] = None, /, *,
+                                  id: int = 0, seq: int = 0, originate: int = 0,  # pylint: disable=redefined-builtin
+                                  receive: int = 0, transmit: int = 0, data: bytes = b'',
+                                  **kwargs: Any) -> Schema_Timestamp:
         """Make ICMP Timestamp or Timestamp Reply message.
 
         Args:
@@ -2230,10 +2232,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _make_data_type_information(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                    message: 'Optional[Data_Information]' = None, /, *,
-                                    id: 'int' = 0, seq: 'int' = 0, data: 'bytes' = b'',  # pylint: disable=redefined-builtin
-                                    **kwargs: 'Any') -> 'Schema_Information':
+    def _make_data_type_information(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                    message: Optional[Data_Information] = None, /, *,
+                                    id: int = 0, seq: int = 0, data: bytes = b'',  # pylint: disable=redefined-builtin
+                                    **kwargs: Any) -> Schema_Information:
         """Make ICMP Information Request or Information Reply message.
 
         Args:
@@ -2258,13 +2260,13 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_Information(id=self._make_uint(id, bits=16, name='identifier'),
                                   seq=self._make_uint(seq, bits=16, name='sequence number'), data=data)
 
-    def _make_data_type_address_mask(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                     message: 'Optional[Data_AddressMask]' = None, /, *,
-                                     id: 'int' = 0, seq: 'int' = 0,  # pylint: disable=redefined-builtin
+    def _make_data_type_address_mask(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                     message: Optional[Data_AddressMask] = None, /, *,
+                                     id: int = 0, seq: int = 0,  # pylint: disable=redefined-builtin
                                      # NOTE: bandit's B104 takes any ``'0.0.0.0'`` for a bind to all interfaces;
                                      # this one is the all-zero mask an Address Mask carries by default (#4005).
-                                     mask: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec B104
-                                     data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_AddressMask':
+                                     mask: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec B104
+                                     data: bytes = b'', **kwargs: Any) -> Schema_AddressMask:
         """Make ICMP Address Mask Request or Address Mask Reply message.
 
         Args:
@@ -2290,12 +2292,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_AddressMask(id=self._make_uint(id, bits=16, name='identifier'),
                                   seq=self._make_uint(seq, bits=16, name='sequence number'), mask=mask, data=data)
 
-    def _make_data_type_traceroute(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                   message: 'Optional[Data_Traceroute]' = None, /, *,
-                                   id: 'int' = 0, unused: 'bytes' = b'\x00\x00',  # pylint: disable=redefined-builtin
-                                   outbound_hop: 'int' = 0, return_hop: 'int' = 0, output_link_speed: 'int' = 0,
-                                   output_link_mtu: 'int' = 0, data: 'bytes' = b'',
-                                   **kwargs: 'Any') -> 'Schema_Traceroute':
+    def _make_data_type_traceroute(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                   message: Optional[Data_Traceroute] = None, /, *,
+                                   id: int = 0, unused: bytes = b'\x00\x00',  # pylint: disable=redefined-builtin
+                                   outbound_hop: int = 0, return_hop: int = 0, output_link_speed: int = 0,
+                                   output_link_mtu: int = 0, data: bytes = b'',
+                                   **kwargs: Any) -> Schema_Traceroute:
         """Make ICMP Traceroute message.
 
         Args:
@@ -2334,10 +2336,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _make_data_type_datagram_conversion_error(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                  message: 'Optional[Data_DatagramConversionError]' = None, /, *,
-                                                  pointer: 'int' = 0, data: 'bytes' = b'',
-                                                  **kwargs: 'Any') -> 'Schema_DatagramConversionError':
+    def _make_data_type_datagram_conversion_error(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                  message: Optional[Data_DatagramConversionError] = None, /, *,
+                                                  pointer: int = 0, data: bytes = b'',
+                                                  **kwargs: Any) -> Schema_DatagramConversionError:
         """Make ICMP Datagram Conversion Error message.
 
         Args:
@@ -2360,11 +2362,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             pointer, data = message.pointer, message.data
         return Schema_DatagramConversionError(pointer=self._make_uint(pointer, bits=32, name='pointer'), data=data)
 
-    def _make_data_type_where_are_you(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                      message: 'Optional[Data_WhereAreYou]' = None, /, *,
-                                      reserved: 'bytes' = b'\x00\x00\x00\x00',
-                                      extensions: 'Iterable[Data_DiscoveryExtension | Mapping[str, Any]]' = (),
-                                      data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_WhereAreYou':
+    def _make_data_type_where_are_you(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                      message: Optional[Data_WhereAreYou] = None, /, *,
+                                      reserved: bytes = b'\x00\x00\x00\x00',
+                                      extensions: Iterable[Data_DiscoveryExtension | Mapping[str, Any]] = (),
+                                      data: bytes = b'', **kwargs: Any) -> Schema_WhereAreYou:
         """Make ICMP IPv6 Where-Are-You message.
 
         Args:
@@ -2391,11 +2393,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_WhereAreYou(reserved=self._make_octets(reserved, size=4, name='reserved octets'),
                                   data=self._make_discovery_extensions(extensions, data, message=type))
 
-    def _make_data_type_i_am_here(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                  message: 'Optional[Data_IAmHere]' = None, /, *,
-                                  seq: 'int' = 0, lifetime: 'int' = 0,
-                                  extensions: 'Iterable[Data_DiscoveryExtension | Mapping[str, Any]]' = (),
-                                  data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_IAmHere':
+    def _make_data_type_i_am_here(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                  message: Optional[Data_IAmHere] = None, /, *,
+                                  seq: int = 0, lifetime: int = 0,
+                                  extensions: Iterable[Data_DiscoveryExtension | Mapping[str, Any]] = (),
+                                  data: bytes = b'', **kwargs: Any) -> Schema_IAmHere:
         """Make ICMP IPv6 I-Am-Here message.
 
         Args:
@@ -2423,15 +2425,15 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                               lifetime=self._make_uint(lifetime, bits=16, name='lifetime'),
                               data=self._make_discovery_extensions(extensions, data, message=type))
 
-    def _make_data_type_mobile_registration_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                    message: 'Optional[Data_MobileRegistrationRequest]' = None, /, *,
-                                                    unused: 'bytes' = b'\x00\x00', lifetime: 'int' = 0,
-                                                    identification: 'int' = 0,
-                                                    home_agent: 'IPv6Address | str | bytes | int' = '::',
-                                                    care_of_address: 'IPv6Address | str | bytes | int' = '::',
-                                                    extensions: 'Iterable[Data_DiscoveryExtension | Mapping[str, Any]]' = (),  # pylint: disable=line-too-long
-                                                    data: 'bytes' = b'',
-                                                    **kwargs: 'Any') -> 'Schema_MobileRegistrationRequest':
+    def _make_data_type_mobile_registration_request(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                    message: Optional[Data_MobileRegistrationRequest] = None, /, *,
+                                                    unused: bytes = b'\x00\x00', lifetime: int = 0,
+                                                    identification: int = 0,
+                                                    home_agent: IPv6Address | str | bytes | int = '::',
+                                                    care_of_address: IPv6Address | str | bytes | int = '::',
+                                                    extensions: Iterable[Data_DiscoveryExtension | Mapping[str, Any]] = (),  # pylint: disable=line-too-long
+                                                    data: bytes = b'',
+                                                    **kwargs: Any) -> Schema_MobileRegistrationRequest:
         """Make ICMP Mobile Registration Request message.
 
         Args:
@@ -2470,13 +2472,13 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=self._make_discovery_extensions(extensions, data, message=type),
         )
 
-    def _make_data_type_mobile_registration_reply(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                                  message: 'Optional[Data_MobileRegistrationReply]' = None, /, *,
-                                                  unused: 'bytes' = b'\x00\x00', lifetime: 'int' = 0,
-                                                  identification: 'int' = 0,
-                                                  extensions: 'Iterable[Data_DiscoveryExtension | Mapping[str, Any]]' = (),  # pylint: disable=line-too-long
-                                                  data: 'bytes' = b'',
-                                                  **kwargs: 'Any') -> 'Schema_MobileRegistrationReply':
+    def _make_data_type_mobile_registration_reply(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                                  message: Optional[Data_MobileRegistrationReply] = None, /, *,
+                                                  unused: bytes = b'\x00\x00', lifetime: int = 0,
+                                                  identification: int = 0,
+                                                  extensions: Iterable[Data_DiscoveryExtension | Mapping[str, Any]] = (),  # pylint: disable=line-too-long
+                                                  data: bytes = b'',
+                                                  **kwargs: Any) -> Schema_MobileRegistrationReply:
         """Make ICMP Mobile Registration Reply message.
 
         Args:
@@ -2510,10 +2512,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=self._make_discovery_extensions(extensions, data, message=type),
         )
 
-    def _make_data_type_domain_name_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                            message: 'Optional[Data_DomainNameRequest]' = None, /, *,
-                                            id: 'int' = 0, seq: 'int' = 0, data: 'bytes' = b'',  # pylint: disable=redefined-builtin
-                                            **kwargs: 'Any') -> 'Schema_DomainNameRequest':
+    def _make_data_type_domain_name_request(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                            message: Optional[Data_DomainNameRequest] = None, /, *,
+                                            id: int = 0, seq: int = 0, data: bytes = b'',  # pylint: disable=redefined-builtin
+                                            **kwargs: Any) -> Schema_DomainNameRequest:
         """Make ICMP Domain Name Request message.
 
         Args:
@@ -2538,11 +2540,11 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_DomainNameRequest(id=self._make_uint(id, bits=16, name='identifier'),
                                         seq=self._make_uint(seq, bits=16, name='sequence number'), data=data)
 
-    def _make_data_type_domain_name_reply(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                          message: 'Optional[Data_DomainNameReply]' = None, /, *,
-                                          id: 'int' = 0, seq: 'int' = 0, ttl: 'int' = 0,  # pylint: disable=redefined-builtin
-                                          names: 'Iterable[Data_DomainName | Mapping[str, Any] | str]' = (),
-                                          data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_DomainNameReply':
+    def _make_data_type_domain_name_reply(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                          message: Optional[Data_DomainNameReply] = None, /, *,
+                                          id: int = 0, seq: int = 0, ttl: int = 0,  # pylint: disable=redefined-builtin
+                                          names: Iterable[Data_DomainName | Mapping[str, Any] | str] = (),
+                                          data: bytes = b'', **kwargs: Any) -> Schema_DomainNameReply:
         """Make ICMP Domain Name Reply message.
 
         Args:
@@ -2577,12 +2579,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=self._make_domain_names(items, message=type) + bytes(data),
         )
 
-    def _make_data_type_skip(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                             message: 'Optional[Data_SKIP]' = None, /, *,
-                             version: 'int' = 1, reserved: 'int' = 0, protocol: 'int' = 0, port: 'int' = 0,
-                             kij: 'Optional[Iterable[int]]' = (), crypt: 'Optional[Iterable[int]]' = (),
-                             mac: 'Optional[Iterable[int]]' = (), compression: 'Optional[Iterable[int]]' = (),
-                             data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_SKIP':
+    def _make_data_type_skip(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                             message: Optional[Data_SKIP] = None, /, *,
+                             version: int = 1, reserved: int = 0, protocol: int = 0, port: int = 0,
+                             kij: Optional[Iterable[int]] = (), crypt: Optional[Iterable[int]] = (),
+                             mac: Optional[Iterable[int]] = (), compression: Optional[Iterable[int]] = (),
+                             data: bytes = b'', **kwargs: Any) -> Schema_SKIP:
         """Make ICMP SKIP message.
 
         Args:
@@ -2633,10 +2635,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=octets + bytes(data),
         )
 
-    def _make_data_type_photuris(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                 message: 'Optional[Data_Photuris]' = None, /, *,
-                                 reserved: 'bytes' = b'\x00\x00', pointer: 'int' = 0, data: 'bytes' = b'',
-                                 **kwargs: 'Any') -> 'Schema_Photuris':
+    def _make_data_type_photuris(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                 message: Optional[Data_Photuris] = None, /, *,
+                                 reserved: bytes = b'\x00\x00', pointer: int = 0, data: bytes = b'',
+                                 **kwargs: Any) -> Schema_Photuris:
         """Make ICMP Photuris message.
 
         Args:
@@ -2665,13 +2667,13 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_Photuris(reserved=self._make_octets(reserved, size=2, name='reserved octets'),
                                pointer=self._make_uint(pointer, bits=16, name='pointer'), data=data)
 
-    def _make_data_type_experimental_mobility(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                              message: 'Optional[Data_ExperimentalMobility]' = None, /, *,
-                                              subtype: 'Enum_MobilitySubtype | int' = Enum_MobilitySubtype.CARD,
-                                              reserved: 'bytes' = b'\x00\x00\x00',
-                                              body: 'Optional[Data_MobilityMessage | Mapping[str, Any]]' = None,
-                                              data: 'bytes' = b'',
-                                              **kwargs: 'Any') -> 'Schema_ExperimentalMobility':
+    def _make_data_type_experimental_mobility(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                              message: Optional[Data_ExperimentalMobility] = None, /, *,
+                                              subtype: Enum_MobilitySubtype | int = Enum_MobilitySubtype.CARD,
+                                              reserved: bytes = b'\x00\x00\x00',
+                                              body: Optional[Data_MobilityMessage | Mapping[str, Any]] = None,
+                                              data: bytes = b'',
+                                              **kwargs: Any) -> Schema_ExperimentalMobility:
         """Make ICMP message utilized by experimental mobility protocols.
 
         Args:
@@ -2707,13 +2709,13 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                            reserved=self._make_octets(reserved, size=3, name='reserved octets'),
                                            data=octets + bytes(data))
 
-    def _make_data_type_extended_echo_request(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                              message: 'Optional[Data_ExtendedEchoRequest]' = None, /, *,
-                                              id: 'int' = 0, seq: 'int' = 0, reserved: 'int' = 0,  # pylint: disable=redefined-builtin
-                                              local: 'bool' = False,
-                                              extension: 'Optional[Data_Extension | Mapping[str, Any]]' = None,
-                                              data: 'bytes' = b'',
-                                              **kwargs: 'Any') -> 'Schema_ExtendedEchoRequest':
+    def _make_data_type_extended_echo_request(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                              message: Optional[Data_ExtendedEchoRequest] = None, /, *,
+                                              id: int = 0, seq: int = 0, reserved: int = 0,  # pylint: disable=redefined-builtin
+                                              local: bool = False,
+                                              extension: Optional[Data_Extension | Mapping[str, Any]] = None,
+                                              data: bytes = b'',
+                                              **kwargs: Any) -> Schema_ExtendedEchoRequest:
         """Make ICMP Extended Echo Request message.
 
         Args:
@@ -2755,12 +2757,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=bytes(data) if extension is None else self._make_extension(extension, message=type),
         )
 
-    def _make_data_type_extended_echo_reply(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
-                                            message: 'Optional[Data_ExtendedEchoReply]' = None, /, *,
-                                            id: 'int' = 0, seq: 'int' = 0, state: 'int' = 0,  # pylint: disable=redefined-builtin
-                                            reserved: 'int' = 0, active: 'bool' = False, ipv4: 'bool' = False,
-                                            ipv6: 'bool' = False, data: 'bytes' = b'',
-                                            **kwargs: 'Any') -> 'Schema_ExtendedEchoReply':
+    def _make_data_type_extended_echo_reply(self, type: Enum_Type,  # pylint: disable=redefined-builtin,unused-argument
+                                            message: Optional[Data_ExtendedEchoReply] = None, /, *,
+                                            id: int = 0, seq: int = 0, state: int = 0,  # pylint: disable=redefined-builtin
+                                            reserved: int = 0, active: bool = False, ipv4: bool = False,
+                                            ipv6: bool = False, data: bytes = b'',
+                                            **kwargs: Any) -> Schema_ExtendedEchoReply:
         """Make ICMP Extended Echo Reply message.
 
         Args:
@@ -2801,8 +2803,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data,
         )
 
-    def _make_router_addresses(self, entries: 'tuple[Data_RouterAddress | Mapping[str, Any], ...]', *,
-                               message: 'int') -> 'tuple[bytes, Optional[int]]':
+    def _make_router_addresses(self, entries: tuple[Data_RouterAddress | Mapping[str, Any], ...], *,
+                               message: int) -> tuple[bytes, Optional[int]]:
         """Make the router address entries of a Router Advertisement message.
 
         Args:
@@ -2849,8 +2851,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                 f'{len(sizes)} sizes, which one entry size cannot give')
         return octets, (sizes.pop() if sizes else None)
 
-    def _read_discovery_extensions(self, data: 'bytes', *, message: 'int',
-                                   cut: 'bool') -> 'tuple[tuple[Data_DiscoveryExtension, ...], bytes]':
+    def _read_discovery_extensions(self, data: bytes, *, message: int,
+                                   cut: bool) -> tuple[tuple[Data_DiscoveryExtension, ...], bytes]:
         """Read the extensions of an IPv6 discovery message (draft-simpson-ipv6-discov-formats-02 section 2).
 
         Structure of an extension, its data left as captured; a Single Pad
@@ -2897,8 +2899,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             offset += 2 + size
         return tuple(items), b''
 
-    def _make_discovery_extensions(self, items: 'Iterable[Data_DiscoveryExtension | Mapping[str, Any]]',
-                                   data: 'bytes', *, message: 'int') -> 'bytes':
+    def _make_discovery_extensions(self, items: Iterable[Data_DiscoveryExtension | Mapping[str, Any]],
+                                   data: bytes, *, message: int) -> bytes:
         """Make the extensions of an IPv6 discovery message.
 
         Args:
@@ -2946,7 +2948,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                                 'given')
         return octets + bytes(data)
 
-    def _read_domain_names(self, octets: 'bytes', *, start: 'int', message: 'int') -> 'tuple[Data_DomainName, ...]':
+    def _read_domain_names(self, octets: bytes, *, start: int, message: int) -> tuple[Data_DomainName, ...]:
         """Read the names of a Domain Name Reply message (:rfc:`1788#section-1.3`).
 
         Each name is labels as :rfc:`1035#section-3.1` writes them, and may end
@@ -2982,8 +2984,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             names.append(Data_DomainName(name=name_to_text(labels), labels=labels, literal=literal, pointer=pointer))
         return tuple(names)
 
-    def _make_domain_names(self, items: 'tuple[Data_DomainName | Mapping[str, Any] | str, ...]', *,
-                           message: 'int') -> 'bytes':
+    def _make_domain_names(self, items: tuple[Data_DomainName | Mapping[str, Any] | str, ...], *,
+                           message: int) -> bytes:
         """Make the names of a Domain Name Reply message.
 
         Args:
@@ -3024,7 +3026,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             octets += make_name(tuple(labels), literal=literal, pointer=pointer, alias=alias)
         return octets
 
-    def _checksum_octets(self, data: 'bytes') -> 'bytes':
+    def _checksum_octets(self, data: bytes) -> bytes:
         """The octets the checksum covers.
 
         For an FMIPv4 message, "the Checksum and the Reserved fields are set to

@@ -27,6 +27,7 @@ of :mod:`pcapkit.corekit.const`; see :ref:`utilities-or-corekit`.
    :mod:`pcapkit.corekit.const.ip_header` (:issue:`3153`).
 
 """
+from __future__ import annotations
 
 __all__ = [
     'IP_MAX_LENGTH', 'IPV4_HEADER_LEN', 'IPV6_HEADER_LEN', 'IPV6_NEXT_HEADER_OFFSET',

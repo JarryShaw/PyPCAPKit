@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for NTP messages"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -28,14 +29,14 @@ class ExtensionField(Data):
     """
 
     #: Field Type.
-    type: 'Enum_ExtensionField'
+    type: Enum_ExtensionField
     #: Length, of the whole field in octets.
-    length: 'int'
+    length: int
     #: Value and Padding, the octets after the Length.
-    value: 'bytes'
+    value: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_ExtensionField', length: 'int', value: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, type: Enum_ExtensionField, length: int, value: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @info_final
@@ -47,45 +48,45 @@ class NTPMessage(Protocol):
     """
 
     #: Leap Indicator.
-    leap: 'LeapIndicator'
+    leap: LeapIndicator
     #: Version Number.
-    version: 'int'
+    version: int
     #: Mode.
-    mode: 'Mode'
+    mode: Mode
     #: Stratum.
-    stratum: 'int'
+    stratum: int
     #: Poll, the log2 of seconds.
-    poll: 'int'
+    poll: int
     #: Precision, the log2 of seconds.
-    precision: 'int'
+    precision: int
     #: Root Delay, in seconds.
-    root_delay: 'float'
+    root_delay: float
     #: Root Dispersion, in seconds.
-    root_dispersion: 'float'
+    root_dispersion: float
     #: Reference ID, a reference identifier or a kiss code, an IPv4 address,
     #: or its four octets.
-    reference_id: 'ReferenceID | KissCode | IPv4Address | bytes'
+    reference_id: ReferenceID | KissCode | IPv4Address | bytes
     #: Reference Timestamp.
-    reference_timestamp: 'NTPTimestamp'
+    reference_timestamp: NTPTimestamp
     #: Origin Timestamp.
-    origin_timestamp: 'NTPTimestamp'
+    origin_timestamp: NTPTimestamp
     #: Receive Timestamp.
-    receive_timestamp: 'NTPTimestamp'
+    receive_timestamp: NTPTimestamp
     #: Transmit Timestamp.
-    transmit_timestamp: 'NTPTimestamp'
+    transmit_timestamp: NTPTimestamp
 
     if TYPE_CHECKING:
         #: Extension fields, present in an NTPv4 message, and in any where
         #: :data:`~pcapkit.utilities.config.MIMIC` names an engine reading them.
-        extension_fields: 'tuple[ExtensionField, ...]'
+        extension_fields: tuple[ExtensionField, ...]
         #: Key Identifier, present only with a MAC or an authenticator, as is
         #: :attr:`digest`.
-        key_id: 'int'
+        key_id: int
         #: Message Digest, empty in a crypto-NAK.
-        digest: 'bytes'
+        digest: bytes
 
-        def __init__(self, leap: 'LeapIndicator', version: 'int', mode: 'Mode', stratum: 'int', poll: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     precision: 'int', root_delay: 'float', root_dispersion: 'float',
-                     reference_id: 'ReferenceID | KissCode | IPv4Address | bytes',
-                     reference_timestamp: 'NTPTimestamp', origin_timestamp: 'NTPTimestamp',
-                     receive_timestamp: 'NTPTimestamp', transmit_timestamp: 'NTPTimestamp') -> 'None': ...
+        def __init__(self, leap: LeapIndicator, version: int, mode: Mode, stratum: int, poll: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     precision: int, root_delay: float, root_dispersion: float,
+                     reference_id: ReferenceID | KissCode | IPv4Address | bytes,
+                     reference_timestamp: NTPTimestamp, origin_timestamp: NTPTimestamp,
+                     receive_timestamp: NTPTimestamp, transmit_timestamp: NTPTimestamp) -> None: ...

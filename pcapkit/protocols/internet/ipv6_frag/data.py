@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for IPv6 Fragment Header"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -24,18 +25,18 @@ class IPv6_Frag(Protocol):
     """
 
     #: Next header.
-    next: 'TransType'
+    next: TransType
     #: The reserved octet after the next header, as captured.
-    reserved_octet: 'bytes'
+    reserved_octet: bytes
     #: Fragment offset.
-    offset: 'int'
+    offset: int
     #: Reserved bits (``Res``) between the offset and the M flag, carried
     #: verbatim so that a rebuild reproduces them.
-    reserved: 'int'
+    reserved: int
     #: More flag.
-    mf: 'bool'
+    mf: bool
     #: Identification.
-    id: 'int'
+    id: int
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'TransType', reserved_octet: 'bytes', offset: 'int', reserved: 'int', mf: 'bool', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,redefined-builtin,multiple-statements
+        def __init__(self, next: TransType, reserved_octet: bytes, offset: int, reserved: int, mf: bool, id: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,redefined-builtin,multiple-statements

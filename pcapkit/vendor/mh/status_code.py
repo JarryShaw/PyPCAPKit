@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Status Codes**,
 which is automatically generating :class:`pcapkit.const.mh.status_code.StatusCode`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class StatusCode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/mobility-parameters-6.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

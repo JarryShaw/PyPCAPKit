@@ -32,6 +32,8 @@ docstring says what marks them private instead.
    type (:issue:`1842`).
 
 """
+from __future__ import annotations
+
 import abc
 from typing import TYPE_CHECKING, cast, final
 
@@ -59,12 +61,12 @@ _FROZEN = '_frozen'
 _PY_ABC_CACHE = frozenset({'_abc_negative_cache', '_abc_negative_cache_version'})
 
 
-def _not_a_base(cls: 'type') -> 'TypeError':
+def _not_a_base(cls: type) -> TypeError:
     """The error deriving from ``cls`` raises, worded as for ``type(None)``."""
     return TypeError(f'type {cls.__name__!r} is not an acceptable base type')
 
 
-def _read_only(obj: 'object', name: 'str') -> 'AttributeError':
+def _read_only(obj: object, name: str) -> AttributeError:
     """The error setting or deleting ``name`` on ``obj`` raises, worded as for :obj:`None`."""
     kind = type(obj).__name__
     if hasattr(type(obj), name):
@@ -105,8 +107,8 @@ class SentinelMeta(abc.ABCMeta):
 
     """
 
-    def __new__(cls, name: 'str', bases: 'tuple[type, ...]', attrs: 'dict[str, Any]', /,
-                **kwargs: 'Any') -> 'SentinelMeta':
+    def __new__(cls, name: str, bases: tuple[type, ...], attrs: dict[str, Any], /,
+                **kwargs: Any) -> SentinelMeta:
         """Create the sentinel type, and its instance if it is concrete.
 
         Args:
@@ -133,7 +135,7 @@ class SentinelMeta(abc.ABCMeta):
         type.__setattr__(klass, _FROZEN, True)
         return klass
 
-    def __setattr__(cls, name: 'str', value: 'Any') -> 'None':
+    def __setattr__(cls, name: str, value: Any) -> None:
         """Refuse to set an attribute on a built sentinel type.
 
         Args:
@@ -150,7 +152,7 @@ class SentinelMeta(abc.ABCMeta):
             raise TypeError(f'cannot set {name!r} attribute of immutable type {cls.__name__!r}')
         super().__setattr__(name, value)
 
-    def __delattr__(cls, name: 'str') -> 'None':
+    def __delattr__(cls, name: str) -> None:
         """Refuse to delete an attribute from a built sentinel type.
 
         Args:
@@ -164,7 +166,7 @@ class SentinelMeta(abc.ABCMeta):
             raise TypeError(f'cannot delete {name!r} attribute of immutable type {cls.__name__!r}')
         super().__delattr__(name)
 
-    def register(cls, subclass: 'type[Any]') -> 'type[Any]':
+    def register(cls, subclass: type[Any]) -> type[Any]:
         """Register a virtual subclass, unless ``cls`` is a concrete sentinel type.
 
         Args:
@@ -239,11 +241,11 @@ class Sentinel(ReduceToName, metaclass=SentinelMeta):
     #: 'Sentinel | None': The one instance of a concrete subclass, which
     #: :class:`SentinelMeta` makes and assigns on that subclass, so each
     #: sentinel type has its own. :obj:`None` on an abstract one.
-    _instance: 'Sentinel | None' = None
+    _instance: Sentinel | None = None
 
     @property
     @abc.abstractmethod
-    def _name(self) -> 'str':
+    def _name(self) -> str:
         """Name of the module-level variable that holds the one instance.
 
         A subclass overrides this with a plain class attribute, which is what
@@ -251,7 +253,7 @@ class Sentinel(ReduceToName, metaclass=SentinelMeta):
 
         """
 
-    def __new__(cls) -> 'Self':
+    def __new__(cls) -> Self:
         """Return the one instance of this class there will ever be.
 
         Raises:
@@ -262,11 +264,11 @@ class Sentinel(ReduceToName, metaclass=SentinelMeta):
             return super().__new__(cls)
         return cast('Self', cls._instance)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Return the sentinel's own name, as ``repr(None)`` is ``'None'``."""
         return self._name
 
-    def __setattr__(self, name: 'str', value: 'Any') -> 'NoReturn':
+    def __setattr__(self, name: str, value: Any) -> NoReturn:
         """Refuse, as ``None.x = 1`` does: a sentinel has no state to change.
 
         Args:
@@ -279,7 +281,7 @@ class Sentinel(ReduceToName, metaclass=SentinelMeta):
         """
         raise _read_only(self, name)
 
-    def __delattr__(self, name: 'str') -> 'NoReturn':
+    def __delattr__(self, name: str) -> NoReturn:
         """Refuse, as ``del None.x`` does.
 
         Args:
@@ -291,11 +293,11 @@ class Sentinel(ReduceToName, metaclass=SentinelMeta):
         """
         raise _read_only(self, name)
 
-    def __copy__(self) -> 'Self':
+    def __copy__(self) -> Self:
         """Return ``self`` -- there is, and only ever will be, one of these."""
         return self
 
-    def __deepcopy__(self, memo: 'dict[int, Any]') -> 'Self':
+    def __deepcopy__(self, memo: dict[int, Any]) -> Self:
         """Return ``self``, for the same reason as :meth:`__copy__`.
 
         Args:
@@ -352,7 +354,7 @@ class NullType(Sentinel):
 
     _name = 'NULL'
 
-    def __bool__(self) -> 'Literal[False]':
+    def __bool__(self) -> Literal[False]:
         """Return :obj:`False`."""
         return False
 
@@ -363,7 +365,7 @@ class NullType(Sentinel):
 NULL = NullType()
 
 
-def _get_null() -> 'NullType':
+def _get_null() -> NullType:
     """Return :data:`NULL`, for a pickle written before :issue:`1842`.
 
     Such a pickle of :data:`NULL` names this function, so loading one calls
@@ -398,7 +400,7 @@ class NoValueType(Sentinel):
 
     _name = 'NO_VALUE'
 
-    def __bool__(self) -> 'Literal[False]':
+    def __bool__(self) -> Literal[False]:
         """Return :obj:`False`."""
         return False
 
@@ -545,7 +547,7 @@ class AbsentType(Sentinel):
 
     _name = 'ABSENT'
 
-    def __bool__(self) -> 'Literal[False]':
+    def __bool__(self) -> Literal[False]:
         """Return :obj:`False`."""
         return False
 
@@ -579,7 +581,7 @@ class MissingType(Sentinel):
 
     _name = 'MISSING'
 
-    def __bool__(self) -> 'Literal[False]':
+    def __bool__(self) -> Literal[False]:
         """Return :obj:`False`."""
         return False
 

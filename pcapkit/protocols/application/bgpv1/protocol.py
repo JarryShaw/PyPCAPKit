@@ -33,6 +33,8 @@ TCP port 179 (:rfc:`1105#section-1`). The message header is:
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import ipaddress
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
@@ -112,22 +114,22 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Border Gateway Protocol"]':
+    def name(self) -> Literal["Border Gateway Protocol"]:
         """Name of current protocol."""
         return 'Border Gateway Protocol'
 
     @property
-    def alias(self) -> 'Literal["BGP-1"]':
+    def alias(self) -> Literal["BGP-1"]:
         """Acronym of current protocol, as the family numbers its versions."""
         return 'BGP-1'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the whole message."""
         return self._info.length
 
     @property
-    def type(self) -> 'Enum_MessageType':
+    def type(self) -> Enum_MessageType:
         """Type of current message."""
         return self._info.type
 
@@ -136,7 +138,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["BGP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["BGP"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -146,8 +148,8 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
         """
         return ('BGP',)
 
-    def read(self, length: 'Optional[int]' = None, *, chained: 'bool' = False,  # pylint: disable=arguments-differ
-             **kwargs: 'Any') -> 'Data_BGPv1':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, chained: bool = False,  # pylint: disable=arguments-differ
+             **kwargs: Any) -> Data_BGPv1:  # pylint: disable=unused-argument
         """Read Border Gateway Protocol, BGP-1.
 
         Structure of BGP-1 message header [:rfc:`1105`]:
@@ -213,13 +215,13 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
         return self._decode_next_layer(bgp, -1, length - schema.length)
 
     def make(self, *,
-             marker: 'bytes' = BGPV1_MARKER,
-             total_length: 'Optional[int]' = None,
-             type: 'Enum_MessageType | int' = Enum_MessageType.KEEPALIVE,  # pylint: disable=redefined-builtin
-             hold_time: 'int' = 0,
-             message: 'Optional[bytes | Data_Message | Mapping[str, Any]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_BGPv1':  # pylint: disable=unused-argument
+             marker: bytes = BGPV1_MARKER,
+             total_length: Optional[int] = None,
+             type: Enum_MessageType | int = Enum_MessageType.KEEPALIVE,  # pylint: disable=redefined-builtin
+             hold_time: int = 0,
+             message: Optional[bytes | Data_Message | Mapping[str, Any]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_BGPv1:  # pylint: disable=unused-argument
         """Make (construct) packet data, of Version 1.
 
         Args:
@@ -293,7 +295,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
         'length': 'total_length',
     }
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object, the header's."""
         return 8
 
@@ -301,7 +303,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
     # Utilities.
     ##########################################################################
 
-    def _read_open(self, data: 'bytes') -> 'Data_Open':
+    def _read_open(self, data: bytes) -> Data_Open:
         """Read an OPEN message (:rfc:`1105#section-3.2`).
 
         Args:
@@ -322,7 +324,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
         return Data_Open(my_as=int.from_bytes(data[:2], 'big'), link_type=link_type, authentication_code=code,
                          authentication_data=data[4:])
 
-    def _make_open(self, data: 'Data_Open | Mapping[str, Any]') -> 'bytes':
+    def _make_open(self, data: Data_Open | Mapping[str, Any]) -> bytes:
         """Make an OPEN message.
 
         Args:
@@ -342,7 +344,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
         auth = self._make_classful_octets(data.get('authentication_data', b''), '[Type 1] Authentication Data')
         return my_as.to_bytes(2, 'big') + bytes((link_type, code)) + auth
 
-    def _read_update(self, data: 'bytes') -> 'Data_Update':
+    def _read_update(self, data: bytes) -> Data_Update:
         """Read an UPDATE message (:rfc:`1105#section-3.4`).
 
         Args:
@@ -390,7 +392,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
             self._check_classful_address(route.network, '[Type 2] network', network=True)
         return Data_Update(gateway=gateway, as_count=count, as_path=hops, net_count=nets, networks=routes)
 
-    def _make_update(self, data: 'Data_Update | Mapping[str, Any]') -> 'bytes':
+    def _make_update(self, data: Data_Update | Mapping[str, Any]) -> bytes:
         """Make an UPDATE message.
 
         Args:
@@ -432,7 +434,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
                                 strict=not isinstance(networks, (bytes, bytearray)))
         return gateway + bytes((count,)) + path + nets.to_bytes(2, 'big') + octets
 
-    def _read_notification(self, data: 'bytes') -> 'Data_Notification':
+    def _read_notification(self, data: bytes) -> Data_Notification:
         """Read a NOTIFICATION message (:rfc:`1105#section-3.5`).
 
         Args:
@@ -463,7 +465,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
             nonconforming(f'{self.alias}: [Type 3] invalid subcode: {value}')
         return Data_Notification(opcode=opcode, subcode=subcode, data=data[4:])
 
-    def _make_notification(self, data: 'Data_Notification | Mapping[str, Any]') -> 'bytes':
+    def _make_notification(self, data: Data_Notification | Mapping[str, Any]) -> bytes:
         """Make a NOTIFICATION message.
 
         Args:
@@ -489,8 +491,8 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
                                            name='[Type 3] subcode')).to_bytes(2, 'big')
         return octets + self._make_classful_octets(data.get('data', b''), '[Type 3] data')
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor, as the family base does by BGP-1's header.
 
         Arguments:
@@ -512,7 +514,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
             return self._import_next_message(proto, length, packet=packet)  # type: ignore[misc,call-arg]
         return super(BGP, self)._import_next_layer(proto, length, packet=packet)  # pylint: disable=bad-super-call
 
-    def _make_ipv4(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_ipv4(self, value: Any, name: str) -> bytes:
         """Make a BGP-1 field of an IPv4 address.
 
         Args:
@@ -531,7 +533,7 @@ class BGPv1(BGP[Data_BGPv1, Schema_BGPv1],
         except ValueError:
             raise ProtocolError(f'{self.alias}: {name} invalid: {value!r}') from None
 
-    def _make_count(self, given: 'Any', count: 'int', name: 'str', *, bits: 'int', strict: 'bool' = True) -> 'int':
+    def _make_count(self, given: Any, count: int, name: str, *, bits: int, strict: bool = True) -> int:
         """Make a BGP-1 count of pairs.
 
         Args:

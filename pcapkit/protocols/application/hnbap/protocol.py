@@ -19,6 +19,8 @@ the family base describes.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.hnbap.procedure_code import ProcedureCode as Enum_ProcedureCode
@@ -50,7 +52,7 @@ class HNBAP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Home Node B Application Part"]':
+    def name(self) -> Literal["Home Node B Application Part"]:
         """Name of current protocol."""
         return 'Home Node B Application Part'
 
@@ -59,7 +61,7 @@ class HNBAP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HNBAP"]]':
+    def id(cls) -> tuple[Literal["HNBAP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -69,7 +71,7 @@ class HNBAP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
         return ('HNBAP',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_SCTP':
+    def index_member(cls) -> Enum_SCTP:
         """Registry member of the protocol.
 
         Returns:

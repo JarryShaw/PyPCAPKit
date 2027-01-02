@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Radiotap Timestamp Flags**,
 which is automatically generated from :class:`pcapkit.vendor.radiotap.timestamp_flags.TimestampFlags`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -33,7 +34,7 @@ class TimestampFlags(EnumRegistry, IntFlag):
     TIMESTAMP_FLAG_ACCURACY = 1 << 1
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -55,7 +56,7 @@ class TimestampFlags(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'TimestampFlags':
+    def _missing_(cls, value: int) -> TimestampFlags:
         """Lookup function used when value is not found.
 
         Args:

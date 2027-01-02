@@ -23,6 +23,8 @@ under EtherType ``0x0806``, an InARP operation parses as
    protocol class, named after it (:issue:`2529`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.link.arp.data import ARP as Data_ARP
@@ -52,6 +54,6 @@ class InARP(ARP, schema=Schema_ARP, data=Data_ARP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["InARP"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["InARP"]]:  # type: ignore[override]
         """Index ID of the protocol."""
         return ('InARP',)

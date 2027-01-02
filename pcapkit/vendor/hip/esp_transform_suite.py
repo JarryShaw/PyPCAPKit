@@ -8,6 +8,7 @@ This module contains the vendor crawler for **ESP Transform Suite IDs**,
 which is automatically generating :class:`pcapkit.const.hip.esp_transform_suite.ESPTransformSuite`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

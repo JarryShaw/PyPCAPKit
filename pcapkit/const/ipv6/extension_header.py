@@ -9,6 +9,7 @@ This module contains the constant enumeration for **IPv6 Extension Header Types*
 which is automatically generated from :class:`pcapkit.vendor.ipv6.extension_header.ExtensionHeader`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -60,7 +61,7 @@ class ExtensionHeader(EnumRegistry, IntEnum):
     Use_for_experimentation_and_testing_254 = 254
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it fits the 8-bit Next Header field.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value` so

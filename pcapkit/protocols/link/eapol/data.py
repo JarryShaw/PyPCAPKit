@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -21,11 +22,11 @@ class EAPOL(Protocol):
     """Data model for EAPOL PDUs."""
 
     #: Protocol Version.
-    version: 'int'
+    version: int
     #: Packet Type.
-    type: 'Enum_PacketType'
+    type: Enum_PacketType
     #: Packet Body Length.
-    length: 'int'
+    length: int
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_PacketType', length: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, version: int, type: Enum_PacketType, length: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin

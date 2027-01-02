@@ -12,6 +12,7 @@ The registry is the bits of the HE-MU-other-user field's ``per_user_known``, as 
 its name comes from.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radiotap.flags import Flags
 

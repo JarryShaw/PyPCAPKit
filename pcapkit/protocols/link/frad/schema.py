@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for Frame Relay Access Device (FRAD) frames"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
@@ -41,7 +42,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         ea2: int
 
 
-def _effective_nlpid(packet: 'dict[str, Any]') -> 'int':
+def _effective_nlpid(packet: dict[str, Any]) -> int:
     """Resolve the NLPID that actually selects the encapsulated protocol.
 
     Args:
@@ -62,7 +63,7 @@ def _effective_nlpid(packet: 'dict[str, Any]') -> 'int':
     return ext if isinstance(ext, int) else 0
 
 
-def _is_snap(packet: 'dict[str, Any]') -> 'bool':
+def _is_snap(packet: dict[str, Any]) -> bool:
     """Whether the frame is SNAP-encapsulated, per :func:`_effective_nlpid`."""
     return _effective_nlpid(packet) == 0x80
 
@@ -80,7 +81,7 @@ class FRAD(Schema):
     """
 
     #: Q.922 address field (2-octet form only; see :rfc:`2427#section-3`).
-    addr: 'AddressType' = BitField(length=2, namespace={
+    addr: AddressType = BitField(length=2, namespace={
         'dlci_hi': (0, 6),
         'cr': (6, 1),
         'ea1': (7, 1),
@@ -91,22 +92,22 @@ class FRAD(Schema):
         'ea2': (15, 1),
     })
     #: Control field; ``0x03`` (UI) for ordinary data traffic.
-    control: 'int' = UInt8Field()
+    control: int = UInt8Field()
     #: NLPID, or the ``0x00`` pad octet ahead of one.
-    nlpid: 'int' = UInt8Field()
+    nlpid: int = UInt8Field()
     #: NLPID proper, present only when :attr:`nlpid` is the pad.
-    ext_nlpid: 'Optional[int]' = ConditionalField(
+    ext_nlpid: Optional[int] = ConditionalField(
         UInt8Field(),
         lambda packet: not packet['nlpid'],
     )
     #: SNAP OUI, present only when the frame is SNAP-encapsulated.
-    oui: 'Optional[bytes]' = ConditionalField(BytesField(length=3), _is_snap)
+    oui: Optional[bytes] = ConditionalField(BytesField(length=3), _is_snap)
     #: SNAP PID, present only when the frame is SNAP-encapsulated.
-    pid: 'Optional[int]' = ConditionalField(UInt16Field(), _is_snap)
+    pid: Optional[int] = ConditionalField(UInt16Field(), _is_snap)
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
+    payload: bytes = PayloadField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, addr: 'AddressType', control: 'int', nlpid: 'int',  # pylint: disable=unused-argument,super-init-not-called
-                     ext_nlpid: 'Optional[int]', oui: 'Optional[bytes]', pid: 'Optional[int]',  # pylint: disable=unused-argument
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+        def __init__(self, addr: AddressType, control: int, nlpid: int,  # pylint: disable=unused-argument,super-init-not-called
+                     ext_nlpid: Optional[int], oui: Optional[bytes], pid: Optional[int],  # pylint: disable=unused-argument
+                     payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument,multiple-statements

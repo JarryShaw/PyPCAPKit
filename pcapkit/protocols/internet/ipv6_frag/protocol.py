@@ -24,6 +24,8 @@ Octets      Bits        Name                    Description
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet#Fragment
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, overload
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
@@ -78,22 +80,22 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Fragment Header for IPv6"]':
+    def name(self) -> Literal["Fragment Header for IPv6"]:
         """Name of current protocol."""
         return 'Fragment Header for IPv6'
 
     @property
-    def alias(self) -> 'Literal["IPv6-Frag"]':
+    def alias(self) -> Literal["IPv6-Frag"]:
         """Acronym of corresponding protocol."""
         return 'IPv6-Frag'
 
     @property
-    def length(self) -> 'Literal[8]':
+    def length(self) -> Literal[8]:
         """Header length of current protocol."""
         return 8
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -105,7 +107,7 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
         return self._next
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -117,7 +119,7 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
         return super().protocol
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -132,8 +134,8 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, extension: 'bool' = False,  # pylint: disable=arguments-differ
-             **kwargs: 'Any') -> 'Data_IPv6_Frag':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, extension: bool = False,  # pylint: disable=arguments-differ
+             **kwargs: Any) -> Data_IPv6_Frag:  # pylint: disable=unused-argument
         """Read Fragment Header for IPv6.
 
         Structure of IPv6-Frag header [:rfc:`8200`]:
@@ -179,14 +181,14 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
         return self._decode_next_layer(ipv6_frag, schema.next, length - self.length, packet=kwargs.get('packet'))
 
     def make(self, *,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,
-             reserved_octet: 'bytes' = b'\x00',
-             offset: 'int' = 0,
-             reserved: 'int' = 0,
-             mf: 'bool' = False,
-             id: 'int' = 0,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_IPv6_Frag':
+             next: Enum_TransType | int = Enum_TransType.UDP,
+             reserved_octet: bytes = b'\x00',
+             offset: int = 0,
+             reserved: int = 0,
+             mf: bool = False,
+             id: int = 0,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_IPv6_Frag:
         """Make (construct) packet data.
 
         Args:
@@ -232,7 +234,7 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IPv6_Frag"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["IPv6_Frag"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -242,7 +244,7 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
         return ('IPv6_Frag',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -265,14 +267,14 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
     }
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      extension: bool = ..., **kwargs: Any) -> None: ...
 
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      extension: 'bool' = False, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      extension: bool = False, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -291,7 +293,7 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
         # call super __post_init__
         super().__post_init__(file, length, extension=extension, **kwargs)  # type: ignore[arg-type]
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object."""
         return 8
 
@@ -300,7 +302,7 @@ class IPv6_Frag(IPv6_Ext[Data_IPv6_Frag, Schema_IPv6_Frag],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IPv6_Frag') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IPv6_Frag) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:

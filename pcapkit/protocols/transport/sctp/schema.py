@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for stream control transmission protocol"""
+from __future__ import annotations
 
 import io
 from typing import TYPE_CHECKING, cast
@@ -104,7 +105,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         U: int
 
 
-def padding_length(pkt: 'dict[str, Any]') -> 'int':
+def padding_length(pkt: dict[str, Any]) -> int:
     """Length of the trailing padding of an SCTP type-length-value structure.
 
     Chunks, chunk parameters and error causes are all padded with all-zero
@@ -137,7 +138,7 @@ def padding_length(pkt: 'dict[str, Any]') -> 'int':
     return padding
 
 
-def pre_pack_padding(schema: 'Schema', packet: 'dict[str, Any]') -> 'None':
+def pre_pack_padding(schema: Schema, packet: dict[str, Any]) -> None:
     """Hand a schema's recorded padding width to :func:`padding_length`.
 
     Args:
@@ -158,7 +159,7 @@ def pre_pack_padding(schema: 'Schema', packet: 'dict[str, Any]') -> 'None':
     packet['__padding__'] = schema.__dict__.get('__padding__')
 
 
-def padded_length(item: 'Schema') -> 'int':
+def padded_length(item: Schema) -> int:
     """Return the octets a chunk, parameter or error cause takes, as its Length declares them.
 
     Args:
@@ -177,7 +178,7 @@ def padded_length(item: 'Schema') -> 'int':
     return length + pad_length(length, 4)
 
 
-def _field_octets(item: 'Schema') -> 'Optional[int]':
+def _field_octets(item: Schema) -> Optional[int]:
     """Return the octets an item's fields take before its padding, where they were read whole.
 
     Args:
@@ -205,7 +206,7 @@ def _field_octets(item: 'Schema') -> 'Optional[int]':
     return octets
 
 
-def bounded(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, Any]], int]':
+def bounded(length: Callable[[dict[str, Any]], int]) -> Callable[[dict[str, Any]], int]:
     """Clamp a list field's computed length to the bytes actually available.
 
     Args:
@@ -228,7 +229,7 @@ def bounded(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, A
     entirely, so clamping cannot truncate anything on construction.
 
     """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         value = length(pkt)
         remaining = pkt.get('__length__')
         if isinstance(remaining, int) and remaining >= 0:
@@ -237,7 +238,7 @@ def bounded(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, A
     return callback
 
 
-def nested_length(base: 'int') -> 'Callable[[dict[str, Any]], int]':
+def nested_length(base: int) -> Callable[[dict[str, Any]], int]:
     """Build a length callback for a chunk's nested type-length-value list.
 
     Args:
@@ -275,13 +276,13 @@ def nested_length(base: 'int') -> 'Callable[[dict[str, Any]], int]':
       chunk's padding as a field of its own (:func:`raw_padding_length`).
 
     """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         length = pkt.get('length') or 0
         return max(length - base + pad_length(length, 4), 0)
     return callback
 
 
-def entries_length(base: 'int', width: 'int') -> 'Callable[[dict[str, Any]], int]':
+def entries_length(base: int, width: int) -> Callable[[dict[str, Any]], int]:
     """Build a length callback for a chunk's list of fixed-width entries.
 
     Args:
@@ -302,7 +303,7 @@ def entries_length(base: 'int', width: 'int') -> 'Callable[[dict[str, Any]], int
     .. versionadded:: 1.7.0
 
     """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         length = (pkt.get('length') or 0) - base
         if length > 0 and length % width:
             raise ProtocolError(f'SCTP: [Chunk {pkt["type"]}] invalid length: {pkt["length"]}, '
@@ -331,7 +332,7 @@ class PaddedOptionField(OptionField):
 
     """
 
-    def _accepts_short_read(self, option: 'Schema') -> 'bool':
+    def _accepts_short_read(self, option: Schema) -> bool:
         """Whether ``option`` read short inside its trailing padding alone.
 
         Args:
@@ -346,8 +347,8 @@ class PaddedOptionField(OptionField):
         record = cut_at(option)
         return record is not None and record.field == 'padding'
 
-    def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
-                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+    def _read_by_length(self, file: Any, option: Schema, schema: Type[Schema],
+                        packet: dict[str, Any], offset: int, length: int, where: str) -> Schema:
         """Take the octets an item's Length declares, and its padding.
 
         Args:
@@ -395,7 +396,7 @@ class PaddedOptionField(OptionField):
         option = super()._read_by_length(file, option, schema, packet, offset, length, where)
         return self._unpadded(file, option, schema, packet, offset, length)
 
-    def _inside(self, end: 'int') -> 'bool':
+    def _inside(self, end: int) -> bool:
         """Whether an item ending ``end`` octets into the list lies within its container's Length.
 
         Args:
@@ -410,8 +411,8 @@ class PaddedOptionField(OptionField):
         """
         return end <= self._length
 
-    def _read_cut(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
-                  packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+    def _read_cut(self, file: Any, option: Schema, schema: Type[Schema],
+                  packet: dict[str, Any], offset: int, length: int, where: str) -> Schema:
         """Take what the data holds of an item cut inside its padding, whose fields disagree with its Length.
 
         Args:
@@ -473,7 +474,7 @@ class PaddedOptionField(OptionField):
         file.short = False
         return option
 
-    def _disagrees(self, where: 'str', declared: 'int', fields: 'int') -> 'str':
+    def _disagrees(self, where: str, declared: int, fields: int) -> str:
         """Word the report of an item whose Length disagrees with its fields.
 
         Args:
@@ -494,8 +495,8 @@ class PaddedOptionField(OptionField):
                                             else 'fewer than its fields take'))
 
     @staticmethod
-    def _unpadded(file: 'Any', option: 'Schema', schema: 'Type[Schema]',
-                  packet: 'dict[str, Any]', offset: 'int', length: 'int') -> 'Schema':
+    def _unpadded(file: Any, option: Schema, schema: Type[Schema],
+                  packet: dict[str, Any], offset: int, length: int) -> Schema:
         """Read an item an engine frames by its fields again, with no padding.
 
         Args:
@@ -553,12 +554,12 @@ class NestedOptionField(PaddedOptionField):
     """
 
     @property
-    def base(self) -> 'int':
+    def base(self) -> int:
         """Size of the chunk's fixed-length fields, including its header."""
         return self._base
 
-    def unpack(self, buffer: 'bytes | IO[bytes]',
-               packet: 'dict[str, Any]') -> 'list[Parameter | ErrorCause | bytes]':
+    def unpack(self, buffer: bytes | IO[bytes],
+               packet: dict[str, Any]) -> list[Parameter | ErrorCause | bytes]:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -628,15 +629,15 @@ class NestedOptionField(PaddedOptionField):
             return [_ReportedArea(data[:area])]
         return [data[:area]]
 
-    def __init__(self, *args: 'Any', base: 'int', **kwargs: 'Any') -> 'None':
+    def __init__(self, *args: Any, base: int, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._base = base
         self._area = 0
         self._mismatched = False
         self._overrun = None
 
-    def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
-                        packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
+    def _read_by_length(self, file: Any, option: Schema, schema: Type[Schema],
+                        packet: dict[str, Any], offset: int, length: int, where: str) -> Schema:
         """Take the octets an item's Length declares, and what the data holds of its padding.
 
         Args:
@@ -686,7 +687,7 @@ class NestedOptionField(PaddedOptionField):
         self._overrun = (self._disagrees(where, padded, fields), engine_verdict(self._length_site, option, mismatch))
         return option
 
-    def _inside(self, end: 'int') -> 'bool':
+    def _inside(self, end: int) -> bool:
         """Whether an item ending ``end`` octets into the list lies within the chunk's ``length``.
 
         Args:
@@ -702,7 +703,7 @@ class NestedOptionField(PaddedOptionField):
         """
         return end <= self._area
 
-    def _length_mismatch(self, declared: 'int', fields: 'int', past: 'bool', length: 'int') -> 'LengthMismatch':
+    def _length_mismatch(self, declared: int, fields: int, past: bool, length: int) -> LengthMismatch:
         """How an item's Length disagrees with its fields, counting the octets left within the chunk's ``length``.
 
         Args:
@@ -724,7 +725,7 @@ class NestedOptionField(PaddedOptionField):
         mismatch = super()._length_mismatch(declared, fields, past, length)
         return mismatch._replace(left=min(mismatch.left, max(self._area - mismatch.offset, 0)))
 
-    def _accepts_length_mismatch(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
+    def _accepts_length_mismatch(self, option: Schema) -> bool:  # pylint: disable=unused-argument
         """Whether an item whose Length disagrees with its fields is read on.
 
         Args:
@@ -747,7 +748,7 @@ class NestedOptionField(PaddedOptionField):
         return True
 
     @staticmethod
-    def _within(items: 'list[Schema]', area: 'int', present: 'int') -> 'bool':
+    def _within(items: list[Schema], area: int, present: int) -> bool:
         """Whether ``items`` lie within the parameter area.
 
         Args:
@@ -778,7 +779,7 @@ class NestedOptionField(PaddedOptionField):
         return True
 
 
-def raw_padding_length(name: 'str', *, base: 'int') -> 'Callable[[dict[str, Any]], int]':
+def raw_padding_length(name: str, *, base: int) -> Callable[[dict[str, Any]], int]:
     """Build the length callback of the ``padding`` field after a chunk's nested list.
 
     Args:
@@ -802,7 +803,7 @@ def raw_padding_length(name: 'str', *, base: 'int') -> 'Callable[[dict[str, Any]
     .. versionadded:: 1.10.0
 
     """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
+    def callback(pkt: dict[str, Any]) -> int:
         items = pkt.get(name) or ()
         if isinstance(items, (bytes, bytearray)):
             items = (items,)
@@ -818,7 +819,7 @@ def raw_padding_length(name: 'str', *, base: 'int') -> 'Callable[[dict[str, Any]
     return callback
 
 
-def keep_raw(chunk: 'Schema', name: 'str') -> 'bytes':
+def keep_raw(chunk: Schema, name: str) -> bytes:
     """Keep a chunk's parsed parameter or error cause list raw.
 
     Args:
@@ -851,7 +852,7 @@ class _ReportedArea(bytes):
     item whose Length ends inside fields the data ends inside (:issue:`3350`)."""
 
 
-def reported_octets(chunk: 'Schema') -> 'Optional[bytes]':
+def reported_octets(chunk: Schema) -> Optional[bytes]:
     """Return the octets of a chunk whose list was kept raw around an item it reported.
 
     Args:
@@ -881,11 +882,11 @@ class ErrorCause(EnumSchema[Enum_CauseCode]):
     __default__ = lambda: UnknownCause
 
     #: Cause code.
-    code: 'Enum_CauseCode' = EnumField(length=2, namespace=Enum_CauseCode)
+    code: Enum_CauseCode = EnumField(length=2, namespace=Enum_CauseCode)
     #: Cause length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process; see :func:`pre_pack_padding`."""
         pre_pack_padding(self, packet)
 
@@ -895,12 +896,12 @@ class UnknownCause(ErrorCause):
     """Header schema for SCTP error causes with unknown cause codes."""
 
     #: Cause-specific information.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', value: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, value: bytes) -> None: ...
 
 
 @schema_final
@@ -908,15 +909,15 @@ class InvalidStreamIdentifierCause(ErrorCause, code=Enum_CauseCode.Invalid_Strea
     """Header schema for SCTP invalid stream identifier error cause."""
 
     #: Stream identifier of the offending DATA chunk.
-    stream_id: 'int' = UInt16Field()
+    stream_id: int = UInt16Field()
     #: Reserved, which a sender zeroes (:rfc:`9260#section-3.3.10.1`).
-    reserved: 'bytes' = BytesField(length=2, rule=must_be_zero())
+    reserved: bytes = BytesField(length=2, rule=must_be_zero())
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', stream_id: 'int',
-                     reserved: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, stream_id: int,
+                     reserved: bytes) -> None: ...
 
 
 @schema_final
@@ -924,20 +925,20 @@ class MissingMandatoryParameterCause(ErrorCause, code=Enum_CauseCode.Missing_Man
     """Header schema for SCTP missing mandatory parameter error cause."""
 
     #: Number of missing parameters.
-    num: 'int' = UInt32Field()
+    num: int = UInt32Field()
     #: Missing parameter types; see :func:`~pcapkit.corekit.schema.entries.whole_entries`.
-    types: 'list[Enum_Parameter]' = ListField(
+    types: list[Enum_Parameter] = ListField(
         length=whole_entries(bounded(
             lambda pkt: min(max(pkt['num'], 0) * 2, max(pkt['length'] - 8, 0))), 2,
             'SCTP: [Cause {code}] invalid length: {length}'),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', num: 'int',
-                     types: 'list[Enum_Parameter]') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, num: int,
+                     types: list[Enum_Parameter]) -> None: ...
 
 
 @schema_final
@@ -945,12 +946,12 @@ class StaleCookieCause(ErrorCause, code=Enum_CauseCode.Stale_Cookie):
     """Header schema for SCTP stale cookie error cause."""
 
     #: Measure of staleness, in microseconds.
-    staleness: 'int' = UInt32Field()
+    staleness: int = UInt32Field()
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', staleness: 'int') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, staleness: int) -> None: ...
 
 
 @schema_final
@@ -958,10 +959,10 @@ class OutOfResourceCause(ErrorCause, code=Enum_CauseCode.Out_of_Resource):
     """Header schema for SCTP out of resource error cause."""
 
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int) -> None: ...
 
 
 @schema_final
@@ -969,12 +970,12 @@ class UnresolvableAddressCause(ErrorCause, code=Enum_CauseCode.Unresolvable_Addr
     """Header schema for SCTP unresolvable address error cause."""
 
     #: The offending address parameter, complete with its type and length.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', value: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, value: bytes) -> None: ...
 
 
 @schema_final
@@ -982,12 +983,12 @@ class UnrecognizedChunkTypeCause(ErrorCause, code=Enum_CauseCode.Unrecognized_Ch
     """Header schema for SCTP unrecognized chunk type error cause."""
 
     #: The unrecognized chunk, complete with its type, flags and length.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', value: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, value: bytes) -> None: ...
 
 
 @schema_final
@@ -995,10 +996,10 @@ class InvalidMandatoryParameterCause(ErrorCause, code=Enum_CauseCode.Invalid_Man
     """Header schema for SCTP invalid mandatory parameter error cause."""
 
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int) -> None: ...
 
 
 @schema_final
@@ -1006,12 +1007,12 @@ class UnrecognizedParametersCause(ErrorCause, code=Enum_CauseCode.Unrecognized_P
     """Header schema for SCTP unrecognized parameters error cause."""
 
     #: The unrecognized parameters, complete with their types and lengths.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', value: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, value: bytes) -> None: ...
 
 
 @schema_final
@@ -1019,12 +1020,12 @@ class NoUserDataCause(ErrorCause, code=Enum_CauseCode.No_User_Data):
     """Header schema for SCTP no user data error cause."""
 
     #: TSN of the offending DATA chunk.
-    tsn: 'int' = UInt32Field()
+    tsn: int = UInt32Field()
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', tsn: 'int') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, tsn: int) -> None: ...
 
 
 @schema_final
@@ -1032,10 +1033,10 @@ class CookieReceivedWhileShuttingDownCause(ErrorCause, code=Enum_CauseCode.Cooki
     """Header schema for SCTP cookie received while shutting down error cause."""
 
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int) -> None: ...
 
 
 @schema_final
@@ -1043,12 +1044,12 @@ class RestartOfAnAssociationWithNewAddressesCause(ErrorCause, code=Enum_CauseCod
     """Header schema for SCTP restart of an association with new addresses error cause."""
 
     #: The new address parameters, complete with their types and lengths.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', value: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, value: bytes) -> None: ...
 
 
 @schema_final
@@ -1056,12 +1057,12 @@ class UserInitiatedAbortCause(ErrorCause, code=Enum_CauseCode.User_Initiated_Abo
     """Header schema for SCTP user-initiated abort error cause."""
 
     #: Upper layer abort reason.
-    info: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    info: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', info: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, info: bytes) -> None: ...
 
 
 @schema_final
@@ -1069,12 +1070,12 @@ class ProtocolViolationCause(ErrorCause, code=Enum_CauseCode.Protocol_Violation)
     """Header schema for SCTP protocol violation error cause."""
 
     #: Additional information.
-    info: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    info: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CauseCode', length: 'int', info: 'bytes') -> 'None': ...
+        def __init__(self, code: Enum_CauseCode, length: int, info: bytes) -> None: ...
 
 
 class Parameter(EnumSchema[Enum_Parameter]):
@@ -1083,11 +1084,11 @@ class Parameter(EnumSchema[Enum_Parameter]):
     __default__ = lambda: UnknownParameter
 
     #: Parameter type.
-    type: 'Enum_Parameter' = EnumField(length=2, namespace=Enum_Parameter)
+    type: Enum_Parameter = EnumField(length=2, namespace=Enum_Parameter)
     #: Parameter length.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process; see :func:`pre_pack_padding`."""
         pre_pack_padding(self, packet)
 
@@ -1097,12 +1098,12 @@ class UnknownParameter(Parameter):
     """Header schema for SCTP chunk parameters with unknown types."""
 
     #: Parameter value.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int', value: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int, value: bytes) -> None: ...
 
 
 @schema_final
@@ -1110,12 +1111,12 @@ class HeartbeatInfoParameter(Parameter, code=Enum_Parameter.Heartbeat_Info):
     """Header schema for SCTP heartbeat info parameter."""
 
     #: Sender-specific heartbeat info.
-    info: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    info: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int', info: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int, info: bytes) -> None: ...
 
 
 @schema_final
@@ -1123,13 +1124,13 @@ class IPv4AddressParameter(Parameter, code=Enum_Parameter.IPv4_Address):
     """Header schema for SCTP IPv4 address parameter."""
 
     #: IPv4 address of the sending endpoint.
-    address: 'IPv4Address' = IPv4AddressField()
+    address: IPv4Address = IPv4AddressField()
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int',
-                     address: 'IPv4Address | int | str | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int,
+                     address: IPv4Address | int | str | bytes) -> None: ...
 
 
 @schema_final
@@ -1137,13 +1138,13 @@ class IPv6AddressParameter(Parameter, code=Enum_Parameter.IPv6_Address):
     """Header schema for SCTP IPv6 address parameter."""
 
     #: IPv6 address of the sending endpoint.
-    address: 'IPv6Address' = IPv6AddressField()
+    address: IPv6Address = IPv6AddressField()
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int',
-                     address: 'IPv6Address | int | str | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int,
+                     address: IPv6Address | int | str | bytes) -> None: ...
 
 
 @schema_final
@@ -1151,12 +1152,12 @@ class StateCookieParameter(Parameter, code=Enum_Parameter.State_Cookie):
     """Header schema for SCTP state cookie parameter."""
 
     #: State cookie.
-    cookie: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    cookie: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int', cookie: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int, cookie: bytes) -> None: ...
 
 
 @schema_final
@@ -1164,12 +1165,12 @@ class UnrecognizedParameter(Parameter, code=Enum_Parameter.Unrecognized_Paramete
     """Header schema for SCTP unrecognized parameter parameter."""
 
     #: The unrecognized parameter, complete with its type and length.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int', value: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int, value: bytes) -> None: ...
 
 
 @schema_final
@@ -1177,12 +1178,12 @@ class CookiePreservativeParameter(Parameter, code=Enum_Parameter.Cookie_Preserva
     """Header schema for SCTP cookie preservative parameter."""
 
     #: Suggested cookie life-span increment, in milliseconds.
-    increment: 'int' = UInt32Field()
+    increment: int = UInt32Field()
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int', increment: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int, increment: int) -> None: ...
 
 
 @schema_final
@@ -1191,12 +1192,12 @@ class HostNameAddressParameter(Parameter, code=Enum_Parameter.Host_Name_Address)
 
     #: Host name as captured. :rfc:`9260#section-3.3.2.1.4` asks for at least one
     #: null terminator, but a parsed name may lack it.
-    name: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    name: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int', name: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int, name: bytes) -> None: ...
 
 
 @schema_final
@@ -1205,17 +1206,17 @@ class SupportedAddressTypesParameter(Parameter, code=Enum_Parameter.Supported_Ad
 
     #: Supported address types, given as address parameter types; see
     #: :func:`~pcapkit.corekit.schema.entries.whole_entries`.
-    types: 'list[Enum_Parameter]' = ListField(
+    types: list[Enum_Parameter] = ListField(
         length=whole_entries(bounded(lambda pkt: max(pkt['length'] - 4, 0)), 2,
                              'SCTP: [Param {type}] invalid length: {length}'),
         item_type=EnumField(length=2, namespace=Enum_Parameter),
     )
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int',
-                     types: 'list[Enum_Parameter]') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int,
+                     types: list[Enum_Parameter]) -> None: ...
 
 
 @schema_final
@@ -1227,12 +1228,12 @@ class PaddingParameter(Parameter, code=Enum_Parameter.Padding):
     """
 
     #: Padding data, which the receiver ignores.
-    data: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    data: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1244,16 +1245,16 @@ class SupportedExtensionsParameter(Parameter, code=Enum_Parameter.Supported_Exte
     """
 
     #: Chunk types of the extensions the sender supports.
-    types: 'list[Enum_Chunk]' = ListField(
+    types: list[Enum_Chunk] = ListField(
         length=bounded(lambda pkt: max(pkt['length'] - 4, 0)),
         item_type=EnumField(length=1, namespace=Enum_Chunk),
     )
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int',
-                     types: 'list[Enum_Chunk]') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int,
+                     types: list[Enum_Chunk]) -> None: ...
 
 
 @schema_final
@@ -1265,10 +1266,10 @@ class ForwardTSNSupportedParameter(Parameter, code=Enum_Parameter.Forward_TSN_su
     """
 
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Parameter, length: int) -> None: ...
 
 
 @schema_final
@@ -1276,12 +1277,12 @@ class GapAckBlock(Schema):
     """Header schema for SCTP SACK chunk gap ack blocks."""
 
     #: Start offset TSN of the gap ack block.
-    start: 'int' = UInt16Field()
+    start: int = UInt16Field()
     #: End offset TSN of the gap ack block.
-    end: 'int' = UInt16Field()
+    end: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, start: 'int', end: 'int') -> 'None': ...
+        def __init__(self, start: int, end: int) -> None: ...
 
 
 @schema_final
@@ -1293,12 +1294,12 @@ class ForwardTSNStream(Schema):
     """
 
     #: Stream identifier of the skipped stream.
-    stream_id: 'int' = UInt16Field()
+    stream_id: int = UInt16Field()
     #: Largest stream sequence number skipped in the stream.
-    stream_seq: 'int' = UInt16Field()
+    stream_seq: int = UInt16Field()
 
     if TYPE_CHECKING:
-        def __init__(self, stream_id: 'int', stream_seq: 'int') -> 'None': ...
+        def __init__(self, stream_id: int, stream_seq: int) -> None: ...
 
 
 @schema_final
@@ -1310,18 +1311,18 @@ class IForwardTSNStream(Schema):
     """
 
     #: Stream identifier of the skipped stream.
-    stream_id: 'int' = UInt16Field()
+    stream_id: int = UInt16Field()
     #: Entry flags, and the Reserved bits a sender zeroes (:rfc:`8260#section-2.3.1`).
-    flags: 'IForwardTSNStreamFlags' = BitField(length=2, rule=must_be_zero('reserved'), namespace={
+    flags: IForwardTSNStreamFlags = BitField(length=2, rule=must_be_zero('reserved'), namespace={
         'reserved': (0, 15),
         'U': (15, 1),
     })
     #: Largest message identifier skipped in the stream.
-    mid: 'int' = UInt32Field()
+    mid: int = UInt32Field()
 
     if TYPE_CHECKING:
-        def __init__(self, stream_id: 'int', flags: 'IForwardTSNStreamFlags',
-                     mid: 'int') -> 'None': ...
+        def __init__(self, stream_id: int, flags: IForwardTSNStreamFlags,
+                     mid: int) -> None: ...
 
 
 class Chunk(EnumSchema[Enum_Chunk]):
@@ -1330,12 +1331,12 @@ class Chunk(EnumSchema[Enum_Chunk]):
     __default__ = lambda: UnknownChunk
 
     #: Chunk type.
-    type: 'Enum_Chunk' = EnumField(length=1, namespace=Enum_Chunk)
+    type: Enum_Chunk = EnumField(length=1, namespace=Enum_Chunk)
     #: Chunk flags, whose meaning depends on the chunk type; a sender zeroes those of
     #: each chunk type below, which defines none (:rfc:`9260#section-3.2`,
     #: :rfc:`3758#section-3.2`, :rfc:`4820#section-3`, :rfc:`8260#section-2.3.1`,
     #: :rfc:`4895#section-5.1`, :rfc:`6525#section-3.1`).
-    flags: 'bytes' = BytesField(length=1, rule=must_be_zero(where=lambda pkt: pkt['type'] in (
+    flags: bytes = BytesField(length=1, rule=must_be_zero(where=lambda pkt: pkt['type'] in (
         Enum_Chunk.Initiation, Enum_Chunk.Initiation_Acknowledgement, Enum_Chunk.Selective_Acknowledgement,
         Enum_Chunk.Heartbeat_Request, Enum_Chunk.Heartbeat_Acknowledgement, Enum_Chunk.Shutdown,
         Enum_Chunk.Shutdown_Acknowledgement, Enum_Chunk.Operation_Error, Enum_Chunk.State_Cookie,
@@ -1344,10 +1345,10 @@ class Chunk(EnumSchema[Enum_Chunk]):
         Enum_Chunk.Address_Configuration_Change_Chunk, Enum_Chunk.Address_Configuration_Acknowledgment,
     )))
     #: Chunk length, excluding any trailing padding.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -1368,7 +1369,7 @@ class Chunk(EnumSchema[Enum_Chunk]):
         if packet.get('__whole_chunks__'):
             carry_cut(packet)
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process; see :func:`pre_pack_padding`."""
         pre_pack_padding(self, packet)
 
@@ -1378,13 +1379,13 @@ class UnknownChunk(Chunk):
     """Header schema for SCTP chunks with unknown types."""
 
     #: Chunk value.
-    value: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    value: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
-                     value: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int,
+                     value: bytes) -> None: ...
 
 
 @schema_final
@@ -1392,7 +1393,7 @@ class DATAChunk(Chunk, code=Enum_Chunk.Payload_Data):
     """Header schema for SCTP DATA chunks."""
 
     #: Chunk flags, and the ``Res`` bits a sender zeroes (:rfc:`9260#section-3.3.1`).
-    flags: 'DATAChunkFlags' = BitField(length=1, rule=must_be_zero(mask=0xF0), namespace={
+    flags: DATAChunkFlags = BitField(length=1, rule=must_be_zero(mask=0xF0), namespace={
         'reserved': (0, 4),
         'I': (4, 1),
         'U': (5, 1),
@@ -1400,23 +1401,23 @@ class DATAChunk(Chunk, code=Enum_Chunk.Payload_Data):
         'E': (7, 1),
     })
     #: Transmission sequence number.
-    tsn: 'int' = UInt32Field()
+    tsn: int = UInt32Field()
     #: Stream identifier.
-    stream_id: 'int' = UInt16Field()
+    stream_id: int = UInt16Field()
     #: Stream sequence number.
-    stream_seq: 'int' = UInt16Field()
+    stream_seq: int = UInt16Field()
     #: Payload protocol identifier.
-    ppid: 'Enum_PayloadProtocolIdentifier' = EnumField(
+    ppid: Enum_PayloadProtocolIdentifier = EnumField(
         length=4, namespace=Enum_PayloadProtocolIdentifier)
     #: User data.
-    data: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 16, 0))
+    data: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 16, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'DATAChunkFlags', length: 'int', tsn: 'int',
-                     stream_id: 'int', stream_seq: 'int',
-                     ppid: 'Enum_PayloadProtocolIdentifier | int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: DATAChunkFlags, length: int, tsn: int,
+                     stream_id: int, stream_seq: int,
+                     ppid: Enum_PayloadProtocolIdentifier | int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -1424,19 +1425,19 @@ class INITChunk(Chunk, code=Enum_Chunk.Initiation):
     """Header schema for SCTP INIT chunks."""
 
     #: Initiate tag.
-    init_tag: 'int' = UInt32Field()
+    init_tag: int = UInt32Field()
     #: Advertised receiver window credit.
-    a_rwnd: 'int' = UInt32Field()
+    a_rwnd: int = UInt32Field()
     #: Number of outbound streams.
-    outbound_streams: 'int' = UInt16Field()
+    outbound_streams: int = UInt16Field()
     #: Number of inbound streams.
-    inbound_streams: 'int' = UInt16Field()
+    inbound_streams: int = UInt16Field()
     #: Initial transmission sequence number.
-    init_tsn: 'int' = UInt32Field()
+    init_tsn: int = UInt32Field()
     #: Optional and variable-length parameters, including the chunk's own
     #: trailing padding, or the parameter area kept raw; see
     #: :class:`NestedOptionField`.
-    parameters: 'list[Parameter | bytes]' = NestedOptionField(
+    parameters: list[Parameter | bytes] = NestedOptionField(
         length=bounded(nested_length(20)),
         base=20,
         base_schema=Parameter,
@@ -1446,13 +1447,13 @@ class INITChunk(Chunk, code=Enum_Chunk.Initiation):
         length_site=MIMIC_RULES.parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=20))
+    padding: bytes = PaddingField(length=raw_padding_length('parameters', base=20))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', init_tag: 'int',
-                     a_rwnd: 'int', outbound_streams: 'int', inbound_streams: 'int',
-                     init_tsn: 'int',
-                     parameters: 'list[Parameter | bytes] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int, init_tag: int,
+                     a_rwnd: int, outbound_streams: int, inbound_streams: int,
+                     init_tsn: int,
+                     parameters: list[Parameter | bytes] | bytes) -> None: ...
 
 
 @schema_final
@@ -1460,19 +1461,19 @@ class INITACKChunk(Chunk, code=Enum_Chunk.Initiation_Acknowledgement):
     """Header schema for SCTP INIT ACK chunks."""
 
     #: Initiate tag.
-    init_tag: 'int' = UInt32Field()
+    init_tag: int = UInt32Field()
     #: Advertised receiver window credit.
-    a_rwnd: 'int' = UInt32Field()
+    a_rwnd: int = UInt32Field()
     #: Number of outbound streams.
-    outbound_streams: 'int' = UInt16Field()
+    outbound_streams: int = UInt16Field()
     #: Number of inbound streams.
-    inbound_streams: 'int' = UInt16Field()
+    inbound_streams: int = UInt16Field()
     #: Initial transmission sequence number.
-    init_tsn: 'int' = UInt32Field()
+    init_tsn: int = UInt32Field()
     #: Optional and variable-length parameters, including the chunk's own
     #: trailing padding, or the parameter area kept raw; see
     #: :class:`NestedOptionField`.
-    parameters: 'list[Parameter | bytes]' = NestedOptionField(
+    parameters: list[Parameter | bytes] = NestedOptionField(
         length=bounded(nested_length(20)),
         base=20,
         base_schema=Parameter,
@@ -1482,13 +1483,13 @@ class INITACKChunk(Chunk, code=Enum_Chunk.Initiation_Acknowledgement):
         length_site=MIMIC_RULES.parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=20))
+    padding: bytes = PaddingField(length=raw_padding_length('parameters', base=20))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', init_tag: 'int',
-                     a_rwnd: 'int', outbound_streams: 'int', inbound_streams: 'int',
-                     init_tsn: 'int',
-                     parameters: 'list[Parameter | bytes] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int, init_tag: int,
+                     a_rwnd: int, outbound_streams: int, inbound_streams: int,
+                     init_tsn: int,
+                     parameters: list[Parameter | bytes] | bytes) -> None: ...
 
 
 @schema_final
@@ -1496,21 +1497,21 @@ class SACKChunk(Chunk, code=Enum_Chunk.Selective_Acknowledgement):
     """Header schema for SCTP SACK chunks."""
 
     #: Cumulative TSN ack.
-    cum_tsn_ack: 'int' = UInt32Field()
+    cum_tsn_ack: int = UInt32Field()
     #: Advertised receiver window credit.
-    a_rwnd: 'int' = UInt32Field()
+    a_rwnd: int = UInt32Field()
     #: Number of gap ack blocks.
-    num_gap_blocks: 'int' = UInt16Field()
+    num_gap_blocks: int = UInt16Field()
     #: Number of duplicate TSNs.
-    num_dup_tsn: 'int' = UInt16Field()
+    num_dup_tsn: int = UInt16Field()
     #: Gap ack blocks.
-    gap_blocks: 'list[GapAckBlock]' = ListField(
+    gap_blocks: list[GapAckBlock] = ListField(
         length=bounded(
             lambda pkt: min(max(pkt['num_gap_blocks'], 0) * 4, max(pkt['length'] - 16, 0))),
         item_type=SchemaField(length=4, schema=GapAckBlock),
     )
     #: Duplicate TSNs; see :func:`~pcapkit.corekit.schema.entries.whole_entries`.
-    dup_tsn: 'list[int]' = ListField(
+    dup_tsn: list[int] = ListField(
         length=whole_entries(bounded(
             lambda pkt: min(max(pkt['num_dup_tsn'], 0) * 4,
                             max(pkt['length'] - 16 - max(pkt['num_gap_blocks'], 0) * 4, 0))),
@@ -1518,13 +1519,13 @@ class SACKChunk(Chunk, code=Enum_Chunk.Selective_Acknowledgement):
         item_type=UInt32Field(),
     )
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', cum_tsn_ack: 'int',
-                     a_rwnd: 'int', num_gap_blocks: 'int', num_dup_tsn: 'int',
-                     gap_blocks: 'list[GapAckBlock] | bytes',
-                     dup_tsn: 'list[int] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int, cum_tsn_ack: int,
+                     a_rwnd: int, num_gap_blocks: int, num_dup_tsn: int,
+                     gap_blocks: list[GapAckBlock] | bytes,
+                     dup_tsn: list[int] | bytes) -> None: ...
 
 
 @schema_final
@@ -1533,7 +1534,7 @@ class HeartbeatChunk(Chunk, code=Enum_Chunk.Heartbeat_Request):
 
     #: Heartbeat information parameters, including the chunk's own trailing
     #: padding, or the parameter area kept raw; see :class:`NestedOptionField`.
-    parameters: 'list[Parameter | bytes]' = NestedOptionField(
+    parameters: list[Parameter | bytes] = NestedOptionField(
         length=bounded(nested_length(4)),
         base=4,
         base_schema=Parameter,
@@ -1543,11 +1544,11 @@ class HeartbeatChunk(Chunk, code=Enum_Chunk.Heartbeat_Request):
         length_site=MIMIC_RULES.heartbeat_parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=4))
+    padding: bytes = PaddingField(length=raw_padding_length('parameters', base=4))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
-                     parameters: 'list[Parameter | bytes] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int,
+                     parameters: list[Parameter | bytes] | bytes) -> None: ...
 
 
 @schema_final
@@ -1556,7 +1557,7 @@ class HeartbeatACKChunk(Chunk, code=Enum_Chunk.Heartbeat_Acknowledgement):
 
     #: Heartbeat information parameters, including the chunk's own trailing
     #: padding, or the parameter area kept raw; see :class:`NestedOptionField`.
-    parameters: 'list[Parameter | bytes]' = NestedOptionField(
+    parameters: list[Parameter | bytes] = NestedOptionField(
         length=bounded(nested_length(4)),
         base=4,
         base_schema=Parameter,
@@ -1566,11 +1567,11 @@ class HeartbeatACKChunk(Chunk, code=Enum_Chunk.Heartbeat_Acknowledgement):
         length_site=MIMIC_RULES.heartbeat_parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=4))
+    padding: bytes = PaddingField(length=raw_padding_length('parameters', base=4))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
-                     parameters: 'list[Parameter | bytes] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int,
+                     parameters: list[Parameter | bytes] | bytes) -> None: ...
 
 
 @schema_final
@@ -1578,13 +1579,13 @@ class AbortChunk(Chunk, code=Enum_Chunk.Abort):
     """Header schema for SCTP ABORT chunks."""
 
     #: Chunk flags, and the Reserved bits a sender zeroes (:rfc:`9260#section-3.3.7`).
-    flags: 'TBitFlags' = BitField(length=1, rule=must_be_zero(mask=0xFE), namespace={
+    flags: TBitFlags = BitField(length=1, rule=must_be_zero(mask=0xFE), namespace={
         'reserved': (0, 7),
         'T': (7, 1),
     })
     #: Zero or more error causes, including the chunk's own trailing padding,
     #: or the cause area kept raw; see :class:`NestedOptionField`.
-    error: 'list[ErrorCause | bytes]' = NestedOptionField(
+    error: list[ErrorCause | bytes] = NestedOptionField(
         length=bounded(nested_length(4)),
         base=4,
         base_schema=ErrorCause,
@@ -1594,11 +1595,11 @@ class AbortChunk(Chunk, code=Enum_Chunk.Abort):
         length_site=MIMIC_RULES.cause_length,
     )
     #: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('error', base=4))
+    padding: bytes = PaddingField(length=raw_padding_length('error', base=4))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'TBitFlags', length: 'int',
-                     error: 'list[ErrorCause | bytes] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: TBitFlags, length: int,
+                     error: list[ErrorCause | bytes] | bytes) -> None: ...
 
 
 @schema_final
@@ -1606,13 +1607,13 @@ class ShutdownChunk(Chunk, code=Enum_Chunk.Shutdown):
     """Header schema for SCTP SHUTDOWN chunks."""
 
     #: Cumulative TSN ack.
-    cum_tsn_ack: 'int' = UInt32Field()
+    cum_tsn_ack: int = UInt32Field()
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
-                     cum_tsn_ack: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int,
+                     cum_tsn_ack: int) -> None: ...
 
 
 @schema_final
@@ -1620,10 +1621,10 @@ class ShutdownACKChunk(Chunk, code=Enum_Chunk.Shutdown_Acknowledgement):
     """Header schema for SCTP SHUTDOWN ACK chunks."""
 
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int) -> None: ...
 
 
 @schema_final
@@ -1632,7 +1633,7 @@ class ErrorChunk(Chunk, code=Enum_Chunk.Operation_Error):
 
     #: One or more error causes, including the chunk's own trailing padding,
     #: or the cause area kept raw; see :class:`NestedOptionField`.
-    error: 'list[ErrorCause | bytes]' = NestedOptionField(
+    error: list[ErrorCause | bytes] = NestedOptionField(
         length=bounded(nested_length(4)),
         base=4,
         base_schema=ErrorCause,
@@ -1642,11 +1643,11 @@ class ErrorChunk(Chunk, code=Enum_Chunk.Operation_Error):
         length_site=MIMIC_RULES.cause_length,
     )
     #: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.
-    padding: 'bytes' = PaddingField(length=raw_padding_length('error', base=4))
+    padding: bytes = PaddingField(length=raw_padding_length('error', base=4))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
-                     error: 'list[ErrorCause | bytes] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int,
+                     error: list[ErrorCause | bytes] | bytes) -> None: ...
 
 
 @schema_final
@@ -1654,13 +1655,13 @@ class CookieEchoChunk(Chunk, code=Enum_Chunk.State_Cookie):
     """Header schema for SCTP COOKIE ECHO chunks."""
 
     #: State cookie, as received in the INIT ACK chunk's state cookie parameter.
-    cookie: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    cookie: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
-                     cookie: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int,
+                     cookie: bytes) -> None: ...
 
 
 @schema_final
@@ -1668,10 +1669,10 @@ class CookieACKChunk(Chunk, code=Enum_Chunk.Cookie_Acknowledgement):
     """Header schema for SCTP COOKIE ACK chunks."""
 
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int) -> None: ...
 
 
 @schema_final
@@ -1679,15 +1680,15 @@ class ShutdownCompleteChunk(Chunk, code=Enum_Chunk.Shutdown_Complete):
     """Header schema for SCTP SHUTDOWN COMPLETE chunks."""
 
     #: Chunk flags, and the Reserved bits a sender zeroes (:rfc:`9260#section-3.3.13`).
-    flags: 'TBitFlags' = BitField(length=1, rule=must_be_zero(mask=0xFE), namespace={
+    flags: TBitFlags = BitField(length=1, rule=must_be_zero(mask=0xFE), namespace={
         'reserved': (0, 7),
         'T': (7, 1),
     })
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'TBitFlags', length: 'int') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: TBitFlags, length: int) -> None: ...
 
 
 @schema_final
@@ -1699,7 +1700,7 @@ class IDATAChunk(Chunk, code=Enum_Chunk.Payload_Data_supporting_Interleaving):
     """
 
     #: Chunk flags, and the ``Res`` bits a sender zeroes (:rfc:`8260#section-2.1`).
-    flags: 'DATAChunkFlags' = BitField(length=1, rule=must_be_zero(mask=0xF0), namespace={
+    flags: DATAChunkFlags = BitField(length=1, rule=must_be_zero(mask=0xF0), namespace={
         'reserved': (0, 4),
         'I': (4, 1),
         'U': (5, 1),
@@ -1707,31 +1708,31 @@ class IDATAChunk(Chunk, code=Enum_Chunk.Payload_Data_supporting_Interleaving):
         'E': (7, 1),
     })
     #: Transmission sequence number.
-    tsn: 'int' = UInt32Field()
+    tsn: int = UInt32Field()
     #: Stream identifier.
-    stream_id: 'int' = UInt16Field()
+    stream_id: int = UInt16Field()
     #: Reserved, which a sender zeroes.
-    reserved: 'int' = UInt16Field(rule=must_be_zero())
+    reserved: int = UInt16Field(rule=must_be_zero())
     #: Message identifier.
-    mid: 'int' = UInt32Field()
+    mid: int = UInt32Field()
     #: Payload protocol identifier, which the field holds on the first
     #: fragment of a user message, with the ``B`` bit set.
-    ppid: 'Optional[Enum_PayloadProtocolIdentifier]' = ConditionalField(
+    ppid: Optional[Enum_PayloadProtocolIdentifier] = ConditionalField(
         EnumField(length=4, namespace=Enum_PayloadProtocolIdentifier),
         lambda pkt: bool(pkt['flags']['B']),
     )
     #: Fragment sequence number, which the field holds on every later fragment.
-    fsn: 'Optional[int]' = ConditionalField(UInt32Field(), lambda pkt: not pkt['flags']['B'])
+    fsn: Optional[int] = ConditionalField(UInt32Field(), lambda pkt: not pkt['flags']['B'])
     #: User data.
-    data: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 20, 0))
+    data: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 20, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'DATAChunkFlags', length: 'int', tsn: 'int',
-                     stream_id: 'int', reserved: 'int', mid: 'int',
-                     ppid: 'Optional[Enum_PayloadProtocolIdentifier | int]',
-                     fsn: 'Optional[int]', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: DATAChunkFlags, length: int, tsn: int,
+                     stream_id: int, reserved: int, mid: int,
+                     ppid: Optional[Enum_PayloadProtocolIdentifier | int],
+                     fsn: Optional[int], data: bytes) -> None: ...
 
 
 @schema_final
@@ -1743,13 +1744,13 @@ class PaddingChunk(Chunk, code=Enum_Chunk.Padding_Chunk):
     """
 
     #: Padding data, which the receiver ignores.
-    data: 'bytes' = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
+    data: bytes = BytesField(length=lambda pkt: max(pkt['length'] - 4, 0))
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int',
-                     data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int,
+                     data: bytes) -> None: ...
 
 
 @schema_final
@@ -1761,18 +1762,18 @@ class ForwardTSNChunk(Chunk, code=Enum_Chunk.Forward_TSN):
     """
 
     #: New cumulative TSN.
-    new_cum_tsn: 'int' = UInt32Field()
+    new_cum_tsn: int = UInt32Field()
     #: Skipped streams.
-    streams: 'list[ForwardTSNStream]' = ListField(
+    streams: list[ForwardTSNStream] = ListField(
         length=bounded(entries_length(8, 4)),
         item_type=SchemaField(length=4, schema=ForwardTSNStream),
     )
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', new_cum_tsn: 'int',
-                     streams: 'list[ForwardTSNStream] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int, new_cum_tsn: int,
+                     streams: list[ForwardTSNStream] | bytes) -> None: ...
 
 
 @schema_final
@@ -1784,21 +1785,21 @@ class IForwardTSNChunk(Chunk, code=Enum_Chunk.I_FORWARD_TSN):
     """
 
     #: New cumulative TSN.
-    new_cum_tsn: 'int' = UInt32Field()
+    new_cum_tsn: int = UInt32Field()
     #: Skipped streams.
-    streams: 'list[IForwardTSNStream]' = ListField(
+    streams: list[IForwardTSNStream] = ListField(
         length=bounded(entries_length(8, 8)),
         item_type=SchemaField(length=8, schema=IForwardTSNStream),
     )
     #: Padding.
-    padding: 'bytes' = PaddingField(length=padding_length)
+    padding: bytes = PaddingField(length=padding_length)
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Chunk', flags: 'bytes', length: 'int', new_cum_tsn: 'int',
-                     streams: 'list[IForwardTSNStream] | bytes') -> 'None': ...
+        def __init__(self, type: Enum_Chunk, flags: bytes, length: int, new_cum_tsn: int,
+                     streams: list[IForwardTSNStream] | bytes) -> None: ...
 
 
-def whole_chunks_length(data: 'bytes') -> 'int':
+def whole_chunks_length(data: bytes) -> int:
     """Length of the run of whole chunks at the front of ``data``.
 
     Args:
@@ -1841,7 +1842,7 @@ class ChunkListField(PaddedOptionField):
 
     """
 
-    def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'list[Chunk]':
+    def unpack(self, buffer: bytes | IO[bytes], packet: dict[str, Any]) -> list[Chunk]:
         """Unpack field value from :obj:`bytes`.
 
         Args:
@@ -1884,17 +1885,17 @@ class SCTP(Schema):
     """
 
     #: Source port.
-    srcport: 'Enum_AppType' = PortEnumField(length=2, namespace=Enum_AppType,
+    srcport: Enum_AppType = PortEnumField(length=2, namespace=Enum_AppType,
                                             proto=Enum_TransportProtocol.sctp)
     #: Destination port.
-    dstport: 'Enum_AppType' = PortEnumField(length=2, namespace=Enum_AppType,
+    dstport: Enum_AppType = PortEnumField(length=2, namespace=Enum_AppType,
                                             proto=Enum_TransportProtocol.sctp)
     #: Verification tag.
-    vtag: 'int' = UInt32Field()
+    vtag: int = UInt32Field()
     #: Checksum, as a CRC32c over the whole packet with this field zeroed.
-    chksum: 'bytes' = BytesField(length=4)
+    chksum: bytes = BytesField(length=4)
     #: Chunks.
-    chunks: 'list[Chunk]' = ChunkListField(
+    chunks: list[Chunk] = ChunkListField(
         length=lambda pkt: max(pkt['__length__'], 0),
         base_schema=Chunk,
         type_name='type',
@@ -1905,15 +1906,15 @@ class SCTP(Schema):
     # NOTE: Not an Extent: no Length bounds a packet, which ends after its last whole chunk (#4323).
     #: Octets captured after the last whole chunk, see :class:`ChunkListField`
     #: and :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: bytes = PayloadField(default=b'')
 
     if TYPE_CHECKING:
-        def __init__(self, srcport: 'Enum_AppType | int', dstport: 'Enum_AppType | int',
-                     vtag: 'int', chksum: 'bytes',
-                     chunks: 'list[Chunk | bytes] | bytes',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, srcport: Enum_AppType | int, dstport: Enum_AppType | int,
+                     vtag: int, chksum: bytes,
+                     chunks: list[Chunk | bytes] | bytes,
+                     trailer: bytes = b'') -> None: ...
 
-    def _frame_end_field(self) -> 'Optional[str]':
+    def _frame_end_field(self) -> Optional[str]:
         """The field this header's packet runs to the end of its frame in.
 
         Returns:

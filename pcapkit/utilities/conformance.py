@@ -25,6 +25,8 @@ fields (:issue:`3945`).
 .. versionadded:: 1.10.0
 
 """
+from __future__ import annotations
+
 import collections.abc
 import dataclasses
 from typing import TYPE_CHECKING, NamedTuple, Union
@@ -194,7 +196,7 @@ _REPORT_MEMBERS = {str(verdict): verdict for verdict in ReportVerdict}
 _MIMIC_MEMBERS = {str(verdict): verdict for verdict in MimicVerdict}
 
 
-def _as_member(members: 'dict[str, Any]', value: 'Any') -> 'Any':
+def _as_member(members: dict[str, Any], value: Any) -> Any:
     """``value`` as the member of ``members`` it equals, or as it is where it equals none (:issue:`4368`)."""
     return members.get(value, value) if isinstance(value, str) else value
 
@@ -215,22 +217,22 @@ class Rule:
     """
 
     #: The site, the key its table holds it by as a :class:`Site`.
-    site: 'Hashable'
+    site: Hashable
     #: The engines, each a :class:`~pcapkit.utilities.config.MimicEngine` member,
     #: given as one or a collection of them, and held as a tuple. A :class:`str` is
     #: taken as the member it equals.
-    engines: 'Union[MimicEngine, Collection[MimicEngine]]'
+    engines: Union[MimicEngine, Collection[MimicEngine]]
     #: The verdict, a :class:`Verdict` member, as :func:`report` takes it, or
     #: whatever else the site's reader takes, as a set of values; a :class:`str` is
     #: taken as the member it equals. A callable is a decider, called with what the
     #: reader passes, whose answer is the verdict: :data:`None` included, it is
     #: final for the site and engine, as the first rule that holds decides.
-    verdict: 'Any'
+    verdict: Any
     #: Whether the rule holds, called with what the reader passes;
     #: :data:`None` where it always holds.
-    when: 'Optional[Callable[..., bool]]' = None
+    when: Optional[Callable[..., bool]] = None
 
-    def __post_init__(self) -> 'None':
+    def __post_init__(self) -> None:
         engines = self.engines  # type: Any
         if isinstance(engines, str):
             engines = (engines,)
@@ -276,9 +278,9 @@ class Site:
 
     #: The site, a :class:`str` or a key its reader reads off the wire, as an
     #: enumeration member or a tuple of them.
-    key: 'Hashable'
+    key: Hashable
 
-    def __init__(self, key: 'Hashable', rules: 'Iterable[Rule]' = ()) -> 'None':
+    def __init__(self, key: Hashable, rules: Iterable[Rule] = ()) -> None:
         rules = tuple(rules)
         index = {}  # type: dict[str, list[Rule]]
         for rule in rules:
@@ -297,14 +299,14 @@ class Site:
         self._rules = rules
         self._index = {engine: tuple(held) for engine, held in index.items()}
 
-    def __iter__(self) -> 'Iterator[Rule]':
+    def __iter__(self) -> Iterator[Rule]:
         """The records, in order."""
         return iter(self._rules)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'{type(self).__name__}({", ".join(map(repr, (self.key, *self._rules)))})'
 
-    def verdict(self, engine: 'MimicEngine', *args: 'Any') -> 'Any':
+    def verdict(self, engine: MimicEngine, *args: Any) -> Any:
         """What ``engine`` does at the site, by the first record whose :attr:`~Rule.when` holds.
 
         Args:
@@ -351,7 +353,7 @@ class RuleSet:
 
     __slots__ = ('_rules', '_empty', '_sites')
 
-    def __init__(self, *rules: 'Rule', empty: 'Iterable[Hashable]' = ()) -> 'None':
+    def __init__(self, *rules: Rule, empty: Iterable[Hashable] = ()) -> None:
         grouped = {}  # type: dict[Hashable, list[Rule]]
         for rule in rules:
             if not isinstance(rule, Rule):
@@ -369,7 +371,7 @@ class RuleSet:
         self._empty = empty
         self._sites = {key: Site(key, held) for key, held in grouped.items()}
 
-    def __getattr__(self, name: 'str') -> 'Site':
+    def __getattr__(self, name: str) -> Site:
         if not name.startswith('_'):
             try:
                 return self._sites[name]
@@ -377,28 +379,28 @@ class RuleSet:
                 pass
         raise AttributeError(f'{type(self).__name__} has no site {name!r}', name=name, obj=self)
 
-    def __dir__(self) -> 'list[str]':
+    def __dir__(self) -> list[str]:
         return [*super().__dir__(), *(key for key in self._sites if isinstance(key, str)
                                       and key.isidentifier() and not key.startswith('_'))]
 
-    def __getitem__(self, key: 'Hashable') -> 'Site':
+    def __getitem__(self, key: Hashable) -> Site:
         try:
             return self._sites[key]
         except KeyError:
             raise KeyError(key) from None
 
-    def __contains__(self, key: 'object') -> 'bool':
+    def __contains__(self, key: object) -> bool:
         return key in self._sites
 
-    def __iter__(self) -> 'Iterator[Rule]':
+    def __iter__(self) -> Iterator[Rule]:
         """The records, in order, so one table can extend another."""
         return iter(self._rules)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         items = [*map(repr, self._rules), *([f'empty={self._empty!r}'] if self._empty else [])]
         return f'{type(self).__name__}({", ".join(items)})'
 
-    def get(self, key: 'Hashable') -> 'Site | None':
+    def get(self, key: Hashable) -> Site | None:
         """The site ``key``, as read off the wire.
 
         Args:
@@ -412,7 +414,7 @@ class RuleSet:
         return self._sites.get(key)
 
 
-def nonconforming(message: 'str', *, mimic: 'Optional[MimicVerdict | Verdict]' = None) -> 'None':
+def nonconforming(message: str, *, mimic: Optional[MimicVerdict | Verdict] = None) -> None:
     """Refuse or report a value that breaks a format or value rule, as the layer was built.
 
     A reader calls it once per offending field. How the layer being read was
@@ -470,7 +472,7 @@ def nonconforming(message: 'str', *, mimic: 'Optional[MimicVerdict | Verdict]' =
     _report(message, _as_member(_MIMIC_MEMBERS, mimic), refused=True)
 
 
-def anomalous(message: 'str', *, mimic: 'Optional[MimicVerdict | Verdict]' = None) -> 'None':
+def anomalous(message: str, *, mimic: Optional[MimicVerdict | Verdict] = None) -> None:
     """Report an odd value its specification is silent on, which the reader reads on past.
 
     A reader calls it once per offending field. It follows
@@ -517,7 +519,7 @@ def anomalous(message: 'str', *, mimic: 'Optional[MimicVerdict | Verdict]' = Non
     _report(message, _as_member(_MIMIC_MEMBERS, mimic), refused=False)
 
 
-def engine_verdict(site: 'Site | None', *args: 'Any') -> 'Any':
+def engine_verdict(site: Site | None, *args: Any) -> Any:
     """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does at a site.
 
     Args:
@@ -551,9 +553,9 @@ def engine_verdict(site: 'Site | None', *args: 'Any') -> 'Any':
     return site.verdict(config.MIMIC, *args)
 
 
-def report(message: 'str', *, refused: 'Optional[bool]' = True,
-           verdict: 'Optional[ReportVerdict | Verdict]' = None,
-           structural: 'bool' = False) -> 'None':
+def report(message: str, *, refused: Optional[bool] = True,
+           verdict: Optional[ReportVerdict | Verdict] = None,
+           structural: bool = False) -> None:
     """Report a value at a site, as its specification and the engine mimicked judge it.
 
     ``refused`` is the specification's judgement and ``verdict`` the engine's, as
@@ -632,19 +634,19 @@ class Length(NamedTuple):
 
     #: The Length, as a minimum unless :attr:`exact`; a :class:`range` of the
     #: Lengths; or each of the Lengths.
-    value: 'int | range | tuple[int, ...]'
+    value: int | range | tuple[int, ...]
     #: Whether an :class:`int` :attr:`value` is the one Length, rather than the least.
-    exact: 'bool' = True
+    exact: bool = True
     #: Of the Lengths an engine's rule flags, those the option's specification
     #: gives, which are built and warned of (:issue:`3354`); :data:`None` for
     #: every one, where the specification constrains none.
-    allowed: 'Optional[Container[int]]' = ()
+    allowed: Optional[Container[int]] = ()
     #: The Lengths an engine refuses rather than flags, where its reading runs
     #: past the octets it has (:issue:`3296`); flagged where :attr:`value` holds
     #: them, as an engine's own check passes them (:issue:`3966`).
-    refused: 'Container[int]' = ()
+    refused: Container[int] = ()
 
-    def wants(self, length: 'int') -> 'Optional[str]':
+    def wants(self, length: int) -> Optional[str]:
         """What the rule wants of ``length``, where ``length`` breaks it.
 
         Args:
@@ -676,9 +678,9 @@ class Length(NamedTuple):
         return f'not {", ".join(map(str, head))} or {last}' if head else f'not {last}'
 
 
-def check_length(length: 'int', rule: 'Optional[LengthRule]', site: 'Site | None', *,
-                 name: 'str', refused: 'bool' = True, structural: 'bool' = False,
-                 message: 'Union[str, Callable[..., str]]' = '{name} length {length} is {wants}') -> 'None':
+def check_length(length: int, rule: Optional[LengthRule], site: Site | None, *,
+                 name: str, refused: bool = True, structural: bool = False,
+                 message: Union[str, Callable[..., str]] = '{name} length {length} is {wants}') -> None:
     """Report an option Length its specification or the engine mimicked does not allow.
 
     Where ``site`` gives the engine :data:`~pcapkit.utilities.config.MIMIC` names
@@ -741,7 +743,7 @@ def check_length(length: 'int', rule: 'Optional[LengthRule]', site: 'Site | None
     report(text, refused=refused, verdict=verdict)
 
 
-def _report(message: 'str', mimic: 'Optional[MimicVerdict]', *, refused: 'bool') -> 'None':
+def _report(message: str, mimic: Optional[MimicVerdict], *, refused: bool) -> None:
     """Raise, warn or do nothing, for :func:`nonconforming` and :func:`anomalous`.
 
     Args:

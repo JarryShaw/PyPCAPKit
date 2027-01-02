@@ -8,6 +8,8 @@
 the base class of every vendor crawler.
 
 """
+from __future__ import annotations
+
 import abc
 import collections
 import contextlib
@@ -113,7 +115,7 @@ BLOCK_MARKER = re.compile('|'.join((
 )))
 
 
-def render_proto_dest(descriptors: 'tuple[ModuleDescriptor[Any], ...]') -> 'str':
+def render_proto_dest(descriptors: tuple[ModuleDescriptor[Any], ...]) -> str:
     """Render the generated class's ``__proto_dest__`` declaration.
 
     :data:`LINE` calls this with the crawler's :attr:`Vendor.PROTO_DEST`. It is
@@ -146,7 +148,7 @@ def render_proto_dest(descriptors: 'tuple[ModuleDescriptor[Any], ...]') -> 'str'
             '\n')
 
 
-def render_missing(miss: 'list[str]') -> 'str':
+def render_missing(miss: list[str]) -> str:
     """Render the body of the generated ``_missing_`` from a crawler's missing fields.
 
     Each field is a line of that body or a comment :meth:`Vendor.wrap_comment`
@@ -192,6 +194,7 @@ This module contains the constant enumeration for **{name.replace('``', '')}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -212,7 +215,7 @@ class {NAME}(EnumRegistry, IntEnum):
 {render_proto_dest(DEST)}    {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -236,7 +239,7 @@ class {NAME}(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -250,7 +253,7 @@ class {NAME}(EnumRegistry, IntEnum):
 '''.strip()  # type: Callable[..., str]
 
 
-def get_proxies() -> 'dict[str, str]':
+def get_proxies() -> dict[str, str]:
     """Get proxy for blocked sites.
 
     The function will read :envvar:`PCAPKIT_HTTP_PROXY` and
@@ -272,7 +275,7 @@ def get_proxies() -> 'dict[str, str]':
 
 
 @functools.lru_cache(maxsize=1)
-def get_user_agent() -> 'str':
+def get_user_agent() -> str:
     """Get the ``User-Agent`` header the crawlers identify themselves with.
 
     Many :attr:`~Vendor.LINK` registries are Wikipedia articles, and the
@@ -315,7 +318,7 @@ def get_user_agent() -> 'str':
     return f'{name}/{__version__} (+{url}) python-requests/{requests.__version__}'
 
 
-def stdin_is_interactive() -> 'bool':
+def stdin_is_interactive() -> bool:
     """Whether there is somebody at a keyboard to be prompted.
 
     :meth:`Vendor._request`'s last resort is to ask an operator to fetch the page
@@ -366,14 +369,14 @@ class Vendor(metaclass=VendorMeta):
     ###############
 
     #: Name of constant enumeration.
-    NAME: 'str'
+    NAME: str
     #: Docstring of constant enumeration.
-    DOCS: 'str'
+    DOCS: str
 
     #: Value limit checker.
-    FLAG: 'str' = None  # type: ignore[assignment]
+    FLAG: str = None  # type: ignore[assignment]
     #: Link to registry.
-    LINK: 'str' = None  # type: ignore[assignment]
+    LINK: str = None  # type: ignore[assignment]
 
     #: Protocol class(es) owning the ``__proto__`` dispatch registry keyed by
     #: the generated enumeration, rendered into its class body as
@@ -389,14 +392,14 @@ class Vendor(metaclass=VendorMeta):
     #: because :mod:`pcapkit.const` sits below :mod:`pcapkit.protocols`.
     #:
     #: .. versionadded:: 1.5.0
-    PROTO_DEST: 'tuple[ModuleDescriptor[Any], ...]' = ()
+    PROTO_DEST: tuple[ModuleDescriptor[Any], ...] = ()
 
     ###############
     # Processors
     ###############
 
     @staticmethod
-    def wrap_comment(text: 'str') -> 'str':
+    def wrap_comment(text: str) -> str:
         """Wraps long-length text to shorter lines of comments.
 
         Sphinx renders a ``#:`` comment as reST, and its continuation lines
@@ -442,7 +445,7 @@ class Vendor(metaclass=VendorMeta):
         return '\n    #: '.join(textwrap.wrap(text, 76, break_on_hyphens=False))
 
     @staticmethod
-    def split_references(text: 'str') -> 'list[str]':
+    def split_references(text: str) -> list[str]:
         """Split an IANA reference cell into its citations.
 
         IANA's CSV exports have spelt a cell citing two documents in two ways
@@ -488,7 +491,7 @@ class Vendor(metaclass=VendorMeta):
                                    r':ieee:`\1`', ref))
         return refs
 
-    def safe_name(self, name: 'str') -> 'str':
+    def safe_name(self, name: str) -> str:
         """Convert enumeration name to :class:`enum.Enum` friendly.
 
         Args:
@@ -518,7 +521,7 @@ class Vendor(metaclass=VendorMeta):
             return temp
         return f'{self.NAME}_{temp}'
 
-    def rename(self, name: 'str', code: 'str', *, original: 'Optional[str]' = None) -> 'str':  # pylint: disable=redefined-outer-name
+    def rename(self, name: str, code: str, *, original: Optional[str] = None) -> str:  # pylint: disable=redefined-outer-name
         """Rename duplicated fields.
 
         Args:
@@ -542,7 +545,7 @@ class Vendor(metaclass=VendorMeta):
             name = f'{name}_{code}'
         return self.safe_name(name)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -596,7 +599,7 @@ class Vendor(metaclass=VendorMeta):
                 miss.append(f"    return cls._unregistered_member(value, '{self.safe_name(name)}')")
         return enum, miss
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -611,7 +614,7 @@ class Vendor(metaclass=VendorMeta):
         return collections.Counter(map(lambda item: self.safe_name(item[1]),
                                        filter(lambda item: len(item[0].split('-')) != 2, reader)))
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         .. versionchanged:: 1.13.0
@@ -634,7 +637,7 @@ class Vendor(metaclass=VendorMeta):
 
         return LINE(self.NAME, self.DOCS, self.FLAG, ENUM, MISS, self.__module__, self.PROTO_DEST)
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Fetch CSV file.
 
         Args:
@@ -652,7 +655,7 @@ class Vendor(metaclass=VendorMeta):
     # Defaults
     ###############
 
-    def __new__(cls) -> 'Vendor':
+    def __new__(cls) -> Vendor:
         """Subclassing checkpoint.
 
         Raises:
@@ -664,7 +667,7 @@ class Vendor(metaclass=VendorMeta):
             raise VendorNotImplemented('cannot initiate Vendor instance')
         return super().__new__(cls)
 
-    def __init__(self) -> 'None':
+    def __init__(self) -> None:
         """Generate new constant files.
 
         Run as a script, a crawler is defined in ``__main__``, so the instance takes
@@ -713,7 +716,7 @@ class Vendor(metaclass=VendorMeta):
             print(context, file=file)
 
     @classmethod
-    def _dest_path(cls) -> 'str':
+    def _dest_path(cls) -> str:
         """Resolve the ``const/`` file this crawler's module mirrors.
 
         :attr:`~Vendor.__module__` sits somewhere under the :mod:`pcapkit.vendor`
@@ -783,7 +786,7 @@ class Vendor(metaclass=VendorMeta):
         const_root = os.path.join(os.path.dirname(vendor_root), 'const')
         return os.path.join(const_root, rel_path)
 
-    def _request(self) -> 'list[str]':
+    def _request(self) -> list[str]:
         """Fetch CSV data from :attr:`~Vendor.LINK`.
 
         This is the low-level call of :meth:`~Vendor.request`.

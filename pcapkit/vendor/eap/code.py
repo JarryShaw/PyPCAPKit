@@ -8,6 +8,7 @@ This module contains the vendor crawler for **EAP Packet Codes**,
 which is automatically generating :class:`pcapkit.const.eap.code.Code`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

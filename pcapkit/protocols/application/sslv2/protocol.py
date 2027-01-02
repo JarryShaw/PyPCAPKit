@@ -53,6 +53,8 @@ A whole record after the first in a TCP segment is dissected as a further
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.sslv2.handshake_type import HandshakeType as Enum_HandshakeType
@@ -79,7 +81,7 @@ if TYPE_CHECKING:
 __all__ = ['SSLv2']
 
 
-def _opens_whole_record(data: 'bytes') -> 'bool':
+def _opens_whole_record(data: bytes) -> bool:
     """Whether ``data`` opens with a whole SSLv2 record.
 
     Only the record header is read: it must be whole, and the record its
@@ -120,17 +122,17 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Secure Sockets Layer version 2"]':
+    def name(self) -> Literal["Secure Sockets Layer version 2"]:
         """Name of current protocol."""
         return 'Secure Sockets Layer version 2'
 
     @property
-    def alias(self) -> 'Literal["SSLv2"]':
+    def alias(self) -> Literal["SSLv2"]:
         """Acronym of current protocol."""
         return 'SSLv2'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- ``2`` or ``3`` octets,
         depending on the record's own header form."""
         return self._info.header_len
@@ -140,11 +142,11 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SSLv2"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["SSLv2"]]:  # type: ignore[override]
         """Index ID of the protocol."""
         return ('SSLv2',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SSLv2':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SSLv2:
         """Read Secure Sockets Layer version 2.
 
         Structure of an SSLv2 record, 2-octet header form:
@@ -236,13 +238,13 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
         return self._decode_next_layer(sslv2, -1, length - header_len - record_length)
 
     def make(self, *,
-             msg_type: 'Enum_HandshakeType | int' = Enum_HandshakeType.CLIENT_HELLO,
-             two_byte_header: 'bool' = True,
-             is_escape: 'bool' = False,
-             padding: 'int' = 0,
-             body: 'Optional[bytes | Data_ClientHello | Data_ServerHello | Schema_ClientHello | Schema_ServerHello | Schema_UnknownHandshakeBody | dict[str, Any]]' = None,  # pylint: disable=line-too-long
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_SSLv2':
+             msg_type: Enum_HandshakeType | int = Enum_HandshakeType.CLIENT_HELLO,
+             two_byte_header: bool = True,
+             is_escape: bool = False,
+             padding: int = 0,
+             body: Optional[bytes | Data_ClientHello | Data_ServerHello | Schema_ClientHello | Schema_ServerHello | Schema_UnknownHandshakeBody | dict[str, Any]] = None,  # pylint: disable=line-too-long
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_SSLv2:
         """Make (construct) packet data.
 
         Args:
@@ -374,10 +376,10 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
     ##########################################################################
 
     def _make_sslv2_client_hello(self,
-                                client_version: 'Enum_Version | int' = Enum_Version.SSLv2,
-                                cipher_specs: 'bytes' = b'',
-                                session_id: 'bytes' = b'',
-                                challenge: 'bytes' = b'\x00' * 16) -> 'Schema_ClientHello':
+                                client_version: Enum_Version | int = Enum_Version.SSLv2,
+                                cipher_specs: bytes = b'',
+                                session_id: bytes = b'',
+                                challenge: bytes = b'\x00' * 16) -> Schema_ClientHello:
         """Make a ``CLIENT-HELLO`` handshake message body.
 
         Args:
@@ -411,12 +413,12 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
         )
 
     def _make_sslv2_server_hello(self,
-                                session_id_hit: 'int | bool' = 0,
-                                certificate_type: 'int' = 0,
-                                server_version: 'Enum_Version | int' = Enum_Version.SSLv2,
-                                certificate: 'bytes' = b'',
-                                cipher_specs: 'bytes' = b'',
-                                connection_id: 'bytes' = b'\x00' * 16) -> 'Schema_ServerHello':
+                                session_id_hit: int | bool = 0,
+                                certificate_type: int = 0,
+                                server_version: Enum_Version | int = Enum_Version.SSLv2,
+                                certificate: bytes = b'',
+                                cipher_specs: bytes = b'',
+                                connection_id: bytes = b'\x00' * 16) -> Schema_ServerHello:
         """Make a ``SERVER-HELLO`` handshake message body.
 
         Args:
@@ -470,8 +472,8 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
             connection_id=connection_id,
         )
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further whole record, or the rest undissected.
 
         A TCP segment may carry several records (:issue:`2567`). So the ``-1``
@@ -501,8 +503,8 @@ class SSLv2(SSL[Data_SSLv2, Schema_SSLv2],
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_record(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                            packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_record(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                            packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further record :meth:`_import_next_layer` found.
 
         Arguments:

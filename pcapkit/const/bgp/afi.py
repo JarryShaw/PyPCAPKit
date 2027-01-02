@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Address Family Numbers**,
 which is automatically generated from :class:`pcapkit.vendor.bgp.afi.AFI`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -175,7 +176,7 @@ class AFI(EnumRegistry, IntEnum):
     Reserved_65535 = 65535
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -199,7 +200,7 @@ class AFI(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'AFI':
+    def _missing_(cls, value: int) -> AFI:
         """Lookup function used when value is not found.
 
         Args:

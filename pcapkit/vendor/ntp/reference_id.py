@@ -14,6 +14,7 @@ experimentation and development among them, resolves to an unregistered member
 named after it.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -41,6 +42,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -61,7 +63,7 @@ class {NAME}(EnumRegistry, StrEnum):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is an identifier, as :meth:`_missing_` does.
 
         Args:
@@ -77,7 +79,7 @@ class {NAME}(EnumRegistry, StrEnum):
             raise EnumValueError(f'{{value!r}} is not a valid {{cls.__name__}}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> '{NAME}':
+    def _missing_(cls, value: str) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -98,7 +100,7 @@ class ReferenceID(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ntp-parameters/ntp-parameters-1.csv'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -112,7 +114,7 @@ class ReferenceID(Vendor):
         next(reader)  # header
         return collections.Counter(map(lambda item: self.safe_name(item[0]), reader))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -148,7 +150,7 @@ class ReferenceID(Vendor):
             enum.append(f'#: {text}\n    {self.safe_name(code)} = {code!r}')
         return enum, []
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

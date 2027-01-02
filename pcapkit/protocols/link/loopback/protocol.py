@@ -27,6 +27,8 @@ whose structure is described as below:
    :func:`pcapkit.corekit.schema.byteorder.family_byteorder` (:issue:`2897`).
 
 """
+from __future__ import annotations
+
 import collections
 import sys
 from typing import TYPE_CHECKING, cast, overload
@@ -117,24 +119,24 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
     #: read from, against which a registrar checks one (:issue:`3777`). No enum
     #: names the families, so its registrar takes a bare :class:`int` alone
     #: (:issue:`2511`).
-    __proto_bits__: 'ClassVar[int]' = 32
+    __proto_bits__: ClassVar[int] = 32
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["BSD Loopback Encapsulation"]':
+    def name(self) -> Literal["BSD Loopback Encapsulation"]:
         """Name of current protocol."""
         return 'BSD Loopback Encapsulation'
 
     @property
-    def length(self) -> 'Literal[4]':
+    def length(self) -> Literal[4]:
         """Header length of current protocol."""
         return 4
 
     @property
-    def protocol(self) -> 'int':  # type: ignore[override]
+    def protocol(self) -> int:  # type: ignore[override]
         """Address family of next layer protocol."""
         return self._info.family
 
@@ -142,9 +144,9 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, alias: 'Optional[int]' = None,
-             byteorder: 'Optional[Literal["big", "little"]]' = None,
-             **kwargs: 'Any') -> 'Data_Loopback':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *, alias: Optional[int] = None,
+             byteorder: Optional[Literal["big", "little"]] = None,
+             **kwargs: Any) -> Data_Loopback:  # pylint: disable=unused-argument
         """Read BSD Loopback Encapsulation.
 
         Structure of the BSD loopback header:
@@ -199,10 +201,10 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
         return self._decode_next_layer(loopback, _family, length - self.length)
 
     def make(self, *,
-             family: 'int' = 2,
-             byteorder: 'Literal["big", "little"]' = sys.byteorder,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_Loopback':
+             family: int = 2,
+             byteorder: Literal["big", "little"] = sys.byteorder,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_Loopback:
         """Make (construct) packet data.
 
         Args:
@@ -234,7 +236,7 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
         )
 
     @classmethod
-    def register(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         r"""Register a new protocol class for an address family.
 
         Notes:
@@ -274,7 +276,7 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
         cls.__proto__[code] = entry
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -293,30 +295,30 @@ class Loopback(Link[Data_Loopback, Schema_Loopback],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object."""
         return 4
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 byteorder: "Optional[Literal['big', 'little']]" = ...,
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 byteorder: Optional[Literal['big', 'little']] = ...,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, byteorder: "Optional[Literal['big', 'little']]" = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, byteorder: Optional[Literal['big', 'little']] = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 byteorder: "Optional[Literal['big', 'little']]" = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 byteorder: Optional[Literal['big', 'little']] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:

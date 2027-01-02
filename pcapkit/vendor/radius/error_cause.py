@@ -9,6 +9,7 @@ Error-Cause Attribute**, which is automatically generating
 :class:`pcapkit.const.radius.error_cause.ErrorCause`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

@@ -10,6 +10,8 @@ emulations their readers call.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.const.ip_header import IPV6_HEADER_LEN
@@ -25,7 +27,7 @@ if TYPE_CHECKING:
 __all__ = ['MIMIC_RULES']
 
 
-def _line_up(fragment: 'list[tuple[int, int, bytes]]') -> 'bytes | None':
+def _line_up(fragment: list[tuple[int, int, bytes]]) -> bytes | None:
     """Join a buffer's fragments as Scapy's ``_defrag_ip_pkt`` does.
 
     Arguments:
@@ -52,7 +54,7 @@ def _line_up(fragment: 'list[tuple[int, int, bytes]]') -> 'bytes | None':
     return b''.join(joined)
 
 
-def _cut_short(reassembler: 'IP[Any]', info: 'Packet[Any]') -> 'bool':
+def _cut_short(reassembler: IP[Any], info: Packet[Any]) -> bool:
     """Tell whether the capture holds fewer of a fragment's octets than its header declares.
 
     IPv4's measures the payload against the Total Length less the header
@@ -89,7 +91,7 @@ def _cut_short(reassembler: 'IP[Any]', info: 'Packet[Any]') -> 'bool':
     return len(info.payload) < info.tl - info.ihl
 
 
-def _carries_no_data(reassembler: 'IP[Any]', info: 'Packet[Any]') -> 'bool':
+def _carries_no_data(reassembler: IP[Any], info: Packet[Any]) -> bool:
     """Tell whether a fragment carries no octet of data.
 
     IPv4's finds a Total Length equal to the header length

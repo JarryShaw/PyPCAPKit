@@ -12,6 +12,8 @@ class is made (:issue:`2784`).
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import abc
 from typing import TYPE_CHECKING
 
@@ -27,7 +29,7 @@ __all__ = ['isabstract']
 # called from ``__init_subclass__``, before :class:`abc.ABCMeta` has set
 # ``__abstractmethods__``, it leaves an abstract class reported concrete from then
 # on. This reads no flag; it derives the answer as :class:`abc.ABCMeta` does.
-def isabstract(cls: 'Any') -> 'bool':
+def isabstract(cls: Any) -> bool:
     """Whether ``cls`` is an abstract class, without its ``__flags__``.
 
     A class made by :class:`abc.ABCMeta` is abstract when its own namespace holds

@@ -8,6 +8,8 @@
 collection class :class:`~pcapkit.corekit.protochain.ProtoChain`.
 
 """
+from __future__ import annotations
+
 import collections.abc
 from functools import cached_property
 from typing import TYPE_CHECKING, overload
@@ -33,24 +35,24 @@ class ProtoChain(collections.abc.Sequence):
     """
 
     #: Internal data storage for protocol chain.
-    __data__: 'tuple[tuple[str, Type[ProtocolBase]], ...]'
+    __data__: tuple[tuple[str, Type[ProtocolBase]], ...]
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @cached_property
-    def protocols(self) -> 'tuple[Type[ProtocolBase], ...]':
+    def protocols(self) -> tuple[Type[ProtocolBase], ...]:
         """List of protocols in the chain."""
         return tuple(data[1] for data in self.__data__)
 
     @cached_property
-    def aliases(self) -> 'tuple[str, ...]':
+    def aliases(self) -> tuple[str, ...]:
         """Protocol names."""
         return tuple(data[0] for data in self.__data__)
 
     @property
-    def chain(self) -> 'str':
+    def chain(self) -> str:
         """Protocol chain string."""
         return self.__str__()
 
@@ -59,7 +61,7 @@ class ProtoChain(collections.abc.Sequence):
     ##########################################################################
 
     @classmethod
-    def from_list(cls, data: 'list[ProtocolBase | Type[ProtocolBase]]') -> 'Self':
+    def from_list(cls, data: list[ProtocolBase | Type[ProtocolBase]]) -> Self:
         """Create a protocol chain from a list.
 
         Args:
@@ -83,8 +85,8 @@ class ProtoChain(collections.abc.Sequence):
         obj.__data__ = tuple(temp_data)
         return obj
 
-    def index(self, value: 'str | ProtocolBase | Type[ProtocolBase]',
-              start: 'Optional[int]' = None, stop: 'Optional[int]' = None) -> 'int':
+    def index(self, value: str | ProtocolBase | Type[ProtocolBase],
+              start: Optional[int] = None, stop: Optional[int] = None) -> int:
         """First index of ``value``.
 
         Args:
@@ -117,7 +119,7 @@ class ProtoChain(collections.abc.Sequence):
                     return start + idx
         raise IndexNotFound(f'{value!r} is not in {self.__class__.__name__!r}')
 
-    def count(self, value: 'str | ProtocolBase | Type[ProtocolBase]') -> int:
+    def count(self, value: str | ProtocolBase | Type[ProtocolBase]) -> int:
         """Number of occurrences of ``value``.
 
         Args:
@@ -142,8 +144,8 @@ class ProtoChain(collections.abc.Sequence):
     # Data models.
     ##########################################################################
 
-    def __init__(self, proto: 'ProtocolBase | Type[ProtocolBase]', alias: 'Optional[str]' = None, *,
-                 basis: 'Optional[ProtoChain]' = None):
+    def __init__(self, proto: ProtocolBase | Type[ProtocolBase], alias: Optional[str] = None, *,
+                 basis: Optional[ProtoChain] = None):
         """Initialisation.
 
         Args:
@@ -167,7 +169,7 @@ class ProtoChain(collections.abc.Sequence):
             temp_data.extend(basis)
         self.__data__ = tuple(temp_data)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Returns representation of protocol chain data.
 
         Example:
@@ -177,7 +179,7 @@ class ProtoChain(collections.abc.Sequence):
         """
         return f"ProtoChain({', '.join(map(lambda p: p[1].__name__, self.__data__))})"
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         """Returns the protocol aliases of the chain, joined by colons.
 
         Example:
@@ -189,7 +191,7 @@ class ProtoChain(collections.abc.Sequence):
         """
         return ':'.join(map(lambda p: p[0], self.__data__))
 
-    def __contains__(self, name: 'str | ProtocolBase | Type[ProtocolBase]') -> 'bool':  # type: ignore[override]
+    def __contains__(self, name: str | ProtocolBase | Type[ProtocolBase]) -> bool:  # type: ignore[override]
         """Returns if ``name`` is in the chain.
 
         Args:
@@ -211,11 +213,11 @@ class ProtoChain(collections.abc.Sequence):
         return False
 
     @overload
-    def __getitem__(self, index: 'int') -> 'str': ...
+    def __getitem__(self, index: int) -> str: ...
     @overload
-    def __getitem__(self, index: 'slice') -> 'tuple[str, ...]': ...
+    def __getitem__(self, index: slice) -> tuple[str, ...]: ...
 
-    def __getitem__(self, index: 'int | slice') -> 'str | tuple[str, ...]':
+    def __getitem__(self, index: int | slice) -> str | tuple[str, ...]:
         """Subscription (``getitem``) support.
 
         Args:
@@ -229,7 +231,7 @@ class ProtoChain(collections.abc.Sequence):
             return tuple(data[0] for data in self.__data__[index])
         return self.__data__[index][0]
 
-    def __iter__(self) -> 'Iterator[tuple[str, Type[ProtocolBase]]]':
+    def __iter__(self) -> Iterator[tuple[str, Type[ProtocolBase]]]:
         """Iterator support.
 
         Returns:
@@ -238,7 +240,7 @@ class ProtoChain(collections.abc.Sequence):
         """
         return iter(self.__data__)
 
-    def __len__(self) -> 'int':
+    def __len__(self) -> int:
         """Length support.
 
         Returns:
@@ -247,7 +249,7 @@ class ProtoChain(collections.abc.Sequence):
         """
         return len(self.__data__)
 
-    def __add__(self, other: 'ProtoChain') -> 'ProtoChain':
+    def __add__(self, other: ProtoChain) -> ProtoChain:
         """Merge protocol chain by appending protocols from ``other``.
 
         Args:

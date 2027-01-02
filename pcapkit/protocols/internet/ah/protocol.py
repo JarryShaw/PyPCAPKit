@@ -43,6 +43,8 @@ the SA's salt and that IV (§3.2).
 .. [*] https://en.wikipedia.org/wiki/IPsec
 
 """
+from __future__ import annotations
+
 import hmac
 import ipaddress
 from typing import TYPE_CHECKING, cast, overload
@@ -200,24 +202,24 @@ class AHAssociation:
     ##########################################################################
 
     @property
-    def integrity_key(self) -> 'bytes':
+    def integrity_key(self) -> bytes:
         """Integrity key, excluding any salt."""
         return self.__integrity_key__
 
     @property
-    def salt(self) -> 'bytes':
+    def salt(self) -> bytes:
         """Salt of the ``AUTH_AES_*_GMAC`` nonce, or empty for another algorithm."""
         return self.__salt__
 
     @property
-    def icv_length(self) -> 'int':
+    def icv_length(self) -> int:
         """Length of the ICV, in octets, short of any IV ahead of it and any padding."""
         if self.__icv_length__ is not None:
             return self.__icv_length__
         return self.integrity_suite.icv_length
 
     @property
-    def seq(self) -> 'int':
+    def seq(self) -> int:
         """Highest sequence number the SA has authenticated, ``T`` of :rfc:`4302` Appendix B2."""
         return self.__seq__
 
@@ -225,8 +227,8 @@ class AHAssociation:
     # Methods.
     ##########################################################################
 
-    def matches(self, spi: 'int',
-                destination: 'Optional[IPv4Address | IPv6Address]' = None) -> 'int':
+    def matches(self, spi: int,
+                destination: Optional[IPv4Address | IPv6Address] = None) -> int:
         """Score how well the SA matches a packet.
 
         Args:
@@ -252,7 +254,7 @@ class AHAssociation:
             score += 1
         return score
 
-    def unavailable(self) -> 'Optional[str]':
+    def unavailable(self) -> Optional[str]:
         """Say whether the SA's integrity algorithm can be applied at all.
 
         Returns:
@@ -262,7 +264,7 @@ class AHAssociation:
         reason = self.integrity_suite.unavailable(alias='AH')
         return None if reason is None else f'{reason} (pip install pypcapkit[crypto])'
 
-    def extend(self, seq: 'int') -> 'int':
+    def extend(self, seq: int) -> int:
         """Recover the full sequence number of a packet from its Sequence Number field.
 
         Under Extended Sequence Numbers, the high-order 32 bits ``Seqh`` are
@@ -293,7 +295,7 @@ class AHAssociation:
             return (self.seqh << 32) | seq
         return extend_sequence(seq, top=self.__seq__, window=self.window)
 
-    def advance(self, seq: 'int') -> 'None':
+    def advance(self, seq: int) -> None:
         """Record that a packet authenticated, moving :attr:`seq` up to it.
 
         This is :rfc:`4302` Appendix B2.1's update of ``T``; the bitmap of
@@ -311,7 +313,7 @@ class AHAssociation:
         split_sequence(seq, esn=self.esn, alias='AH')
         self.__seq__ = max(self.__seq__, seq)  # type: int
 
-    def compute_icv(self, message: 'bytes', seq: 'int', *, iv: 'bytes' = b'') -> 'bytes':
+    def compute_icv(self, message: bytes, seq: int, *, iv: bytes = b'') -> bytes:
         """Compute the ICV over the octets of a packet it covers.
 
         Args:
@@ -345,16 +347,16 @@ class AHAssociation:
     # Data models.
     ##########################################################################
 
-    def __init__(self, spi: 'Optional[int]' = None, *,
-                 integrity: 'Integrity | str | int',
-                 integrity_key: 'bytes',
-                 salt: 'Optional[bytes]' = None,
-                 icv_length: 'Optional[int]' = None,
-                 destination: 'Optional[IPv4Address | IPv6Address | str | int | bytes]' = None,
-                 esn: 'bool' = False,
-                 seq: 'int' = 0,
-                 window: 'int' = 64,
-                 seqh: 'int' = 0) -> 'None':
+    def __init__(self, spi: Optional[int] = None, *,
+                 integrity: Integrity | str | int,
+                 integrity_key: bytes,
+                 salt: Optional[bytes] = None,
+                 icv_length: Optional[int] = None,
+                 destination: Optional[IPv4Address | IPv6Address | str | int | bytes] = None,
+                 esn: bool = False,
+                 seq: int = 0,
+                 window: int = 64,
+                 seqh: int = 0) -> None:
         if spi is not None and not 0 <= spi <= 0xFFFFFFFF:
             raise ProtocolError(f'AH: invalid SPI: {spi!r}')
         if not 1 <= window <= 0x80000000:
@@ -426,7 +428,7 @@ class AHAssociation:
                  f'{"any" if self.spi is None else f"{self.spi:#010x}"} will be reported as '
                  f'unsupported', ProtocolWarning)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the SA, free of any key material."""
         spi = 'any' if self.spi is None else f'{self.spi:#010x}'
         dst = '' if self.destination is None else f' dst={self.destination!s}'
@@ -449,7 +451,7 @@ class AHContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def associations(self) -> 'tuple[AHAssociation, ...]':
+    def associations(self) -> tuple[AHAssociation, ...]:
         """Registered Security Associations."""
         return tuple(self.__associations__)
 
@@ -458,11 +460,11 @@ class AHContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["AH"]]':
+    def protocol(cls) -> tuple[Literal["AH"]]:
         """Index ID of the protocol this context applies to."""
         return ('AH',)
 
-    def register(self, association: 'AHAssociation') -> 'None':
+    def register(self, association: AHAssociation) -> None:
         """Add a Security Association to the context.
 
         Args:
@@ -476,8 +478,8 @@ class AHContext(ProtocolContext):
             raise ProtocolError(f'AH: not a security association: {association!r}')
         self.__associations__.append(association)
 
-    def match(self, spi: 'int',
-              destination: 'Optional[IPv4Address | IPv6Address]' = None) -> 'Optional[AHAssociation]':
+    def match(self, spi: int,
+              destination: Optional[IPv4Address | IPv6Address] = None) -> Optional[AHAssociation]:
         """Find the Security Association that best fits a packet.
 
         Args:
@@ -500,12 +502,12 @@ class AHContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *associations: 'AHAssociation') -> 'None':
+    def __init__(self, *associations: AHAssociation) -> None:
         self.__associations__ = []  # type: list[AHAssociation]
         for association in associations:
             self.register(association)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, free of any key material."""
         return f'<AHContext associations={len(self.__associations__)}>'
 
@@ -568,12 +570,12 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Authentication Header"]':
+    def name(self) -> Literal["Authentication Header"]:
         """Name of corresponding protocol."""
         return 'Authentication Header'
 
     @property
-    def alias(self) -> 'Literal["AH"]':
+    def alias(self) -> Literal["AH"]:
         """Acronym of corresponding protocol.
 
         Spelled out rather than left to
@@ -591,12 +593,12 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         return 'AH'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol."""
         return self._info.length
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -608,7 +610,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         return super().payload
 
     @property
-    def protocol(self) -> 'Optional[str] | NoReturn':
+    def protocol(self) -> Optional[str] | NoReturn:
         """Name of next layer protocol (if any).
 
         Raises:
@@ -620,7 +622,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         return super().protocol
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -635,8 +637,8 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, *, version: 'Literal[4, 6]' = 4,  # pylint: disable=arguments-differ,unused-argument
-             extension: bool = False, **kwargs: 'Any') -> 'Data_AH':
+    def read(self, length: Optional[int] = None, *, version: Literal[4, 6] = 4,  # pylint: disable=arguments-differ,unused-argument
+             extension: bool = False, **kwargs: Any) -> Data_AH:
         """Read Authentication Header.
 
         Structure of AH header [:rfc:`4302`]:
@@ -719,16 +721,16 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
                                        declared=False)
 
     def make(self, *,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,
-             reserved: 'int' = 0,
-             spi: 'int' = 0,
-             seq: 'int' = 0,
-             icv: 'bytes' = b'',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             payload_length: 'Optional[int]' = None,
-             version: 'Literal[4, 6]' = 4,
-             extension: 'bool' = False,
-             **kwargs: 'Any') -> 'Schema_AH':
+             next: Enum_TransType | int = Enum_TransType.UDP,
+             reserved: int = 0,
+             spi: int = 0,
+             seq: int = 0,
+             icv: bytes = b'',
+             payload: bytes | ProtocolBase | Schema = b'',
+             payload_length: Optional[int] = None,
+             version: Literal[4, 6] = 4,
+             extension: bool = False,
+             **kwargs: Any) -> Schema_AH:
         """Make (construct) packet data.
 
         Without ``payload_length``, the ICV field is ``icv`` and the fewest
@@ -815,7 +817,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         )
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["AH"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["AH"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -825,7 +827,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         return ('AH',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -844,15 +846,15 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
     __rebuild_aliases__ = {}
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = ..., extension: 'bool' = ...,
-                      **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = ..., extension: bool = ...,
+                      **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = 4, extension: 'bool' = False,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = 4, extension: bool = False,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -872,7 +874,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         # call super __post_init__
         super().__post_init__(file, length, version=version, extension=extension, **kwargs)  # type: ignore[arg-type]
 
-    def __length_hint__(self) -> 'Literal[20]':
+    def __length_hint__(self) -> Literal[20]:
         """Return an estimated length for the object."""
         return 20
 
@@ -881,7 +883,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_AH') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_AH) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -911,8 +913,8 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         # carrying it is not padded on a rebuild (#2886).
         return {**super()._make_data(data), 'payload_length': None if computed else data.length // 4 - 2}
 
-    def _record_status(self, ah: 'Data_AH', status: 'AHStatus', error: 'Optional[str]', *,
-                       esn: 'Optional[int]' = None) -> 'None':
+    def _record_status(self, ah: Data_AH, status: AHStatus, error: Optional[str], *,
+                       esn: Optional[int] = None) -> None:
         """Record the outcome of verifying the ICV in ``ah``.
 
         Args:
@@ -926,7 +928,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
             warn(cast('str', error), ProtocolWarning)
         ah.__update__(status=status, error=error, esn=esn)
 
-    def _verify_icv(self, ip: 'IPv4 | IPv6') -> 'None':
+    def _verify_icv(self, ip: IPv4 | IPv6) -> None:
         """Verify the ICV over the IP layer ``ip`` that carries this header.
 
         ``ip`` calls this once parsed, for each Authentication Header it

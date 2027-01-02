@@ -8,6 +8,8 @@ tables for RSVP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
@@ -23,8 +25,8 @@ if TYPE_CHECKING:
 __all__ = ['MIMIC_RULES']
 
 
-def _mimic_rsvp_contents(class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', size: 'int', captured: 'int',
-                         wire: 'int', octets: 'bytes' = b'') -> 'Optional[Verdict]':
+def _mimic_rsvp_contents(class_num: Enum_ClassNum, c_type: IntEnum | int, size: int, captured: int,
+                         wire: int, octets: bytes = b'') -> Optional[Verdict]:
     """What Wireshark does with contents breaking their format.
 
     Args:
@@ -139,7 +141,7 @@ def _mimic_rsvp_contents(class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', si
     return Verdict.REFUSE if end > size + wire else None
 
 
-def _mimic_intserv_reads(class_num: 'int', size: 'int', octets: 'bytes') -> 'tuple[list[int], bool]':
+def _mimic_intserv_reads(class_num: int, size: int, octets: bytes) -> tuple[list[int], bool]:
     """Where ``dissect_rsvp_flowspec``, ``dissect_rsvp_tspec`` or ``dissect_rsvp_adspec`` reads Integrated
     Services contents.
 

@@ -21,6 +21,8 @@ Octets      Bits        Name                    Description
 .. [*] https://en.wikipedia.org/wiki/User_Datagram_Protocol
 
 """
+from __future__ import annotations
+
 import collections
 import contextvars
 from ipaddress import IPv6Address
@@ -113,8 +115,8 @@ __all__ = ['UDP']
 _reassembled = contextvars.ContextVar('_reassembled', default=False)
 
 
-def _make_cover(layer: 'UDP', octets: 'bytes', schema: 'Schema_UDP',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover':
+def _make_cover(layer: UDP, octets: bytes, schema: Schema_UDP,  # pylint: disable=unused-argument
+                context: Context) -> Cover:
     """Give the octets a construction computes the checksum over.
 
     Args:
@@ -364,7 +366,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
     #: Width in bits of the ports a bare :class:`int` key of :attr:`__proto__` is
     #: read from (:rfc:`768`), against which a registrar checks one (:issue:`3777`).
-    __proto_bits__: 'ClassVar[int]' = 16
+    __proto_bits__: ClassVar[int] = 16
 
     #: What :attr:`__proto__` is keyed by -- the enum a key must be a member of,
     #: and whether a bare :class:`int` is valid too. Read by
@@ -374,7 +376,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     #: its own; a bare :class:`int` is a port number, which an
     #: :class:`~pcapkit.const.reg.apptype.apptype.AppType` member carries
     #: (:issue:`2268`).
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_AppType, True)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_AppType, True)
 
     #: Protocol index mapping for decoding next layer by destination port, for a
     #: protocol whose RFC assigns it that port alone. A datagram to a port held
@@ -428,29 +430,29 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     #: Each FRAG :meth:`make` writes, its fragment data, and whether its Frag.
     #: Start is to be computed, as :meth:`_make_surplus` places them
     #: (:rfc:`9868#section-11.4`).
-    _fragments: 'tuple[tuple[Schema_Fragmentation, bytes, bool], ...]' = ()
+    _fragments: tuple[tuple[Schema_Fragmentation, bytes, bool], ...] = ()
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["User Datagram Protocol"]':
+    def name(self) -> Literal["User Datagram Protocol"]:
         """Name of current protocol."""
         return 'User Datagram Protocol'
 
     @property
-    def length(self) -> 'Literal[8]':
+    def length(self) -> Literal[8]:
         """Header length of current protocol."""
         return 8
 
     @property
-    def src(self) -> 'Enum_AppType':
+    def src(self) -> Enum_AppType:
         """Source port."""
         return self._info.srcport
 
     @property
-    def dst(self) -> 'Enum_AppType':
+    def dst(self) -> Enum_AppType:
         """Destination port."""
         return self._info.dstport
 
@@ -458,7 +460,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_UDP':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_UDP:
         """Read User Datagram Protocol (UDP).
 
         Structure of UDP header [:rfc:`768`]:
@@ -565,16 +567,16 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         return self._decode_next_layer(udp, (udp.srcport.port, udp.dstport.port), udp.len - 8)
 
     def make(self, *,
-             srcport: 'Enum_AppType | int' = 0,
-             dstport: 'Enum_AppType | int' = 0,
-             checksum: 'Optional[bytes]' = None,
-             total_length: 'Optional[int]' = None,
-             payload: 'bytes | Schema | ProtocolBase' = b'',
-             options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option | None' = None,
-             ocs: 'bytes | None' = None,
-             trailer: 'bytes' = b'',
-             pseudo: 'Optional[IP_Pseudo]' = None,
-             **kwargs: 'Any') -> 'Schema_UDP':
+             srcport: Enum_AppType | int = 0,
+             dstport: Enum_AppType | int = 0,
+             checksum: Optional[bytes] = None,
+             total_length: Optional[int] = None,
+             payload: bytes | Schema | ProtocolBase = b'',
+             options: list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option | None = None,
+             ocs: bytes | None = None,
+             trailer: bytes = b'',
+             pseudo: Optional[IP_Pseudo] = None,
+             **kwargs: Any) -> Schema_UDP:
         """Make (construct) packet data.
 
         Args:
@@ -677,7 +679,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         return schema
 
     @classmethod
-    def register_dstport(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register_dstport(cls, code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         """Register a new protocol class for a destination port, see :attr:`__dstport__`.
 
         Arguments:
@@ -709,7 +711,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         cls.__dstport__[code] = protocol
 
     @classmethod
-    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+    def register_option(cls, code: Enum_Option, meth: str | tuple[OptionParser, OptionConstructor]) -> None:
         """Register an option parser.
 
         Args:
@@ -739,11 +741,11 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         cls.__option__[code] = meth
 
     @classmethod
-    def analyze_datagram(cls, datagram: 'bytes', /, *,
-                         layer: 'Layer | str | None' = None,
-                         protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                         context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                         ) -> 'UDP':
+    def analyze_datagram(cls, datagram: bytes, /, *,
+                         layer: Layer | str | None = None,
+                         protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                         context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                         ) -> UDP:
         """Parse a datagram reassembled from FRAG fragments.
 
         The octets are the original datagram (:rfc:`9868#section-11.4`), its
@@ -771,7 +773,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             return cls(datagram, **kwargs)
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -792,7 +794,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         'len': 'total_length',
     }
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object."""
         return 8
 
@@ -800,8 +802,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     # Utilities.
     ##########################################################################
 
-    def _read_surplus(self, schema: 'Schema_UDP', *,
-                      reassembled: 'bool' = False) -> 'Optional[tuple[bytes, Option, bytes]]':
+    def _read_surplus(self, schema: Schema_UDP, *,
+                      reassembled: bool = False) -> Optional[tuple[bytes, Option, bytes]]:
         """Read the surplus area as UDP options, where :rfc:`9868` has a receiver process them.
 
         The area is left unread, for the trailer to keep whole, where it holds
@@ -904,8 +906,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         self._check_options(options)
         return ocs, options, rest
 
-    def _make_surplus(self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option',
-                      ocs: 'Optional[bytes]', trailer: 'bytes', total_length: 'int') -> 'bytes':
+    def _make_surplus(self, options: list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option,
+                      ocs: Optional[bytes], trailer: bytes, total_length: int) -> bytes:
         """Make the surplus area holding UDP options.
 
         Args:
@@ -967,8 +969,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ocs = bytes(2)
         return pad + ocs + area
 
-    def _read_opt_unassigned(self, schema: 'Schema_UnassignedOption', *,
-                             options: 'Option') -> 'Data_UnassignedOption':  # pylint: disable=unused-argument
+    def _read_opt_unassigned(self, schema: Schema_UnassignedOption, *,
+                             options: Option) -> Data_UnassignedOption:  # pylint: disable=unused-argument
         """Read UDP unassigned option, of a kind no layout reads or malformed.
 
         Structure of UDP option [:rfc:`9868#section-10`], in the default and
@@ -1005,8 +1007,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ])
         return option
 
-    def _read_opt_eol(self, schema: 'Schema_EndOfOptionList', *,
-                      options: 'Option') -> 'Data_EndOfOptionList':  # pylint: disable=unused-argument
+    def _read_opt_eol(self, schema: Schema_EndOfOptionList, *,
+                      options: Option) -> Data_EndOfOptionList:  # pylint: disable=unused-argument
         """Read UDP End of Options List (EOL) option.
 
         Structure of UDP EOL option [:rfc:`9868#section-11.1`]:
@@ -1030,8 +1032,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=1,
         )
 
-    def _read_opt_nop(self, schema: 'Schema_NoOperation', *,
-                      options: 'Option') -> 'Data_NoOperation':  # pylint: disable=unused-argument
+    def _read_opt_nop(self, schema: Schema_NoOperation, *,
+                      options: Option) -> Data_NoOperation:  # pylint: disable=unused-argument
         """Read UDP No Operation (NOP) option.
 
         Structure of UDP NOP option [:rfc:`9868#section-11.2`]:
@@ -1055,8 +1057,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=1,
         )
 
-    def _read_opt_apc(self, schema: 'Schema_AdditionalPayloadChecksum', *,
-                      options: 'Option') -> 'Data_AdditionalPayloadChecksum':  # pylint: disable=unused-argument
+    def _read_opt_apc(self, schema: Schema_AdditionalPayloadChecksum, *,
+                      options: Option) -> Data_AdditionalPayloadChecksum:  # pylint: disable=unused-argument
         """Read UDP Additional Payload Checksum (APC) option.
 
         Structure of UDP APC option [:rfc:`9868#section-11.3`]:
@@ -1100,8 +1102,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         self._verify_apc(option, schema.checksum)
         return option
 
-    def _read_opt_frag(self, schema: 'Schema_Fragmentation', *,
-                       options: 'Option') -> 'Data_Fragmentation':  # pylint: disable=unused-argument
+    def _read_opt_frag(self, schema: Schema_Fragmentation, *,
+                       options: Option) -> Data_Fragmentation:  # pylint: disable=unused-argument
         """Read UDP Fragmentation (FRAG) option.
 
         Structure of UDP FRAG option [:rfc:`9868#section-11.4`], of Length 10,
@@ -1147,8 +1149,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ])
         return option
 
-    def _read_opt_mds(self, schema: 'Schema_MaximumDatagramSize', *,
-                      options: 'Option') -> 'Data_MaximumDatagramSize':  # pylint: disable=unused-argument
+    def _read_opt_mds(self, schema: Schema_MaximumDatagramSize, *,
+                      options: Option) -> Data_MaximumDatagramSize:  # pylint: disable=unused-argument
         """Read UDP Maximum Datagram Size (MDS) option.
 
         Structure of UDP MDS option [:rfc:`9868#section-11.5`]:
@@ -1173,8 +1175,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             size=schema.size,
         )
 
-    def _read_opt_mrds(self, schema: 'Schema_MaximumReassembledDatagramSize', *,
-                       options: 'Option') -> 'Data_MaximumReassembledDatagramSize':  # pylint: disable=unused-argument
+    def _read_opt_mrds(self, schema: Schema_MaximumReassembledDatagramSize, *,
+                       options: Option) -> Data_MaximumReassembledDatagramSize:  # pylint: disable=unused-argument
         """Read UDP Maximum Reassembled Datagram Size (MRDS) option.
 
         Structure of UDP MRDS option [:rfc:`9868#section-11.6`]:
@@ -1202,8 +1204,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             segs=schema.segs,
         )
 
-    def _read_opt_echo(self, schema: 'Schema_Echo', *,
-                       options: 'Option') -> 'Data_Echo':  # pylint: disable=unused-argument
+    def _read_opt_echo(self, schema: Schema_Echo, *,
+                       options: Option) -> Data_Echo:  # pylint: disable=unused-argument
         """Read UDP Request (REQ) and Response (RES) options.
 
         Structure of UDP REQ and RES options [:rfc:`9868#section-11.7`]:
@@ -1231,8 +1233,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             token=schema.token,
         )
 
-    def _read_opt_time(self, schema: 'Schema_Timestamp', *,
-                       options: 'Option') -> 'Data_Timestamp':  # pylint: disable=unused-argument
+    def _read_opt_time(self, schema: Schema_Timestamp, *,
+                       options: Option) -> Data_Timestamp:  # pylint: disable=unused-argument
         """Read UDP Timestamp (TIME) option.
 
         Structure of UDP TIME option [:rfc:`9868#section-11.8`]:
@@ -1261,8 +1263,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             tsecr=schema.tsecr,
         )
 
-    def _read_opt_auth(self, schema: 'Schema_Authentication', *,
-                       options: 'Option') -> 'Data_Authentication':  # pylint: disable=unused-argument
+    def _read_opt_auth(self, schema: Schema_Authentication, *,
+                       options: Option) -> Data_Authentication:  # pylint: disable=unused-argument
         """Read UDP Authentication (AUTH) option.
 
         :rfc:`9868#section-11.9` reserves the kind for every authentication
@@ -1290,8 +1292,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ])
         return option
 
-    def _read_opt_exp(self, schema: 'Schema_Experimental', *,
-                      options: 'Option') -> 'Data_Experimental':  # pylint: disable=unused-argument
+    def _read_opt_exp(self, schema: Schema_Experimental, *,
+                      options: Option) -> Data_Experimental:  # pylint: disable=unused-argument
         """Read UDP Experimental (EXP) and UNSAFE Experimental (UEXP) options.
 
         Structure of UDP EXP option [:rfc:`9868#section-11.10`], in the default
@@ -1336,8 +1338,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ])
         return option
 
-    def _read_opt_ucmp(self, schema: 'Schema_Compression', *,
-                       options: 'Option') -> 'Data_Compression':  # pylint: disable=unused-argument
+    def _read_opt_ucmp(self, schema: Schema_Compression, *,
+                       options: Option) -> Data_Compression:  # pylint: disable=unused-argument
         """Read UDP UNSAFE Compression (UCMP) option.
 
         :rfc:`9868#section-12.1` reserves the kind for every compression
@@ -1365,8 +1367,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ])
         return option
 
-    def _read_opt_uenc(self, schema: 'Schema_Encryption', *,
-                       options: 'Option') -> 'Data_Encryption':  # pylint: disable=unused-argument
+    def _read_opt_uenc(self, schema: Schema_Encryption, *,
+                       options: Option) -> Data_Encryption:  # pylint: disable=unused-argument
         """Read UDP UNSAFE Encryption (UENC) option.
 
         :rfc:`9868#section-12.2` reserves the kind for every encryption
@@ -1394,9 +1396,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ])
         return option
 
-    def _make_opt_unassigned(self, code: 'Enum_Option', opt: 'Optional[Data_UnassignedOption]' = None, *,
-                             data: 'bytes' = b'',
-                             **kwargs: 'Any') -> 'Schema_UnassignedOption':
+    def _make_opt_unassigned(self, code: Enum_Option, opt: Optional[Data_UnassignedOption] = None, *,
+                             data: bytes = b'',
+                             **kwargs: Any) -> Schema_UnassignedOption:
         """Make UDP unassigned option.
 
         Args:
@@ -1424,8 +1426,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             data=data,
         )
 
-    def _make_opt_eol(self, code: 'Enum_Option', opt: 'Optional[Data_EndOfOptionList]' = None,
-                      **kwargs: 'Any') -> 'Schema_EndOfOptionList':
+    def _make_opt_eol(self, code: Enum_Option, opt: Optional[Data_EndOfOptionList] = None,
+                      **kwargs: Any) -> Schema_EndOfOptionList:
         """Make UDP End of Options List (EOL) option.
 
         Args:
@@ -1442,8 +1444,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=1,
         )
 
-    def _make_opt_nop(self, code: 'Enum_Option', opt: 'Optional[Data_NoOperation]' = None,
-                      **kwargs: 'Any') -> 'Schema_NoOperation':
+    def _make_opt_nop(self, code: Enum_Option, opt: Optional[Data_NoOperation] = None,
+                      **kwargs: Any) -> Schema_NoOperation:
         """Make UDP No Operation (NOP) option.
 
         Args:
@@ -1460,9 +1462,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=1,
         )
 
-    def _make_opt_apc(self, code: 'Enum_Option', opt: 'Optional[Data_AdditionalPayloadChecksum]' = None, *,
-                      checksum: 'Optional[bytes]' = None,
-                      **kwargs: 'Any') -> 'Schema_AdditionalPayloadChecksum':
+    def _make_opt_apc(self, code: Enum_Option, opt: Optional[Data_AdditionalPayloadChecksum] = None, *,
+                      checksum: Optional[bytes] = None,
+                      **kwargs: Any) -> Schema_AdditionalPayloadChecksum:
         """Make UDP Additional Payload Checksum (APC) option.
 
         Args:
@@ -1493,13 +1495,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             checksum=self._make_octets(checksum, size=4, name=f'[Opt {code}] checksum'),
         )
 
-    def _make_opt_frag(self, code: 'Enum_Option', opt: 'Optional[Data_Fragmentation]' = None, *,
-                       start: 'Optional[int]' = None,
-                       id: 'int' = 0,  # pylint: disable=redefined-builtin
-                       offset: 'int' = 0,
-                       rdos: 'Optional[int]' = None,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_Fragmentation':
+    def _make_opt_frag(self, code: Enum_Option, opt: Optional[Data_Fragmentation] = None, *,
+                       start: Optional[int] = None,
+                       id: int = 0,  # pylint: disable=redefined-builtin
+                       offset: int = 0,
+                       rdos: Optional[int] = None,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_Fragmentation:
         """Make UDP Fragmentation (FRAG) option.
 
         Args:
@@ -1541,9 +1543,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         self._fragments += ((schema, bytes(data), start is None),)
         return schema
 
-    def _make_opt_mds(self, code: 'Enum_Option', opt: 'Optional[Data_MaximumDatagramSize]' = None, *,
-                      size: 'int' = 0,
-                      **kwargs: 'Any') -> 'Schema_MaximumDatagramSize':
+    def _make_opt_mds(self, code: Enum_Option, opt: Optional[Data_MaximumDatagramSize] = None, *,
+                      size: int = 0,
+                      **kwargs: Any) -> Schema_MaximumDatagramSize:
         """Make UDP Maximum Datagram Size (MDS) option.
 
         Args:
@@ -1567,11 +1569,11 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             size=self._make_uint(size, bits=16, name=f'[Opt {code}] size'),
         )
 
-    def _make_opt_mrds(self, code: 'Enum_Option',
-                       opt: 'Optional[Data_MaximumReassembledDatagramSize]' = None, *,
-                       size: 'int' = 0,
-                       segs: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_MaximumReassembledDatagramSize':
+    def _make_opt_mrds(self, code: Enum_Option,
+                       opt: Optional[Data_MaximumReassembledDatagramSize] = None, *,
+                       size: int = 0,
+                       segs: int = 0,
+                       **kwargs: Any) -> Schema_MaximumReassembledDatagramSize:
         """Make UDP Maximum Reassembled Datagram Size (MRDS) option.
 
         Args:
@@ -1599,9 +1601,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             segs=self._make_uint(segs, bits=8, name=f'[Opt {code}] segs'),
         )
 
-    def _make_opt_echo(self, code: 'Enum_Option', opt: 'Optional[Data_Echo]' = None, *,
-                       token: 'bytes' = bytes(4),
-                       **kwargs: 'Any') -> 'Schema_Echo':
+    def _make_opt_echo(self, code: Enum_Option, opt: Optional[Data_Echo] = None, *,
+                       token: bytes = bytes(4),
+                       **kwargs: Any) -> Schema_Echo:
         """Make UDP Request (REQ) and Response (RES) options.
 
         Args:
@@ -1627,10 +1629,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             token=self._make_octets(token, size=4, name=f'[Opt {code}] token'),
         )
 
-    def _make_opt_time(self, code: 'Enum_Option', opt: 'Optional[Data_Timestamp]' = None, *,
-                       tsval: 'int' = 0,
-                       tsecr: 'int' = 0,
-                       **kwargs: 'Any') -> 'Schema_Timestamp':
+    def _make_opt_time(self, code: Enum_Option, opt: Optional[Data_Timestamp] = None, *,
+                       tsval: int = 0,
+                       tsecr: int = 0,
+                       **kwargs: Any) -> Schema_Timestamp:
         """Make UDP Timestamp (TIME) option.
 
         Args:
@@ -1658,9 +1660,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             tsecr=self._make_uint(tsecr, bits=32, name=f'[Opt {code}] tsecr'),
         )
 
-    def _make_opt_auth(self, code: 'Enum_Option', opt: 'Optional[Data_Authentication]' = None, *,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_Authentication':
+    def _make_opt_auth(self, code: Enum_Option, opt: Optional[Data_Authentication] = None, *,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_Authentication:
         """Make UDP Authentication (AUTH) option.
 
         Args:
@@ -1690,10 +1692,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             data=data,
         )
 
-    def _make_opt_exp(self, code: 'Enum_Option', opt: 'Optional[Data_Experimental]' = None, *,
-                      exid: 'Enum_ExID | int' = 0,
-                      data: 'bytes' = b'',
-                      **kwargs: 'Any') -> 'Schema_Experimental':
+    def _make_opt_exp(self, code: Enum_Option, opt: Optional[Data_Experimental] = None, *,
+                      exid: Enum_ExID | int = 0,
+                      data: bytes = b'',
+                      **kwargs: Any) -> Schema_Experimental:
         """Make UDP Experimental (EXP) and UNSAFE Experimental (UEXP) options.
 
         Args:
@@ -1727,9 +1729,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             data=data,
         )
 
-    def _make_opt_ucmp(self, code: 'Enum_Option', opt: 'Optional[Data_Compression]' = None, *,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_Compression':
+    def _make_opt_ucmp(self, code: Enum_Option, opt: Optional[Data_Compression] = None, *,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_Compression:
         """Make UDP UNSAFE Compression (UCMP) option.
 
         Args:
@@ -1759,9 +1761,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             data=data,
         )
 
-    def _make_opt_uenc(self, code: 'Enum_Option', opt: 'Optional[Data_Encryption]' = None, *,
-                       data: 'bytes' = b'',
-                       **kwargs: 'Any') -> 'Schema_Encryption':
+    def _make_opt_uenc(self, code: Enum_Option, opt: Optional[Data_Encryption] = None, *,
+                       data: bytes = b'',
+                       **kwargs: Any) -> Schema_Encryption:
         """Make UDP UNSAFE Encryption (UENC) option.
 
         Args:
@@ -1792,8 +1794,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         )
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -1812,7 +1814,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length = len(file_)
 
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
         empty = self._empty_next_layer(file_, length)
         if empty is not None:
             protocol = empty
@@ -1828,7 +1830,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                                       context=self._exctx)
 
     @classmethod
-    def _next_layer_port(cls, ports: 'tuple[int, int]') -> 'int':
+    def _next_layer_port(cls, ports: tuple[int, int]) -> int:
         """The port a next layer is looked up by.
 
         Arguments:
@@ -1850,8 +1852,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         return ports[1] if ports[1] in cls.__dstport__ else super()._next_layer_port(ports)
 
     @classmethod
-    def _next_layer_registry(cls, port: 'int', ports: 'tuple[Any, Any]'
-                             ) -> 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]':
+    def _next_layer_registry(cls, port: int, ports: tuple[Any, Any]
+                             ) -> DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]:
         """The registry a next layer is looked up in.
 
         Arguments:
@@ -1870,7 +1872,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             return cls.__dstport__
         return cls.__proto__
 
-    def _ocs_passes(self, ocs: 'bytes', area: 'bytes', size: 'int', checksum: 'bytes') -> 'bool':
+    def _ocs_passes(self, ocs: bytes, area: bytes, size: int, checksum: bytes) -> bool:
         """Whether :rfc:`9868#section-14` has the options processed, as the OCS and the UDP checksum give.
 
         Args:
@@ -1891,8 +1893,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             return checksum == bytes(2)
         return not internet_checksum((size & 0xFFFF).to_bytes(2, 'big') + area)
 
-    def _verify_apc(self, option: 'Data_AdditionalPayloadChecksum | Data_UnassignedOption',
-                    checksum: 'Optional[bytes]') -> 'None':
+    def _verify_apc(self, option: Data_AdditionalPayloadChecksum | Data_UnassignedOption,
+                    checksum: Optional[bytes]) -> None:
         """Record whether an APC's CRC32c holds over the user data, if verifying checksums.
 
         Only under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`.
@@ -1922,7 +1924,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ('checksum_status', status),
         ])
 
-    def _split_options(self, body: 'bytes', base: 'int') -> 'tuple[list[bytes], bytes, Optional[int]] | str':
+    def _split_options(self, body: bytes, base: int) -> tuple[list[bytes], bytes, Optional[int]] | str:
         """Split the surplus area after the OCS into the octets of each option.
 
         A FRAG ends the options area at its Frag. Start, its fragment data
@@ -1987,7 +1989,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             offset += length
         return items, body[offset:end], start
 
-    def _check_options(self, options: 'Option') -> 'None':
+    def _check_options(self, options: Option) -> None:
         """Report options their sender breaks :rfc:`9868` in writing.
 
         Args:
@@ -2039,8 +2041,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                    'which it must not be used with')
 
     def _make_udp_options(
-            self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option',
-    ) -> 'list[Schema_Option | bytes]':
+            self, options: list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option,
+    ) -> list[Schema_Option | bytes]:
         """Make UDP options.
 
         Args:
@@ -2092,7 +2094,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             items.append(maker(code, self._fill_item(maker, option)))
         return items
 
-    def _option_maker(self, code: 'Enum_Option') -> 'OptionConstructor':
+    def _option_maker(self, code: Enum_Option) -> OptionConstructor:
         """The constructor :attr:`__option__` holds for ``code``.
 
         Args:
@@ -2109,7 +2111,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             return cast('OptionConstructor', getattr(self, f'_make_opt_{name}', self._make_opt_unassigned))
         return name[1]
 
-    def _option_length(self, code: 'Enum_Option', length: 'int', extended: 'bool') -> 'tuple[int, Optional[int]]':
+    def _option_length(self, code: Enum_Option, length: int, extended: bool) -> tuple[int, Optional[int]]:
         """The Length and the Extended Length of an option.
 
         Args:

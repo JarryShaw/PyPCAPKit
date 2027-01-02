@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for internetwork packet exchange protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -29,26 +30,26 @@ class IPX(Schema):
     """
 
     #: Checksum.
-    chksum: 'bytes' = BytesField(length=2)
+    chksum: bytes = BytesField(length=2)
     #: Packet length (header included).
-    len: 'int' = UInt16Field()
+    len: int = UInt16Field()
     #: Transport control (hop count).
-    count: 'int' = UInt8Field()
+    count: int = UInt8Field()
     #: Packet type.
-    type: 'Enum_Packet' = EnumField(length=1, namespace=Enum_Packet)
+    type: Enum_Packet = EnumField(length=1, namespace=Enum_Packet)
     #: Destination address.
-    dst: 'bytes' = BytesField(length=12)
+    dst: bytes = BytesField(length=12)
     #: Source address.
-    src: 'bytes' = BytesField(length=12)
+    src: bytes = BytesField(length=12)
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['len'] - 30)
+    payload: bytes = PayloadField(length=lambda pkt: pkt['len'] - 30)
     #: Octets captured past the Packet Length, such as Ethernet minimum-frame
     #: padding. A :class:`~pcapkit.corekit.fields.misc.PayloadField` with no
     #: length takes whatever the payload leaves on unpack and writes its value
     #: verbatim on pack, so the octets survive whatever they hold.
-    trailer: 'bytes' = Extent('len', Covers.PACKET, 30)
+    trailer: bytes = Extent('len', Covers.PACKET, 30)
 
     if TYPE_CHECKING:
-        def __init__(self, chksum: 'bytes', len: 'int', count: 'int', type: 'Enum_Packet',
-                     dst: 'bytes', src: 'bytes', payload: 'bytes | ProtocolBase | Schema',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, chksum: bytes, len: int, count: int, type: Enum_Packet,
+                     dst: bytes, src: bytes, payload: bytes | ProtocolBase | Schema,
+                     trailer: bytes = b'') -> None: ...

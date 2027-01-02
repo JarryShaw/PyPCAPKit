@@ -39,6 +39,8 @@ Open Shortest Path First version 2 (OSPFv2) [:rfc:`2328`], whose header
    carried, with its header schema and data model (:issue:`3105`).
 
 """
+from __future__ import annotations
+
 import collections.abc
 import ipaddress
 from typing import TYPE_CHECKING, cast
@@ -92,7 +94,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
     ##########################################################################
 
     @property
-    def length(self) -> 'Literal[24]':
+    def length(self) -> Literal[24]:
         """Header length of current protocol."""
         return 24
 
@@ -101,7 +103,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["OSPFv2"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["OSPFv2"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -110,7 +112,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         """
         return ('OSPFv2',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_OSPFv2':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_OSPFv2:
         """Read Open Shortest Path First version 2.
 
         Structure of OSPFv2 header [:rfc:`2328`][:rfc:`6549`]:
@@ -210,20 +212,18 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         return self._decode_next_layer(ospf, -1, length - self.length)
 
     def make(self, *,
-             version: 'int' = 2,
-             type: 'Enum_Packet | int' = Enum_Packet.Hello,
-             packet_length: 'Optional[int]' = None,
-             router_id: 'IPv4Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
-             area_id: 'IPv4Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
-             checksum: 'Optional[bytes]' = None,
-             instance_id: 'Enum_InstanceID | int' = Enum_InstanceID.Base_IPv4_Unicast_Instance,
-             auth_type: 'Enum_Authentication | int' = Enum_Authentication.No_Authentication,
-             auth_data: 'bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | '
-                        'Schema_ExtendedCryptographicAuthentication | Data_ExtendedCryptographicAuthentication | '
-                        'dict[str, Any]' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_OSPFv2':
+             version: int = 2,
+             type: Enum_Packet | int = Enum_Packet.Hello,
+             packet_length: Optional[int] = None,
+             router_id: IPv4Address | str | bytes | bytearray = '0.0.0.0',  # nosec: B104
+             area_id: IPv4Address | str | bytes | bytearray = '0.0.0.0',  # nosec: B104
+             checksum: Optional[bytes] = None,
+             instance_id: Enum_InstanceID | int = Enum_InstanceID.Base_IPv4_Unicast_Instance,
+             auth_type: Enum_Authentication | int = Enum_Authentication.No_Authentication,
+             auth_data: bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | Schema_ExtendedCryptographicAuthentication | Data_ExtendedCryptographicAuthentication | dict[str, Any] = b'\x00\x00\x00\x00\x00\x00\x00\x00',
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_OSPFv2:
         """Make (construct) packet data.
 
         Args:
@@ -299,7 +299,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             auth_type_ = self._make_index(auth_type, Enum_Authentication, bits=8,
                                           name='authentication type', alias='OSPF')
 
-        data: 'bytes | Schema_CryptographicAuthentication | Schema_ExtendedCryptographicAuthentication'
+        data: bytes | Schema_CryptographicAuthentication | Schema_ExtendedCryptographicAuthentication
         if auth_type_ == Enum_Authentication.Cryptographic_authentication \
                 and engine_verdict(MIMIC_RULES.authentication) != Verdict.OCTETS:
             data = self._make_encrypt_auth(cast('Any', auth_data))
@@ -348,7 +348,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         'len': 'packet_length',
     }
 
-    def __length_hint__(self) -> 'Literal[24]':
+    def __length_hint__(self) -> Literal[24]:
         """Return an estimated length for the object."""
         return 24
 
@@ -357,7 +357,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_OSPFv2') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_OSPFv2) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -396,7 +396,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
                 rebuilt['auth_data'] = {**auth, 'reserved': filled}
         return rebuilt
 
-    def _read_encrypt_auth(self, schema: 'Schema_CryptographicAuthentication') -> 'Data_CryptographicAuthentication':
+    def _read_encrypt_auth(self, schema: Schema_CryptographicAuthentication) -> Data_CryptographicAuthentication:
         """Read Authentication field when Cryptographic Authentication is employed,
         i.e. :attr:`~pcapkit.protocols.application.ospfv2.data.OSPFv2.autype` is ``2``.
 
@@ -428,8 +428,8 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         return auth
 
     def _make_encrypt_auth(self,
-                           auth_data: 'bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | dict[str, Any]'  # pylint: disable=line-too-long
-                           ) -> 'Schema_CryptographicAuthentication':
+                           auth_data: bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | dict[str, Any]  # pylint: disable=line-too-long
+                           ) -> Schema_CryptographicAuthentication:
         """Make Authentication field when Cryptographic Authentication is employed.
 
         Args:
@@ -475,8 +475,8 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
                 raise ProtocolError(f'OSPF: missing {exc} in auth_data: {auth_data!r}') from None
         raise ProtocolError(f'OSPF: invalid type for auth_data: {auth_data!r}')
 
-    def _read_extended_auth(self, schema: 'Schema_ExtendedCryptographicAuthentication',
-                            trailer: 'bytes') -> 'Data_ExtendedCryptographicAuthentication':
+    def _read_extended_auth(self, schema: Schema_ExtendedCryptographicAuthentication,
+                            trailer: bytes) -> Data_ExtendedCryptographicAuthentication:
         """Read Authentication field when Cryptographic Authentication with Extended
         Sequence Numbers is employed, i.e.
         :attr:`~pcapkit.protocols.application.ospfv2.data.OSPFv2.autype` is ``3``.
@@ -527,9 +527,8 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             ])
         return auth
 
-    def _make_extended_auth(self, auth_data: 'bytes | Schema_ExtendedCryptographicAuthentication | '
-                                             'Data_ExtendedCryptographicAuthentication | dict[str, Any]',
-                            trailer: 'bytes') -> 'Schema_ExtendedCryptographicAuthentication':
+    def _make_extended_auth(self, auth_data: bytes | Schema_ExtendedCryptographicAuthentication | Data_ExtendedCryptographicAuthentication | dict[str, Any],
+                            trailer: bytes) -> Schema_ExtendedCryptographicAuthentication:
         """Make Authentication field when Cryptographic Authentication with Extended
         Sequence Numbers is employed.
 
@@ -579,7 +578,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         except KeyError as exc:
             raise ProtocolError(f'OSPF: missing {exc} in auth_data: {auth_data!r}') from None
 
-    def _read_id_numbers(self, id: 'bytes') -> 'IPv4Address':
+    def _read_id_numbers(self, id: bytes) -> IPv4Address:
         """Read router and area IDs.
 
         Args:
@@ -593,7 +592,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         #_addr = '.'.join(str(_) for _ in _byte)
         return ipaddress.ip_address(id)  # type: ignore[return-value]
 
-    def _make_id_numbers(self, id: 'IPv4Address | str | bytes | bytearray') -> 'bytes':
+    def _make_id_numbers(self, id: IPv4Address | str | bytes | bytearray) -> bytes:
         """Make router and area IDs.
 
         Args:

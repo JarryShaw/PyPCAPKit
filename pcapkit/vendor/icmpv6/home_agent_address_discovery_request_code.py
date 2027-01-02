@@ -11,6 +11,7 @@ Discovery Request Codes**, which is automatically generating
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import csv
 from typing import TYPE_CHECKING
@@ -31,7 +32,7 @@ class HomeAgentAddressDiscoveryRequestCode(Type):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-codes-21.csv'
 
-    def request(self, text: 'Optional[str]' = None) -> 'list[str]':
+    def request(self, text: Optional[str] = None) -> list[str]:
         """Fetch CSV file.
 
         IANA lists this registry's code 0 without a name, so a row whose name is

@@ -149,8 +149,8 @@ class FTPReturnCodeEmptyRowTests(unittest.TestCase):
         enum = vendor.process(vendor.request(REGISTRY_HTML))
 
         self.assertEqual(len(enum), 2, f'expected only the two 3-digit codes, got {enum!r}')
-        self.assertIn("CODE_110: 'ReturnCode' = 110, 'Restart marker replay.'", enum[0])
-        self.assertIn("CODE_200: 'ReturnCode' = 200, 'Command okay.'", enum[1])
+        self.assertIn("CODE_110: ReturnCode = 110, 'Restart marker replay.'", enum[0])
+        self.assertIn("CODE_200: ReturnCode = 200, 'Command okay.'", enum[1])
 
     def test_process_skips_a_row_with_only_one_cell(self) -> None:
         # ``len(line) < 2`` rather than ``not line``: a one-cell row would pass
@@ -180,8 +180,8 @@ class FTPReturnCodeEmptyRowTests(unittest.TestCase):
         vendor = self._vendor()
         context = vendor.context(vendor.request(REGISTRY_HTML))
 
-        self.assertIn("CODE_110: 'ReturnCode' = 110", context)
-        self.assertIn("CODE_200: 'ReturnCode' = 200", context)
+        self.assertIn("CODE_110: ReturnCode = 110", context)
+        self.assertIn("CODE_200: ReturnCode = 200", context)
         # GitHub issue #860: ReturnCode mixes in EnumRegistry.
         self.assertIn('class ReturnCode(EnumRegistry, IntEnum):', context)
 

@@ -32,6 +32,8 @@ support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
        warnings.filterwarnings('ignore', category=CryptographyDeprecationWarning)
 
 """
+from __future__ import annotations
+
 import struct
 from typing import TYPE_CHECKING, cast
 
@@ -63,7 +65,7 @@ if TYPE_CHECKING:
 
         """
 
-        def sniff(self, *args: 'Any', **kwargs: 'Any') -> 'PacketList': ...
+        def sniff(self, *args: Any, **kwargs: Any) -> PacketList: ...
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
@@ -83,7 +85,7 @@ _CAPLEN_MAX = 0xFFFF_FFFF
 _READ_CHUNK = 0x40000
 
 
-def _read_tsoffset(options: 'bytes', endian: 'str') -> 'int':
+def _read_tsoffset(options: bytes, endian: str) -> int:
     """Read the ``if_tsoffset`` of a PCAP-NG Interface Description Block (:issue:`1549`).
 
     Read here rather than by `Scapy`_'s ``_read_options``, whose result differs
@@ -108,7 +110,7 @@ def _read_tsoffset(options: 'bytes', endian: 'str') -> 'int':
     return 0
 
 
-def _reader_type() -> 'Type[PcapReader]':
+def _reader_type() -> Type[PcapReader]:
     """A :class:`scapy.utils.PcapReader` that stamps each packet with its interface.
 
     `Scapy`_'s readers convert a record's timestamp to a :class:`~decimal.Decimal`
@@ -174,7 +176,7 @@ def _reader_type() -> 'Type[PcapReader]':
         # since closing a gzip reader twice raises
         _closed = False
 
-        def close(self) -> 'None':
+        def close(self) -> None:
             if not self._closed:
                 self._closed = True
                 super().close()  # type: ignore[misc]
@@ -182,7 +184,7 @@ def _reader_type() -> 'Type[PcapReader]':
     class _Uncapped(PcapReader):
         # ``sniff`` calls ``recv()``, and Scapy's default ``size`` of ``MTU``
         # cuts every record to 65,535 octets (#1717); an explicit one is kept
-        def recv(self, size: 'int' = _CAPLEN_MAX, **kwargs: 'Any') -> 'ScapyPacket':  # type: ignore[override]
+        def recv(self, size: int = _CAPLEN_MAX, **kwargs: Any) -> ScapyPacket:  # type: ignore[override]
             return super().recv(size, **kwargs)
 
     class _PcapRecords(RawPcapReader):
@@ -191,7 +193,7 @@ def _reader_type() -> 'Type[PcapReader]':
         # reads it. ``PcapReader.read_packet`` calls ``super(PcapReader,
         # self)._read_packet``, which looks in the classes after ``PcapReader``
         # in the reader's MRO, so this one is a base listed after it.
-        def _read_packet(self, size: 'int' = _CAPLEN_MAX) -> 'tuple[bytes, Any]':
+        def _read_packet(self, size: int = _CAPLEN_MAX) -> tuple[bytes, Any]:
             header = self.f.read(RECORD_HEADER_LEN)
             if len(header) < RECORD_HEADER_LEN:
                 raise EOFError
@@ -210,7 +212,7 @@ def _reader_type() -> 'Type[PcapReader]':
                     self.PacketMetadata(sec=sec, usec=usec, wirelen=wirelen, caplen=caplen))
 
     class _PcapReader(_Closing, _Uncapped, PcapReader, _PcapRecords):
-        def read_packet(self, *args: 'Any', **kwargs: 'Any') -> 'ScapyPacket':
+        def read_packet(self, *args: Any, **kwargs: Any) -> ScapyPacket:
             packet = super().read_packet(*args, **kwargs)
             attach_resolution(packet, RESOLUTION[bool(self.nano)])
             attach_linktype(packet, self.linktype)
@@ -222,26 +224,26 @@ def _reader_type() -> 'Type[PcapReader]':
 
         _resolution = DEFAULT_RESOLUTION
         # each set from the packet block last read, before ``read_packet`` reads it
-        _linktype: 'int'
-        _timed: 'bool'
-        _offset: 'int'
-        _interface: 'int'
+        _linktype: int
+        _timed: bool
+        _offset: int
+        _interface: int
         #: ``if_tsoffset`` of each interface of the section, by interface ID.
         #: Kept here: what Scapy keeps of an interface differs by version.
-        _offsets: 'list[int]'
+        _offsets: list[int]
 
-        def _read_block_shb(self, *args: 'Any', **kwargs: 'Any') -> 'None':
+        def _read_block_shb(self, *args: Any, **kwargs: Any) -> None:
             super()._read_block_shb(*args, **kwargs)
             # a new section: its interface IDs restart from 0 (#1522)
             self.interfaces = []
             self._offsets = []
 
-        def _read_block_idb(self, block: 'bytes', *args: 'Any', **kwargs: 'Any') -> 'None':
+        def _read_block_idb(self, block: bytes, *args: Any, **kwargs: Any) -> None:
             super()._read_block_idb(block, *args, **kwargs)
             # appended once Scapy has appended the interface, so the IDs match
             self._offsets.append(_read_tsoffset(block[8:], self.endian))
 
-        def _check_interface_id(self, intid: 'int') -> 'Any':
+        def _check_interface_id(self, intid: int) -> Any:
             # Each packet block's reader checks its interface ID here, a Simple
             # Packet Block's as 0, and the metadata it returns does not keep it.
             # Scapy 2.8 skips the block when this returns false, and before 2.8
@@ -250,7 +252,7 @@ def _reader_type() -> 'Type[PcapReader]':
             self._interface = intid
             return super()._check_interface_id(intid)
 
-        def _read_block(self, size: 'int' = _CAPLEN_MAX) -> 'Any':
+        def _read_block(self, size: int = _CAPLEN_MAX) -> Any:
             # Scapy 2.6 reads each block with ``_read_block()``, so at ``MTU``
             # whatever the packet's ``size`` (#1717)
             block = super()._read_block(size)
@@ -262,7 +264,7 @@ def _reader_type() -> 'Type[PcapReader]':
                 self._offset = self._offsets[self._interface]
             return block
 
-        def read_packet(self, *args: 'Any', **kwargs: 'Any') -> 'ScapyPacket':
+        def read_packet(self, *args: Any, **kwargs: Any) -> ScapyPacket:
             packet = super().read_packet(*args, **kwargs)
             attach_resolution(packet, self._resolution)
             attach_linktype(packet, self._linktype)
@@ -286,9 +288,9 @@ class Scapy(EngineBase['ScapyPacket']):
     """
     if TYPE_CHECKING:
         #: Engine extraction package, i.e. ``scapy.all``.
-        _expkg: '_ScapyPackage'
+        _expkg: _ScapyPackage
         #: Engine extraction temporary storage.
-        _extmp: 'Iterator[ScapyPacket]'
+        _extmp: Iterator[ScapyPacket]
 
     ##########################################################################
     # Defaults.
@@ -325,7 +327,7 @@ class Scapy(EngineBase['ScapyPacket']):
     # Data models.
     ##########################################################################
 
-    def __init__(self, extractor: 'Extractor') -> 'None':
+    def __init__(self, extractor: Extractor) -> None:
         """Initialise the engine.
 
         Args:
@@ -345,7 +347,7 @@ class Scapy(EngineBase['ScapyPacket']):
     # Methods.
     ##########################################################################
 
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Call :func:`scapy.sendrecv.sniff` to extract PCAP files.
 
         This method assigns :attr:`self._extmp <Scapy._extmp>` as an iterator
@@ -404,7 +406,7 @@ class Scapy(EngineBase['ScapyPacket']):
         finally:
             reader.close()
 
-    def read_frame(self) -> 'ScapyPacket':
+    def read_frame(self) -> ScapyPacket:
         """Read frames with Scapy engine.
 
         Returns:

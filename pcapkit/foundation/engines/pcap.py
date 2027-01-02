@@ -8,6 +8,8 @@ This module contains the implementation for PCAP file extraction
 support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
 
 """
+from __future__ import annotations
+
 import io
 import sys
 from typing import TYPE_CHECKING
@@ -46,13 +48,13 @@ class PCAP(EngineBase[Frame]):
 
     if TYPE_CHECKING:
         #: Global header.
-        _gbhdr: 'Header'
+        _gbhdr: Header
         #: Version info.
-        _vinfo: 'VersionInfo'
+        _vinfo: VersionInfo
         #: Data link layer protocol.
-        _dlink: 'Enum_LinkType'
+        _dlink: Enum_LinkType
         #: Nanosecond flag.
-        _nnsec: 'bool'
+        _nnsec: bool
 
     #: The PCAP magic numbers this engine claims, read from their one home,
     #: :data:`pcapkit.corekit.const.capture.MAGIC_NUMBER`
@@ -96,22 +98,22 @@ class PCAP(EngineBase[Frame]):
     ##########################################################################
 
     @property
-    def header(self) -> 'Header':
+    def header(self) -> Header:
         """Global header."""
         return self._gbhdr
 
     @property
-    def version(self) -> 'VersionInfo':
+    def version(self) -> VersionInfo:
         """Version of input PCAP file."""
         return self._vinfo
 
     @property
-    def dlink(self) -> 'Enum_LinkType':
+    def dlink(self) -> Enum_LinkType:
         """Data link layer protocol."""
         return self._dlink
 
     @property
-    def nanosecond(self) -> 'bool':
+    def nanosecond(self) -> bool:
         """Nanosecond flag."""
         return self._nnsec
 
@@ -119,7 +121,7 @@ class PCAP(EngineBase[Frame]):
     # Methods.
     ##########################################################################
 
-    def run(self) -> 'None':
+    def run(self) -> None:
         """Start extraction.
 
         This method is the entry point for PCAP file extraction. It will start
@@ -168,7 +170,7 @@ class PCAP(EngineBase[Frame]):
             ofile(self._gbhdr.info, name='Global Header')
         ext._offmt = ofile.kind
 
-    def read_frame(self) -> 'Frame':
+    def read_frame(self) -> Frame:
         """Read frames.
 
         This method performs the following operations:
@@ -226,7 +228,7 @@ class PCAP(EngineBase[Frame]):
     # Utilities.
     ##########################################################################
 
-    def _bound_read_ahead(self) -> 'None':
+    def _bound_read_ahead(self) -> None:
         """Have a non-seekable input read ahead to the end of the next record, no further.
 
         A record is measured by reading ahead (see :meth:`SeekableReader.seek

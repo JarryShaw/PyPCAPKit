@@ -19,6 +19,7 @@ takes its value as a suffix, as :meth:`~pcapkit.vendor.default.Vendor.rename`
 gives it, and a range resolves to its bare label.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -46,7 +47,7 @@ class ECPointFormat(Vendor):
     #: Column of the ``Comment`` cell.
     COMMENT = 4
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -60,7 +61,7 @@ class ECPointFormat(Vendor):
         next(reader)  # header
         return collections.Counter(self.safe_name(item[1]) for item in reader if len(item[0].split('-')) != 2)
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

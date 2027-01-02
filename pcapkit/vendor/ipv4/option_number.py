@@ -8,6 +8,7 @@ This module contains the vendor crawler for **IP Option Numbers**,
 which is automatically generating :class:`pcapkit.const.ipv4.option_number.OptionNumber`.
 
 """
+from __future__ import annotations
 
 import collections
 import csv
@@ -30,7 +31,7 @@ class OptionNumber(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/ip-parameters/ip-parameters-1.csv'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records.
 
         Args:
@@ -45,7 +46,7 @@ class OptionNumber(Vendor):
         return collections.Counter(map(lambda item: self.safe_name(item[4]),
                                        filter(lambda item: len(item[3].split('-')) != 2, reader)))
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

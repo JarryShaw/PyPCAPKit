@@ -8,6 +8,8 @@ tables for SNMPv2c, which :func:`~pcapkit.utilities.conformance.engine_verdict` 
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.protocols.application.snmp.mimic import SNMP_MIMIC, _rules
 
 __all__ = ['MIMIC_RULES']

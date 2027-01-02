@@ -35,6 +35,8 @@ SNMPv1 uses. The ``data`` that :rfc:`1901#section-3` types ``ANY`` is decoded as
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import copy
 import threading
 from typing import TYPE_CHECKING
@@ -62,7 +64,7 @@ _MESSAGE = None  # type: Any
 _MESSAGE_LOCK = threading.Lock()
 
 
-def _message(module: 'Any') -> 'Any':
+def _message(module: Any) -> Any:
     """The private ``Message`` copy, built on first use; call it holding :data:`_MESSAGE_LOCK`.
 
     Its ``data`` is ``PDUs``, and no bound of its own is checked, so that a value
@@ -143,17 +145,17 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Community-based Simple Network Management Protocol version 2"]':
+    def name(self) -> Literal["Community-based Simple Network Management Protocol version 2"]:
         """Name of current protocol."""
         return 'Community-based Simple Network Management Protocol version 2'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol, the octets of its message."""
         return len(self.__header__.data)
 
     @property
-    def type(self) -> 'Enum_PDUType':
+    def type(self) -> Enum_PDUType:
         """PDU type."""
         return self._info.pdu.type
 
@@ -162,7 +164,7 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["SNMPv2c"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["SNMPv2c"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -172,7 +174,7 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
         """
         return ('SNMPv2c',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_SNMPv2c':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_SNMPv2c:  # pylint: disable=unused-argument
         """Read Community-based SNMPv2.
 
         Args:
@@ -237,17 +239,17 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
         return snmp
 
     def make(self, *,
-             version: 'int' = SNMPV2C_VERSION,
-             community: 'bytes | str' = b'',
-             type: 'Optional[Enum_PDUType | int]' = None,  # pylint: disable=redefined-builtin
-             request_id: 'Optional[int]' = None,
-             error_status: 'Optional[Enum_ErrorStatus | int]' = None,
-             error_index: 'Optional[int]' = None,
-             non_repeaters: 'Optional[int]' = None,
-             max_repetitions: 'Optional[int]' = None,
-             variable_bindings: 'Iterable[Any]' = (),
-             raw: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_SNMPv2c':
+             version: int = SNMPV2C_VERSION,
+             community: bytes | str = b'',
+             type: Optional[Enum_PDUType | int] = None,  # pylint: disable=redefined-builtin
+             request_id: Optional[int] = None,
+             error_status: Optional[Enum_ErrorStatus | int] = None,
+             error_index: Optional[int] = None,
+             non_repeaters: Optional[int] = None,
+             max_repetitions: Optional[int] = None,
+             variable_bindings: Iterable[Any] = (),
+             raw: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_SNMPv2c:
         """Make (construct) packet data.
 
         ``type`` names the PDU, and takes the keywords of its data model, every

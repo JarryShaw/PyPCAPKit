@@ -15,6 +15,7 @@ Its rows are the ``supp_data_type`` a ``SupplementalDataEntry`` carries
 row becomes a member.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.tls.ec_point_format import ECPointFormat
 

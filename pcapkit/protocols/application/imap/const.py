@@ -4,6 +4,8 @@
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 import re
 
 __all__ = [

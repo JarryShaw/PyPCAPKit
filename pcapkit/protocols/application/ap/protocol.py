@@ -145,6 +145,8 @@ Known Limitations
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 import importlib
 import threading
 from typing import TYPE_CHECKING, Generic, cast
@@ -190,7 +192,7 @@ _PYCRATE_LOCK = threading.Lock()
 _PDU_LOCK = threading.Lock()
 
 
-def load_pycrate(module: 'str') -> 'Optional[Any]':
+def load_pycrate(module: str) -> Optional[Any]:
     """Load the optional |pycrate|_ PDU object of a member.
 
     Args:
@@ -288,7 +290,7 @@ class Criticality(EnumLookup, IntEnum):
     notify = 2
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NoReturn':
+    def _missing_(cls, value: int) -> NoReturn:
         """Lookup function used when value is not found.
 
         Args:
@@ -308,7 +310,7 @@ class Criticality(EnumLookup, IntEnum):
 ##############################################################################
 
 
-def _convert(value: 'Any') -> 'Any':
+def _convert(value: Any) -> Any:
     """Convert a |pycrate|_ decoded value into :mod:`pcapkit` data models.
 
     Args:
@@ -344,7 +346,7 @@ def _convert(value: 'Any') -> 'Any':
     return value
 
 
-def _revert(value: 'Any') -> 'Any':
+def _revert(value: Any) -> Any:
     """Convert :mod:`pcapkit` data models back into a |pycrate|_ value.
 
     Args:
@@ -413,20 +415,20 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
 
     #: Name of the member's module under ``pycrate_asn1dir``, which also names
     #: its ``<member>-PDU``.
-    __asn1__: 'ClassVar[str]'
+    __asn1__: ClassVar[str]
     #: Enumeration of the member's procedure codes.
-    __procedure__: 'ClassVar[Type[EnumRegistry]]'
+    __procedure__: ClassVar[Type[EnumRegistry]]
     #: Enumeration of the member's protocol IE IDs.
-    __ie__: 'ClassVar[Type[EnumRegistry]]'
+    __ie__: ClassVar[Type[EnumRegistry]]
     #: Enumeration of the alternatives of the member's PDU.
-    __kind__: 'ClassVar[Type[StrEnum]]' = PDUKind
+    __kind__: ClassVar[Type[StrEnum]] = PDUKind
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol.
 
         A member prefixes its payload with nothing and carries no next layer, so
@@ -442,7 +444,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[str, ...]':
+    def id(cls) -> tuple[str, ...]:
         """Index ID of the protocol.
 
         Returns:
@@ -453,7 +455,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
         return ('S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
                 'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP')
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> '_PT':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> _PT:  # pylint: disable=unused-argument
         """Read a 3GPP application protocol PDU.
 
         Args:
@@ -510,13 +512,13 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
         return data
 
     def make(self, *,
-             kind: 'StrEnum | str' = PDUKind.INITIATING_MESSAGE,
-             procedure: 'Optional[EnumRegistry | int]' = None,
-             criticality: 'Criticality | int' = Criticality.reject,
-             message: 'Optional[str]' = None,
-             value: 'Any' = None,
-             data: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> '_ST':
+             kind: StrEnum | str = PDUKind.INITIATING_MESSAGE,
+             procedure: Optional[EnumRegistry | int] = None,
+             criticality: Criticality | int = Criticality.reject,
+             message: Optional[str] = None,
+             value: Any = None,
+             data: Optional[bytes] = None,
+             **kwargs: Any) -> _ST:
         """Make (construct) packet data.
 
         Args:
@@ -575,7 +577,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
         'data': None,
     }
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object.
 
         Every PDU opens with the same four octets under aligned PER -- the
@@ -593,7 +595,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
     ##########################################################################
 
     @classmethod
-    def _load_pdu(cls, action: 'str') -> 'Any':
+    def _load_pdu(cls, action: str) -> Any:
         """Load the member's |pycrate|_ PDU object, or refuse without it.
 
         Args:
@@ -619,7 +621,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
                                 'which is not installed; pip install pypcapkit[asn1]')
         return pdu
 
-    def _read_pdu(self, kind: 'str', body: 'dict[str, Any]') -> '_PT':
+    def _read_pdu(self, kind: str, body: dict[str, Any]) -> _PT:
         """Build the data model of a decoded PDU.
 
         Called under :data:`_PDU_LOCK`, as ``body`` is the decoder's own.
@@ -643,7 +645,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
             value=value,
         )
 
-    def _make_pdu(self, kind: 'StrEnum | str', body: 'Any') -> '_ST':
+    def _make_pdu(self, kind: StrEnum | str, body: Any) -> _ST:
         """Encode a PDU.
 
         Args:
@@ -673,7 +675,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
                 raise ProtocolError(f'{self.__asn1__}: cannot encode {self.__asn1__}-PDU: {exc}') from exc
         return self.__schema__(data=encoded)
 
-    def _read_ies(self, value: 'Any') -> 'tuple[Data_IE, ...]':
+    def _read_ies(self, value: Any) -> tuple[Data_IE, ...]:
         """Flatten the ``protocolIEs`` field of a converted message body.
 
         Args:
@@ -686,7 +688,7 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
         fields = value.get('protocolIEs') if isinstance(value, Data_Sequence) else None
         return tuple(self._read_ie(field) for field in fields or ())
 
-    def _read_ie(self, field: 'Data_Sequence') -> 'Data_IE':
+    def _read_ie(self, field: Data_Sequence) -> Data_IE:
         """Build the data model of one converted ``ProtocolIE-Field``.
 
         Args:

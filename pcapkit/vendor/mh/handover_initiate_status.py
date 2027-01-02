@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Handover Initiate Status Codes**,
 which is automatically generating :class:`pcapkit.const.mh.handover_initiate_status.HandoverInitiateStatus`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class HandoverInitiateStatus(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/handover-initiate-status.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

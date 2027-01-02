@@ -36,6 +36,7 @@ radiotap.org's wording of the bit, as :meth:`~Vendor.safe_name` renders it.
    https://gitlab.com/wireshark/wireshark/-/blob/aae6da75c524dc8525373ae1a2bd634592e0e278/epan/dissectors/packet-ieee80211-radiotap.c
 
 """
+from __future__ import annotations
 
 import collections
 import re
@@ -69,6 +70,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -89,7 +91,7 @@ class {NAME}(EnumRegistry, IntFlag):
     {ENUM}
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -111,7 +113,7 @@ class {NAME}(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -163,7 +165,7 @@ class Flags(Vendor):
         0x80: 'IEEE80211_RADIOTAP_F_SHORTGI',
     }  # type: dict[int, str]
 
-    def request(self, text: 'str') -> 'list[Table]':  # type: ignore[override] # pylint: disable=signature-differs
+    def request(self, text: str) -> list[Table]:  # type: ignore[override] # pylint: disable=signature-differs
         """Fetch registry tables.
 
         Args:
@@ -189,7 +191,7 @@ class Flags(Vendor):
                 tables.append((caption, rows[0], rows[1:]))
         return tables
 
-    def count(self, data: 'list[Table]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: list[Table]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -201,7 +203,7 @@ class Flags(Vendor):
         """
         return collections.Counter(self.safe_name(name) for _, name, _ in self._members(data))
 
-    def process(self, data: 'list[Table]') -> 'list[str]':  # type: ignore[override]
+    def process(self, data: list[Table]) -> list[str]:  # type: ignore[override]
         """Process registry data.
 
         Args:
@@ -221,7 +223,7 @@ class Flags(Vendor):
             enum.append(f'#: {self.wrap_comment(desc)}\n    {renm} = 1 << {mask.bit_length() - 1}')
         return enum
 
-    def context(self, data: 'list[Table]') -> 'str':  # type: ignore[override]
+    def context(self, data: list[Table]) -> str:  # type: ignore[override]
         """Generate constant context.
 
         Args:
@@ -234,7 +236,7 @@ class Flags(Vendor):
         ENUM = '\n\n    '.join(map(lambda s: s.rstrip(), self.process(data)))
         return LINE(self.NAME, self.DOCS, self.FLAG, ENUM, self.__module__)
 
-    def _caption(self, table: 'Tag') -> 'tuple[str, Optional[str]]':
+    def _caption(self, table: Tag) -> tuple[str, Optional[str]]:
         """Name the subfield a table describes.
 
         Args:
@@ -257,7 +259,7 @@ class Flags(Vendor):
                 return caption, code.get_text()
         return caption, None
 
-    def _members(self, data: 'list[Table]') -> 'list[tuple[int, str, str]]':
+    def _members(self, data: list[Table]) -> list[tuple[int, str, str]]:
         """Pick the members out of the tables.
 
         Args:

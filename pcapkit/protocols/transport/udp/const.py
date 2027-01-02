@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.const.udp.option import Option as Enum_Option
 

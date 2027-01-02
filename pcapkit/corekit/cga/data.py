@@ -13,6 +13,8 @@ data structure [:rfc:`3972#section-3`] and of its extension fields
    Moved here from :mod:`pcapkit.protocols.internet.mh.data` (:issue:`4111`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import info_final
@@ -35,9 +37,9 @@ class CGAExtension(Data):
     """Data model for CGA extension."""
 
     #: Extension type.
-    type: 'Enum_CGAExtension'
+    type: Enum_CGAExtension
     #: Extension length.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -45,10 +47,10 @@ class UnknownExtension(CGAExtension):
     """Data model for unknown CGA extensions."""
 
     #: Extension data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_CGAExtension, length: int, data: bytes) -> None: ...
 
 
 @info_final
@@ -61,10 +63,10 @@ class ExperimentalExtension(CGAExtension):
     """
 
     #: Extension data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_CGAExtension, length: int, data: bytes) -> None: ...
 
 
 @info_final
@@ -79,15 +81,15 @@ class MultiPrefixExtension(CGAExtension):
 
     #: P flag. Set if a public key is included in the Public Key field of
     #: the CGA Parameter Data Structure, reset otherwise.
-    flag: 'bool'
+    flag: bool
     #: Reserved bits, i.e. the 31 bits after the ``P`` flag.
-    reserved: 'int'
+    reserved: int
     #: Prefixes.
-    prefixes: 'tuple[int, ...]'
+    prefixes: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', flag: 'bool', reserved: 'int',
-                     prefixes: 'tuple[int, ...]') -> 'None': ...
+        def __init__(self, type: Enum_CGAExtension, length: int, flag: bool, reserved: int,
+                     prefixes: tuple[int, ...]) -> None: ...
 
 
 @info_final
@@ -108,16 +110,16 @@ class CGAParameter(Data):
     """
 
     #: Modifier, a 128-bit unsigned integer.
-    modifier: 'int'
+    modifier: int
     #: Subnet prefix.
-    prefix: 'int'
+    prefix: int
     #: Collision count.
-    collision_count: 'int'
+    collision_count: int
     #: Public key (ASN.1 encoded).
-    public_key: 'bytes'
+    public_key: bytes
     #: Extension fields.
-    extensions: 'OrderedMultiInfo[Enum_CGAExtension, CGAExtension]'
+    extensions: OrderedMultiInfo[Enum_CGAExtension, CGAExtension]
 
     if TYPE_CHECKING:
-        def __init__(self, modifier: 'int', prefix: 'int', collision_count: 'int', public_key: 'bytes',
-                     extensions: 'OrderedMultiDict[Enum_CGAExtension, CGAExtension]') -> 'None': ...
+        def __init__(self, modifier: int, prefix: int, collision_count: int, public_key: bytes,
+                     extensions: OrderedMultiDict[Enum_CGAExtension, CGAExtension]) -> None: ...

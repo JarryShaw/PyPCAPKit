@@ -11,6 +11,8 @@ both run theirs (:issue:`2881`).
 .. versionadded:: 1.7.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, TypeVar
 
 if TYPE_CHECKING:
@@ -23,8 +25,8 @@ __all__ = ['run_callbacks']
 _T = TypeVar('_T')
 
 
-def run_callbacks(callbacks: 'Iterable[Callable[[_T], Any]]', argument: '_T', *,
-                  logger: 'Logger', subject: 'str') -> 'None':
+def run_callbacks(callbacks: Iterable[Callable[[_T], Any]], argument: _T, *,
+                  logger: Logger, subject: str) -> None:
     """Call each callback with ``argument``, every one whatever the others raise.
 
     Arguments:

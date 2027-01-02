@@ -11,6 +11,7 @@ Names**, which is automatically generating
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 import re
 from typing import TYPE_CHECKING
@@ -31,7 +32,7 @@ class IntServService(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/integ-serv/integ-serv-2.csv'
 
-    def rename(self, name: 'str', code: 'str', *, original: 'Optional[str]' = None) -> 'str':
+    def rename(self, name: str, code: str, *, original: Optional[str] = None) -> str:
         """Rename a field, keeping a parenthesised qualifier.
 
         IANA words value 0 as a parenthesised note alone, and qualifies a

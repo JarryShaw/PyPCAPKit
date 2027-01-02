@@ -8,6 +8,8 @@ This module contains the vendor crawler for **HTTP Status Code**,
 which is automatically generating :class:`pcapkit.const.http.status_code.StatusCode`.
 
 """
+from __future__ import annotations
+
 import csv
 import re
 from typing import TYPE_CHECKING
@@ -34,6 +36,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -53,9 +56,9 @@ class {NAME}(EnumRegistry, IntEnum):
 
     if TYPE_CHECKING:
         #: Status message.
-        message: 'str'
+        message: str
 
-    def __new__(cls, value: 'int', message: 'str' = '(Unknown)') -> 'Type[{NAME}]':
+    def __new__(cls, value: int, message: str = '(Unknown)') -> Type[{NAME}]:
         """Create a member from a registry row.
 
         Args:
@@ -70,17 +73,17 @@ class {NAME}(EnumRegistry, IntEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'<{{self.__class__.__name__}} [{{self._value_}}]>'
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         """Show the status code with its message, as ``[code] message``."""
         return "[%s] %s" % (self._value_, self.message)
 
     {ENUM}
 
     @classmethod
-    def _unregistered_member(cls, value: 'int', name: 'str') -> '{NAME}':
+    def _unregistered_member(cls, value: int, name: str) -> {NAME}:
         """Build a member absent from this registry's own lookup tables.
 
         Reconstructs :attr:`message` the same way :meth:`__new__` would,
@@ -102,7 +105,7 @@ class {NAME}(EnumRegistry, IntEnum):
         return obj
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a three-digit status code.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -126,7 +129,7 @@ class {NAME}(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         A status code is three digits (:rfc:`9112#section-4`), so every value
@@ -155,7 +158,7 @@ class StatusCode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/http-status-codes/http-status-codes-1.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:
@@ -210,7 +213,7 @@ class StatusCode(Vendor):
                 miss.append(f"    return cls._unregistered_member(value, {name!r})")
         return enum, miss
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         .. versionchanged:: 1.13.0

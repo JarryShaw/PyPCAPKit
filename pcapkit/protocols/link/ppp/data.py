@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data models for Point-to-Point Protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -53,20 +54,20 @@ class MultilinkHeader(Data):
     """
 
     #: Beginning fragment bit.
-    begin: 'bool'
+    begin: bool
     #: Ending fragment bit.
-    end: 'bool'
+    end: bool
     #: Reserved bits.
-    reserved: 'int'
+    reserved: int
     #: Sequence number.
-    sequence: 'int'
+    sequence: int
     #: Whether the header is in the short sequence number format, as a
     #: :class:`~pcapkit.protocols.link.ppp.protocol.PPPContext` names it.
-    short_sequence: 'bool'
+    short_sequence: bool
 
     if TYPE_CHECKING:
-        def __init__(self, begin: 'bool', end: 'bool', reserved: 'int', sequence: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     short_sequence: 'bool') -> 'None': ...
+        def __init__(self, begin: bool, end: bool, reserved: int, sequence: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     short_sequence: bool) -> None: ...
 
 
 @info_final
@@ -74,16 +75,16 @@ class ControlPacket(Data):
     """Data model for a PPP control packet, read at header level."""
 
     #: Code.
-    code: 'int'
+    code: int
     #: Identifier.
-    identifier: 'int'
+    identifier: int
     #: Length, of the fixed fields and the data.
-    length: 'int'
+    length: int
     #: Data, the options or message the code carries.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'int', identifier: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, code: int, identifier: int, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final
@@ -96,14 +97,14 @@ class Option(Data):
     """
 
     #: Type.
-    type: 'OptionType'
+    type: OptionType
     #: Length, of the Type, Length and Data fields.
-    length: 'int'
+    length: int
     #: Data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'OptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, type: OptionType, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
 
 
 @info_final
@@ -115,19 +116,19 @@ class LCPFormatPacket(Data):
     """
 
     #: Code.
-    code: 'Enum_Code'
+    code: Enum_Code
     #: Identifier.
-    identifier: 'int'
+    identifier: int
     #: Length, of the fixed fields and the options or data.
-    length: 'int'
+    length: int
     #: Configuration Options of a Configure packet; :data:`None` for any other Code.
-    options: 'Optional[tuple[Option, ...]]'
+    options: Optional[tuple[Option, ...]]
     #: Data of a packet of any other Code; :data:`None` for a Configure packet.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Code', identifier: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     options: 'Optional[tuple[Option, ...]]', data: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, code: Enum_Code, identifier: int, length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: Optional[tuple[Option, ...]], data: Optional[bytes]) -> None: ...
 
 
 @info_final
@@ -139,22 +140,22 @@ class VSNCPPacket(Data):
     """
 
     #: Code.
-    code: 'Enum_Code'
+    code: Enum_Code
     #: Identifier.
-    identifier: 'int'
+    identifier: int
     #: Length, of the fixed fields, the OUI and the options or data.
-    length: 'int'
+    length: int
     #: OUI, of the vendor defining the options or data; :data:`None` where the
     #: Length leaves it out, in a capture cut short.
-    oui: 'Optional[int]'
+    oui: Optional[int]
     #: Configuration Options of a Configure packet; :data:`None` for any other Code.
-    options: 'Optional[tuple[Option, ...]]'
+    options: Optional[tuple[Option, ...]]
     #: Data of a packet of any other Code; :data:`None` for a Configure packet.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_Code', identifier: 'int', length: 'int', oui: 'Optional[int]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     options: 'Optional[tuple[Option, ...]]', data: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, code: Enum_Code, identifier: int, length: int, oui: Optional[int],  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: Optional[tuple[Option, ...]], data: Optional[bytes]) -> None: ...
 
 
 @info_final
@@ -166,20 +167,20 @@ class CBCPPacket(Data):
     """
 
     #: Code.
-    code: 'Enum_CBCPCode'
+    code: Enum_CBCPCode
     #: Identifier.
-    identifier: 'int'
+    identifier: int
     #: Length, of the fixed fields and the options or data.
-    length: 'int'
+    length: int
     #: Callback Configuration Options of a packet of a Code CBCP defines;
     #: :data:`None` for any other Code.
-    options: 'Optional[tuple[Option, ...]]'
+    options: Optional[tuple[Option, ...]]
     #: Data of a packet of any other Code; :data:`None` for one CBCP defines.
-    data: 'Optional[bytes]'
+    data: Optional[bytes]
 
     if TYPE_CHECKING:
-        def __init__(self, code: 'Enum_CBCPCode', identifier: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     options: 'Optional[tuple[Option, ...]]', data: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, code: Enum_CBCPCode, identifier: int, length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     options: Optional[tuple[Option, ...]], data: Optional[bytes]) -> None: ...
 
 
 @info_final
@@ -191,20 +192,20 @@ class BAPPacket(Data):
     """
 
     #: Type.
-    type: 'Enum_BAPType'
+    type: Enum_BAPType
     #: Identifier.
-    identifier: 'int'
+    identifier: int
     #: Length, of the fixed fields, the Response Code and the options.
-    length: 'int'
+    length: int
     #: Response Code of a Response datagram; :data:`None` for a Request or an
     #: Indication.
-    response_code: 'Optional[Enum_BAPResponseCode]'
+    response_code: Optional[Enum_BAPResponseCode]
     #: BAP Datagram Options.
-    options: 'tuple[Option, ...]'
+    options: tuple[Option, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_BAPType', identifier: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     response_code: 'Optional[Enum_BAPResponseCode]', options: 'tuple[Option, ...]') -> 'None': ...
+        def __init__(self, type: Enum_BAPType, identifier: int, length: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     response_code: Optional[Enum_BAPResponseCode], options: tuple[Option, ...]) -> None: ...
 
 
 @info_final
@@ -216,35 +217,35 @@ class LinkQualityReport(Data):
     """
 
     #: Magic-Number.
-    magic_number: 'int'
+    magic_number: int
     #: LastOutLQRs.
-    last_out_lqrs: 'int'
+    last_out_lqrs: int
     #: LastOutPackets.
-    last_out_packets: 'int'
+    last_out_packets: int
     #: LastOutOctets.
-    last_out_octets: 'int'
+    last_out_octets: int
     #: PeerInLQRs.
-    peer_in_lqrs: 'int'
+    peer_in_lqrs: int
     #: PeerInPackets.
-    peer_in_packets: 'int'
+    peer_in_packets: int
     #: PeerInDiscards.
-    peer_in_discards: 'int'
+    peer_in_discards: int
     #: PeerInErrors.
-    peer_in_errors: 'int'
+    peer_in_errors: int
     #: PeerInOctets.
-    peer_in_octets: 'int'
+    peer_in_octets: int
     #: PeerOutLQRs.
-    peer_out_lqrs: 'int'
+    peer_out_lqrs: int
     #: PeerOutPackets.
-    peer_out_packets: 'int'
+    peer_out_packets: int
     #: PeerOutOctets.
-    peer_out_octets: 'int'
+    peer_out_octets: int
 
     if TYPE_CHECKING:
-        def __init__(self, magic_number: 'int', last_out_lqrs: 'int', last_out_packets: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     last_out_octets: 'int', peer_in_lqrs: 'int', peer_in_packets: 'int',
-                     peer_in_discards: 'int', peer_in_errors: 'int', peer_in_octets: 'int',
-                     peer_out_lqrs: 'int', peer_out_packets: 'int', peer_out_octets: 'int') -> 'None': ...
+        def __init__(self, magic_number: int, last_out_lqrs: int, last_out_packets: int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     last_out_octets: int, peer_in_lqrs: int, peer_in_packets: int,
+                     peer_in_discards: int, peer_in_errors: int, peer_in_octets: int,
+                     peer_out_lqrs: int, peer_out_packets: int, peer_out_octets: int) -> None: ...
 
 
 @info_final
@@ -252,20 +253,20 @@ class PPP(Protocol):
     """Data model for PPP frames."""
 
     #: Address field, :data:`None` under Address-and-Control-Field-Compression.
-    address: 'Optional[int]'
+    address: Optional[int]
     #: Control field, :data:`None` under Address-and-Control-Field-Compression.
-    control: 'Optional[int]'
+    control: Optional[int]
     #: Protocol field.
-    protocol: 'Enum_Protocol'
+    protocol: Enum_Protocol
     #: Whether the Protocol field is one octet, under Protocol-Field-Compression.
-    pfc: 'bool'
+    pfc: bool
     #: Multilink header, of a Multilink fragment; :data:`None` otherwise.
-    multilink: 'Optional[MultilinkHeader]'
+    multilink: Optional[MultilinkHeader]
     #: Control packet, for a protocol number whose packets are read as one;
     #: :data:`None` otherwise.
-    control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | CBCPPacket | BAPPacket | LinkQualityReport]'  # pylint: disable=line-too-long
+    control_packet: Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | CBCPPacket | BAPPacket | LinkQualityReport]  # pylint: disable=line-too-long
 
     if TYPE_CHECKING:
-        def __init__(self, address: 'Optional[int]', control: 'Optional[int]', protocol: 'Enum_Protocol',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     pfc: 'bool', multilink: 'Optional[MultilinkHeader]',
-                     control_packet: 'Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | CBCPPacket | BAPPacket | LinkQualityReport]') -> 'None': ...
+        def __init__(self, address: Optional[int], control: Optional[int], protocol: Enum_Protocol,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     pfc: bool, multilink: Optional[MultilinkHeader],
+                     control_packet: Optional[ControlPacket | LCPFormatPacket | VSNCPPacket | CBCPPacket | BAPPacket | LinkQualityReport]) -> None: ...

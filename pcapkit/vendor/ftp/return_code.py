@@ -8,6 +8,7 @@ This module contains the vendor crawler for **FTP Server Return Code**,
 which is automatically generating :class:`pcapkit.const.ftp.return_code.ReturnCode`.
 
 """
+from __future__ import annotations
 
 import collections
 import re
@@ -38,6 +39,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -73,7 +75,7 @@ class ResponseKind(EnumRegistry, IntEnum):
     Protected = 6
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a digit, which :meth:`_missing_` accepts.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -96,7 +98,7 @@ class ResponseKind(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'ResponseKind':
+    def _missing_(cls, value: int) -> ResponseKind:
         """Lookup function used when value is not found.
 
         Args:
@@ -120,7 +122,7 @@ class GroupingInformation(EnumRegistry, IntEnum):
     FileSystem = 5
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a digit, which :meth:`_missing_` accepts.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -143,7 +145,7 @@ class GroupingInformation(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'GroupingInformation':
+    def _missing_(cls, value: int) -> GroupingInformation:
         """Lookup function used when value is not found.
 
         Args:
@@ -161,13 +163,13 @@ class {NAME}(EnumRegistry, IntEnum):
 
     if TYPE_CHECKING:
         #: Description of the return code.
-        description: 'Optional[str]'
+        description: Optional[str]
         #: Response kind.
-        kind: 'ResponseKind'
+        kind: ResponseKind
         #: Grouping information.
-        group: 'GroupingInformation'
+        group: GroupingInformation
 
-    def __new__(cls, value: 'int', description: 'Optional[str]' = None) -> 'Type[{NAME}]':
+    def __new__(cls, value: int, description: Optional[str] = None) -> Type[{NAME}]:
         """Create a member, deriving its kind and group from the code's first two digits.
 
         Args:
@@ -185,18 +187,18 @@ class {NAME}(EnumRegistry, IntEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Show the return code, as ``<ReturnCode [code]>``."""
         return f'<{{self.__class__.__name__}} [{{self._value_}}]>'
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         """Show the return code with its description, as ``[code] description``."""
         return "[%s] %s" % (self._value_, self.description)
 
     {ENUM}
 
     @classmethod
-    def _unregistered_member(cls, value: 'int', name: 'str') -> '{NAME}':
+    def _unregistered_member(cls, value: int, name: str) -> {NAME}:
         """Build a member absent from this registry's own lookup tables.
 
         Reconstructs :attr:`description`, :attr:`kind` and :attr:`group` the
@@ -220,7 +222,7 @@ class {NAME}(EnumRegistry, IntEnum):
         return obj
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a three-digit reply code.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -244,7 +246,7 @@ class {NAME}(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> '{NAME}':
+    def _missing_(cls, value: int) -> {NAME}:
         """Lookup function used when value is not found.
 
         A reply code is three digits (:rfc:`959#section-4.2`), so every value
@@ -273,7 +275,7 @@ class ReturnCode(Vendor):
     #: Link to registry.
     LINK = 'https://en.wikipedia.org/wiki/List_of_FTP_server_return_codes'
 
-    def request(self, text: 'str') -> 'BeautifulSoup':  # type: ignore[override] # pylint: disable=signature-differs
+    def request(self, text: str) -> BeautifulSoup:  # type: ignore[override] # pylint: disable=signature-differs
         """Fetch registry data.
 
         Args:
@@ -285,7 +287,7 @@ class ReturnCode(Vendor):
         """
         return bs4.BeautifulSoup(text, 'html5lib')
 
-    def context(self, soup: 'BeautifulSoup') -> 'str':  # pylint: disable=arguments-differ,arguments-renamed
+    def context(self, soup: BeautifulSoup) -> str:  # pylint: disable=arguments-differ,arguments-renamed
         """Generate constant context.
 
         Args:
@@ -299,7 +301,7 @@ class ReturnCode(Vendor):
         ENUM = '\n\n    '.join(map(lambda s: s.rstrip(), enum))
         return LINE(self.NAME, self.DOCS, self.FLAG, ENUM, self.__module__)
 
-    def process(self, soup: 'BeautifulSoup') -> 'list[str]':  # type: ignore[override] # pylint: disable=arguments-differ,arguments-renamed
+    def process(self, soup: BeautifulSoup) -> list[str]:  # type: ignore[override] # pylint: disable=arguments-differ,arguments-renamed
         """Process registry data.
 
         Args:
@@ -334,12 +336,12 @@ class ReturnCode(Vendor):
             sufs = self.wrap_comment(cmmt)  # pylint: disable=line-too-long
 
             desc = re.sub(r'\(.*\)', r'', cmmt.split('.', maxsplit=1)[0]).strip() + '.'
-            pref = f"CODE_{code}: 'ReturnCode' = {code}, {desc!r}"
+            pref = f"CODE_{code}: ReturnCode = {code}, {desc!r}"
 
             enum.append(f'#: {sufs}\n    {pref}')
         return enum
 
-    def count(self, soup: 'BeautifulSoup') -> 'Counter[str]':  # pylint: disable=arguments-differ,arguments-renamed,unused-argument
+    def count(self, soup: BeautifulSoup) -> Counter[str]:  # pylint: disable=arguments-differ,arguments-renamed,unused-argument
         """Count field records."""
         #table = soup.find_all('table', class_='wikitable')[2]
         #content = filter(lambda item: isinstance(item, bs4.element.Tag), table.tbody)

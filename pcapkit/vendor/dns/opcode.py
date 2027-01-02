@@ -15,6 +15,7 @@ mnemonic, so ``DNS Stateful Operations (DSO)`` is ``DSO``, as
 :meth:`~pcapkit.vendor.default.Vendor.safe_name` drops it.
 
 """
+from __future__ import annotations
 
 import re
 
@@ -34,7 +35,7 @@ class Opcode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/dns-parameters/dns-parameters-5.csv'
 
-    def safe_name(self, name: 'str') -> 'str':
+    def safe_name(self, name: str) -> str:
         """Convert an IANA ``Name`` cell to a member identifier.
 
         Args:

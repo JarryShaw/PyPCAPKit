@@ -8,6 +8,8 @@ tables for PCAP-NG File Format, which :func:`~pcapkit.utilities.conformance.engi
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.pcapng.option_type import OptionType as Enum_OptionType
 from pcapkit.const.pcapng.record_type import RecordType as Enum_RecordType
 from pcapkit.utilities.config import MimicEngine
@@ -20,7 +22,7 @@ _CUSTOM_OPTIONS = (Enum_OptionType.opt_custom_2988, Enum_OptionType.opt_custom_2
                    Enum_OptionType.opt_custom_19372, Enum_OptionType.opt_custom_19373)
 
 
-def _wireshark_minor(minor: 'int') -> 'bool':
+def _wireshark_minor(minor: int) -> bool:
     """Whether Wireshark reads a Section Header Block whose Minor Version is not 0.
 
     Args:

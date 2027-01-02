@@ -8,6 +8,7 @@ This module contains the vendor crawler for **SCTP Chunk Types**,
 which is automatically generating :class:`pcapkit.const.sctp.chunk.Chunk`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

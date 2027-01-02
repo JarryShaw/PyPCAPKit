@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """base class for data models"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -56,37 +57,37 @@ class Data(Info):
 
     if TYPE_CHECKING:
         #: Next field name, i.e., the name of the payload field.
-        __next_name__: 'str'
+        __next_name__: str
         #: Next field type, i.e., the type of the payload field.
-        __next_type__: 'Type[ProtocolBase]'
+        __next_type__: Type[ProtocolBase]
         #: Name of the header field the data ended inside, and how many of its
         #: octets were there; present only then. See
         #: :func:`~pcapkit.corekit.schema.short_read.keep_short_read`.
-        __short_read__: 'tuple[str, int]'
+        __short_read__: tuple[str, int]
         #: Length of data the parse read the header at, where it recorded
         #: ``__short_read__``; present only then. ``from_data`` reads the
         #: rebuild at it, so it holds the values its parse read (:issue:`2761`).
-        __short_width__: 'int'
+        __short_width__: int
         #: Octets the capture cut off the frame, where a layer running to its
         #: end records ``__short_read__`` and they were missing; present only
         #: then. A rebuild counts them on the wire, as its parse did (:issue:`4101`).
-        __short_missing__: 'int'
+        __short_missing__: int
         #: Octets on the wire past its data an IP layer's parse counted inside a
         #: frame, or as the payload of a construction, where it checked its
         #: lengths against them; present only then, so never on a construction
         #: on its own. A rebuild on its own checks them as its parse did (:issue:`4133`).
-        __framing__: 'int'
+        __framing__: int
         #: Octets an option's Length, or a length in another structure,
         #: declared, where they disagree with its fields; present only then. See
         #: :func:`~pcapkit.corekit.schema.declared_length.keep_declared`. A
         #: construction refuses ones that read as other fields, under every
         #: :envvar:`PCAPKIT_MIMIC` value; see
         #: :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
-        __declared__: 'bytes'
+        __declared__: bytes
         #: Octets, from the layer's start, a link layer padded its payload to, where
         #: the layer kept a trailer behind it; present only then. A rebuild on its
         #: own counts its trailer's zero octets within them as pad (:issue:`4323`).
-        __padded_to__: 'int'
+        __padded_to__: int
 
 
 class Protocol(Data):
@@ -94,7 +95,7 @@ class Protocol(Data):
 
     if TYPE_CHECKING:
         #: Packet payload.
-        packet: 'bytes'
+        packet: bytes
 
 
 @info_final
@@ -102,9 +103,9 @@ class Packet(Data):
     """Header and payload data."""
 
     #: packet header
-    header: 'bytes'
+    header: bytes
     #: packet payload
-    payload: 'bytes'
+    payload: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, header: 'bytes', payload: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+        def __init__(self, header: bytes, payload: bytes) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

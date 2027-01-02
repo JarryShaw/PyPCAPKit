@@ -49,6 +49,8 @@ message the one the
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import ipaddress
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Generic, cast, overload
@@ -113,11 +115,11 @@ __all__ = ['BGP', 'BGPContext']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 #: Each member's own version and the member, resolved on first use rather than imported,
 #: so its first import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_MEMBERS: 'tuple[tuple[int, ModuleDescriptor[BGP]], ...]' = (
+_MEMBERS: tuple[tuple[int, ModuleDescriptor[BGP]], ...] = (
     (1, ModuleDescriptor('pcapkit.protocols.application.bgpv1.protocol', 'BGPv1')),
     (2, ModuleDescriptor('pcapkit.protocols.application.bgpv2.protocol', 'BGPv2')),
     (3, ModuleDescriptor('pcapkit.protocols.application.bgpv3.protocol', 'BGPv3')),
@@ -168,22 +170,22 @@ class BGPContext(ProtocolContext):
     ##########################################################################
 
     @property
-    def version(self) -> 'Optional[int]':
+    def version(self) -> Optional[int]:
         """Version of the messages other than an OPEN; :obj:`None` if not known."""
         return self.__version__
 
     @property
-    def four_octet_as(self) -> 'Optional[bool]':
+    def four_octet_as(self) -> Optional[bool]:
         """Whether AS numbers are of four octets; :obj:`None` if not known."""
         return self.__four_octet_as__
 
     @property
-    def extended_message(self) -> 'Optional[bool]':
+    def extended_message(self) -> Optional[bool]:
         """Whether the BGP Extended Message capability is in effect; :obj:`None` if not known."""
         return self.__extended_message__
 
     @property
-    def add_path(self) -> 'frozenset[tuple[int, int]]':
+    def add_path(self) -> frozenset[tuple[int, int]]:
         """The ``(AFI, SAFI)`` pairs whose prefixes carry a Path Identifier."""
         return self.__add_path__
 
@@ -192,7 +194,7 @@ class BGPContext(ProtocolContext):
     ##########################################################################
 
     @classmethod
-    def protocol(cls) -> 'tuple[Literal["BGP"], Literal["BGP-3"], Literal["BGP-4"]]':
+    def protocol(cls) -> tuple[Literal["BGP"], Literal["BGP-3"], Literal["BGP-4"]]:
         """Index ID of the protocol this context applies to."""
         return ('BGP', 'BGP-3', 'BGP-4')
 
@@ -200,8 +202,8 @@ class BGPContext(ProtocolContext):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *, version: 'Optional[int]' = None, four_octet_as: 'Optional[bool]' = None,
-                 extended_message: 'Optional[bool]' = None, add_path: 'Iterable[tuple[int, int]]' = ()) -> 'None':
+    def __init__(self, *, version: Optional[int] = None, four_octet_as: Optional[bool] = None,
+                 extended_message: Optional[bool] = None, add_path: Iterable[tuple[int, int]] = ()) -> None:
         if version is not None and (isinstance(version, bool) or not isinstance(version, int)
                                     or version not in {number for number, _ in _MEMBERS}):
             raise ProtocolError(f'BGP: invalid version: {version!r}')
@@ -220,7 +222,7 @@ class BGPContext(ProtocolContext):
         self.__extended_message__ = extended_message
         self.__add_path__ = frozenset(families)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, naming its state."""
         return (f'{type(self).__name__}(version={self.__version__!r}, four_octet_as={self.__four_octet_as__!r}, '
                 f'extended_message={self.__extended_message__!r}, add_path={sorted(self.__add_path__)!r})')
@@ -265,14 +267,14 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of current protocol, the first name of its :meth:`id`."""
         return self.id()[0]
 
     #: NOTE: On the base, as MQTT's is, so a consumer finds ``bgp`` whichever
     #: member read the message.
     @property
-    def info_name(self) -> 'Literal["bgp"]':
+    def info_name(self) -> Literal["bgp"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 'bgp'
 
@@ -281,7 +283,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["BGP"], Literal["BGP-3"], Literal["BGP-4"]]':
+    def id(cls) -> tuple[Literal["BGP"], Literal["BGP-3"], Literal["BGP-4"]]:
         """Index ID of the protocol.
 
         Each member's name as its RFC gives it: :rfc:`1105` and :rfc:`1163` name
@@ -296,7 +298,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return ('BGP', 'BGP-3', 'BGP-4')
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -319,24 +321,24 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[1, 2, 3, 4]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[1, 2, 3, 4]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[1, 2, 3, 4]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[1, 2, 3, 4]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[1, 2, 3, 4]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[1, 2, 3, 4]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -373,7 +375,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object, the header's."""
         return BGP_HEADER_LENGTH
 
@@ -382,7 +384,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_BGPv2 | Data_BGPv3 | Data_BGPv4') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_BGPv2 | Data_BGPv3 | Data_BGPv4) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -406,7 +408,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             'payload': cls._make_payload(data),
         }
 
-    def _make_classful_empty(self, data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+    def _make_classful_empty(self, data: Mapping[str, Any]) -> bytes:  # pylint: disable=unused-argument
         """Make a BGP-2 or BGP-3 message of no fields past the header, as a KEEPALIVE is.
 
         Args:
@@ -418,8 +420,8 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         """
         return b''
 
-    def _check_bgp_header(self, schema: 'Schema_BGPv1 | Schema_BGPv2 | Schema_BGPv3 | Schema_BGPv4', length: 'int',
-                          minimum: 'dict[int, int]', *, header: 'int' = BGP_HEADER_LENGTH) -> 'Optional[int]':
+    def _check_bgp_header(self, schema: Schema_BGPv1 | Schema_BGPv2 | Schema_BGPv3 | Schema_BGPv4, length: int,
+                          minimum: dict[int, int], *, header: int = BGP_HEADER_LENGTH) -> Optional[int]:
         """Refuse a message header that lays out no message.
 
         A cut in the header, a segment shorter than it, and a Length below the
@@ -458,7 +460,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: [Type {int(schema.type)}] invalid length: {schema.length}')
         return None if cut is None else cut.count
 
-    def _check_bgp_version(self, type_: 'int', octets: 'bytes', version: 'int') -> 'None':
+    def _check_bgp_version(self, type_: int, octets: bytes, version: int) -> None:
         """Refuse an OPEN of a version other than the member's own.
 
         Args:
@@ -477,7 +479,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: [Type 1] unsupported version: {octets[0]}')
 
     @classmethod
-    def _peek(cls, file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
+    def _peek(cls, file: IO[bytes], length: Optional[int]) -> bytes:
         """Read the octets :meth:`_version_of` reads, leaving ``file`` where it was.
 
         Args:
@@ -493,7 +495,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return super()._peek(file, size if length is None else min(length, size))
 
     @classmethod
-    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':
+    def _version_of(cls, head: bytes, context: Any) -> int:
         """The version of the message ``head`` opens.
 
         Args:
@@ -528,8 +530,8 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             return head[BGP_HEADER_LENGTH]
         return 4 if named is None else named
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further whole message, or the rest undissected.
 
         A TCP segment may carry several messages (:issue:`2536`). So the ``-1``
@@ -563,8 +565,8 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_message(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                             packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_message(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                             packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further message :meth:`_import_next_layer` found.
 
         Arguments:
@@ -584,8 +586,8 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                                       alias=proto, packet=packet, layer=self._exlayer,
                                       protocol=self._exproto, context=self._exctx, chained=True)
 
-    def _check_classful_header(self, schema: 'Schema_BGPv2 | Schema_BGPv3', length: 'int',
-                               minimum: 'dict[int, int]', version: 'int', *, chained: 'bool') -> 'Optional[int]':
+    def _check_classful_header(self, schema: Schema_BGPv2 | Schema_BGPv3, length: int,
+                               minimum: dict[int, int], version: int, *, chained: bool) -> Optional[int]:
         """Refuse a BGP-2 or BGP-3 header that lays out no message, and check its Marker, Type and Length.
 
         Args:
@@ -647,8 +649,8 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                    verdict=engine_verdict(MIMIC_RULES.short))
         return cut
 
-    def _read_classful_message(self, type_: 'Enum_MessageType', data: 'bytes',
-                               errors: 'Type[IntEnum]') -> 'Data_Update | Data_Notification | bytes':
+    def _read_classful_message(self, type_: Enum_MessageType, data: bytes,
+                               errors: Type[IntEnum]) -> Data_Update | Data_Notification | bytes:
         """Read a BGP-2 or BGP-3 message other than an OPEN by its Type.
 
         Args:
@@ -666,8 +668,8 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             return self._read_classful_notification(data, errors)
         return data
 
-    def _make_classful_message(self, type_: 'Enum_MessageType', message: 'Any',
-                               opener: 'Callable[[Any], bytes]') -> 'bytes':
+    def _make_classful_message(self, type_: Enum_MessageType, message: Any,
+                               opener: Callable[[Any], bytes]) -> bytes:
         """Make the message past a BGP-2 or BGP-3 header by its Type.
 
         Args:
@@ -701,7 +703,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             octets = builder(fields)
         return octets
 
-    def _make_classful_length(self, total_length: 'Optional[int]', body: 'bytes') -> 'int':
+    def _make_classful_length(self, total_length: Optional[int], body: bytes) -> int:
         """Make the Length of a BGP-2 or BGP-3 message.
 
         Args:
@@ -722,7 +724,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: length {length} is not the {size} octet(s) of the message')
         return length
 
-    def _check_classful_open(self, code: 'int', data: 'bytes') -> 'None':
+    def _check_classful_open(self, code: int, data: bytes) -> None:
         """Check the authentication of a BGP-2 or BGP-3 OPEN.
 
         Args:
@@ -742,7 +744,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             nonconforming(f'{self.alias}: [Type 1] {len(data)} octet(s) of Authentication Data, with no '
                           'Authentication Code')
 
-    def _read_classful_update(self, data: 'bytes') -> 'Data_Update':
+    def _read_classful_update(self, data: bytes) -> Data_Update:
         """Read a BGP-2 or BGP-3 UPDATE message (:rfc:`1163#section-4.3`).
 
         Args:
@@ -779,7 +781,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             self._check_classful_address(network, '[Type 2] network', network=True)
         return Data_Update(total_path_attribute_length=total, path_attributes=attributes, networks=networks)
 
-    def _make_classful_update(self, data: 'Data_Update | Mapping[str, Any]') -> 'bytes':
+    def _make_classful_update(self, data: Data_Update | Mapping[str, Any]) -> bytes:
         """Make a BGP-2 or BGP-3 UPDATE message.
 
         Args:
@@ -810,7 +812,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                                 for network in self._classful_items(networks, '[Type 2] networks'))
         return total.to_bytes(2, 'big') + attributes + bytes(networks)
 
-    def _read_classful_attributes(self, data: 'bytes') -> 'tuple[Data_PathAttribute, ...]':
+    def _read_classful_attributes(self, data: bytes) -> tuple[Data_PathAttribute, ...]:
         """Read the path attributes of a BGP-2 or BGP-3 UPDATE message.
 
         A value of a code no RFC defines, or of a length its Type Code does not
@@ -872,7 +874,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         self._check_classful_attributes(attributes)
         return tuple(attributes)
 
-    def _make_classful_attributes(self, attributes: 'Iterable[Data_PathAttribute | Mapping[str, Any]]') -> 'bytes':
+    def _make_classful_attributes(self, attributes: Iterable[Data_PathAttribute | Mapping[str, Any]]) -> bytes:
         """Make the path attributes of a BGP-2 or BGP-3 UPDATE message.
 
         Args:
@@ -935,7 +937,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             out += bytes((flags, int(code))) + size.to_bytes(octets, 'big') + body
         return bytes(out)
 
-    def _check_classful_flags(self, name: 'str', code: 'Enum_PathAttribute', flags: 'int', size: 'int') -> 'None':
+    def _check_classful_flags(self, name: str, code: Enum_PathAttribute, flags: int, size: int) -> None:
         """Check the Attribute Flags of a BGP-2 or BGP-3 path attribute (:rfc:`1163#section-4.3`).
 
         Args:
@@ -963,7 +965,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if flags & BGP_FLAG_EXTENDED_LENGTH and size <= 0xFF:
             nonconforming(f'{self.alias}: {name} Extended Length for {size} octet(s)')
 
-    def _read_classful_origin(self, name: 'str', data: 'bytes') -> 'Data_Origin':
+    def _read_classful_origin(self, name: str, data: bytes) -> Data_Origin:
         """Read an ORIGIN attribute.
 
         Args:
@@ -983,7 +985,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             nonconforming(f'{self.alias}: {name} invalid ORIGIN: {data[0]}')
         return Data_Origin(origin=origin)
 
-    def _make_classful_origin(self, data: 'Data_Origin | Mapping[str, Any]') -> 'bytes':
+    def _make_classful_origin(self, data: Data_Origin | Mapping[str, Any]) -> bytes:
         """Make an ORIGIN attribute.
 
         Args:
@@ -999,7 +1001,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return bytes((int(self._make_index(data.get('origin', Enum_Origin.IGP), Enum_Origin, bits=8,
                                            name='[Attribute 1] origin')),))
 
-    def _read_classful_as_path(self, name: 'str', data: 'bytes') -> 'Data_ASPath':
+    def _read_classful_as_path(self, name: str, data: bytes) -> Data_ASPath:
         """Read an AS_PATH attribute, its 2-octet AS numbers (:rfc:`1163#section-5`).
 
         Args:
@@ -1019,7 +1021,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             nonconforming(f'{self.alias}: {name} AS routing loop: {asns}')
         return Data_ASPath(asns=asns)
 
-    def _make_classful_as_path(self, data: 'Data_ASPath | Mapping[str, Any]') -> 'bytes':
+    def _make_classful_as_path(self, data: Data_ASPath | Mapping[str, Any]) -> bytes:
         """Make an AS_PATH attribute.
 
         Args:
@@ -1035,7 +1037,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return b''.join(self._make_uint(asn, bits=16, name='[Attribute 2] AS number').to_bytes(2, 'big')
                         for asn in self._classful_items(data.get('asns', ()), '[Attribute 2] AS numbers'))
 
-    def _read_classful_next_hop(self, name: 'str', data: 'bytes') -> 'Data_Address':
+    def _read_classful_next_hop(self, name: str, data: bytes) -> Data_Address:
         """Read a NEXT_HOP attribute.
 
         Args:
@@ -1055,7 +1057,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         self._check_classful_address(address, f'{name} NEXT_HOP', network=False)
         return Data_Address(address=address)
 
-    def _make_classful_next_hop(self, data: 'Data_Address | Mapping[str, Any]') -> 'bytes':
+    def _make_classful_next_hop(self, data: Data_Address | Mapping[str, Any]) -> bytes:
         """Make a NEXT_HOP attribute.
 
         Args:
@@ -1070,7 +1072,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         """
         return parse_ip_address(data.get('address', 0), f'{self.alias}: [Attribute 3] address', version=4).packed
 
-    def _read_classful_metric(self, name: 'str', data: 'bytes') -> 'Data_Integer':  # pylint: disable=unused-argument
+    def _read_classful_metric(self, name: str, data: bytes) -> Data_Integer:  # pylint: disable=unused-argument
         """Read an INTER-AS METRIC attribute.
 
         Args:
@@ -1083,7 +1085,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         """
         return Data_Integer(value=int.from_bytes(data, 'big'))
 
-    def _make_classful_metric(self, data: 'Data_Integer | Mapping[str, Any]') -> 'bytes':
+    def _make_classful_metric(self, data: Data_Integer | Mapping[str, Any]) -> bytes:
         """Make an INTER-AS METRIC attribute.
 
         Args:
@@ -1098,7 +1100,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         """
         return self._make_uint(data.get('value', 0), bits=16, name='[Attribute 5] value').to_bytes(2, 'big')
 
-    def _check_classful_attributes(self, attributes: 'list[Data_PathAttribute]') -> 'None':
+    def _check_classful_attributes(self, attributes: list[Data_PathAttribute]) -> None:
         """Check the path attributes of a BGP-2 or BGP-3 UPDATE message as a whole.
 
         Args:
@@ -1117,7 +1119,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             if code not in codes:
                 nonconforming(f'{self.alias}: [Type 2] missing well-known attribute {code}')
 
-    def _read_classful_notification(self, data: 'bytes', errors: 'Type[IntEnum]') -> 'Data_Notification':
+    def _read_classful_notification(self, data: bytes, errors: Type[IntEnum]) -> Data_Notification:
         """Read a BGP-2 or BGP-3 NOTIFICATION message (:rfc:`1163#section-4.5`).
 
         Args:
@@ -1152,7 +1154,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             nonconforming(f'{self.alias}: [Type 3] invalid error subcode: {value}')
         return Data_Notification(code=code, subcode=subcode, data=data[2:])
 
-    def _make_classful_notification(self, data: 'Data_Notification | Mapping[str, Any]') -> 'bytes':
+    def _make_classful_notification(self, data: Data_Notification | Mapping[str, Any]) -> bytes:
         """Make a BGP-2 or BGP-3 NOTIFICATION message.
 
         Args:
@@ -1171,8 +1173,8 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         subcode = self._make_uint(data.get('subcode', 0), bits=8, name='[Type 3] error subcode')
         return bytes((int(code), subcode)) + self._make_classful_octets(data.get('data', b''), '[Type 3] data')
 
-    def _check_classful_address(self, address: 'ipaddress.IPv4Address', name: 'str', *, network: 'bool',
-                                site: 'Site | None' = None) -> 'None':
+    def _check_classful_address(self, address: ipaddress.IPv4Address, name: str, *, network: bool,
+                                site: Site | None = None) -> None:
         """Check a network number or a host address by the class of the address.
 
         Either is of class A, B or C (:rfc:`791#section-3.2`), and of a network
@@ -1206,7 +1208,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         report(f'{self.alias}: {name} is no {"network number" if network else "host address"}: {address}',
                verdict=engine_verdict(site))
 
-    def _make_classful_octets(self, value: 'Any', name: 'str') -> 'bytes':
+    def _make_classful_octets(self, value: Any, name: str) -> bytes:
         """Make a BGP-2 or BGP-3 field of undistinguished octets.
 
         Args:
@@ -1224,7 +1226,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             raise ProtocolError(f'{self.alias}: {name} invalid: {value!r}')
         return bytes(value)
 
-    def _classful_items(self, items: 'Any', name: 'str', *, entries: 'bool' = False) -> 'tuple[Any, ...]':
+    def _classful_items(self, items: Any, name: str, *, entries: bool = False) -> tuple[Any, ...]:
         """Check the items of a BGP-2 or BGP-3 field that holds several.
 
         Args:

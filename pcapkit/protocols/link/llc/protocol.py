@@ -30,6 +30,8 @@ control field. The PDU's structure is described as below:
 .. [*] https://en.wikipedia.org/wiki/IEEE_802.2
 
 """
+from __future__ import annotations
+
 import collections
 import types
 from typing import TYPE_CHECKING
@@ -168,19 +170,19 @@ class LLC(Link[Data_LLC, Schema_LLC],
     #: The enum the protocol map is keyed by, and that a bare int is no key,
     #: as :attr:`Link.__proto_key__ <pcapkit.protocols.link.link.Link.__proto_key__>`
     #: describes.
-    __proto_key__: 'ClassVar[tuple[Type[EnumRegistry], bool]]' = (Enum_LSAP, False)
+    __proto_key__: ClassVar[tuple[Type[EnumRegistry], bool]] = (Enum_LSAP, False)
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Logical Link Control"]':
+    def name(self) -> Literal["Logical Link Control"]:
         """Name of current protocol."""
         return 'Logical Link Control'
 
     @property
-    def length(self) -> 'Literal[3, 4]':
+    def length(self) -> Literal[3, 4]:
         """Header length of current protocol, the control field included."""
         return 3 if self._info.control.format == ControlFormat.U else 4
 
@@ -188,7 +190,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_LLC':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_LLC:
         """Read IEEE 802.2 Logical Link Control.
 
         Structure of LLC PDU [IEEE Std 802.2]:
@@ -271,17 +273,17 @@ class LLC(Link[Data_LLC, Schema_LLC],
         return self._decode_next_layer(llc, schema.dsap if user and paired else -1, length - self.length)
 
     def make(self, *,
-             dsap: 'Enum_LSAP | int' = Enum_LSAP.SNAP,
-             ssap: 'Enum_LSAP | int' = Enum_LSAP.SNAP,
-             cr: 'bool' = False,
-             format: 'ControlFormat' = ControlFormat.U,  # pylint: disable=redefined-builtin
-             function: 'Optional[Enum_SupervisoryFunction | Enum_ModifierFunction | int]' = None,
-             send_seq: 'Optional[int]' = None,
-             recv_seq: 'Optional[int]' = None,
-             poll_final: 'bool' = False,
-             reserved: 'Optional[int]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_LLC':
+             dsap: Enum_LSAP | int = Enum_LSAP.SNAP,
+             ssap: Enum_LSAP | int = Enum_LSAP.SNAP,
+             cr: bool = False,
+             format: ControlFormat = ControlFormat.U,  # pylint: disable=redefined-builtin
+             function: Optional[Enum_SupervisoryFunction | Enum_ModifierFunction | int] = None,
+             send_seq: Optional[int] = None,
+             recv_seq: Optional[int] = None,
+             poll_final: bool = False,
+             reserved: Optional[int] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_LLC:
         """Make (construct) packet data.
 
         ``format`` decides which fields of the control field are carried. A
@@ -364,8 +366,8 @@ class LLC(Link[Data_LLC, Schema_LLC],
         )
 
     @classmethod
-    def register(cls, code: 'Enum_LSAP', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,  # type: ignore[override]
-                 paired: 'bool' = False) -> 'None':
+    def register(cls, code: Enum_LSAP, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase], *,  # type: ignore[override]
+                 paired: bool = False) -> None:
         r"""Register a new protocol class for a DSAP.
 
         Notes:
@@ -420,7 +422,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
             cls.__paired__.pop(code, None)
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -449,7 +451,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
         },
     }
 
-    def __length_hint__(self) -> 'Literal[4]':
+    def __length_hint__(self) -> Literal[4]:
         """Return an estimated length for the object.
 
         The longer form -- a two-octet control field, 4 octets -- per the
@@ -462,9 +464,9 @@ class LLC(Link[Data_LLC, Schema_LLC],
     # Utilities.
     ##########################################################################
 
-    def _make_function(self, function: 'Optional[Enum_SupervisoryFunction | Enum_ModifierFunction | int]',
-                       namespace: 'Type[Enum_SupervisoryFunction] | Type[Enum_ModifierFunction]',
-                       mask: 'int') -> 'int':
+    def _make_function(self, function: Optional[Enum_SupervisoryFunction | Enum_ModifierFunction | int],
+                       namespace: Type[Enum_SupervisoryFunction] | Type[Enum_ModifierFunction],
+                       mask: int) -> int:
         """Make the function bits of an S-format or U-format control field.
 
         Args:
@@ -490,8 +492,8 @@ class LLC(Link[Data_LLC, Schema_LLC],
         return value
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:
@@ -510,7 +512,7 @@ class LLC(Link[Data_LLC, Schema_LLC],
 
         """
         if TYPE_CHECKING:
-            protocol: 'Type[ProtocolBase]'
+            protocol: Type[ProtocolBase]
 
         state = {} if self._padded_to is None else {'padded_to': self._padded_to}
         file_ = self._get_payload()

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **DI-Types**,
 which is automatically generating :class:`pcapkit.const.hip.di.DITypes`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

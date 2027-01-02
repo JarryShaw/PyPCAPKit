@@ -12,6 +12,7 @@ The crawler reads :data:`DATA` rather than a URL, for the reason
 its Packet Type, which names what its Packet Body carries.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -50,7 +51,7 @@ class PacketType(Vendor):
     #: :attr:`~pcapkit.vendor.default.Vendor.PROTO_DEST`.
     PROTO_DEST = (ModuleDescriptor('pcapkit.protocols.link.eapol.protocol', 'EAPOL'),)
 
-    def request(self) -> 'dict[int, tuple[str, str]]':  # type: ignore[override] # pylint: disable=arguments-differ
+    def request(self) -> dict[int, tuple[str, str]]:  # type: ignore[override] # pylint: disable=arguments-differ
         """Fetch registry data.
 
         Returns:
@@ -59,7 +60,7 @@ class PacketType(Vendor):
         """
         return DATA
 
-    def count(self, data: 'dict[int, tuple[str, str]]') -> 'Counter[str]':  # type: ignore[override]
+    def count(self, data: dict[int, tuple[str, str]]) -> Counter[str]:  # type: ignore[override]
         """Count field records.
 
         Args:
@@ -71,7 +72,7 @@ class PacketType(Vendor):
         """
         return collections.Counter(self.safe_name(name) for name, _ in data.values())
 
-    def process(self, data: 'dict[int, tuple[str, str]]') -> 'tuple[list[str], list[str]]':  # type: ignore[override]
+    def process(self, data: dict[int, tuple[str, str]]) -> tuple[list[str], list[str]]:  # type: ignore[override]
         """Process registry data.
 
         The standard reserves every type its table does not assign.

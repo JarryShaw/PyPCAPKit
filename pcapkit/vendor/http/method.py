@@ -8,6 +8,8 @@ This module contains the vendor crawler for **HTTP Method**,
 which is automatically generating :class:`pcapkit.const.http.method.Method`.
 
 """
+from __future__ import annotations
+
 import csv
 import re
 from typing import TYPE_CHECKING
@@ -32,6 +34,7 @@ This module contains the constant enumeration for **{name}**,
 which is automatically generated from :class:`{MODL}.{NAME}`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -50,12 +53,12 @@ class {NAME}(EnumRegistry, StrEnum):
 
     if TYPE_CHECKING:
         #: Safe method.
-        safe: 'bool'
+        safe: bool
         #: Idempotent method.
-        idempotent: 'bool'
+        idempotent: bool
 
-    def __new__(cls, value: 'str', safe: 'bool' = False,
-                idempotent: 'bool' = False) -> 'Type[{NAME}]':
+    def __new__(cls, value: str, safe: bool = False,
+                idempotent: bool = False) -> Type[{NAME}]:
         """Create a member from a registry row.
 
         Args:
@@ -72,13 +75,13 @@ class {NAME}(EnumRegistry, StrEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'<{{self.__class__.__name__}}.{{self._value_}}>'
 
     {ENUM}
 
     @classmethod
-    def _unregistered_member(cls, value: 'str', name: 'str') -> '{NAME}':
+    def _unregistered_member(cls, value: str, name: str) -> {NAME}:
         """Build a member absent from this registry's own lookup tables.
 
         Leaves :attr:`safe` and :attr:`idempotent` at the same defaults
@@ -121,7 +124,7 @@ class {NAME}(EnumRegistry, StrEnum):
         return obj
 
     @classmethod
-    def get(cls, key: 'str', default: 'Optional[str]' = None) -> '{NAME}':
+    def get(cls, key: str, default: Optional[str] = None) -> {NAME}:
         """Resolve ``key`` to a member, matching the method token case-sensitively.
 
         Delegates to :meth:`~pcapkit.corekit.enum.EnumLookup.get` for the
@@ -183,7 +186,7 @@ class {NAME}(EnumRegistry, StrEnum):
             return cls._unregistered_member(default if default is not None else key, key.upper())
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, as :meth:`_missing_` does.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -206,7 +209,7 @@ class {NAME}(EnumRegistry, StrEnum):
             raise EnumValueError(f'{{value!r}} is not a valid {{cls.__name__}}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> '{NAME}':
+    def _missing_(cls, value: str) -> {NAME}:
         """Lookup function used when value is not found.
 
         Args:
@@ -240,7 +243,7 @@ class Method(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/http-methods/methods.csv'
 
-    def process(self, data: 'list[str]') -> 'list[str]':  # type: ignore[override]
+    def process(self, data: list[str]) -> list[str]:  # type: ignore[override]
         """Process CSV data.
 
         Args:
@@ -288,7 +291,7 @@ class Method(Vendor):
             enum.append(f'{sufs}\n    {pres}')
         return enum
 
-    def context(self, data: 'list[str]') -> 'str':
+    def context(self, data: list[str]) -> str:
         """Generate constant context.
 
         Args:

@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Radiotap U-SIG Common Known 
 which is automatically generated from :class:`pcapkit.vendor.radiotap.usig_common_known.USIGCommonKnown`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -51,7 +52,7 @@ class USIGCommonKnown(EnumRegistry, IntFlag):
     EHT_USIG_COMMON_VALIDATE_BITS_OK = 1 << 7
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -73,7 +74,7 @@ class USIGCommonKnown(EnumRegistry, IntFlag):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'USIGCommonKnown':
+    def _missing_(cls, value: int) -> USIGCommonKnown:
         """Lookup function used when value is not found.
 
         Args:

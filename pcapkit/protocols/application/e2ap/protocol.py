@@ -24,6 +24,8 @@ dispatches each to it. Its ``E2AP-PDU`` is read through
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.e2ap.procedure_code import ProcedureCode as Enum_ProcedureCode
@@ -61,7 +63,7 @@ class E2AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["E2 Application Protocol"]':
+    def name(self) -> Literal["E2 Application Protocol"]:
         """Name of current protocol."""
         return 'E2 Application Protocol'
 
@@ -70,7 +72,7 @@ class E2AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["E2AP"]]':
+    def id(cls) -> tuple[Literal["E2AP"]]:
         """Index ID of the protocol.
 
         Returns:

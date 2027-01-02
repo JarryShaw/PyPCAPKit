@@ -4,6 +4,8 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 __all__ = [
     'SNMPV3_VERSION', 'SNMPV3_MAX_SIZE_MIN', 'SNMPV3_FLAGS_LENGTH', 'SNMPV3_AUTH_FLAG', 'SNMPV3_PRIV_FLAG',
     'SNMPV3_REPORTABLE_FLAG', 'SNMPV3_RESERVED_SHIFT', 'SNMPV3_RESERVED_MAX', 'SNMPV3_USM',

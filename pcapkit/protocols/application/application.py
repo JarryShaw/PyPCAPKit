@@ -18,6 +18,8 @@ of the application layer protocols.
    :exc:`~pcapkit.utilities.exceptions.UnsupportedCall` (:issue:`719`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, overload
 
 from pcapkit.corekit.protochain import ProtoChain
@@ -62,7 +64,7 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
 
     # protocol layer
     @property
-    def layer(self) -> 'Layer':
+    def layer(self) -> Layer:
         """Protocol layer.
 
         .. versionchanged:: 1.13.0
@@ -78,7 +80,7 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
     ##########################################################################
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
+    def from_data(cls, data: _PT | dict[str, Any], /, **kwargs: Any) -> Self:
         """Create protocol instance from data.
 
         Args:
@@ -94,7 +96,7 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
         return replay_short_read(super().from_data(data, **kwargs), data)
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -108,12 +110,12 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
     ##########################################################################
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, **kwargs: Any) -> None: ...
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None,
-                      length: 'Optional[int]' = None, **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None,
+                      length: Optional[int] = None, **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -145,8 +147,8 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
     # Utilities.
     ##########################################################################
 
-    def _decode_next_layer(self, dict_: '_PT', proto: 'Optional[int]' = None, length: 'Optional[int]' = None, *,
-                           packet: 'Optional[dict[str, Any]]' = None) -> '_PT':
+    def _decode_next_layer(self, dict_: _PT, proto: Optional[int] = None, length: Optional[int] = None, *,
+                           packet: Optional[dict[str, Any]] = None) -> _PT:
         r"""Decode next layer protocol.
 
         Arguments:
@@ -169,8 +171,8 @@ class Application(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable
                                   "only the undissected remainder (-1) is supported")
         return super()._decode_next_layer(dict_, -1, length, packet=packet)
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:

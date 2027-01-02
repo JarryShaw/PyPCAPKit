@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HI Algorithm**,
 which is automatically generating :class:`pcapkit.const.hip.hi_algorithm.HIAlgorithm`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.default import Vendor
 

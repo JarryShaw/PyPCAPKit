@@ -52,6 +52,8 @@ Important:
     :meth:`~object.__repr__` as well.
 
 """
+from __future__ import annotations
+
 import abc
 import collections.abc
 from collections.abc import Mapping
@@ -94,7 +96,7 @@ class ProtocolContext(metaclass=abc.ABCMeta):
 
     @classmethod
     @abc.abstractmethod
-    def protocol(cls) -> 'tuple[str, ...]':
+    def protocol(cls) -> tuple[str, ...]:
         """Index ID of the protocol(s) this context applies to.
 
         The returned names are matched against
@@ -103,7 +105,7 @@ class ProtocolContext(metaclass=abc.ABCMeta):
 
         """
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the context, free of any secrets."""
         return f'<{type(self).__name__} protocol={"|".join(self.protocol())}>'
 
@@ -122,7 +124,7 @@ class ContextRegistry(Mapping[str, 'ProtocolContext']):
     # Methods.
     ##########################################################################
 
-    def register(self, context: 'ProtocolContext', *, name: 'Optional[str]' = None) -> 'None':
+    def register(self, context: ProtocolContext, *, name: Optional[str] = None) -> None:
         """Register ``context`` under one or more protocol index IDs.
 
         Args:
@@ -147,7 +149,7 @@ class ContextRegistry(Mapping[str, 'ProtocolContext']):
             self.__data__[index] = context
 
     @classmethod
-    def make(cls, value: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]') -> 'Self':  # pylint: disable=line-too-long
+    def make(cls, value: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]) -> Self:  # pylint: disable=line-too-long
         """Coerce ``value`` into a :class:`ContextRegistry`.
 
         This is the normalisation used by the public interfaces, so that a
@@ -195,8 +197,8 @@ class ContextRegistry(Mapping[str, 'ProtocolContext']):
 
         raise RegistryError(f'unsupported context: {value!r}')
 
-    def match(self, names: 'Iterable[str]',
-              cls: 'Optional[Type[_CT]]' = None) -> 'Optional[_CT]':
+    def match(self, names: Iterable[str],
+              cls: Optional[Type[_CT]] = None) -> Optional[_CT]:
         """Find the context registered for any of ``names``.
 
         Args:
@@ -221,7 +223,7 @@ class ContextRegistry(Mapping[str, 'ProtocolContext']):
     # Data models.
     ##########################################################################
 
-    def __init__(self, *contexts: 'ProtocolContext', **named: 'ProtocolContext') -> 'None':
+    def __init__(self, *contexts: ProtocolContext, **named: ProtocolContext) -> None:
         self.__data__ = {}  # type: dict[str, ProtocolContext]
 
         for context in contexts:
@@ -229,28 +231,28 @@ class ContextRegistry(Mapping[str, 'ProtocolContext']):
         for name, context in named.items():
             self.register(context, name=name)
 
-    def __getitem__(self, key: 'str') -> 'ProtocolContext':
+    def __getitem__(self, key: str) -> ProtocolContext:
         """Get the context registered for ``key``."""
         return self.__data__[key.upper()]
 
-    def __iter__(self) -> 'Iterator[str]':
+    def __iter__(self) -> Iterator[str]:
         """Iterate over the registered protocol index IDs."""
         return iter(self.__data__)
 
-    def __len__(self) -> 'int':
+    def __len__(self) -> int:
         """Number of registered contexts."""
         return len(self.__data__)
 
-    def __contains__(self, key: 'Any') -> 'bool':
+    def __contains__(self, key: Any) -> bool:
         """Test whether a context is registered for ``key``."""
         if isinstance(key, str):
             return key.upper() in self.__data__
         return False
 
-    def __bool__(self) -> 'bool':
+    def __bool__(self) -> bool:
         """Test whether any context is registered."""
         return bool(self.__data__)
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         """Representation of the registry, free of any secrets."""
         return f'ContextRegistry({", ".join(f"{k}={v!r}" for k, v in self.__data__.items())})'

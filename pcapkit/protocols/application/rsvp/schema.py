@@ -5,6 +5,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -35,7 +36,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         flags: int
 
 
-def rsvp_body_length(pkt: 'dict[str, Any]') -> 'int':
+def rsvp_body_length(pkt: dict[str, Any]) -> int:
     """Length of the :attr:`RSVP.body` field.
 
     Args:
@@ -54,26 +55,26 @@ class RSVP(Schema):
     """Header schema for RSVP messages."""
 
     #: Version and flags.
-    vers_flags: 'VersionFlags' = BitField(length=1, namespace={
+    vers_flags: VersionFlags = BitField(length=1, namespace={
         'version': (0, 4),
         'flags': (4, 4),
     })
     #: Message type.
-    type: 'Enum_MessageType' = EnumField(length=1, namespace=Enum_MessageType)
+    type: Enum_MessageType = EnumField(length=1, namespace=Enum_MessageType)
     #: Checksum.
-    checksum: 'bytes' = BytesField(length=2)
+    checksum: bytes = BytesField(length=2)
     #: Send_TTL.
-    ttl: 'int' = UInt8Field()
+    ttl: int = UInt8Field()
     #: Reserved.
-    reserved: 'int' = UInt8Field()
+    reserved: int = UInt8Field()
     #: RSVP Length, the header included.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Octets of the message past its header, its objects.
-    body: 'bytes' = BytesField(length=rsvp_body_length)
+    body: bytes = BytesField(length=rsvp_body_length)
     #: Octets after the message.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, vers_flags: 'VersionFlags', type: 'Enum_MessageType | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     checksum: 'bytes', ttl: 'int', reserved: 'int', length: 'int', body: 'bytes',
-                     payload: 'bytes | ProtocolBase | Schema' = b'') -> 'None': ...
+        def __init__(self, vers_flags: VersionFlags, type: Enum_MessageType | int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     checksum: bytes, ttl: int, reserved: int, length: int, body: bytes,
+                     payload: bytes | ProtocolBase | Schema = b'') -> None: ...

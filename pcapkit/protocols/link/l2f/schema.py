@@ -5,6 +5,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -45,7 +46,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         version: int
 
 
-def l2f_header_length(pkt: 'dict[str, Any]') -> 'int':
+def l2f_header_length(pkt: dict[str, Any]) -> int:
     """Octets of the L2F header, its fields present included and the offset's not.
 
     Args:
@@ -60,7 +61,7 @@ def l2f_header_length(pkt: 'dict[str, Any]') -> 'int':
     return 9 + flags['seq'] + 2 * flags['offset'] + 4 * flags['key']
 
 
-def l2f_body_length(pkt: 'dict[str, Any]') -> 'int':
+def l2f_body_length(pkt: dict[str, Any]) -> int:
     """Octets of the payload, or the management message of an ``L2F_PROTO`` packet.
 
     Args:
@@ -76,7 +77,7 @@ def l2f_body_length(pkt: 'dict[str, Any]') -> 'int':
     return max(pkt['length'] - l2f_header_length(pkt) - skipped, 0)
 
 
-def l2f_management(pkt: 'dict[str, Any]') -> 'bool':
+def l2f_management(pkt: dict[str, Any]) -> bool:
     """Whether the packet carries a management message.
 
     Args:
@@ -94,7 +95,7 @@ class L2F(Schema):
     """Header schema for L2F packet."""
 
     #: Flags and version.
-    flags: 'FlagsType' = BitField(length=2, namespace={
+    flags: FlagsType = BitField(length=2, namespace={
         'offset': (0, 1),
         'key': (1, 1),
         'prio': (2, 1),
@@ -104,53 +105,53 @@ class L2F(Schema):
         'version': (13, 3),
     })
     #: Protocol.
-    protocol: 'int' = UInt8Field()
+    protocol: int = UInt8Field()
     #: Sequence number, where ``S`` is set.
-    sequence: 'Optional[int]' = ConditionalField(
+    sequence: Optional[int] = ConditionalField(
         UInt8Field(),
         lambda pkt: pkt['flags']['seq'],
     )
     #: Multiplex ID.
-    mid: 'int' = UInt16Field()
+    mid: int = UInt16Field()
     #: Client ID.
-    clid: 'int' = UInt16Field()
+    clid: int = UInt16Field()
     #: Length, of the packet with no checksum.
-    length: 'int' = UInt16Field()
+    length: int = UInt16Field()
     #: Payload offset, where ``F`` is set.
-    offset: 'Optional[int]' = ConditionalField(
+    offset: Optional[int] = ConditionalField(
         UInt16Field(),
         lambda pkt: pkt['flags']['offset'],
     )
     #: Packet key, where ``K`` is set.
-    key: 'Optional[int]' = ConditionalField(
+    key: Optional[int] = ConditionalField(
         UInt32Field(),
         lambda pkt: pkt['flags']['key'],
     )
     #: Octets the payload offset skips, where ``F`` is set.
-    padding: 'Optional[bytes]' = ConditionalField(
+    padding: Optional[bytes] = ConditionalField(
         PaddingField(length=lambda pkt: pkt['offset']),
         lambda pkt: pkt['flags']['offset'],
     )
     #: Management message of an ``L2F_PROTO`` packet.
-    message: 'Optional[bytes]' = ConditionalField(
+    message: Optional[bytes] = ConditionalField(
         BytesField(length=l2f_body_length),
         l2f_management,
     )
     #: Payload, a tunnelled frame; empty for an ``L2F_PROTO`` packet.
-    payload: 'bytes' = PayloadField(length=lambda pkt: 0 if l2f_management(pkt) else l2f_body_length(pkt))
+    payload: bytes = PayloadField(length=lambda pkt: 0 if l2f_management(pkt) else l2f_body_length(pkt))
     #: Checksum, where ``C`` is set, least significant octet first as for the FCS
     #: of :rfc:`1662` Appendix C.2.
-    checksum: 'Optional[int]' = ConditionalField(
+    checksum: Optional[int] = ConditionalField(
         UInt16Field(byteorder='little'),
         lambda pkt: pkt['flags']['checksum'],
     )
     #: Octets captured past the packet and its checksum, see
     #: :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = Extent('length', Covers.PACKET, 9)
+    trailer: bytes = Extent('length', Covers.PACKET, 9)
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'FlagsType', protocol: 'int', sequence: 'Optional[int]', mid: 'int',
-                     clid: 'int', length: 'int', offset: 'Optional[int]', key: 'Optional[int]',
-                     padding: 'Optional[bytes]', message: 'Optional[bytes]',
-                     payload: 'bytes | ProtocolBase | Schema', checksum: 'Optional[int]',
-                     trailer: 'bytes' = b'') -> 'None': ...
+        def __init__(self, flags: FlagsType, protocol: int, sequence: Optional[int], mid: int,
+                     clid: int, length: int, offset: Optional[int], key: Optional[int],
+                     padding: Optional[bytes], message: Optional[bytes],
+                     payload: bytes | ProtocolBase | Schema, checksum: Optional[int],
+                     trailer: bytes = b'') -> None: ...

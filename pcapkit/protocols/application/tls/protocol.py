@@ -114,6 +114,8 @@ A record so decoded is read with no
    holds (:issue:`3679`); they were kept at type and length.
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
@@ -147,10 +149,10 @@ __all__ = ['TLS']
 #: there rather than imported, as ``import pcapkit`` leaves it unloaded
 #: (:issue:`1538`), so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
+_TCP: ModuleDescriptor[AppType_TCP] = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 
-def _opens_whole_record(data: 'bytes') -> 'bool':
+def _opens_whole_record(data: bytes) -> bool:
     """Whether ``data`` opens with a whole TLS record.
 
     Only the record header is read, by :meth:`TLS.record_header`, and its fragment
@@ -204,17 +206,17 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Transport Layer Security", "Secure Sockets Layer version 3"]':
+    def name(self) -> Literal["Transport Layer Security", "Secure Sockets Layer version 3"]:
         """Name of current protocol."""
         return self._name
 
     @property
-    def alias(self) -> 'Literal["TLS", "SSLv3", "TLS 1.0", "TLS 1.1", "TLS 1.2", "TLS 1.3"]':
+    def alias(self) -> Literal["TLS", "SSLv3", "TLS 1.0", "TLS 1.1", "TLS 1.2", "TLS 1.3"]:
         """Acronym of current protocol -- the concrete tier :meth:`read` identified."""
         return self._alias
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol -- the fixed record header,
         :attr:`~pcapkit.protocols.application.tls.data.TLS.length`'s fragment
         excluded; or, once :meth:`unpack` has adopted an SSLv2 record, that
@@ -230,7 +232,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["TLS"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["TLS"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -241,7 +243,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         """
         return ('TLS',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_TLS':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_TLS:
         """Read Transport Layer Security (TLS).
 
         Args:
@@ -262,12 +264,12 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         return self._read_tls_record(length, **kwargs)
 
     def make(self, *,
-             content_type: 'Enum_ContentType | int' = Enum_ContentType.application_data,
-             version: 'int' = 0x0303,
-             content: 'Any' = b'',
-             data: 'Optional[bytes]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_TLS':
+             content_type: Enum_ContentType | int = Enum_ContentType.application_data,
+             version: int = 0x0303,
+             content: Any = b'',
+             data: Optional[bytes] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_TLS:
         """Make (construct) packet data, for every tier: ``version`` is written as is.
 
         Args:
@@ -327,8 +329,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
             payload=payload,
         )
 
-    def unpack(self, length: 'Optional[int]' = None, *, chained: 'bool' = False,  # pylint: disable=arguments-differ
-               **kwargs: 'Any') -> 'Any':
+    def unpack(self, length: Optional[int] = None, *, chained: bool = False,  # pylint: disable=arguments-differ
+               **kwargs: Any) -> Any:
         """Unpack (parse) packet data: TLS, or the SSLv2 record port 443 may carry.
 
         TLS is tried first: the record header and :meth:`read`. Only when
@@ -382,7 +384,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         return parsed
 
     @classmethod
-    def from_data(cls, data: 'Any', /, **kwargs: 'Any') -> 'Any':
+    def from_data(cls, data: Any, /, **kwargs: Any) -> Any:
         """Create protocol instance from data.
 
         An SSLv2 record that :meth:`unpack` adopted from port 443 is rebuilt as
@@ -407,7 +409,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         return super().from_data(data, **kwargs)
 
     @classmethod
-    def record_header(cls, data: 'bytes', /) -> 'Optional[tuple[Enum_ContentType, int, int, int]]':
+    def record_header(cls, data: bytes, /) -> Optional[tuple[Enum_ContentType, int, int, int]]:
         """Read the header of the record ``data`` opens, as a stream delimits it.
 
         A record over TCP is delimited by its header alone
@@ -453,7 +455,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         return (content_type, int.from_bytes(data[1:3], 'big'), _RECORD_HEADER_LENGTH, length)
 
     @classmethod
-    def analyze_record(cls, header: 'tuple[Enum_ContentType, int]', fragment: 'bytes') -> 'ProtocolBase':
+    def analyze_record(cls, header: tuple[Enum_ContentType, int], fragment: bytes) -> ProtocolBase:
         """Analyse a record reassembled from a TCP stream, from its header and fragment.
 
         :func:`~pcapkit.foundation.analysis.tls.tls_record` runs this, and so does
@@ -484,7 +486,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         return cls._analyze_next_layer(cls, record, cls.__index__(), chained=True)
 
     @classmethod
-    def index_member(cls) -> 'AppType_TCP':
+    def index_member(cls) -> AppType_TCP:
         """Registry member of the protocol.
 
         Returns:
@@ -507,7 +509,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[5]':
+    def __length_hint__(self) -> Literal[5]:
         """Return an estimated length for the object."""
         return _RECORD_HEADER_LENGTH  # type: ignore[return-value]
 
@@ -515,7 +517,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
     # Utilities.
     ##########################################################################
 
-    def _read_tls_record(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_TLS':  # pylint: disable=unused-argument
+    def _read_tls_record(self, length: Optional[int] = None, **kwargs: Any) -> Data_TLS:  # pylint: disable=unused-argument
         """Read a TLS/SSLv3+ record, identifying its concrete tier as it goes.
 
         Structure of TLS record layer [:rfc:`9846#section-5.1`]:
@@ -591,7 +593,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         remaining = available - (self.length + schema.length)
         return self._decode_next_layer(tls, -1, remaining)
 
-    def _read_sslv2_fallback(self, length: 'int', **kwargs: 'Any') -> 'Optional[Any]':
+    def _read_sslv2_fallback(self, length: int, **kwargs: Any) -> Optional[Any]:
         """Parse the payload as SSLv2 once TLS has rejected it.
 
         Only a complete CLIENT-HELLO or SERVER-HELLO is accepted: the whole
@@ -623,7 +625,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
             return None
         return self._adopt_dispatched(obj)
 
-    def _adopt_dispatched(self, obj: 'Any') -> 'Any':
+    def _adopt_dispatched(self, obj: Any) -> Any:
         """Adopt the SSLv2 parse, including its 2- or 3-octet header length.
 
         :attr:`length` and :attr:`packet` must describe the header the record
@@ -639,8 +641,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         self._adopted_length = obj.length  # pylint: disable=attribute-defined-outside-init
         return super()._adopt_dispatched(obj)
 
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[override]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor: a further whole record, or the rest undissected.
 
         A TCP segment may carry several records (:issue:`2517`). So the ``-1``
@@ -670,8 +672,8 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
         return super()._import_next_layer(proto, length, packet=packet)
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_record(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                            packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_record(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                            packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import the further record :meth:`_import_next_layer` found.
 
         Arguments:

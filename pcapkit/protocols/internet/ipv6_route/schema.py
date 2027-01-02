@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for IPv6 Routing Header"""
+from __future__ import annotations
 
 import ipaddress
 from typing import TYPE_CHECKING, cast
@@ -72,7 +73,7 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         reserved: int
 
 
-def ipv6_route_data_length(hdr_ext_len: 'int') -> 'int':
+def ipv6_route_data_length(hdr_ext_len: int) -> int:
     """Length, in octets, of the IPv6-Route type-specific data for a given ``Hdr Ext Len``.
 
     Per :rfc:`8200#section-4.4`, ``Hdr Ext Len`` is *"the length of the
@@ -96,7 +97,7 @@ def ipv6_route_data_length(hdr_ext_len: 'int') -> 'int':
     return 4 + hdr_ext_len * 8
 
 
-def ipv6_route_header_length(hdr_ext_len: 'int') -> 'int':
+def ipv6_route_header_length(hdr_ext_len: int) -> int:
     """Total length, in octets, of the on-the-wire IPv6-Route header for a given ``Hdr Ext Len``.
 
     The fixed 4 octets and the type-specific data of :func:`ipv6_route_data_length`
@@ -119,7 +120,7 @@ def ipv6_route_header_length(hdr_ext_len: 'int') -> 'int':
     return ext_len_to_octets(hdr_ext_len)
 
 
-def srh_tlv_length(tlv: 'Schema') -> 'int':
+def srh_tlv_length(tlv: Schema) -> int:
     """Return the octets a Segment Routing Header TLV takes, as its ``Length`` declares them.
 
     Args:
@@ -137,7 +138,7 @@ def srh_tlv_length(tlv: 'Schema') -> 'int':
     return cast('int', tlv['len']) + 2
 
 
-def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
+def ipv6_route_data_selector(pkt: dict[str, Any]) -> Field:
     """Selector function for :attr:`IPv6_Route.data` field.
 
     Args:
@@ -168,23 +169,23 @@ class IPv6_Route(Schema):
     """Header schema for IPv6-Route packet."""
 
     #: Next header.
-    next: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    next: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Header extension length.
-    length: 'int' = UInt8Field()
+    length: int = UInt8Field()
     #: Routing type.
-    type: 'Enum_Routing' = EnumField(length=1, namespace=Enum_Routing)
+    type: Enum_Routing = EnumField(length=1, namespace=Enum_Routing)
     #: Segments left.
-    seg_left: 'int' = UInt8Field()
+    seg_left: int = UInt8Field()
     #: Routing data.
-    data: 'RoutingType' = SwitchField(
+    data: RoutingType = SwitchField(
         selector=ipv6_route_data_selector,
     )
     #: Payload.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, next: 'Enum_TransType', length: 'int', type: 'Enum_Routing',
-                     seg_left: 'int', data: 'bytes | RoutingType', payload: 'ProtocolBase | Schema | bytes') -> 'None': ...
+        def __init__(self, next: Enum_TransType, length: int, type: Enum_Routing,
+                     seg_left: int, data: bytes | RoutingType, payload: ProtocolBase | Schema | bytes) -> None: ...
 
 
 class RoutingType(EnumSchema[Enum_Routing]):
@@ -198,10 +199,10 @@ class UnknownType(RoutingType):
     """Header schema for IPv6-Route unknown type routing data."""
 
     #: Type-specific data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+    data: bytes = BytesField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, data: 'bytes') -> 'None': ...
+        def __init__(self, data: bytes) -> None: ...
 
 
 @schema_final
@@ -216,23 +217,23 @@ class SourceRoute(RoutingType, code=Enum_Routing.Source_Route):
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=4)
+    reserved: bytes = PaddingField(length=4)
     #: Addresses. ``Hdr Ext Len`` is twice their number (:rfc:`2460#section-4.4`,
     #: the only text giving the Type 0 layout: :rfc:`8200` obsoletes it, and
     #: :rfc:`5095` deprecates Type 0), so an odd one leaves eight octets past
     #: them, which are :attr:`padding`.
-    ip: 'list[IPv6Address]' = ListField(
+    ip: list[IPv6Address] = ListField(
         length=lambda pkt: pkt['__length__'] // 16 * 16,
         item_type=IPv6AddressField(),
     )
     #: Octets ``Hdr Ext Len`` declares past the addresses, which
     #: :rfc:`2460#section-4.4` fixes at none: part of one more address, so the
     #: field is an address wide and the header cutting it is its short read.
-    padding: 'bytes' = PayloadField(length=lambda pkt: 16 if pkt['__length__'] % 16 else 0, default=b'')
+    padding: bytes = PayloadField(length=lambda pkt: 16 if pkt['__length__'] % 16 else 0, default=b'')
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', ip: 'list[IPv6Address | str | int | bytes]',
-                     padding: 'bytes' = b'') -> 'None': ...
+        def __init__(self, reserved: bytes, ip: list[IPv6Address | str | int | bytes],
+                     padding: bytes = b'') -> None: ...
 
 
 @schema_final
@@ -246,16 +247,16 @@ class Type2(RoutingType, code=Enum_Routing.Type_2_Routing_Header):
     """
 
     #: Reserved.
-    reserved: 'bytes' = PaddingField(length=4)
+    reserved: bytes = PaddingField(length=4)
     #: Home address.
-    ip: 'IPv6Address' = IPv6AddressField()
+    ip: IPv6Address = IPv6AddressField()
     #: Octets ``Hdr Ext Len`` declares past the home address, which
     #: :rfc:`6275#section-6.4.1` fixes at none.
-    padding: 'bytes' = PayloadField(default=b'')
+    padding: bytes = PayloadField(default=b'')
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'bytes', ip: 'IPv6Address | str | int | bytes',
-                     padding: 'bytes' = b'') -> 'None': ...
+        def __init__(self, reserved: bytes, ip: IPv6Address | str | int | bytes,
+                     padding: bytes = b'') -> None: ...
 
 
 @schema_final
@@ -275,26 +276,26 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
     #: the high and low nibble of one octet. With :attr:`pad` -- ``Pad`` (4 bits)
     #: and ``Reserved`` (20 bits) -- they form the 32-bit word that section
     #: draws; the split falls on the octet boundary between ``CmprE`` and ``Pad``.
-    cmpr: 'CmprInfo' = BitField(length=1, namespace={
+    cmpr: CmprInfo = BitField(length=1, namespace={
         'cmpr_i': (0, 4),
         'cmpr_e': (4, 4),
     })
     #: Padding length and reserved.
-    pad: 'PadInfo' = BitField(length=3, namespace={
+    pad: PadInfo = BitField(length=3, namespace={
         'pad_len': (0, 4),
         'reserved': (4, 20),
     })
     #: Addresses.
-    addresses: 'bytes' = ListField(
+    addresses: bytes = ListField(
         length=lambda pkt: pkt['__length__'] - max(pkt['pad']['pad_len'] - pkt['__rpl_tail__'], 0),
     )
     #: Padding, short of the octets
     #: :func:`~pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail`
     #: leaves the next layer.
-    padding: 'bytes' = PaddingField(length=lambda pkt: max(pkt['pad']['pad_len'] - pkt['__rpl_tail__'], 0))
+    padding: bytes = PaddingField(length=lambda pkt: max(pkt['pad']['pad_len'] - pkt['__rpl_tail__'], 0))
 
     @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+    def pre_unpack(cls, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for unpacking process.
 
         Args:
@@ -313,7 +314,7 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         if '__length__' in packet:
             packet['__rpl_length__'] = packet['__length__'] + packet['__rpl_tail__']
 
-    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+    def pre_pack(self, packet: dict[str, Any]) -> None:
         """Prepare ``packet`` data for packing process.
 
         Args:
@@ -324,7 +325,7 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         # to those its parse read (#3405).
         packet['__rpl_tail__'] = 0
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -408,10 +409,10 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
 
     if TYPE_CHECKING:
         #: Addresses, prefix compression decoded.
-        ip: 'list[IPv6Address | bytes]'
+        ip: list[IPv6Address | bytes]
 
-        def __init__(self, cmpr: 'CmprInfo', pad: 'PadInfo',
-                     addresses: 'list[bytes]', padding: 'bytes') -> 'None': ...
+        def __init__(self, cmpr: CmprInfo, pad: PadInfo,
+                     addresses: list[bytes], padding: bytes) -> None: ...
 
 
 class TLV(EnumSchema[Enum_SRHTLV]):
@@ -424,14 +425,14 @@ class TLV(EnumSchema[Enum_SRHTLV]):
     __default__ = lambda: UnknownTLV
 
     #: Type.
-    type: 'Enum_SRHTLV' = EnumField(length=1, namespace=Enum_SRHTLV)
+    type: Enum_SRHTLV = EnumField(length=1, namespace=Enum_SRHTLV)
     #: Length, which a ``Pad1`` TLV does not have.
-    len: 'int' = ConditionalField(
+    len: int = ConditionalField(
         UInt8Field(default=0),
         lambda pkt: pkt['type'] != Enum_SRHTLV.Pad1_TLV,
     )
 
-    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+    def post_process(self, packet: dict[str, Any]) -> Schema:
         """Revise ``schema`` data after unpacking process.
 
         Args:
@@ -455,10 +456,10 @@ class UnknownTLV(TLV):
     """
 
     #: Variable-length data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['len'])
+    data: bytes = BytesField(length=lambda pkt: pkt['len'])
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_SRHTLV', len: 'int', data: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_SRHTLV, len: int, data: bytes) -> None: ...
 
 
 @schema_final
@@ -473,12 +474,12 @@ class PadTLV(TLV, code=[Enum_SRHTLV.Pad1_TLV, Enum_SRHTLV.PadN_TLV]):
     """
 
     #: Padding.
-    padding: 'bytes' = PaddingField(
+    padding: bytes = PaddingField(
         length=lambda pkt: 0 if pkt['type'] == Enum_SRHTLV.Pad1_TLV else pkt['len'],
     )
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_SRHTLV', len: 'int', padding: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_SRHTLV, len: int, padding: bytes) -> None: ...
 
 
 @schema_final
@@ -490,18 +491,18 @@ class HMACTLV(TLV, code=Enum_SRHTLV.HMAC_TLV):
     """
 
     #: ``D`` flag and ``RESERVED`` bits.
-    flags: 'HMACFlags' = BitField(length=2, namespace={
+    flags: HMACFlags = BitField(length=2, namespace={
         'dst_disabled': (0, 1),
         'reserved': (1, 15),
     })
     #: HMAC Key ID.
-    key_id: 'int' = UInt32Field()
+    key_id: int = UInt32Field()
     #: HMAC, the octets ``Length`` declares past the Key ID.
-    hmac: 'bytes' = BytesField(length=lambda pkt: max(pkt['len'] - 6, 0))
+    hmac: bytes = BytesField(length=lambda pkt: max(pkt['len'] - 6, 0))
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_SRHTLV', len: 'int', flags: 'HMACFlags', key_id: 'int',
-                     hmac: 'bytes') -> 'None': ...
+        def __init__(self, type: Enum_SRHTLV, len: int, flags: HMACFlags, key_id: int,
+                     hmac: bytes) -> None: ...
 
 
 @schema_final
@@ -513,22 +514,22 @@ class SRH(RoutingType, code=Enum_Routing.Segment_Routing_Header):
     """
 
     #: Last Entry, the index of the last element of the Segment List.
-    last_entry: 'int' = UInt8Field()
+    last_entry: int = UInt8Field()
     #: Flags, of which the O-flag (:rfc:`9259#section-2`) alone is assigned.
-    flags: 'SRHFlags' = BitField(length=1, namespace={
+    flags: SRHFlags = BitField(length=1, namespace={
         'reserved1': (0, 2),
         'oam': (2, 1),
         'reserved2': (3, 5),
     })
     #: Tag.
-    tag: 'int' = UInt16Field()
+    tag: int = UInt16Field()
     #: Segment List, ``Last Entry`` plus one addresses.
-    segments: 'list[IPv6Address]' = ListField(
+    segments: list[IPv6Address] = ListField(
         length=lambda pkt: (pkt['last_entry'] + 1) * 16,
         item_type=IPv6AddressField(),
     )
     #: TLVs, the octets ``Hdr Ext Len`` declares past the Segment List.
-    tlvs: 'list[TLV]' = OptionField(
+    tlvs: list[TLV] = OptionField(
         length=lambda pkt: pkt['__length__'],
         base_schema=TLV,
         type_name='type',
@@ -538,9 +539,9 @@ class SRH(RoutingType, code=Enum_Routing.Segment_Routing_Header):
     )
 
     if TYPE_CHECKING:
-        def __init__(self, last_entry: 'int', flags: 'SRHFlags', tag: 'int',
-                     segments: 'list[IPv6Address | str | int | bytes]',
-                     tlvs: 'list[TLV | bytes]') -> 'None': ...
+        def __init__(self, last_entry: int, flags: SRHFlags, tag: int,
+                     segments: list[IPv6Address | str | int | bytes],
+                     tlvs: list[TLV | bytes]) -> None: ...
 
 
 @schema_final
@@ -552,13 +553,13 @@ class CRH16(RoutingType, code=Enum_Routing.CRH_16):
     """
 
     #: Segment Identifiers, 16 bits each.
-    sids: 'list[int]' = ListField(
+    sids: list[int] = ListField(
         length=lambda pkt: pkt['__length__'],
         item_type=UInt16Field(),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, sids: 'list[int]') -> 'None': ...
+        def __init__(self, sids: list[int]) -> None: ...
 
 
 @schema_final
@@ -570,10 +571,10 @@ class CRH32(RoutingType, code=Enum_Routing.CRH_32):
     """
 
     #: Segment Identifiers, 32 bits each.
-    sids: 'list[int]' = ListField(
+    sids: list[int] = ListField(
         length=lambda pkt: pkt['__length__'],
         item_type=UInt32Field(),
     )
 
     if TYPE_CHECKING:
-        def __init__(self, sids: 'list[int]') -> 'None': ...
+        def __init__(self, sids: list[int]) -> None: ...

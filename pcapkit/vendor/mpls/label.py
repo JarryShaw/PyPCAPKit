@@ -10,6 +10,7 @@ which is automatically generating :class:`pcapkit.const.mpls.label.Label`.
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.vendor.default import Vendor

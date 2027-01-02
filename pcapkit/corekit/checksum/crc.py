@@ -26,6 +26,8 @@ the Internet checksum (:issue:`2970`). A mismatch warns with a
    Holds the CRC32c of SCTP, which was ``SCTP.crc32c`` (:issue:`3949`).
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.checksum.internet import ChecksumStatus
@@ -39,7 +41,7 @@ if TYPE_CHECKING:
 __all__ = ['crc16', 'calipso_checksum', 'verify_calipso', 'crc32c', 'sctp_checksum', 'verify_sctp']
 
 
-def _fcs16_table() -> 'tuple[int, ...]':
+def _fcs16_table() -> tuple[int, ...]:
     """The FCS-16 lookup table, as :rfc:`1662` Appendix C.1 generates it.
 
     Returns:
@@ -60,7 +62,7 @@ def _fcs16_table() -> 'tuple[int, ...]':
 _FCS16_TABLE = _fcs16_table()
 
 
-def _crc32c_table() -> 'tuple[int, ...]':
+def _crc32c_table() -> tuple[int, ...]:
     """The CRC32c lookup table, as :rfc:`9260#appendix-A` generates it.
 
     Returns:
@@ -90,7 +92,7 @@ _SCTP_CHECKSUM_OFFSET = 8
 _CALIPSO_CHECKSUM_OFFSET = 8
 
 
-def crc16(data: 'bytes') -> 'int':
+def crc16(data: bytes) -> int:
     """Compute the CRC-16 of ``data``, the 16-bit FCS of :rfc:`1662` Appendix C.
 
     Args:
@@ -107,7 +109,7 @@ def crc16(data: 'bytes') -> 'int':
     return fcs ^ 0xFFFF
 
 
-def calipso_checksum(option: 'bytes') -> 'bytes':
+def calipso_checksum(option: bytes) -> bytes:
     """Compute the Checksum field of a CALIPSO option.
 
     The CRC-16 covers the whole option, its Option Type and Opt Data Len
@@ -128,7 +130,7 @@ def calipso_checksum(option: 'bytes') -> 'bytes':
     return value.to_bytes(2, 'little')
 
 
-def verify_calipso(alias: 'str', option: 'bytes') -> 'ChecksumStatus':
+def verify_calipso(alias: str, option: bytes) -> ChecksumStatus:
     """Verify the Checksum field of a CALIPSO option.
 
     Args:
@@ -161,7 +163,7 @@ def verify_calipso(alias: 'str', option: 'bytes') -> 'ChecksumStatus':
     return ChecksumStatus.INVALID
 
 
-def crc32c(data: 'bytes') -> 'int':
+def crc32c(data: bytes) -> int:
     """Compute the CRC32c of ``data`` (:rfc:`9260#appendix-A`).
 
     Args:
@@ -181,7 +183,7 @@ def crc32c(data: 'bytes') -> 'int':
     return crc ^ 0xFFFFFFFF
 
 
-def sctp_checksum(packet: 'bytes') -> 'bytes':
+def sctp_checksum(packet: bytes) -> bytes:
     """Compute the Checksum field of an SCTP packet.
 
     The CRC32c covers the whole packet with the Checksum zeroed
@@ -202,8 +204,8 @@ def sctp_checksum(packet: 'bytes') -> 'bytes':
     return crc32c(packet[:_SCTP_CHECKSUM_OFFSET] + bytes(4) + packet[end:]).to_bytes(4, 'little')
 
 
-def verify_sctp(alias: 'str', packet: 'bytes', field: 'bytes', *,
-                length: 'Optional[int]' = None) -> 'ChecksumStatus':
+def verify_sctp(alias: str, packet: bytes, field: bytes, *,
+                length: Optional[int] = None) -> ChecksumStatus:
     """Verify the Checksum field of an SCTP packet.
 
     The checksum covers the whole packet, so, as

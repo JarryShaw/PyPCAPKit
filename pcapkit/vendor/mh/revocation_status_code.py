@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Binding Revocation Acknowledgement
 which is automatically generating :class:`pcapkit.const.mh.revocation_status_code.RevocationStatusCode`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class RevocationStatusCode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/binding-revocation-status-codes.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

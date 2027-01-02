@@ -25,6 +25,7 @@ pseudo-header, so the base verifies it for each of them (:issue:`2618`).
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
 
 import abc
 from typing import TYPE_CHECKING, Generic, cast, overload
@@ -66,7 +67,7 @@ _MEMBERS = (
 )  # type: tuple[tuple[int, ModuleDescriptor[IGMP]], ...]
 
 
-def _read_cover(layer: 'IGMP', octets: 'bytes', schema: 'Schema', context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
+def _read_cover(layer: IGMP, octets: bytes, schema: Schema, context: Context) -> Cover | ChecksumStatus:  # pylint: disable=unused-argument
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -140,17 +141,17 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internet Group Management Protocol"]':
+    def name(self) -> Literal["Internet Group Management Protocol"]:
         """Name of corresponding protocol."""
         return 'Internet Group Management Protocol'
 
     @property
     @abc.abstractmethod
-    def version(self) -> 'Literal[1, 2, 3]':
+    def version(self) -> Literal[1, 2, 3]:
         """IGMP version this class reads, ``1``, ``2`` or ``3``."""
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of corresponding protocol, :rfc:`3376`'s ``'IGMP'``; each version class names its own.
 
         .. versionchanged:: 1.12.0
@@ -161,7 +162,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         return 'IGMP'
 
     @property
-    def length(self) -> 'Literal[8]':
+    def length(self) -> Literal[8]:
         """Header length of current protocol."""
         return 8
 
@@ -170,7 +171,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IGMP"], Literal["IGMPv2"], Literal["IGMPv3"]]':
+    def id(cls) -> tuple[Literal["IGMP"], Literal["IGMPv2"], Literal["IGMPv3"]]:
         """Index ID of the protocol.
 
         :rfc:`1112` names the protocol ``IGMP``, without a version, the same
@@ -187,7 +188,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         """
         return ('IGMP', 'IGMPv2', 'IGMPv3')
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> '_PT':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> _PT:
         """Read Internet Group Management Protocol.
 
         Args:
@@ -223,12 +224,12 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         return self._decode_next_layer(igmp, None, length - self.length)
 
     def make(self, *,
-             type: 'Enum_Type | int' = Enum_Type.IGMP_Membership_Query,
-             max_resp_time: 'int' = 0,
-             checksum: 'Optional[bytes]' = None,
-             group: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> '_ST':
+             type: Enum_Type | int = Enum_Type.IGMP_Membership_Query,
+             max_resp_time: int = 0,
+             checksum: Optional[bytes] = None,
+             group: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> _ST:
         """Make (construct) packet data.
 
         The version of a constructed message is decided by its ``type``,
@@ -273,7 +274,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         return schema  # type: ignore[return-value]
 
     @classmethod
-    def index_member(cls) -> 'Enum_TransType':
+    def index_member(cls) -> Enum_TransType:
         """Registry member of the protocol.
 
         Returns:
@@ -291,7 +292,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[8]':
+    def __length_hint__(self) -> Literal[8]:
         """Return an estimated length for the object."""
         return 8
 
@@ -299,24 +300,24 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         # NOTE: For the docs' class signature (#1860): mypy rejects each overload of an abstract
         # class's ``__init__``, so it reads the one below and refuses this base as ``abstract`` (#3081).
         @overload  # pragma: no cover
-        def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                     version: 'Optional[Literal[1, 2, 3]]' = ...,
-                     layer: 'Layer | str | None' = ...,
-                     protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     ) -> 'None': ...
+        def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                     version: Optional[Literal[1, 2, 3]] = ...,
+                     layer: Layer | str | None = ...,
+                     protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     ) -> None: ...
         @overload  # pragma: no cover
-        def __init__(self, *, version: 'Optional[Literal[1, 2, 3]]' = ...,
-                     context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                     **fields: 'Any') -> 'None': ...
+        def __init__(self, *, version: Optional[Literal[1, 2, 3]] = ...,
+                     context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                     **fields: Any) -> None: ...
 
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 version: 'Optional[Literal[1, 2, 3]]' = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 version: Optional[Literal[1, 2, 3]] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -365,7 +366,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IGMP') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IGMP) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -385,8 +386,8 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         return {**super()._make_data(data), 'version': data.get('version')}
 
     @classmethod
-    def _classify(cls, type: 'Enum_Type | int', max_resp_time: 'int',
-                  length: 'int') -> 'Literal[0, 1, 2, 3]':
+    def _classify(cls, type: Enum_Type | int, max_resp_time: int,
+                  length: int) -> Literal[0, 1, 2, 3]:
         """Classify a parsed IGMP header as IGMPv1, IGMPv2 or IGMPv3.
 
         A Membership Query is IGMPv1/v2 only at exactly 8 octets: IGMPv1 if
@@ -422,7 +423,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         return 0
 
     @classmethod
-    def _dispatch(cls, data: 'bytes', length: 'int') -> 'Type[ProtocolBase] | Type[Raw]':
+    def _dispatch(cls, data: bytes, length: int) -> Type[ProtocolBase] | Type[Raw]:
         """Pick the class that parses the IGMP message at the start of ``data``.
 
         The type and max response time are the first two octets, read here
@@ -448,7 +449,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         return cls._member_of_version(version) if version else Raw
 
     @classmethod
-    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[IGMP]':  # pylint: disable=unused-argument
+    def _member_of_octets(cls, head: bytes, context: Any) -> Type[IGMP]:  # pylint: disable=unused-argument
         """The version class :meth:`_dispatch` picks for the message ``head`` holds.
 
         Args:
@@ -470,7 +471,7 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
         return cast('Type[IGMP]', member)
 
     @classmethod
-    def _check_version(cls, version: 'Any') -> 'None':
+    def _check_version(cls, version: Any) -> None:
         """Check that a ``version`` given to a class beneath this one is its :attr:`version`.
 
         Every IGMP class states its :attr:`version`, a subclass outside the version

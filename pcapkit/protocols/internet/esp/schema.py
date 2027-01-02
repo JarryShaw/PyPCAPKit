@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for encapsulating security payload"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -35,12 +36,12 @@ class ESP(Schema):
     """
 
     #: Security parameters index.
-    spi: 'int' = UInt32Field()
+    spi: int = UInt32Field()
     #: Sequence number field.
-    seq: 'int' = UInt32Field()
+    seq: int = UInt32Field()
     #: Payload data, ESP trailer and integrity check value, verbatim.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, spi: 'int', seq: 'int',
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, spi: int, seq: int,
+                     payload: bytes | ProtocolBase | Schema) -> None: ...

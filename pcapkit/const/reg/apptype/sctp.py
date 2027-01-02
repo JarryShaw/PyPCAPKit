@@ -9,6 +9,8 @@ This module contains the constant enumeration for **Application Layer Protocol N
 which is automatically generated from :class:`pcapkit.vendor.reg.apptype.sctp.SCTP`.
 
 """
+from __future__ import annotations
+
 from pcapkit.const.reg.apptype.apptype import AppType, TransportProtocol
 from pcapkit.corekit.multidict import MultiDict
 
@@ -46,12 +48,12 @@ class SCTP(AppType):
     """
 
     #: Transport protocol whose assignments this registry holds.
-    __transport__: 'TransportProtocol' = TransportProtocol.sctp
+    __transport__: TransportProtocol = TransportProtocol.sctp
 
     #: Members of this registry, keyed on port number. Declared per registry
     #: rather than inherited, since one mapping shared by every registry would put
     #: every transport's ports in the same key space.
-    __registry__: 'MultiDict[int, SCTP]' = MultiDict()
+    __registry__: MultiDict[int, SCTP] = MultiDict()
 
     #: The canonical service for each port IANA assigns more than one to, i.e.
     #: what :meth:`AppType.get() <pcapkit.const.reg.apptype.apptype.AppType.get>` answers with.
@@ -60,7 +62,7 @@ class SCTP(AppType):
     #: services it registers on one port, and registry row order does not supply
     #: one either. The rest stay reachable through
     #: :meth:`~pcapkit.const.reg.apptype.apptype.AppType.get_all`.
-    __canonical__: 'dict[int, str]' = {}
+    __canonical__: dict[int, str] = {}
 
     #: - [TCP] Discard
     #: - [UDP] Discard

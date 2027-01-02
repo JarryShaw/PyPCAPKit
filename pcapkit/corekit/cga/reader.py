@@ -12,6 +12,8 @@ them: the Mobility Header's CGA Parameters option, and ICMPv6's CGA option
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.cga.data import ExperimentalExtension as Data_ExperimentalExtension
@@ -38,7 +40,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.cga.schema import UnknownExtension as Schema_UnknownExtension
 
 
-def read_unknown_extension(schema: 'Schema_UnknownExtension') -> 'Data_UnknownExtension':
+def read_unknown_extension(schema: Schema_UnknownExtension) -> Data_UnknownExtension:
     """Read a CGA extension of a type whose Extension Data has no structure here.
 
     Args:
@@ -55,7 +57,7 @@ def read_unknown_extension(schema: 'Schema_UnknownExtension') -> 'Data_UnknownEx
     )
 
 
-def read_multiprefix_extension(schema: 'Schema_MultiPrefixExtension') -> 'Data_MultiPrefixExtension':
+def read_multiprefix_extension(schema: Schema_MultiPrefixExtension) -> Data_MultiPrefixExtension:
     """Read a Multi-Prefix CGA extension [:rfc:`5535#section-5`].
 
     Args:
@@ -75,7 +77,7 @@ def read_multiprefix_extension(schema: 'Schema_MultiPrefixExtension') -> 'Data_M
     )
 
 
-def read_experimental_extension(schema: 'Schema_ExperimentalExtension') -> 'Data_ExperimentalExtension':
+def read_experimental_extension(schema: Schema_ExperimentalExtension) -> Data_ExperimentalExtension:
     """Read an experimental CGA extension, whose Extension Data no RFC structures
     [:rfc:`4581#section-3`].
 
@@ -93,7 +95,7 @@ def read_experimental_extension(schema: 'Schema_ExperimentalExtension') -> 'Data
     )
 
 
-def read_extension(schema: 'Schema_CGAExtension') -> 'Data_CGAExtension':
+def read_extension(schema: Schema_CGAExtension) -> Data_CGAExtension:
     """Read a CGA extension as the class of its schema has it read.
 
     Args:
@@ -112,9 +114,9 @@ def read_extension(schema: 'Schema_CGAExtension') -> 'Data_CGAExtension':
     return read_unknown_extension(cast('Schema_UnknownExtension', schema))
 
 
-def read_extensions(schemas: 'Iterable[Schema_CGAExtension]',
-                    read: 'Optional[Callable[[Schema_CGAExtension, OrderedMultiDict[Enum_CGAExtension, Data_CGAExtension]], Data_CGAExtension]]' = None,  # pylint: disable=line-too-long
-                    ) -> 'OrderedMultiDict[Enum_CGAExtension, Data_CGAExtension]':
+def read_extensions(schemas: Iterable[Schema_CGAExtension],
+                    read: Optional[Callable[[Schema_CGAExtension, OrderedMultiDict[Enum_CGAExtension, Data_CGAExtension]], Data_CGAExtension]] = None,  # pylint: disable=line-too-long
+                    ) -> OrderedMultiDict[Enum_CGAExtension, Data_CGAExtension]:
     """Read CGA extensions.
 
     Args:
@@ -138,7 +140,7 @@ def read_extensions(schemas: 'Iterable[Schema_CGAExtension]',
     return extensions
 
 
-def read_extension_fields(octets: 'bytes', alias: 'str') -> 'OrderedMultiDict[Enum_CGAExtension, Data_CGAExtension]':
+def read_extension_fields(octets: bytes, alias: str) -> OrderedMultiDict[Enum_CGAExtension, Data_CGAExtension]:
     """Read Extension Fields standing alone, as a protocol reading the fields
     before them itself reads them.
 

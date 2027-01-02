@@ -8,6 +8,8 @@ tables for EAP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 import operator
 
 from pcapkit.utilities.config import MimicEngine
@@ -16,7 +18,7 @@ from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 __all__ = ['MIMIC_RULES']
 
 
-def _wireshark_identity(data: 'bytes') -> 'bool':
+def _wireshark_identity(data: bytes) -> bool:
     """Whether Wireshark flags an Identity's Type-Data breaking none of its text rules.
 
     Args:
@@ -41,7 +43,7 @@ def _wireshark_identity(data: 'bytes') -> 'bool':
     return True
 
 
-def _wireshark_typed_bare(typed: 'bool', untyped: 'bool', bare: 'bool') -> 'bool':
+def _wireshark_typed_bare(typed: bool, untyped: bool, bare: bool) -> bool:
     """Whether Wireshark refuses a Length below 4: a Request or a Response whose packet ends there.
 
     Args:
@@ -53,7 +55,7 @@ def _wireshark_typed_bare(typed: 'bool', untyped: 'bool', bare: 'bool') -> 'bool
     return typed and bare
 
 
-def _scapy_bare_typed(typed: 'bool', untyped: 'bool', bare: 'bool') -> 'bool':
+def _scapy_bare_typed(typed: bool, untyped: bool, bare: bool) -> bool:
     """Whether Scapy 2.8.0 refuses a Length below 4: a packet ending there that is not a Success or a Failure.
 
     Args:

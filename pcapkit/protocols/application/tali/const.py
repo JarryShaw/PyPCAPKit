@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 __all__ = ['TALI_SYNC', 'TALI_HEADER_LENGTH', 'TALI_PRIMITIVE_LENGTH', 'TALI_OPERATION_LENGTH',
            'TALI_VERSIONS', 'TALI_OPCODES', 'TALI_PRIMITIVE', 'TALI_OPERATION']

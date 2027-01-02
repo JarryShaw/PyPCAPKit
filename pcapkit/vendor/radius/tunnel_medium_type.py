@@ -9,6 +9,7 @@ Tunnel-Medium-Type**, which is automatically generating
 :class:`pcapkit.const.radius.tunnel_medium_type.TunnelMediumType`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radius.service_type import ServiceType
 

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """data model for HIP protocol"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -74,30 +75,30 @@ class Control(Data):
     """
 
     #: Anonymous flag.
-    anonymous: 'bool'
+    anonymous: bool
     #: Reserved bits -- the 15 high-order bits of ``Controls``, carried
     #: verbatim so that re-serialising reproduces them.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, anonymous: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,multiple-statements
+        def __init__(self, anonymous: bool, reserved: int) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,multiple-statements
 
 
 class Parameter(Data):
     """Data model for HIP parameter data."""
 
     #: Parameter type.
-    type: 'Enum_Parameter'
+    type: Enum_Parameter
     #: Critical flag.
-    critical: 'bool'
+    critical: bool
     #: Parameter length, in octets -- the whole record, including ``Type``,
     #: ``Length`` and ``Padding`` (:rfc:`7401#section-5.2.1`).
-    length: 'int'
+    length: int
 
     if TYPE_CHECKING:
         #: Trailing padding octets, as captured; present only when they are
         #: not all zeros.
-        padding: 'bytes'
+        padding: bytes
 
 
 @info_final
@@ -118,42 +119,42 @@ class HIP(Protocol):
     """
 
     #: Next header.
-    next: 'TransType'
+    next: TransType
     #: Header length.
-    length: 'int'
+    length: int
     #: Packet type.
-    type: 'Packet'
+    type: Packet
     #: Fixed bit -- the leading bit of the ``Packet Type`` octet, sent as ``0``
     #: and ignored on receipt (:rfc:`7401#section-5.1`), carried verbatim so
     #: that re-serialising reproduces it.
-    packet_fixed: 'int'
+    packet_fixed: int
     #: Version.
-    version: 'int'
+    version: int
     #: Reserved bits -- the three bits between ``Version`` and the fixed
     #: low-order bit, carried verbatim so that re-serialising reproduces them.
-    reserved: 'int'
+    reserved: int
     #: Fixed bit -- the low-order bit of the ``Version`` octet, sent as ``1``
     #: and ignored on receipt (:rfc:`7401#section-5.1`), carried verbatim so
     #: that re-serialising reproduces it.
-    version_fixed: 'int'
+    version_fixed: int
     #: Checksum.
-    chksum: 'bytes'
+    chksum: bytes
     #: Control.
-    control: 'Control'
+    control: Control
     #: Sender's host identity tag.
-    shit: 'int'
+    shit: int
     #: Receiver's host identity tag.
-    rhit: 'int'
+    rhit: int
 
     if TYPE_CHECKING:
         #: HIP parameters.
-        parameters: 'OrderedMultiInfo[Enum_Parameter, Parameter]'
+        parameters: OrderedMultiInfo[Enum_Parameter, Parameter]
         #: Outcome of verifying :attr:`chksum`, present only when
         #: the enclosing IP layer verified it
         #: under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, next: 'TransType', length: 'int', type: 'Packet', packet_fixed: 'int', version: 'int', reserved: 'int', version_fixed: 'int', chksum: 'bytes', control: 'Control', shit: 'int', rhit: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, next: TransType, length: int, type: Packet, packet_fixed: int, version: int, reserved: int, version_fixed: int, chksum: bytes, control: Control, shit: int, rhit: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -161,10 +162,10 @@ class UnassignedParameter(Parameter):
     """Data model for unassigned parameter."""
 
     #: Content.
-    contents: 'bytes'
+    contents: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', contents: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, contents: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -178,16 +179,16 @@ class ESPInfoParameter(Parameter):
     """
 
     #: Reserved octets, carried verbatim so that re-serialising reproduces them.
-    reserved: 'int'
+    reserved: int
     #: KEYMAT index.
-    index: 'int'
+    index: int
     #: Old SPI.
-    old_spi: 'int'
+    old_spi: int
     #: New SPI.
-    new_spi: 'int'
+    new_spi: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'int', index: 'int', old_spi: 'int', new_spi: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: int, index: int, old_spi: int, new_spi: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -201,12 +202,12 @@ class R1CounterParameter(Parameter):
     """
 
     #: The four reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: R1 counter.
-    counter: 'int'
+    counter: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', counter: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, counter: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -214,12 +215,12 @@ class LocatorData(Data):
     """Data model for HIP locator data."""
 
     #: SPI.
-    spi: 'int'
+    spi: int
     #: IP address.
-    ip: 'IPv6Address'
+    ip: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, spi: 'int', ip: 'IPv6Address') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,multiple-statements
+        def __init__(self, spi: int, ip: IPv6Address) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,multiple-statements
 
 
 @info_final
@@ -233,23 +234,23 @@ class Locator(Data):
     """
 
     #: Traffic.
-    traffic: 'int'
+    traffic: int
     #: Locator type.
-    type: 'int'
+    type: int
     #: Locator length.
-    length: 'int'
+    length: int
     #: Preferred flag.
-    preferred: 'bool'
+    preferred: bool
     #: Reserved bits -- the 7 high-order bits of the flags octet, carried
     #: verbatim so that re-serialising reproduces them.
-    reserved: 'int'
+    reserved: int
     #: Locator lifetime.
-    lifetime: 'timedelta'
+    lifetime: timedelta
     #: Locator data.
-    locator: 'LocatorData | IPv6Address'
+    locator: LocatorData | IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, traffic: 'int', type: 'int', length: 'int', preferred: 'bool', reserved: 'int', lifetime: 'timedelta', locator: 'LocatorData | IPv6Address') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,multiple-statements,redefined-builtin,line-too-long
+        def __init__(self, traffic: int, type: int, length: int, preferred: bool, reserved: int, lifetime: timedelta, locator: LocatorData | IPv6Address) -> None: ...  # pylint: disable=super-init-not-called,unused-argument,multiple-statements,redefined-builtin,line-too-long
 
 
 @info_final
@@ -257,10 +258,10 @@ class LocatorSetParameter(Parameter):
     """Data model for HIP ``LOCATOR_SET`` parameter."""
 
     #: Locator set.
-    locator_set: 'tuple[Locator, ...]'
+    locator_set: tuple[Locator, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', locator_set: 'tuple[Locator, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, locator_set: tuple[Locator, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -276,31 +277,31 @@ class PuzzleParameter(Parameter):
     """
 
     #: Numeric index.
-    index: 'int'
+    index: int
     #: The ``Lifetime`` octet as it appears on the wire. :rfc:`7401#section-5.2.4`
     #: defines the lifetime as ``2^(value - 32)`` seconds, and this is ``value``.
     #: It is what re-serialising writes back, since most of the 256 octets have
     #: no exact :class:`~datetime.timedelta`.
-    lifetime_exponent: 'int'
+    lifetime_exponent: int
     #: Lifetime, derived from :attr:`lifetime_exponent` to
     #: :class:`~datetime.timedelta`'s microsecond resolution, so octets below
     #: ``12`` read as ``timedelta(0)``. :obj:`None` for octets of ``79`` and above,
     #: whose duration exceeds :attr:`datetime.timedelta.max`.
-    lifetime: 'Optional[timedelta]'
+    lifetime: Optional[timedelta]
     #: Puzzle data.
-    opaque: 'bytes'
+    opaque: bytes
     #: Random number.
-    random: 'int'
+    random: int
     #: On-wire width of :attr:`random`, in bits -- ``RHASH_len`` in
     #: :rfc:`7401#section-2.3` terms, which :rfc:`7401#section-5.2.4` makes the
     #: exact width of ``Random #I``. Declared rather than recomputed from
     #: :meth:`int.bit_length`, which cannot see a leading zero octet: without it
     #: a parameter read with ``Length = 12`` re-serialised as ``Length = 5``.
     #: See :issue:`653`.
-    rhash_len: 'int'
+    rhash_len: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', index: 'int', lifetime_exponent: 'int', lifetime: 'Optional[timedelta]', opaque: 'bytes', random: 'int', rhash_len: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, index: int, lifetime_exponent: int, lifetime: Optional[timedelta], opaque: bytes, random: int, rhash_len: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -319,20 +320,20 @@ class SolutionParameter(Parameter):
     """
 
     #: Numeric index.
-    index: 'int'
+    index: int
     #: Reserved octet -- "zero when sent, ignored when received"
     #: (:rfc:`7401#section-5.2.5`, and :rfc:`5201#section-5.2.5` identically).
     #: Carried verbatim rather than interpreted, so that re-serialising a parsed
     #: parameter reproduces the octet it arrived with. It is not a ``Lifetime``:
     #: only ``PUZZLE`` has one (:rfc:`7401#section-5.2.4`), and reading it as one
     #: would leave the conformant ``0x00`` impossible to re-serialise. See :issue:`654`.
-    reserved: 'int'
+    reserved: int
     #: Solution data.
-    opaque: 'bytes'
+    opaque: bytes
     #: Random number.
-    random: 'int'
+    random: int
     #: Puzzle solution.
-    solution: 'int'
+    solution: int
     #: On-wire width of :attr:`random` and of :attr:`solution` -- which are equal
     #: and each ``RHASH_len / 8`` octets -- in bits. ``RHASH_len`` in
     #: :rfc:`7401#section-2.3` terms; :rfc:`7401#section-5.2.5` makes it the exact
@@ -340,10 +341,10 @@ class SolutionParameter(Parameter):
     #: :meth:`int.bit_length`, which cannot see a leading zero octet: without it a
     #: parameter read with ``Length = 20`` re-serialised as ``Length = 6``.
     #: See :issue:`653`.
-    rhash_len: 'int'
+    rhash_len: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', index: 'int', reserved: 'int', opaque: 'bytes', random: 'int', solution: 'int', rhash_len: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, index: int, reserved: int, opaque: bytes, random: int, solution: int, rhash_len: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -351,10 +352,10 @@ class SEQParameter(Parameter):
     """Data model for HIP ``SEQ`` parameter."""
 
     #: Update ID.
-    id: 'int'
+    id: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', id: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, id: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -362,10 +363,10 @@ class ACKParameter(Parameter):
     """Data model for HIP ``ACK`` parameter."""
 
     #: Peer update IDs.
-    update_id: 'tuple[int, ...]'
+    update_id: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', update_id: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, update_id: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -373,10 +374,10 @@ class DHGroupListParameter(Parameter):
     """Data model for HIP ``DH_GROUP_LIST`` parameter."""
 
     #: DH group list.
-    group_id: 'tuple[Group, ...]'
+    group_id: tuple[Group, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', group_id: 'tuple[Group, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, group_id: tuple[Group, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -384,14 +385,14 @@ class DiffieHellmanParameter(Parameter):
     """Data model for HIP ``DIFFIE_HELLMAN`` parameter."""
 
     #: Group ID.
-    group_id: 'Group'
+    group_id: Group
     #: Public value length.
-    pub_len: 'int'
+    pub_len: int
     #: Public value.
-    pub_val: 'int'
+    pub_val: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', group_id: 'Group', pub_len: 'int', pub_val: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, group_id: Group, pub_len: int, pub_val: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -406,14 +407,14 @@ class HIPTransformParameter(Parameter):
 
     #: Suite IDs, the first six a recipient accepts (:rfc:`5201#section-5.2.7`),
     #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
-    suite_id: 'tuple[Suite, ...]'
+    suite_id: tuple[Suite, ...]
 
     if TYPE_CHECKING:
         #: Octets of the Suite IDs past the sixth, which a recipient drops,
         #: present only when there are any.
-        excess: 'bytes'
+        excess: bytes
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', suite_id: 'tuple[Suite, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, suite_id: tuple[Suite, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -428,14 +429,14 @@ class HIPCipherParameter(Parameter):
 
     #: Cipher IDs, the first six a recipient accepts (:rfc:`7401#section-5.2.8`),
     #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
-    cipher_id: 'tuple[Cipher, ...]'
+    cipher_id: tuple[Cipher, ...]
 
     if TYPE_CHECKING:
         #: Octets of the Cipher IDs past the sixth, which a recipient drops,
         #: present only when there are any.
-        excess: 'bytes'
+        excess: bytes
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', cipher_id: 'tuple[Cipher, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, cipher_id: tuple[Cipher, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -453,17 +454,17 @@ class NATTraversalModeParameter(Parameter):
     """
 
     #: The two reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Mode IDs, the first six a recipient accepts (:rfc:`5770#section-5.4`),
     #: or every one under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``.
-    mode_id: 'tuple[NATTraversal, ...]'
+    mode_id: tuple[NATTraversal, ...]
 
     if TYPE_CHECKING:
         #: Octets of the Mode IDs past the sixth, which a recipient drops,
         #: present only when there are any.
-        excess: 'bytes'
+        excess: bytes
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', mode_id: 'tuple[NATTraversal, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, mode_id: tuple[NATTraversal, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -471,10 +472,10 @@ class TransactionPacingParameter(Parameter):
     """Data model for HIP ``TRANSACTION_PACING`` parameter."""
 
     #: Min TA.
-    min_ta: 'int'
+    min_ta: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', min_ta: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, min_ta: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -488,17 +489,17 @@ class EncryptedParameter(Parameter):
     """
 
     #: The four reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Cipher ID.
-    cipher: 'Cipher'
+    cipher: Cipher
     #: Initialization vector.
-    iv: 'Optional[bytes]'
+    iv: Optional[bytes]
     #: Encrypted data.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes',
-                     cipher: 'Cipher', iv: 'Optional[bytes]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes,
+                     cipher: Cipher, iv: Optional[bytes], data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -506,13 +507,13 @@ class HostIdentity(Data):
     """Data model for host identity."""
 
     #: Curve type.
-    curve: 'ECDSACurve | ECDSALowCurve | EdDSACurve'
+    curve: ECDSACurve | ECDSALowCurve | EdDSACurve
     #: Public key.
-    pubkey: 'bytes'
+    pubkey: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, curve: 'ECDSACurve | ECDSALowCurve | EdDSACurve',
-                     pubkey: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, curve: ECDSACurve | ECDSALowCurve | EdDSACurve,
+                     pubkey: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -520,20 +521,20 @@ class HostIDParameter(Parameter):
     """Data model for HIP ``HOST_ID`` parameter."""
 
     #: Host identity length.
-    hi_len: 'int'
+    hi_len: int
     #: Domain identifier type.
-    di_type: 'DITypes'
+    di_type: DITypes
     #: Domain identifier length.
-    di_len: 'int'
+    di_len: int
     #: Algorithm type.
-    algorithm: 'HIAlgorithm'
+    algorithm: HIAlgorithm
     #: Host identity.
-    hi: 'HostIdentity | bytes'
+    hi: HostIdentity | bytes
     #: Domain identifier.
-    di: 'bytes'
+    di: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', hi_len: 'int', di_type: 'DITypes', di_len: 'int', algorithm: 'HIAlgorithm', hi: 'HostIdentity | bytes', di: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, hi_len: int, di_type: DITypes, di_len: int, algorithm: HIAlgorithm, hi: HostIdentity | bytes, di: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -541,10 +542,10 @@ class HITSuiteListParameter(Parameter):
     """Data model for HIP ``HIT_SUITE_LIST`` parameter."""
 
     #: Suite IDs.
-    suite_id: 'tuple[HITSuite, ...]'
+    suite_id: tuple[HITSuite, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', suite_id: 'tuple[HITSuite, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, suite_id: tuple[HITSuite, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -562,18 +563,18 @@ class CertParameter(Parameter):
     #: multiple related CERT parameters". An arbitrary number, since that
     #: section leaves the CERT group namespace to each sending host, so no
     #: registry stands behind it.
-    cert_group: 'int'
+    cert_group: int
     #: Certificate count.
-    cert_count: 'int'
+    cert_count: int
     #: Certificate ID.
-    cert_id: 'int'
+    cert_id: int
     #: Certificate type.
-    cert_type: 'Certificate'
+    cert_type: Certificate
     #: Certificate.
-    cert: 'bytes'
+    cert: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', cert_group: 'int', cert_count: 'int', cert_id: 'int', cert_type: 'Certificate', cert: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, cert_group: int, cert_count: int, cert_id: int, cert_type: Certificate, cert: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -587,14 +588,14 @@ class NotificationParameter(Parameter):
     """
 
     #: The two reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Notify message type.
-    msg_type: 'NotifyMessage'
+    msg_type: NotifyMessage
     #: Notification data.
-    msg: 'bytes'
+    msg: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', msg_type: 'NotifyMessage', msg: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, msg_type: NotifyMessage, msg: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -602,10 +603,10 @@ class EchoRequestSignedParameter(Parameter):
     """Data model for HIP ``ECHO_REQUEST_SIGNED`` parameter."""
 
     #: Opaque data.
-    opaque: 'bytes'
+    opaque: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', opaque: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, opaque: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -624,18 +625,18 @@ class Lifetime(Data):
     #: The ``Min Lifetime`` octet as it appears on the wire. It is what
     #: re-serialising writes back, since most of the 256 octets have no exact
     #: :class:`~datetime.timedelta`.
-    min_exponent: 'int'
+    min_exponent: int
     #: The ``Max Lifetime`` octet as it appears on the wire.
-    max_exponent: 'int'
+    max_exponent: int
     #: Minimum lifetime, decoded from :attr:`min_exponent` per
     #: :rfc:`8003#section-4.1`.
-    min: 'timedelta'
+    min: timedelta
     #: Maximum lifetime, decoded from :attr:`max_exponent` per
     #: :rfc:`8003#section-4.1`.
-    max: 'timedelta'
+    max: timedelta
 
     if TYPE_CHECKING:
-        def __init__(self, min_exponent: 'int', max_exponent: 'int', min: 'timedelta', max: 'timedelta') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, min_exponent: int, max_exponent: int, min: timedelta, max: timedelta) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -651,12 +652,12 @@ class RegInfoParameter(Parameter):
     """
 
     #: Registration lifetime.
-    lifetime: 'Lifetime'
+    lifetime: Lifetime
     #: Registration type.
-    reg_type: 'tuple[Registration, ...]'
+    reg_type: tuple[Registration, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', lifetime: 'Lifetime', reg_type: 'tuple[Registration, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, lifetime: Lifetime, reg_type: tuple[Registration, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -676,15 +677,15 @@ class RegRequestParameter(Parameter):
     #: seconds, and this is that octet. It is what re-serialising writes back,
     #: since most of the 256 octets have no exact
     #: :class:`~datetime.timedelta`.
-    lifetime_exponent: 'int'
+    lifetime_exponent: int
     #: Registration lifetime, decoded from :attr:`lifetime_exponent` per
     #: :rfc:`8003#section-4.1`.
-    lifetime: 'timedelta'
+    lifetime: timedelta
     #: Registration type.
-    reg_type: 'tuple[Registration, ...]'
+    reg_type: tuple[Registration, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', lifetime_exponent: 'int', lifetime: 'timedelta', reg_type: 'tuple[Registration, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, lifetime_exponent: int, lifetime: timedelta, reg_type: tuple[Registration, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -701,15 +702,15 @@ class RegResponseParameter(Parameter):
 
     #: The ``Lifetime`` octet as it appears on the wire, for the reason
     #: :attr:`RegRequestParameter.lifetime_exponent` gives.
-    lifetime_exponent: 'int'
+    lifetime_exponent: int
     #: Registration lifetime, decoded from :attr:`lifetime_exponent` per
     #: :rfc:`8003#section-4.1`.
-    lifetime: 'timedelta'
+    lifetime: timedelta
     #: Registration type.
-    reg_type: 'tuple[Registration, ...]'
+    reg_type: tuple[Registration, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', lifetime_exponent: 'int', lifetime: 'timedelta', reg_type: 'tuple[Registration, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, lifetime_exponent: int, lifetime: timedelta, reg_type: tuple[Registration, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -727,12 +728,12 @@ class RegFailedParameter(Parameter):
     """
 
     #: Registration failure type.
-    failure_type: 'RegistrationFailure'
+    failure_type: RegistrationFailure
     #: Registration types that failed with :attr:`failure_type`.
-    reg_type: 'tuple[Registration, ...]'
+    reg_type: tuple[Registration, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', failure_type: 'RegistrationFailure', reg_type: 'tuple[Registration, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, failure_type: RegistrationFailure, reg_type: tuple[Registration, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -746,16 +747,16 @@ class RegFromParameter(Parameter):
     """
 
     #: The reserved octet, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Port.
-    port: 'int'
+    port: int
     #: Protocol.
-    protocol: 'TransType'
+    protocol: TransType
     #: Address.
-    address: 'IPv6Address'
+    address: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', port: 'int', protocol: 'TransType', address: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, port: int, protocol: TransType, address: IPv6Address) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -763,10 +764,10 @@ class EchoResponseSignedParameter(Parameter):
     """Data model for HIP ``ECHO_RESPONSE_SIGNED`` parameter."""
 
     #: Opaque data.
-    opaque: 'bytes'
+    opaque: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', opaque: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, opaque: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -774,10 +775,10 @@ class TransportFormatListParameter(Parameter):
     """Data model for HIP ``TRANSPORT_FORMAT_LIST`` parameter."""
 
     #: Transport format list.
-    tf_type: 'tuple[Enum_Parameter, ...]'
+    tf_type: tuple[Enum_Parameter, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', tf_type: 'tuple[Enum_Parameter, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, tf_type: tuple[Enum_Parameter, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -791,13 +792,13 @@ class ESPTransformParameter(Parameter):
     """
 
     #: The two reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Suite IDs, every one, as a recipient handles more than the six a sender
     #: sends (:rfc:`7402#section-5.1.2`).
-    suite_id: 'tuple[ESPTransformSuite, ...]'
+    suite_id: tuple[ESPTransformSuite, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', suite_id: 'tuple[ESPTransformSuite, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, suite_id: tuple[ESPTransformSuite, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -805,10 +806,10 @@ class SeqDataParameter(Parameter):
     """Data model for HIP ``SEQ_DATA`` parameter."""
 
     #: Sequence number.
-    seq: 'int'
+    seq: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', seq: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, seq: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -816,10 +817,10 @@ class AckDataParameter(Parameter):
     """Data model for HIP ``ACK_DATA`` parameter."""
 
     #: Acknowledged sequence number.
-    ack: 'tuple[int, ...]'
+    ack: tuple[int, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', ack: 'tuple[int, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, ack: tuple[int, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -833,16 +834,16 @@ class PayloadMICParameter(Parameter):
     """
 
     #: The three reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Next header.
-    next: 'TransType'
+    next: TransType
     #: Payload data.
-    payload: 'bytes'
+    payload: bytes
     #: MIC value.
-    mic: 'bytes'
+    mic: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', next: 'TransType', payload: 'bytes', mic: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, next: TransType, payload: bytes, mic: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -856,17 +857,17 @@ class TransactionIDParameter(Parameter):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: On-wire width of :attr:`id`, in octets -- the parameter's own ``Length``,
     #: which :rfc:`6078#section-4.4` gives as the "Length of the Identifier, in
     #: octets" for what is otherwise an opaque value. Declared rather than
     #: recomputed from :meth:`int.bit_length`, which cannot see a leading zero
     #: octet: without it a parameter read with ``Length = 4`` re-serialised as
     #: ``Length = 1``. Same class of bug as :issue:`653`; see :issue:`2271`.
-    id_len: 'int'
+    id_len: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', id: 'int', id_len: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, id: int, id_len: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -880,15 +881,15 @@ class OverlayIDParameter(Parameter):
     """
 
     #: Identifier.
-    id: 'int'
+    id: int
     #: On-wire width of :attr:`id`, in octets -- the parameter's own ``Length``,
     #: which :rfc:`6079#section-6.1` gives as the "Length of the Identifier, in
     #: octets" for what is otherwise an opaque value. Declared for the reason
     #: :attr:`TransactionIDParameter.id_len` gives. See :issue:`2271`.
-    id_len: 'int'
+    id_len: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', id: 'int', id_len: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, id: int, id_len: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -902,15 +903,15 @@ class Flags(Data):
     """
 
     #: Symmetric flag.
-    symmetric: 'bool'
+    symmetric: bool
     #: Must follow flag.
-    must_follow: 'bool'
+    must_follow: bool
     #: Reserved bits -- the 14 low-order bits of ``Flags``, carried verbatim
     #: so that re-serialising reproduces them.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, symmetric: 'bool', must_follow: 'bool', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, symmetric: bool, must_follow: bool, reserved: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -924,14 +925,14 @@ class RouteDstParameter(Parameter):
     """
 
     #: The two reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: Destination HITs.
-    hit: 'tuple[IPv6Address, ...]'
+    hit: tuple[IPv6Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', flags: 'Flags', hit: 'tuple[IPv6Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, flags: Flags, hit: tuple[IPv6Address, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -939,12 +940,12 @@ class HIPTransportModeParameter(Parameter):
     """Data model for HIP ``HIP_TRANSPORT_MODE`` parameter."""
 
     #: Port.
-    port: 'int'
+    port: int
     #: Mode IDs.
-    mode_id: 'tuple[Transport, ...]'
+    mode_id: tuple[Transport, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', port: 'int', mode_id: 'tuple[Transport, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, port: int, mode_id: tuple[Transport, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -958,14 +959,14 @@ class HIPMACParameter(Parameter):
     """
 
     #: HMAC value.
-    hmac: 'bytes'
+    hmac: bytes
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`hmac`, present only when a
         #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
-        hmac_status: 'HIPAuthStatus'
+        hmac_status: HIPAuthStatus
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, hmac: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -979,14 +980,14 @@ class HIPMAC2Parameter(Parameter):
     """
 
     #: HMAC value.
-    hmac: 'bytes'
+    hmac: bytes
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`hmac`, present only when a
         #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
-        hmac_status: 'HIPAuthStatus'
+        hmac_status: HIPAuthStatus
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, hmac: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1000,16 +1001,16 @@ class HIPSignature2Parameter(Parameter):
     """
 
     #: Signature algorithm.
-    algorithm: 'HIAlgorithm'
+    algorithm: HIAlgorithm
     #: Signature value.
-    signature: 'bytes'
+    signature: bytes
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`signature`, present only when a
         #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
-        signature_status: 'HIPAuthStatus'
+        signature_status: HIPAuthStatus
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', algorithm: 'HIAlgorithm', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, algorithm: HIAlgorithm, signature: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1023,16 +1024,16 @@ class HIPSignatureParameter(Parameter):
     """
 
     #: Signature algorithm.
-    algorithm: 'HIAlgorithm'
+    algorithm: HIAlgorithm
     #: Signature value.
-    signature: 'bytes'
+    signature: bytes
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`signature`, present only when a
         #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
-        signature_status: 'HIPAuthStatus'
+        signature_status: HIPAuthStatus
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', algorithm: 'HIAlgorithm', signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, algorithm: HIAlgorithm, signature: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1040,10 +1041,10 @@ class EchoRequestUnsignedParameter(Parameter):
     """Data model for HIP ``ECHO_REQUEST_UNSIGNED`` parameter."""
 
     #: Opaque data.
-    opaque: 'bytes'
+    opaque: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', opaque: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, opaque: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1051,10 +1052,10 @@ class EchoResponseUnsignedParameter(Parameter):
     """Data model for HIP ``ECHO_RESPONSE_UNSIGNED`` parameter."""
 
     #: Opaque data.
-    opaque: 'bytes'
+    opaque: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', opaque: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, opaque: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1068,16 +1069,16 @@ class RelayFromParameter(Parameter):
     """
 
     #: The reserved octet, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Port.
-    port: 'int'
+    port: int
     #: Protocol.
-    protocol: 'TransType'
+    protocol: TransType
     #: Address.
-    address: 'IPv6Address'
+    address: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', port: 'int', protocol: 'TransType', address: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, port: int, protocol: TransType, address: IPv6Address) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1091,16 +1092,16 @@ class RelayToParameter(Parameter):
     """
 
     #: The reserved octet, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Port.
-    port: 'int'
+    port: int
     #: Protocol.
-    protocol: 'TransType'
+    protocol: TransType
     #: Address.
-    address: 'IPv6Address'
+    address: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', port: 'int', protocol: 'TransType', address: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, port: int, protocol: TransType, address: IPv6Address) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1115,16 +1116,16 @@ class OverlayTTLParameter(Parameter):
     """
 
     #: The two reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: TTL value -- "the number of overlay hops this packet has left"
     #: (:rfc:`6079#section-6.2`), decremented by one per overlay hop. A count,
     #: not a duration, so it is a plain :obj:`int`: reading it as
     #: ``timedelta(seconds=ttl)`` reported a 5-hop budget as five seconds.
     #: See :issue:`2282`.
-    ttl: 'int'
+    ttl: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', ttl: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, ttl: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1138,14 +1139,14 @@ class RouteViaParameter(Parameter):
     """
 
     #: The two reserved octets, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: Flags.
-    flags: 'Flags'
+    flags: Flags
     #: HIT addresses.
-    hit: 'tuple[IPv6Address, ...]'
+    hit: tuple[IPv6Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', reserved: 'bytes', flags: 'Flags', hit: 'tuple[IPv6Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, reserved: bytes, flags: Flags, hit: tuple[IPv6Address, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1153,10 +1154,10 @@ class FromParameter(Parameter):
     """Data model for HIP ``FROM`` parameter."""
 
     #: Address.
-    address: 'IPv6Address'
+    address: IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', address: 'IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, address: IPv6Address) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1170,14 +1171,14 @@ class RVSHMACParameter(Parameter):
     """
 
     #: HMAC value.
-    hmac: 'bytes'
+    hmac: bytes
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`hmac`, present only when a
         #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
-        hmac_status: 'HIPAuthStatus'
+        hmac_status: HIPAuthStatus
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, hmac: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1185,10 +1186,10 @@ class ViaRVSParameter(Parameter):
     """Data model for HIP ``VIA_RVS`` parameter."""
 
     #: Addresses.
-    address: 'tuple[IPv6Address, ...]'
+    address: tuple[IPv6Address, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', address: 'tuple[IPv6Address, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, address: tuple[IPv6Address, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
 
 
 @info_final
@@ -1202,11 +1203,11 @@ class RelayHMACParameter(Parameter):
     """
 
     #: HMAC value.
-    hmac: 'bytes'
+    hmac: bytes
 
     if TYPE_CHECKING:
         #: Outcome of verifying :attr:`hmac`, present only when a
         #: :class:`~pcapkit.protocols.internet.hip.protocol.HIPContext` was supplied.
-        hmac_status: 'HIPAuthStatus'
+        hmac_status: HIPAuthStatus
 
-        def __init__(self, type: 'Enum_Parameter', critical: 'bool', length: 'int', hmac: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long
+        def __init__(self, type: Enum_Parameter, critical: bool, length: int, hmac: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,redefined-builtin,super-init-not-called,line-too-long

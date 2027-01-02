@@ -16,6 +16,7 @@
    :func:`pcapkit.corekit.schema.ipaddress._reject_bool` (:issue:`2674`).
 
 """
+from __future__ import annotations
 
 import abc
 import ipaddress
@@ -57,7 +58,7 @@ class _IPField(Field[_T], Generic[_T]):
 
     @property
     @abc.abstractmethod
-    def version(self) -> 'int':
+    def version(self) -> int:
         """IP version number."""
 
 
@@ -75,7 +76,7 @@ class _IPAddressField(_IPField[_AT]):
     #: network too, so a rule is refused on one (:issue:`4323`).
     _checks_as = 'int'
 
-    def pre_process(self, value: '_AT | bytes | int | str', packet: 'dict[str, Any]') -> 'bytes':
+    def pre_process(self, value: _AT | bytes | int | str, packet: dict[str, Any]) -> bytes:
         """Process field value before packing.
 
         Args:
@@ -103,7 +104,7 @@ class _IPAddressField(_IPField[_AT]):
             raise FieldValueError(f'IP version mismatch: {ip.version} != {self.version}')
         return ip.packed
 
-    def post_process(self, value: 'bytes', packet: 'dict[str, Any]') -> '_AT':
+    def post_process(self, value: bytes, packet: dict[str, Any]) -> _AT:
         """Process field value after parsing (unpacking).
 
         Args:
@@ -140,12 +141,12 @@ class IPv4AddressField(_IPAddressField[ipaddress.IPv4Address]):
     """
 
     @property
-    def version(self) -> 'Literal[4]':
+    def version(self) -> Literal[4]:
         """IP version number."""
         return 4
 
-    def __init__(self, default: 'IPv4Address | NoValueType' = NO_VALUE,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, default: IPv4Address | NoValueType = NO_VALUE,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(4, default, callback)
 
         self._template = f'4s'
@@ -162,12 +163,12 @@ class IPv6AddressField(_IPAddressField[ipaddress.IPv6Address]):
     """
 
     @property
-    def version(self) -> 'Literal[6]':
+    def version(self) -> Literal[6]:
         """IP version number."""
         return 6
 
-    def __init__(self, default: 'IPv6Address | NoValueType' = NO_VALUE,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, default: IPv6Address | NoValueType = NO_VALUE,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(16, default, callback)
 
         self._template = f'16s'
@@ -222,52 +223,52 @@ class _RawMaskIPv4Interface(ipaddress.IPv4Interface):
 
     """
 
-    def __init__(self, address: 'str') -> 'None':
+    def __init__(self, address: str) -> None:
         addr, _, mask = address.partition('/')
         super().__init__(addr)
         #: Mask octets as given, which need not form a contiguous netmask.
         self.netmask = _parse_literal_mask(mask)
 
     @property
-    def hostmask(self) -> 'IPv4Address':
+    def hostmask(self) -> IPv4Address:
         """Bitwise inverse of :attr:`netmask`."""
         return ipaddress.IPv4Address(int(self.netmask) ^ 0xFFFFFFFF)
 
-    def __str__(self) -> 'str':
+    def __str__(self) -> str:
         if _is_hostmask(self.netmask):
             return f'{self.ip}/0x{int(self.netmask):08x}'
         return f'{self.ip}/{self.netmask}'
 
-    def __eq__(self, other: 'object') -> 'bool':
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, ipaddress.IPv4Interface):
             return NotImplemented
         return self.ip == other.ip and self.netmask == other.netmask
 
-    def __hash__(self) -> 'int':
+    def __hash__(self) -> int:
         return hash((int(self.ip), int(self.netmask)))
 
-    def __lt__(self, other: 'Any') -> 'bool':
+    def __lt__(self, other: Any) -> bool:
         if not isinstance(other, ipaddress.IPv4Interface):
             return ipaddress.IPv4Interface.__lt__(self, other)
         return _interface_order(self) < _interface_order(other)
 
-    def __le__(self, other: 'Any') -> 'bool':
+    def __le__(self, other: Any) -> bool:
         if not isinstance(other, ipaddress.IPv4Interface):
             return ipaddress.IPv4Interface.__le__(self, other)
         return _interface_order(self) <= _interface_order(other)
 
-    def __gt__(self, other: 'Any') -> 'bool':
+    def __gt__(self, other: Any) -> bool:
         if not isinstance(other, ipaddress.IPv4Interface):
             return ipaddress.IPv4Interface.__gt__(self, other)
         return _interface_order(self) > _interface_order(other)
 
-    def __ge__(self, other: 'Any') -> 'bool':
+    def __ge__(self, other: Any) -> bool:
         if not isinstance(other, ipaddress.IPv4Interface):
             return ipaddress.IPv4Interface.__ge__(self, other)
         return _interface_order(self) >= _interface_order(other)
 
 
-def _is_netmask(mask: 'IPv4Address') -> 'bool':
+def _is_netmask(mask: IPv4Address) -> bool:
     """Tell whether ``mask`` is a contiguous netmask (leading ones, then zeros).
 
     Args:
@@ -282,7 +283,7 @@ def _is_netmask(mask: 'IPv4Address') -> 'bool':
     return not inverse & (inverse + 1)
 
 
-def _is_hostmask(mask: 'IPv4Address') -> 'bool':
+def _is_hostmask(mask: IPv4Address) -> bool:
     """Tell whether ``mask`` is hostmask-shaped (leading zeros, then ones).
 
     Args:
@@ -301,7 +302,7 @@ def _is_hostmask(mask: 'IPv4Address') -> 'bool':
 _HEX_MASK = re.compile(r'0[xX][0-9a-fA-F]{8}')
 
 
-def _parse_literal_mask(text: 'str') -> 'IPv4Address':
+def _parse_literal_mask(text: str) -> IPv4Address:
     """Read a mask literally, from eight hex digits or a dotted quad.
 
     Args:
@@ -319,7 +320,7 @@ def _parse_literal_mask(text: 'str') -> 'IPv4Address':
     return ipaddress.IPv4Address(text)
 
 
-def _interface_from_mask(ip: 'IPv4Address', mask: 'IPv4Address') -> 'IPv4Interface':
+def _interface_from_mask(ip: IPv4Address, mask: IPv4Address) -> IPv4Interface:
     """Build the interface for an address and a literal mask.
 
     Args:
@@ -336,7 +337,7 @@ def _interface_from_mask(ip: 'IPv4Address', mask: 'IPv4Address') -> 'IPv4Interfa
     return _RawMaskIPv4Interface(f'{ip}/{mask}')
 
 
-def _literal_interface(value: 'str') -> 'Optional[IPv4Interface]':
+def _literal_interface(value: str) -> Optional[IPv4Interface]:
     """Read an ``address/mask`` string with the mask taken literally.
 
     Args:
@@ -356,7 +357,7 @@ def _literal_interface(value: 'str') -> 'Optional[IPv4Interface]':
         return None
 
 
-def _interface_order(value: 'IPv4Interface') -> 'tuple[int, int, int, int]':
+def _interface_order(value: IPv4Interface) -> tuple[int, int, int, int]:
     """Sort key for an IPv4 interface, consistent with ``==``.
 
     Args:
@@ -393,17 +394,17 @@ class IPv4InterfaceField(_IPInterfaceField[ipaddress.IPv4Interface]):
     """
 
     @property
-    def version(self) -> 'Literal[4]':
+    def version(self) -> Literal[4]:
         """IP version number."""
         return 4
 
-    def __init__(self, default: 'IPv4Interface | NoValueType' = NO_VALUE,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, default: IPv4Interface | NoValueType = NO_VALUE,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(8, default, callback)
 
         self._template = f'8s'
 
-    def pre_process(self, value: 'IPv4Interface | bytes | int | str', packet: 'dict[str, Any]') -> 'bytes':
+    def pre_process(self, value: IPv4Interface | bytes | int | str, packet: dict[str, Any]) -> bytes:
         """Process field value before packing.
 
         Args:
@@ -449,7 +450,7 @@ class IPv4InterfaceField(_IPInterfaceField[ipaddress.IPv4Interface]):
         mask = val.netmask
         return ip.packed + mask.packed
 
-    def post_process(self, value: 'bytes', packet: 'dict[str, Any]') -> 'IPv4Interface':
+    def post_process(self, value: bytes, packet: dict[str, Any]) -> IPv4Interface:
         """Process field value after parsing (unpacking).
 
         Args:
@@ -499,17 +500,17 @@ class IPv6InterfaceField(_IPInterfaceField[ipaddress.IPv6Interface]):
     """
 
     @property
-    def version(self) -> 'Literal[6]':
+    def version(self) -> Literal[6]:
         """IP version number."""
         return 6
 
-    def __init__(self, default: 'IPv6Interface | NoValueType' = NO_VALUE,
-                 callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None) -> 'None':
+    def __init__(self, default: IPv6Interface | NoValueType = NO_VALUE,
+                 callback: Callable[[Self, dict[str, Any]], None] = lambda *_: None) -> None:
         super().__init__(17, default, callback)
 
         self._template = f'17s'
 
-    def pre_process(self, value: 'IPv6Interface | bytes | int | str', packet: 'dict[str, Any]') -> 'bytes':
+    def pre_process(self, value: IPv6Interface | bytes | int | str, packet: dict[str, Any]) -> bytes:
         """Process field value before packing.
 
         Args:
@@ -541,7 +542,7 @@ class IPv6InterfaceField(_IPInterfaceField[ipaddress.IPv6Interface]):
         prefixlen = cast('int', val._prefixlen)  # type: ignore[attr-defined] # pylint: disable=protected-access
         return ip.packed + prefixlen.to_bytes(1, 'big')
 
-    def post_process(self, value: 'bytes', packet: 'dict[str, Any]') -> 'IPv6Interface':
+    def post_process(self, value: bytes, packet: dict[str, Any]) -> IPv6Interface:
         """Process field value after parsing (unpacking).
 
         Args:

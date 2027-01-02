@@ -7,6 +7,7 @@
    (:issue:`2882`).
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar
 
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 
 #: Buffer ID.
-BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
+BufferID: TypeAlias = tuple[_AT, int, _AT, int]
 
 #: Open bound of the :class:`HoleDescriptor` list. A hole whose ``last`` is
 #: this value is still open above, and one whose ``first`` is its negation
@@ -51,40 +52,40 @@ class Packet(Info):
     """Data model for :term:`TCP <reasm.tcp.packet>` packet representation."""
 
     #: Buffer ID.
-    bufid: 'BufferID'
+    bufid: BufferID
     #: Data sequence number.
-    dsn: 'int'
+    dsn: int
     #: Acknowledgment number.
-    ack: 'int'
+    ack: int
     #: Original packet range number.
-    num: 'int'
+    num: int
     #: Synchronise flag.
-    syn: 'bool'
+    syn: bool
     #: Finish flag.
-    fin: 'bool'
+    fin: bool
     #: Reset connection flag.
-    rst: 'bool'
+    rst: bool
     #: Payload length, header excluded.
-    len: 'int'
+    len: int
     #: Sequence number of the first octet of :attr:`payload`, i.e. the segment's
     #: own sequence number. Absolute, not an offset into any payload buffer.
-    first: 'int'
+    first: int
     #: Sequence number of the last octet of :attr:`payload`, i.e. ``first +
     #: len - 1``. **Inclusive**, so a segment carrying no payload at all has
     #: :attr:`last` one below :attr:`first`.
-    last: 'int'
+    last: int
     #: Raw :obj:`bytes` type header.
-    header: 'bytes'
+    header: bytes
     #: Raw :obj:`bytearray` type payload.
-    payload: 'bytearray'
+    payload: bytearray
     #: Capture timestamp of the segment, in seconds since the Unix epoch, i.e.
     #: the *capture's* clock rather than the host's. It drives the reassembly
     #: timeout, which for TCP is off by default -- see
     #: :attr:`TCP.__timeout__ <pcapkit.foundation.reassembly.tcp.reassembly.TCP.__timeout__>`.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, bufid: 'BufferID', dsn: 'int', ack: 'int', num: 'int', syn: 'bool', fin: 'bool', rst: 'bool', len: 'int', first: 'int', last: 'int', header: 'bytes', payload: 'bytearray', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, bufid: BufferID, dsn: int, ack: int, num: int, syn: bool, fin: bool, rst: bool, len: int, first: int, last: int, header: bytes, payload: bytearray, timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -111,14 +112,14 @@ class DatagramID(Info, Generic[_AT]):
     """
 
     #: Source address.
-    src: 'tuple[_AT, int]'
+    src: tuple[_AT, int]
     #: Destination address.
-    dst: 'tuple[_AT, int]'
+    dst: tuple[_AT, int]
     #: Original packet ACK number.
-    ack: 'int'
+    ack: int
 
     if TYPE_CHECKING:
-        def __init__(self, src: 'tuple[_AT, int]', dst: 'tuple[_AT, int]', ack: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, src: tuple[_AT, int], dst: tuple[_AT, int], ack: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -130,7 +131,7 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: :attr:`Completion.COMPLETE
     #: <pcapkit.foundation.reassembly.data.Completion.COMPLETE>` is truthy, so
     #: ``if datagram.completed:`` reads as it would for a :obj:`bool`.
-    completed: 'Completion'
+    completed: Completion
     #: Listing ``packet`` here is what makes it lazy -- see
     #: :class:`~pcapkit.corekit.packet.DeferredPacket`.
     __additional__ = ['packet']
@@ -142,13 +143,13 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     __deferred__ = Deferred
 
     #: Original packet identifier.
-    id: 'DatagramID[_AT]'
+    id: DatagramID[_AT]
     #: Packet numbers.
-    index: 'tuple[int, ...]'
+    index: tuple[int, ...]
     #: Initial TCP header.
-    header: 'bytes'
+    header: bytes
     #: Reassembled payload (application layer data).
-    payload: 'bytes | tuple[bytes, ...]'
+    payload: bytes | tuple[bytes, ...]
     #: Parsed TCP payload, as :func:`~pcapkit.foundation.analysis.tcp.tcp_datagram`
     #: returns it given the extraction's stops and context, unless the
     #: reassembly's ``__protocol_type__`` names another protocol, which then
@@ -156,7 +157,7 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: construction; a :class:`~pcapkit.foundation.reassembly.data.Deferred`
     #: may be passed in its place, and reading this attribute then runs it and
     #: keeps the result.
-    packet: 'Optional[ProtocolBase]'
+    packet: Optional[ProtocolBase]
     #: Sequence ranges on which two segments disagreed, i.e. where an arriving
     #: segment overlapped bytes already buffered but did not repeat them.
     #: Each entry is ``(first, last)``, absolute TCP sequence numbers and both
@@ -170,12 +171,12 @@ class Datagram(DeferredPacket, Info, Generic[_AT]):
     #: the new data"); this field is what lets a caller tell a clean stream
     #: from a contested one, since a contested range does not, on its own, leave a
     #: hole for :attr:`completed` to report.
-    conflict: 'tuple[tuple[int, int], ...]'
+    conflict: tuple[tuple[int, int], ...]
 
     if TYPE_CHECKING:
         # NOTE: one signature, no ``@overload`` pair keyed on ``completed``, as on
         # :class:`~pcapkit.foundation.reassembly.ip.data.Datagram`.
-        def __init__(self, completed: 'Completion', id: 'DatagramID[_AT]', index: 'tuple[int, ...]', header: 'bytes', payload: 'bytes | tuple[bytes, ...]', packet: 'Optional[ProtocolBase | Deferred[tuple[AppType_TCP, AppType_TCP]]]', conflict: 'tuple[tuple[int, int], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, completed: Completion, id: DatagramID[_AT], index: tuple[int, ...], header: bytes, payload: bytes | tuple[bytes, ...], packet: Optional[ProtocolBase | Deferred[tuple[AppType_TCP, AppType_TCP]]], conflict: tuple[tuple[int, int], ...]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -206,12 +207,12 @@ class HoleDescriptor(Info):
     """
 
     #: Sequence number of the first missing octet.
-    first: 'int'
+    first: int
     #: Sequence number of the last missing octet, inclusive.
-    last: 'int'
+    last: int
 
     if TYPE_CHECKING:
-        def __init__(self, first: 'int', last: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, first: int, last: int) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -219,7 +220,7 @@ class Fragment(Info):
     """Data model for :term:`TCP <reasm.tcp.buffer>` ACK list fragment item."""
 
     #: Numbers of the packets merged into this fragment.
-    ind: 'list[int]'
+    ind: list[int]
     #: Sequence number of the octet held in ``raw[0]``, i.e. the origin this
     #: buffer is indexed from: ``raw[n]`` holds the octet whose sequence number
     #: is ``isn + n``. Revised downwards whenever a segment turns up below the
@@ -227,11 +228,11 @@ class Fragment(Info):
     #: initial sequence number. Like every sequence number held in this
     #: fragment -- :attr:`gap` and :attr:`conflict` included -- it is
     #: unwrapped, and so may exceed ``2 ** 32`` on a stream that crossed it.
-    isn: 'int'
+    isn: int
     #: Length of payload buffer.
-    len: 'int'
+    len: int
     #: Reassembled payload, holes set to ``b'\x00'``.
-    raw: 'bytearray'
+    raw: bytearray
     #: Sequence ranges, absolute and inclusive, still zero-fill placeholder in
     #: :attr:`raw` rather than an actually-received byte *of this fragment*.
     #: Only the gap-creating sites in :meth:`TCP.reassembly
@@ -269,17 +270,17 @@ class Fragment(Info):
     #: per-octet marker the length of the whole payload -- the difference
     #: that matters on a clean stream, where the per-octet form pays a
     #: buffer-sized cost to record that nothing is missing at all.
-    gap: 'list[tuple[int, int]]'
+    gap: list[tuple[int, int]]
     #: Sequence ranges, absolute and inclusive, on which an arriving segment
     #: disagreed with bytes already held in :attr:`raw`. Accumulated across
     #: every merge into this fragment, in the order the conflicts were found;
     #: carried onto :attr:`Datagram.conflict
     #: <pcapkit.foundation.reassembly.tcp.data.Datagram.conflict>` verbatim
     #: when the buffer is submitted.
-    conflict: 'list[tuple[int, int]]'
+    conflict: list[tuple[int, int]]
 
     if TYPE_CHECKING:
-        def __init__(self, ind: 'list[int]', isn: 'int', len: 'int', raw: 'bytearray', gap: 'list[tuple[int, int]]', conflict: 'list[tuple[int, int]]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, ind: list[int], isn: int, len: int, raw: bytearray, gap: list[tuple[int, int]], conflict: list[tuple[int, int]]) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 @info_final
@@ -287,15 +288,15 @@ class Buffer(Info):
     """Data model for :term:`TCP <reasm.tcp.buffer>` buffer entry."""
 
     #: Hole descriptor list.
-    hdl: 'list[HoleDescriptor]'
+    hdl: list[HoleDescriptor]
     #: Initial TCP header.
-    hdr: 'bytes'
+    hdr: bytes
     #: ACK list.
-    ack: 'dict[int, Fragment]'
+    ack: dict[int, Fragment]
     #: Capture timestamp of the **first** segment buffered under this buffer ID,
     #: in seconds since the Unix epoch. Origin of the reassembly timer, and never
     #: revised: a later segment does not extend the deadline.
-    timestamp: 'float'
+    timestamp: float
 
     if TYPE_CHECKING:
-        def __init__(self, hdl: 'list[HoleDescriptor]', hdr: 'bytes', ack: 'dict[int, Fragment]', timestamp: 'float') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, hdl: list[HoleDescriptor], hdr: bytes, ack: dict[int, Fragment], timestamp: float) -> None: ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

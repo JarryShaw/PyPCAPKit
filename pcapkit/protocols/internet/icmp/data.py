@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -52,29 +53,29 @@ class Extension(Data):
     """
 
     #: ICMP extension version number, ``2``.
-    version: 'int'
+    version: int
     #: Reserved, the 12 bits after :attr:`version`.
-    reserved: 'int'
+    reserved: int
     #: Checksum over the structure; all zero when none was sent.
-    checksum: 'bytes'
+    checksum: bytes
     #: Extension objects, in the order read.
-    objects: 'tuple[ExtensionObject, ...]'
+    objects: tuple[ExtensionObject, ...]
 
     if TYPE_CHECKING:
         #: One to three octets after :attr:`objects`, too few for an object
         #: header, present only where a :data:`~pcapkit.utilities.config.MIMIC`
         #: of ``wireshark`` reads them.
-        excess: 'bytes'
+        excess: bytes
         #: Octets after the header, not decoded, present only where a
         #: :data:`~pcapkit.utilities.config.MIMIC` of ``wireshark`` reads a
         #: version other than 1 or 2, past which it reads no object.
-        data: 'bytes'
+        data: bytes
         #: Outcome of verifying :attr:`checksum`, present only when
         #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
-        checksum_status: 'ChecksumStatus'
+        checksum_status: ChecksumStatus
 
-        def __init__(self, version: 'int', reserved: 'int', checksum: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     objects: 'tuple[ExtensionObject, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, version: int, reserved: int, checksum: bytes,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     objects: tuple[ExtensionObject, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 class ExtensionObject(Data):
@@ -85,11 +86,11 @@ class ExtensionObject(Data):
     """
 
     #: Length of the object, in octets, object header included.
-    length: 'int'
+    length: int
     #: Object class.
-    class_num: 'Enum_ExtensionClass'
+    class_num: Enum_ExtensionClass
     #: Object sub-type.
-    c_type: 'int'
+    c_type: int
 
 
 @info_final
@@ -101,10 +102,10 @@ class UnknownObject(ExtensionObject):
     """
 
     #: Object payload, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -116,16 +117,16 @@ class LabelStackEntry(Data):
     """
 
     #: Label.
-    label: 'int'
+    label: int
     #: Experimental use.
-    exp: 'int'
+    exp: int
     #: Bottom of stack.
-    s: 'bool'
+    s: bool
     #: Time to live.
-    ttl: 'int'
+    ttl: int
 
     if TYPE_CHECKING:
-        def __init__(self, label: 'int', exp: 'int', s: 'bool', ttl: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, label: int, exp: int, s: bool, ttl: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -137,11 +138,11 @@ class MPLSLabelStackObject(ExtensionObject):
     """
 
     #: Label stack entries, top of the stack first.
-    entries: 'tuple[LabelStackEntry, ...]'
+    entries: tuple[LabelStackEntry, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     entries: 'tuple[LabelStackEntry, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     entries: tuple[LabelStackEntry, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -153,14 +154,14 @@ class AddressSubObject(Data):
     """
 
     #: Address family identifier, ``1`` for IPv4 or ``2`` for IPv6.
-    afi: 'int'
+    afi: int
     #: Reserved, as captured.
-    reserved: 'bytes'
+    reserved: bytes
     #: IP address.
-    address: 'IPv4Address | IPv6Address'
+    address: IPv4Address | IPv6Address
 
     if TYPE_CHECKING:
-        def __init__(self, afi: 'int', reserved: 'bytes', address: 'IPv4Address | IPv6Address') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, afi: int, reserved: bytes, address: IPv4Address | IPv6Address) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -172,12 +173,12 @@ class NameSubObject(Data):
     """
 
     #: Length of the sub-object, in octets, this field included.
-    length: 'int'
+    length: int
     #: Name octets, in UTF-8, with their ASCII NUL padding, as captured.
-    name: 'bytes'
+    name: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: int, name: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -191,26 +192,26 @@ class InterfaceInformationObject(ExtensionObject):
     """
 
     #: Interface role, bits 0 and 1 of :attr:`c_type`.
-    role: 'int'
+    role: int
     #: Reserved 1, bit 2 of :attr:`c_type`.
-    reserved_1: 'int'
+    reserved_1: int
     #: Reserved 2, bit 3 of :attr:`c_type`.
-    reserved_2: 'int'
+    reserved_2: int
     #: ifIndex.
-    if_index: 'Optional[int]'
+    if_index: Optional[int]
     #: IP Address Sub-Object.
-    address: 'Optional[AddressSubObject]'
+    address: Optional[AddressSubObject]
     #: Interface Name Sub-Object.
-    name: 'Optional[NameSubObject]'
+    name: Optional[NameSubObject]
     #: MTU.
-    mtu: 'Optional[int]'
+    mtu: Optional[int]
     #: Octets after the pieces present, which a receiver ignores, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', role: 'int', reserved_1: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     reserved_2: 'int', if_index: 'Optional[int]', address: 'Optional[AddressSubObject]',  # pylint: disable=unused-argument
-                     name: 'Optional[NameSubObject]', mtu: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, role: int, reserved_1: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     reserved_2: int, if_index: Optional[int], address: Optional[AddressSubObject],  # pylint: disable=unused-argument
+                     name: Optional[NameSubObject], mtu: Optional[int], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -224,20 +225,20 @@ class NodeIdentificationObject(ExtensionObject):
     """
 
     #: Reserved, bits 0 to 4 of :attr:`c_type`.
-    reserved: 'int'
+    reserved: int
     #: Rsvd2, bit 7 of :attr:`c_type`.
-    reserved_2: 'int'
+    reserved_2: int
     #: Node IP Address Sub-Object.
-    address: 'Optional[AddressSubObject]'
+    address: Optional[AddressSubObject]
     #: Node Name Sub-Object.
-    name: 'Optional[NameSubObject]'
+    name: Optional[NameSubObject]
     #: Octets after the pieces present, which a receiver ignores, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     reserved_2: 'int', address: 'Optional[AddressSubObject]', name: 'Optional[NameSubObject]',  # pylint: disable=unused-argument
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, reserved: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     reserved_2: int, address: Optional[AddressSubObject], name: Optional[NameSubObject],  # pylint: disable=unused-argument
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -251,22 +252,22 @@ class ExtendedInterfaceInformationObject(ExtensionObject):
     """
 
     #: Extended interface role, bits 0 to 3 of :attr:`c_type`.
-    role: 'int'
+    role: int
     #: ifIndex.
-    if_index: 'Optional[int]'
+    if_index: Optional[int]
     #: IP Address Sub-Object.
-    address: 'Optional[AddressSubObject]'
+    address: Optional[AddressSubObject]
     #: Interface Name Sub-Object.
-    name: 'Optional[NameSubObject]'
+    name: Optional[NameSubObject]
     #: MTU.
-    mtu: 'Optional[int]'
+    mtu: Optional[int]
     #: Octets after the pieces present, which a receiver ignores, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', role: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     if_index: 'Optional[int]', address: 'Optional[AddressSubObject]',  # pylint: disable=unused-argument
-                     name: 'Optional[NameSubObject]', mtu: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, role: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     if_index: Optional[int], address: Optional[AddressSubObject],  # pylint: disable=unused-argument
+                     name: Optional[NameSubObject], mtu: Optional[int], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -278,10 +279,10 @@ class InterfaceIdentificationByName(ExtensionObject):
     """
 
     #: Interface name, with its ASCII NUL padding, as captured.
-    name: 'bytes'
+    name: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', name: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, name: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -293,10 +294,10 @@ class InterfaceIdentificationByIndex(ExtensionObject):
     """
 
     #: if-index.
-    if_index: 'int'
+    if_index: int
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', if_index: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, if_index: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -308,17 +309,17 @@ class InterfaceIdentificationByAddress(ExtensionObject):
     """
 
     #: Address family identifier, from IANA's Address Family Numbers.
-    afi: 'int'
+    afi: int
     #: Number of significant octets of :attr:`address`.
-    address_length: 'int'
+    address_length: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Address, its significant octets and their zero padding, as captured.
-    address: 'bytes'
+    address: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', afi: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     address_length: 'int', reserved: 'int', address: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, afi: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     address_length: int, reserved: int, address: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -331,10 +332,10 @@ class ExtendedInformationObject(ExtensionObject):
 
     #: Octet offset within the invoking packet where a limit was exceeded,
     #: which may point past the octets quoted.
-    pointer: 'int'
+    pointer: int
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', pointer: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, pointer: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -350,10 +351,10 @@ class ReflectAllObject(ExtensionObject):
 
     #: Object payload, as captured. A request's placeholder, or the request a
     #: reply reflects, from its IPv6 header on.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, length: 'int', class_num: 'Enum_ExtensionClass', c_type: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, length: int, class_num: Enum_ExtensionClass, c_type: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 class MobilityMessage(Data):
@@ -374,10 +375,10 @@ class CARDMessage(MobilityMessage):
 
     #: Options, in the order read, with SEND's RSA Signature option of ICMPv6
     #: (:rfc:`4066#section-6.3`) among them as a Neighbor Discovery option.
-    options: 'tuple[CARDOption | Data_NDOption, ...]'
+    options: tuple[CARDOption | Data_NDOption, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, options: 'tuple[CARDOption | Data_NDOption, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, options: tuple[CARDOption | Data_NDOption, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 class CARDOption(Data):
@@ -388,9 +389,9 @@ class CARDOption(Data):
     """
 
     #: Option type.
-    type: 'Enum_CARDOptionType'
+    type: Enum_CARDOptionType
     #: Length of the option, in units of 8 octets, type and length included.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -402,10 +403,10 @@ class UnknownCARDOption(CARDOption):
     """
 
     #: Option data, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_CARDOptionType, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -418,15 +419,15 @@ class CARDSignatureOption(CARDOption):
     """
 
     #: Reserved, which a receiver ignores.
-    reserved: 'int'
+    reserved: int
     #: Key Hash, the leftmost 128 bits of the SHA-1 hash of the signing key.
-    key_hash: 'bytes'
+    key_hash: bytes
     #: Digital Signature, with its padding, as captured.
-    signature: 'bytes'
+    signature: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', reserved: 'int', key_hash: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     signature: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_CARDOptionType, length: int, reserved: int, key_hash: bytes,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     signature: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -438,14 +439,14 @@ class CARDSubOption(Data):
     """
 
     #: Sub-option type.
-    type: 'int'
+    type: int
     #: Length of the sub-option, in units of 8 octets, type and length included.
-    length: 'int'
+    length: int
     #: Sub-option data, with its padding, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: int, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -457,26 +458,26 @@ class CARDRequestOption(CARDOption):
     """
 
     #: Version, ``1``.
-    version: 'int'
+    version: int
     #: P flag, set when the sender can piggyback CARD messages.
-    p: 'bool'
+    p: bool
     #: C flag, set when the sender wants the capabilities of the candidate access routers.
-    c: 'bool'
+    c: bool
     #: A flag, set when the sender wants no reverse address translation.
-    a: 'bool'
+    a: bool
     #: T flag, set when the sender wants all certificates.
-    t: 'bool'
+    t: bool
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Sequence number.
-    sequence: 'int'
+    sequence: int
     #: Sub-options, in the order read.
-    sub_options: 'tuple[CARDSubOption, ...]'
+    sub_options: tuple[CARDSubOption, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', version: 'int', p: 'bool', c: 'bool', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     t: 'bool', reserved: 'int', sequence: 'int',  # pylint: disable=unused-argument
-                     sub_options: 'tuple[CARDSubOption, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_CARDOptionType, length: int, version: int, p: bool, c: bool, a: bool,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     t: bool, reserved: int, sequence: int,  # pylint: disable=unused-argument
+                     sub_options: tuple[CARDSubOption, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -488,23 +489,23 @@ class CARDReplyOption(CARDOption):
     """
 
     #: Version, ``1``.
-    version: 'int'
+    version: int
     #: P flag, set when the sender can piggyback CARD messages.
-    p: 'bool'
+    p: bool
     #: U flag, set on an unsolicited reply.
-    u: 'bool'
+    u: bool
     #: L flag, set on the last message of a reply.
-    l: 'bool'
+    l: bool
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Sequence number.
-    sequence: 'int'
+    sequence: int
     #: Sub-options, in the order read.
-    sub_options: 'tuple[CARDSubOption, ...]'
+    sub_options: tuple[CARDSubOption, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CARDOptionType', length: 'int', version: 'int', p: 'bool', u: 'bool', l: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'int', sequence: 'int', sub_options: 'tuple[CARDSubOption, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_CARDOptionType, length: int, version: int, p: bool, u: bool, l: bool,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: int, sequence: int, sub_options: tuple[CARDSubOption, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 class CXTPMessage(MobilityMessage):
@@ -515,13 +516,13 @@ class CXTPMessage(MobilityMessage):
     """
 
     #: Version, ``1``.
-    version: 'int'
+    version: int
     #: Message type.
-    type: 'Enum_CXTPMessageType'
+    type: Enum_CXTPMessageType
     #: V flag, set when the addresses are IPv4 rather than IPv6.
-    v: 'bool'
+    v: bool
     #: Message length, in octets.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -533,13 +534,13 @@ class UnknownCXTPMessage(CXTPMessage):
     """
 
     #: The 7 bits after :attr:`v`.
-    flags: 'int'
+    flags: int
     #: Message body, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_CXTPMessageType', v: 'bool', length: 'int', flags: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, version: int, type: Enum_CXTPMessageType, v: bool, length: int, flags: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -551,21 +552,21 @@ class ContextDataBlock(Data):
     """
 
     #: Feature profile type.
-    fpt: 'int'
+    fpt: int
     #: Length of the block, in units of 8 octets, its first four octets included.
-    length: 'int'
+    length: int
     #: P flag, set when the presence vector is present.
-    p: 'bool'
+    p: bool
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Presence vector.
-    presence_vector: 'Optional[int]'
+    presence_vector: Optional[int]
     #: Context data, with its padding, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, fpt: 'int', length: 'int', p: 'bool', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     presence_vector: 'Optional[int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, fpt: int, length: int, p: bool, reserved: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     presence_vector: Optional[int], data: bytes) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -577,25 +578,25 @@ class CTARMessage(CXTPMessage):
     """
 
     #: A flag, set when the MN requests an acknowledgement.
-    a: 'bool'
+    a: bool
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: MN's previous IP address.
-    previous_address: 'IPv4Address | IPv6Address'
+    previous_address: IPv4Address | IPv6Address
     #: Previous or new AR IP address.
-    ar_address: 'IPv4Address | IPv6Address'
+    ar_address: IPv4Address | IPv6Address
     #: Sequence number.
-    sequence: 'int'
+    sequence: int
     #: MN authorization token.
-    token: 'bytes'
+    token: bytes
     #: Requested context data blocks.
-    blocks: 'tuple[ContextDataBlock, ...]'
+    blocks: tuple[ContextDataBlock, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_CXTPMessageType', v: 'bool', length: 'int', a: 'bool',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'int', previous_address: 'IPv4Address | IPv6Address',  # pylint: disable=unused-argument
-                     ar_address: 'IPv4Address | IPv6Address', sequence: 'int', token: 'bytes',  # pylint: disable=unused-argument
-                     blocks: 'tuple[ContextDataBlock, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, version: int, type: Enum_CXTPMessageType, v: bool, length: int, a: bool,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: int, previous_address: IPv4Address | IPv6Address,  # pylint: disable=unused-argument
+                     ar_address: IPv4Address | IPv6Address, sequence: int, token: bytes,  # pylint: disable=unused-argument
+                     blocks: tuple[ContextDataBlock, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -607,14 +608,14 @@ class ContextStatus(Data):
     """
 
     #: Feature profile type not transferred.
-    fpt: 'int'
+    fpt: int
     #: Status code, the reason.
-    status: 'int'
+    status: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, fpt: 'int', status: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, fpt: int, status: int, reserved: int) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 @info_final
@@ -626,16 +627,16 @@ class CTAAMessage(CXTPMessage):
     """
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: MN's previous IP address.
-    previous_address: 'IPv4Address | IPv6Address'
+    previous_address: IPv4Address | IPv6Address
     #: FPTs not transferred, and why.
-    statuses: 'tuple[ContextStatus, ...]'
+    statuses: tuple[ContextStatus, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, version: 'int', type: 'Enum_CXTPMessageType', v: 'bool', length: 'int', reserved: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     previous_address: 'IPv4Address | IPv6Address',  # pylint: disable=unused-argument
-                     statuses: 'tuple[ContextStatus, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, version: int, type: Enum_CXTPMessageType, v: bool, length: int, reserved: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     previous_address: IPv4Address | IPv6Address,  # pylint: disable=unused-argument
+                     statuses: tuple[ContextStatus, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -647,14 +648,14 @@ class RtSolPrMessage(MobilityMessage):
     """
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Identifier, which a reply copies.
-    id: 'int'
+    id: int
     #: Options, in the order read.
-    options: 'tuple[FMIPv4Option, ...]'
+    options: tuple[FMIPv4Option, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int', options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, reserved: int, id: int, options: tuple[FMIPv4Option, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -666,14 +667,14 @@ class PrRtAdvMessage(MobilityMessage):
     """
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Identifier of the solicitation answered, or zero if unsolicited.
-    id: 'int'
+    id: int
     #: Options, in the order read.
-    options: 'tuple[FMIPv4Option, ...]'
+    options: tuple[FMIPv4Option, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int', options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, reserved: int, id: int, options: tuple[FMIPv4Option, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -685,20 +686,20 @@ class HIMessage(MobilityMessage):
     """
 
     #: S flag, set when the sender asks for a new care-of address.
-    s: 'bool'
+    s: bool
     #: U flag, set when the sender asks for packets towards the node its options
     #: name to be buffered.
-    u: 'bool'
+    u: bool
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Identifier, which a reply copies.
-    id: 'int'
+    id: int
     #: Options, in the order read.
-    options: 'tuple[FMIPv4Option, ...]'
+    options: tuple[FMIPv4Option, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, s: 'bool', u: 'bool', reserved: 'int', id: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, s: bool, u: bool, reserved: int, id: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     options: tuple[FMIPv4Option, ...]) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -710,14 +711,14 @@ class HAckMessage(MobilityMessage):
     """
 
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: Identifier of the HI message answered.
-    id: 'int'
+    id: int
     #: Options, in the order read.
-    options: 'tuple[FMIPv4Option, ...]'
+    options: tuple[FMIPv4Option, ...]
 
     if TYPE_CHECKING:
-        def __init__(self, reserved: 'int', id: 'int', options: 'tuple[FMIPv4Option, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, reserved: int, id: int, options: tuple[FMIPv4Option, ...]) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 class FMIPv4Option(Data):
@@ -728,9 +729,9 @@ class FMIPv4Option(Data):
     """
 
     #: Option type.
-    type: 'Enum_FMIPv4OptionType'
+    type: Enum_FMIPv4OptionType
     #: Length of the option, in units of 8 octets, type and length included.
-    length: 'int'
+    length: int
 
 
 @info_final
@@ -742,10 +743,10 @@ class UnknownFMIPv4Option(FMIPv4Option):
     """
 
     #: Option data, as captured.
-    data: 'bytes'
+    data: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, data: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -757,12 +758,12 @@ class FMIPv4LinkLayerAddressOption(FMIPv4Option):
     """
 
     #: Option-Code, which names the node or access point the address is of.
-    code: 'Enum_LLACode'
+    code: Enum_LLACode
     #: Link-layer address and its padding, as captured, since their split is the link's.
-    lla: 'bytes'
+    lla: bytes
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_LLACode', lla: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, code: Enum_LLACode, lla: bytes) -> None: ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final
@@ -774,15 +775,15 @@ class FMIPv4NewIPv4AddressOption(FMIPv4Option):
     """
 
     #: Option-Code, which names the address carried.
-    code: 'Enum_FMIPv4AddressCode'
+    code: Enum_FMIPv4AddressCode
     #: Reserved.
-    reserved: 'int'
+    reserved: int
     #: The address, of the NAR or a care-of address of the MN.
-    address: 'IPv4Address'
+    address: IPv4Address
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_FMIPv4AddressCode',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'int', address: 'IPv4Address') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, code: Enum_FMIPv4AddressCode,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: int, address: IPv4Address) -> None: ...  # pylint: disable=unused-argument
 
 
 @info_final
@@ -794,12 +795,12 @@ class FMIPv4NewRouterPrefixInformationOption(FMIPv4Option):
     """
 
     #: Option-Code.
-    code: 'int'
+    code: int
     #: Number of leading bits of the NAR's IP address that are its network number.
-    prefix_length: 'int'
+    prefix_length: int
     #: Reserved.
-    reserved: 'int'
+    reserved: int
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'int', prefix_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, type: Enum_FMIPv4OptionType, length: int, code: int, prefix_length: int,  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: int) -> None: ...  # pylint: disable=unused-argument

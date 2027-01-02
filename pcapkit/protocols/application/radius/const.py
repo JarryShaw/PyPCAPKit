@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 __all__ = [
     'RADIUS_HEADER_LENGTH', 'RADIUS_MAX_LENGTH', 'RADIUS_AUTHENTICATOR_LENGTH',

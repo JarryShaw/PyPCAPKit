@@ -12,6 +12,7 @@ The registry is the bits of the RX flags field, as radiotap.org tables them; see
 its name comes from.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.radiotap.flags import Flags
 

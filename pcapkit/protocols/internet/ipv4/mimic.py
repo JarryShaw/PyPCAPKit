@@ -8,6 +8,8 @@ tables for IPv4, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from pcapkit.const.ipv4.option_number import OptionNumber as Enum_OptionNumber
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN
 from pcapkit.utilities.config import MimicEngine
@@ -20,7 +22,7 @@ _SCAPY_FIXED_OPTIONS = (Enum_OptionNumber.SID, Enum_OptionNumber.MTUP, Enum_Opti
                         Enum_OptionNumber.TR, Enum_OptionNumber.ADDEXT, Enum_OptionNumber.RTRALT)
 
 
-def _scapy_ah_options(header: 'bytearray', immutable: 'set[int]') -> 'None':
+def _scapy_ah_options(header: bytearray, immutable: set[int]) -> None:
     """Zero the options as Scapy 2.8.0 reads them, for :meth:`IPv4._ah_input
     <pcapkit.protocols.internet.ipv4.protocol.IPv4._ah_input>`.
 

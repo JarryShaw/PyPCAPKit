@@ -9,6 +9,7 @@ This module contains the constant enumeration for **ICMPv6 Node Information Quer
 which is automatically generated from :class:`pcapkit.vendor.icmpv6.node_information_query_code.NodeInformationQueryCode`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -39,7 +40,7 @@ class NodeInformationQueryCode(EnumRegistry, IntEnum):
     The_Data_field_contains_an_IPv4_address_which_is_the_Subject_of_this_Query = 2
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -63,7 +64,7 @@ class NodeInformationQueryCode(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'NodeInformationQueryCode':
+    def _missing_(cls, value: int) -> NodeInformationQueryCode:
         """Lookup function used when value is not found.
 
         Args:

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **HTTP/2 Error Code**,
 which is automatically generating :class:`pcapkit.const.http.error_code.ErrorCode`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -17,7 +18,7 @@ from pcapkit.vendor.default import Vendor
 __all__ = ['ErrorCode']
 
 
-def hexlify(code: 'int') -> 'str':
+def hexlify(code: int) -> str:
     """Convert code to hex form."""
     # temp = hex(code)[2:].upper().zfill(8)
     # return f'0x{temp[:4]}_{temp[4:]}'
@@ -32,7 +33,7 @@ class ErrorCode(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/http2-parameters/error-code.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

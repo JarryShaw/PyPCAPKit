@@ -8,6 +8,8 @@ tables for GRE, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.config import MimicEngine
@@ -25,7 +27,7 @@ _WIRESHARK_ENHANCED = frozenset({0x88D2, 0x8881})
 _SCAPY_PPTP = 0x880B
 
 
-def _ack(flags: 'FlagsType') -> 'bool':
+def _ack(flags: FlagsType) -> bool:
     """Whether Acknowledgment Present, bit 8 of the flags word, is set."""
     return bool(flags['reserved_2'] >> 4 & 1)
 

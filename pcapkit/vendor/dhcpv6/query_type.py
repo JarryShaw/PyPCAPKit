@@ -9,6 +9,7 @@ which is automatically generating
 :class:`pcapkit.const.dhcpv6.query_type.QueryType`.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.dhcpv6.message_type import MessageType
 

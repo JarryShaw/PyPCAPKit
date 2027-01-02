@@ -14,6 +14,7 @@ Codes**, which is automatically generating
    is generated after IANA's ranges rather than ahead of them (:issue:`3778`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.icmpv6.type import Type
 
@@ -28,7 +29,7 @@ class TimeExceededCode(Type):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters-codes-4.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         IANA exports this registry as ``Code,Name`` alone, so each row gains the

@@ -9,6 +9,7 @@
    (:issue:`2896`).
 
 """
+from __future__ import annotations
 
 import ipaddress
 from typing import TYPE_CHECKING
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.fields.field import FieldBase as Field
 
 
-def is_ipv6(packet: 'dict[str, Any]') -> 'bool':
+def is_ipv6(packet: dict[str, Any]) -> bool:
     """Tell whether ``packet`` holds an IPv6 pseudo-header.
 
     Args:
@@ -49,7 +50,7 @@ def is_ipv6(packet: 'dict[str, Any]') -> 'bool':
     return packet['__length__'] >= IPV6_PSEUDO_LEN
 
 
-def ip_pseudo_address_selector(packet: 'dict[str, Any]') -> 'Field':
+def ip_pseudo_address_selector(packet: dict[str, Any]) -> Field:
     """Selector function for :attr:`IP_Pseudo.src` and :attr:`IP_Pseudo.dst`.
 
     Args:
@@ -68,7 +69,7 @@ def ip_pseudo_address_selector(packet: 'dict[str, Any]') -> 'Field':
     return IPv4AddressField()
 
 
-def ip_pseudo_zero_selector(packet: 'dict[str, Any]') -> 'Field':
+def ip_pseudo_zero_selector(packet: dict[str, Any]) -> Field:
     """Selector function for :attr:`IP_Pseudo.zero`.
 
     Args:
@@ -97,19 +98,19 @@ class IP_Pseudo(Schema):
     """
 
     #: Source address.
-    src: 'IPv4Address | IPv6Address' = SwitchField(selector=ip_pseudo_address_selector)
+    src: IPv4Address | IPv6Address = SwitchField(selector=ip_pseudo_address_selector)
     #: Destination address.
-    dst: 'IPv4Address | IPv6Address' = SwitchField(selector=ip_pseudo_address_selector)
+    dst: IPv4Address | IPv6Address = SwitchField(selector=ip_pseudo_address_selector)
     #: Upper-layer packet length (IPv6 only).
-    ipv6_len: 'int' = ConditionalField(UInt32Field(), is_ipv6)
+    ipv6_len: int = ConditionalField(UInt32Field(), is_ipv6)
     #: Zero octets.
-    zero: 'bytes' = SwitchField(selector=ip_pseudo_zero_selector)
+    zero: bytes = SwitchField(selector=ip_pseudo_zero_selector)
     #: Upper-layer protocol number.
-    protocol: 'Enum_TransType' = EnumField(length=1, namespace=Enum_TransType)
+    protocol: Enum_TransType = EnumField(length=1, namespace=Enum_TransType)
     #: Upper-layer packet length (IPv4 only).
-    ipv4_len: 'int' = ConditionalField(UInt16Field(), lambda pkt: not is_ipv6(pkt))
+    ipv4_len: int = ConditionalField(UInt16Field(), lambda pkt: not is_ipv6(pkt))
 
     if TYPE_CHECKING:
-        def __init__(self, src: 'IPv4Address | IPv6Address', dst: 'IPv4Address | IPv6Address',
-                     protocol: 'Enum_TransType | int', zero: 'bytes' = b'',
-                     ipv4_len: 'int' = ..., ipv6_len: 'int' = ...) -> 'None': ...
+        def __init__(self, src: IPv4Address | IPv6Address, dst: IPv4Address | IPv6Address,
+                     protocol: Enum_TransType | int, zero: bytes = b'',
+                     ipv4_len: int = ..., ipv6_len: int = ...) -> None: ...

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Block Types**,
 which is automatically generating :class:`pcapkit.const.pcapng.block_type.BlockType`.
 
 """
+from __future__ import annotations
 
 import collections
 from typing import TYPE_CHECKING
@@ -40,11 +41,11 @@ class BlockType(Vendor):
     #: Link to registry.
     LINK = 'https://www.ietf.org/archive/id/draft-tuexen-opsawg-pcapng-03.html'
 
-    def count(self, data: 'list[str]') -> 'Counter[str]':
+    def count(self, data: list[str]) -> Counter[str]:
         """Count field records."""
         return collections.Counter()
 
-    def request(self, text: 'str') -> 'list[Tag]':  # type: ignore[override] # pylint: disable=signature-differs
+    def request(self, text: str) -> list[Tag]:  # type: ignore[override] # pylint: disable=signature-differs
         """Fetch registry table.
 
         Args:
@@ -58,7 +59,7 @@ class BlockType(Vendor):
         table = soup.select('table#table-9')[0]
         return table.select('tr')[1:]
 
-    def process(self, data: 'list[Tag]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[Tag]) -> tuple[list[str], list[str]]:
         """Process registry data.
 
         Args:

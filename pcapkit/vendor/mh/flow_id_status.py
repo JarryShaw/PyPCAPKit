@@ -8,6 +8,7 @@ This module contains the vendor crawler for **Flow Identification Mobility Optio
 which is automatically generating :class:`pcapkit.const.mh.flow_id_status.FlowIDStatus`.
 
 """
+from __future__ import annotations
 
 import csv
 import re
@@ -25,7 +26,7 @@ class FlowIDStatus(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/mobility-parameters/flow-id.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

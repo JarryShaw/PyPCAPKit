@@ -11,6 +11,8 @@ which is automatically generating
 :mod:`pcapkit.vendor.ngap.protocol_ie` reads NGAP's.
 
 """
+from __future__ import annotations
+
 from pcapkit.vendor.ngap.protocol_ie import ProtocolIE as NGAP_ProtocolIE
 
 __all__ = ['ProtocolIE']

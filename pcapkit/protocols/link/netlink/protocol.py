@@ -73,6 +73,8 @@ problem solved the same way for ``LINKTYPE_NULL``.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import collections
 import sys
 from typing import TYPE_CHECKING, cast, overload
@@ -97,7 +99,7 @@ if TYPE_CHECKING:
 __all__ = ['Netlink', 'nlmsg_byteorder']
 
 
-def nlmsg_byteorder(nlmsg_len: 'bytes', length: 'int') -> "Literal['big', 'little']":
+def nlmsg_byteorder(nlmsg_len: bytes, length: int) -> Literal['big', 'little']:
     """Guess the byte order a Netlink message header was written in.
 
     Args:
@@ -157,29 +159,29 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
     #: from (:rfc:`3549#section-2.3.2`), against which a registrar checks one
     #: (:issue:`3777`). No enum names the types, so its registrar takes a bare
     #: :class:`int` alone (:issue:`2511`).
-    __proto_bits__: 'ClassVar[int]' = 16
+    __proto_bits__: ClassVar[int] = 16
 
     ##########################################################################
     # Properties.
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Netlink"]':
+    def name(self) -> Literal["Netlink"]:
         """Name of current protocol."""
         return 'Netlink'
 
     @property
-    def alias(self) -> 'Literal["Netlink"]':
+    def alias(self) -> Literal["Netlink"]:
         """Acronym of corresponding protocol."""
         return 'Netlink'
 
     @property
-    def length(self) -> 'Literal[16]':
+    def length(self) -> Literal[16]:
         """Header length of current protocol."""
         return 16
 
     @property
-    def protocol(self) -> 'int':  # type: ignore[override]
+    def protocol(self) -> int:  # type: ignore[override]
         """Message type of the dissected ``nlmsghdr``."""
         return self._info.nlmsg_type
 
@@ -188,13 +190,13 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["Netlink"]]':
+    def id(cls) -> tuple[Literal["Netlink"]]:
         """Index ID of the protocol."""
         return ('Netlink',)
 
-    def read(self, length: 'Optional[int]' = None, *,
-             byteorder: "Optional[Literal['big', 'little']]" = None,
-             **kwargs: 'Any') -> 'Data_Netlink':  # pylint: disable=unused-argument
+    def read(self, length: Optional[int] = None, *,
+             byteorder: Optional[Literal['big', 'little']] = None,
+             **kwargs: Any) -> Data_Netlink:  # pylint: disable=unused-argument
         """Read Linux Netlink socket framing.
 
         Structure of the ``nlmsghdr`` this class dissects, the first message
@@ -254,14 +256,14 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
         return self._decode_next_layer(netlink, netlink.nlmsg_type, length - self.length)
 
     def make(self, *,
-             nlmsg_type: 'int' = 0,
-             nlmsg_flags: 'int' = 0,
-             nlmsg_seq: 'int' = 0,
-             nlmsg_pid: 'int' = 0,
-             nlmsg_len: 'Optional[int]' = None,
-             byteorder: "Literal['big', 'little']" = sys.byteorder,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_Netlink':
+             nlmsg_type: int = 0,
+             nlmsg_flags: int = 0,
+             nlmsg_seq: int = 0,
+             nlmsg_pid: int = 0,
+             nlmsg_len: Optional[int] = None,
+             byteorder: Literal['big', 'little'] = sys.byteorder,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_Netlink:
         """Make (construct) packet data.
 
         Args:
@@ -317,7 +319,7 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
         )
 
     @classmethod
-    def register(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    def register(cls, code: int, protocol: ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]) -> None:
         r"""Register a new protocol class for a message type.
 
         Notes:
@@ -356,7 +358,7 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
         cls.__proto__[code] = entry
 
     @classmethod
-    def index_member(cls) -> 'Enum_ARPHRD':
+    def index_member(cls) -> Enum_ARPHRD:
         """Registry member of the protocol.
 
         Returns:
@@ -375,30 +377,30 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[16]':
+    def __length_hint__(self) -> Literal[16]:
         """Return an estimated length for the object."""
         return 16
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 byteorder: "Optional[Literal['big', 'little']]" = ...,
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 byteorder: Optional[Literal['big', 'little']] = ...,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, byteorder: "Optional[Literal['big', 'little']]" = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, byteorder: Optional[Literal['big', 'little']] = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 byteorder: "Optional[Literal['big', 'little']]" = None,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 byteorder: Optional[Literal['big', 'little']] = None,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:

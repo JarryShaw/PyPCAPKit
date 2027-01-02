@@ -9,6 +9,7 @@ This module contains the constant enumeration for **NTP Reference Identifier Cod
 which is automatically generated from :class:`pcapkit.vendor.ntp.reference_id.ReferenceID`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -87,7 +88,7 @@ class ReferenceID(EnumRegistry, StrEnum):
     DFM = 'DFM'
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is an identifier, as :meth:`_missing_` does.
 
         Args:
@@ -103,7 +104,7 @@ class ReferenceID(EnumRegistry, StrEnum):
             raise EnumValueError(f'{value!r} is not a valid {cls.__name__}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> 'ReferenceID':
+    def _missing_(cls, value: str) -> ReferenceID:
         """Lookup function used when value is not found.
 
         Args:

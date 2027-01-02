@@ -118,6 +118,8 @@ header, and continuing would record a fabricated layer in
 headers".
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_ExtensionHeader
@@ -160,7 +162,7 @@ if TYPE_CHECKING:
 
         """
 
-        next: 'Optional[Enum_TransType]'
+        next: Optional[Enum_TransType]
 
 __all__ = ['IPv6_Ext']
 
@@ -261,7 +263,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @property
-    def name(self) -> 'str':
+    def name(self) -> str:
         """Name of current protocol.
 
         Annotated ``str`` rather than the ``Literal`` every *leaf* protocol in
@@ -273,7 +275,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         return 'IPv6 Extension Header'
 
     @property
-    def alias(self) -> 'str':
+    def alias(self) -> str:
         """Acronym of corresponding protocol.
 
         Annotated ``str`` rather than ``Literal``, for the reason given on
@@ -295,7 +297,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         return 'IPv6-Ext'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol.
 
         Fallback-role member: it reads this module's *own* data model, so a
@@ -308,7 +310,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         return cast('Data_IPv6_Ext', self._info).length
 
     @property
-    def protocol(self) -> 'Optional[Enum_ExtensionHeader] | Optional[str]':
+    def protocol(self) -> Optional[Enum_ExtensionHeader] | Optional[str]:
         """The extension header this instance stands in for.
 
         In the *fallback* role (this instance parsed this module's own schema)
@@ -350,7 +352,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         return super().protocol
 
     @property
-    def next(self) -> 'Optional[Enum_TransType]':
+    def next(self) -> Optional[Enum_TransType]:
         """Next header, as parsed off the wire.
 
         Shared by every subclass rather than fallback-role-only, since each of
@@ -364,7 +366,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         return cast('_NextHeaderData', self._info).next
 
     @property
-    def payload(self) -> 'ProtocolBase | NoReturn':
+    def payload(self) -> ProtocolBase | NoReturn:
         """Payload of current instance.
 
         Raises:
@@ -376,7 +378,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         return super().payload
 
     @property
-    def protochain(self) -> 'ProtoChain | NoReturn':
+    def protochain(self) -> ProtoChain | NoReturn:
         """Protocol chain of current instance.
 
         Raises:
@@ -392,7 +394,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HOPOPT"], Literal["IPv6_Route"], Literal["IPv6_Frag"], Literal["ESP"], Literal["AH"], Literal["IPv6_Opts"], Literal["MH"], Literal["HIP"], Literal["Shim6"]]':  # pylint: disable=line-too-long
+    def id(cls) -> tuple[Literal["HOPOPT"], Literal["IPv6_Route"], Literal["IPv6_Frag"], Literal["ESP"], Literal["AH"], Literal["IPv6_Opts"], Literal["MH"], Literal["HIP"], Literal["Shim6"]]:  # pylint: disable=line-too-long
         """Index ID of the protocol.
 
         Returns:
@@ -412,8 +414,8 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         """
         return ('HOPOPT', 'IPv6_Route', 'IPv6_Frag', 'ESP', 'AH', 'IPv6_Opts', 'MH', 'HIP', 'Shim6')
 
-    def read(self, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-             extension: 'bool' = False, **kwargs: 'Any') -> '_PT':
+    def read(self, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+             extension: bool = False, **kwargs: Any) -> _PT:
         """Read a generically-parsed IPv6 extension header.
 
         Args:
@@ -508,11 +510,11 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
                                        payload=rest[max(ext_len - 2, 0):], packet=kwargs.get('packet'))
 
     def make(self, *,
-             next: 'Enum_TransType | int' = Enum_TransType.UDP,  # pylint: disable=redefined-builtin
-             len: 'int' = 0,  # pylint: disable=redefined-builtin
-             data: 'bytes' = b'',
-             payload: 'bytes | ProtocolBase | Any' = b'',
-             **kwargs: 'Any') -> '_ST':
+             next: Enum_TransType | int = Enum_TransType.UDP,  # pylint: disable=redefined-builtin
+             len: int = 0,  # pylint: disable=redefined-builtin
+             data: bytes = b'',
+             payload: bytes | ProtocolBase | Any = b'',
+             **kwargs: Any) -> _ST:
         """Make (construct) packet data.
 
         Args:
@@ -574,7 +576,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         ))
 
     @classmethod
-    def index_member(cls) -> 'NoReturn':
+    def index_member(cls) -> NoReturn:
         """Registry member of the protocol.
 
         Raises:
@@ -604,25 +606,25 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     }
 
     @overload  # pragma: no cover
-    def __init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., /, *,
-                 extension: 'bool' = ...,
-                 layer: 'Layer | str | None' = ...,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 ) -> 'None': ...
+    def __init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., /, *,
+                 extension: bool = ...,
+                 layer: Layer | str | None = ...,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 ) -> None: ...
     @overload  # pragma: no cover
-    def __init__(self, *, extension: 'bool' = ...,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = ...,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None': ...
+    def __init__(self, *, extension: bool = ...,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = ...,  # pylint: disable=line-too-long
+                 **fields: Any) -> None: ...
 
     # NOTE: The ignore is the one on ``Protocol.__init__``, for ``**fields`` against ``/`` (#3081).
-    def __init__(self, file: 'IO[bytes] | bytes | NoValueType' = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
-                 length: 'Optional[int]' = None, /, *,
-                 extension: 'bool' = False,
-                 layer: 'Layer | str | None' = None,
-                 protocol: 'ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None' = None,
-                 context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
-                 **fields: 'Any') -> 'None':
+    def __init__(self, file: IO[bytes] | bytes | NoValueType = NO_VALUE,  # type: ignore[misc] # pylint: disable=super-init-not-called
+                 length: Optional[int] = None, /, *,
+                 extension: bool = False,
+                 layer: Layer | str | None = None,
+                 protocol: ProtocolName | str | ProtocolBase | Type[ProtocolBase] | None = None,
+                 context: Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]] = None,  # pylint: disable=line-too-long
+                 **fields: Any) -> None:
         """Parse a protocol instance from its octets, or construct one from its fields.
 
         Args:
@@ -662,15 +664,15 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         self._info.__update__(packet=self.packet.payload)
 
     @overload
-    def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = ..., extension: 'bool' = ...,
-                      **kwargs: 'Any') -> 'None': ...
+    def __post_init__(self, file: IO[bytes] | bytes, length: Optional[int] = ..., *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = ..., extension: bool = ...,
+                      **kwargs: Any) -> None: ...
     @overload
-    def __post_init__(self, **kwargs: 'Any') -> 'None': ...  # pylint: disable=arguments-differ
+    def __post_init__(self, **kwargs: Any) -> None: ...  # pylint: disable=arguments-differ
 
-    def __post_init__(self, file: 'Optional[IO[bytes] | bytes]' = None, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
-                      version: 'Literal[4, 6]' = 6, extension: 'bool' = False,
-                      **kwargs: 'Any') -> 'None':
+    def __post_init__(self, file: Optional[IO[bytes] | bytes] = None, length: Optional[int] = None, *,  # pylint: disable=arguments-differ
+                      version: Literal[4, 6] = 6, extension: bool = False,
+                      **kwargs: Any) -> None:
         """Post initialisation hook.
 
         Args:
@@ -732,7 +734,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         # call super __post_init__
         super().__post_init__(file, length, version=version, extension=extension, **kwargs)
 
-    def __length_hint__(self) -> 'int':
+    def __length_hint__(self) -> int:
         """Return an estimated length for the object.
 
         Eight octets, the shortest header :rfc:`6564#section-4` allows: Hdr
@@ -750,7 +752,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: '_PT') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: _PT) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Emits the ``Hdr Ext Len`` octet and the body as they were read, so

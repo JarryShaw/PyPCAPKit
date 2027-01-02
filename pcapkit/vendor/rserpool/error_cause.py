@@ -13,6 +13,7 @@ The registry is IANA's ``RSerPool Error Causes`` table, which
 an Operation Error parameter (:rfc:`5354#section-3.12`).
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.rserpool.asap_message_type import ASAPMessageType
 

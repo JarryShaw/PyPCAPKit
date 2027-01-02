@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for RSTP RST BPDUs"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 
-def rstp_version_1_length(packet: 'dict[str, Any]') -> 'bool':
+def rstp_version_1_length(packet: dict[str, Any]) -> bool:
     """Whether the RST BPDU carries its Version 1 Length, the 36th octet.
 
     Args:
@@ -47,36 +48,36 @@ class RSTP(Schema):
     """
 
     #: Protocol Identifier, zero.
-    pid: 'int' = UInt16Field(default=0)
+    pid: int = UInt16Field(default=0)
     #: Protocol Version Identifier.
-    version: 'Enum_ProtocolVersion' = EnumField(length=1, namespace=Enum_ProtocolVersion)
+    version: Enum_ProtocolVersion = EnumField(length=1, namespace=Enum_ProtocolVersion)
     #: BPDU Type.
-    type: 'Enum_BPDUType' = EnumField(length=1, namespace=Enum_BPDUType)
+    type: Enum_BPDUType = EnumField(length=1, namespace=Enum_BPDUType)
     #: Flags.
-    flags: 'int' = UInt8Field()
+    flags: int = UInt8Field()
     #: Root Identifier.
-    root_id: 'bytes' = BytesField(length=8)
+    root_id: bytes = BytesField(length=8)
     #: Root Path Cost.
-    root_path_cost: 'int' = UInt32Field()
+    root_path_cost: int = UInt32Field()
     #: Bridge Identifier.
-    bridge_id: 'bytes' = BytesField(length=8)
+    bridge_id: bytes = BytesField(length=8)
     #: Port Identifier.
-    port_id: 'int' = UInt16Field()
+    port_id: int = UInt16Field()
     #: Message Age, in units of 1/256 of a second.
-    message_age: 'int' = UInt16Field()
+    message_age: int = UInt16Field()
     #: Max Age, in units of 1/256 of a second.
-    max_age: 'int' = UInt16Field()
+    max_age: int = UInt16Field()
     #: Hello Time, in units of 1/256 of a second.
-    hello_time: 'int' = UInt16Field()
+    hello_time: int = UInt16Field()
     #: Forward Delay, in units of 1/256 of a second.
-    forward_delay: 'int' = UInt16Field()
+    forward_delay: int = UInt16Field()
     #: Version 1 Length, zero.
-    version_1_length: 'Optional[int]' = ConditionalField(UInt8Field(default=0), rstp_version_1_length)
+    version_1_length: Optional[int] = ConditionalField(UInt8Field(default=0), rstp_version_1_length)
     #: Octets past the BPDU, which it does not define.
-    payload: 'bytes' = PayloadField()
+    payload: bytes = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, pid: 'int', version: 'Enum_ProtocolVersion | int', type: 'Enum_BPDUType | int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     flags: 'int', root_id: 'bytes', root_path_cost: 'int', bridge_id: 'bytes', port_id: 'int',
-                     message_age: 'int', max_age: 'int', hello_time: 'int', forward_delay: 'int',
-                     version_1_length: 'Optional[int]', payload: 'bytes | ProtocolBase | Schema') -> 'None': ...
+        def __init__(self, pid: int, version: Enum_ProtocolVersion | int, type: Enum_BPDUType | int,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     flags: int, root_id: bytes, root_path_cost: int, bridge_id: bytes, port_id: int,
+                     message_age: int, max_age: int, hello_time: int, forward_delay: int,
+                     version_1_length: Optional[int], payload: bytes | ProtocolBase | Schema) -> None: ...

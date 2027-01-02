@@ -23,6 +23,8 @@ protocol IE that names no procedure, so it has its own :class:`PDUKind`.
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.f1ap.procedure_code import ProcedureCode as Enum_ProcedureCode
@@ -76,7 +78,7 @@ class F1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["F1 Application Protocol"]':
+    def name(self) -> Literal["F1 Application Protocol"]:
         """Name of current protocol."""
         return 'F1 Application Protocol'
 
@@ -85,7 +87,7 @@ class F1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["F1AP"]]':
+    def id(cls) -> tuple[Literal["F1AP"]]:
         """Index ID of the protocol.
 
         Returns:
@@ -95,7 +97,7 @@ class F1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
         return ('F1AP',)
 
     @classmethod
-    def index_member(cls) -> 'Enum_SCTP':
+    def index_member(cls) -> Enum_SCTP:
         """Registry member of the protocol.
 
         Returns:
@@ -112,13 +114,13 @@ class F1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
         return Enum_SCTP.f1_control  # type: ignore[return-value]
 
     def make(self, *,  # type: ignore[override]
-             kind: 'PDUKind | str' = PDUKind.INITIATING_MESSAGE,
-             procedure: 'Optional[Enum_ProcedureCode | int]' = None,
-             criticality: 'Criticality | int' = Criticality.reject,
-             message: 'Optional[str]' = None,
-             value: 'Any' = None,
-             data: 'Optional[bytes]' = None,
-             **kwargs: 'Any') -> 'Schema_AP':
+             kind: PDUKind | str = PDUKind.INITIATING_MESSAGE,
+             procedure: Optional[Enum_ProcedureCode | int] = None,
+             criticality: Criticality | int = Criticality.reject,
+             message: Optional[str] = None,
+             value: Any = None,
+             data: Optional[bytes] = None,
+             **kwargs: Any) -> Schema_AP:
         """Make (construct) packet data.
 
         Args:
@@ -162,7 +164,7 @@ class F1AP(AP[Data_AP, Schema_AP], schema=Schema_AP, data=Data_AP):
     # Utilities.
     ##########################################################################
 
-    def _read_pdu(self, kind: 'str', body: 'dict[str, Any]') -> 'Data_AP':
+    def _read_pdu(self, kind: str, body: dict[str, Any]) -> Data_AP:
         """Build the data model of a decoded PDU.
 
         A ``choice-extension`` is one IE with no procedure or message type, so it

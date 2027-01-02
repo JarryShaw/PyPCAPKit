@@ -14,6 +14,8 @@
 deprecated |jspcapy|_.
 
 """
+from __future__ import annotations
+
 import argparse
 import os
 import sys
@@ -38,7 +40,7 @@ if TYPE_CHECKING:
     from argparse import ArgumentParser
 
 
-def get_parser() -> 'ArgumentParser':
+def get_parser() -> ArgumentParser:
     """CLI argument parser."""
     parser = argparse.ArgumentParser(prog='pcapkit-cli',
                                      description='PCAP file extractor and formatted dumper')
@@ -108,7 +110,7 @@ def get_parser() -> 'ArgumentParser':
     return parser
 
 
-def main() -> 'int':
+def main() -> int:
     """Entrypoint."""
     parser = get_parser()
     args = parser.parse_args()

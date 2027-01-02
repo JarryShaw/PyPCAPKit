@@ -13,6 +13,7 @@ The type is the two-octet value of the L2-Specific Sublayer AVP
 it does not list resolves as ``Unassigned``.
 
 """
+from __future__ import annotations
 
 import csv
 import io
@@ -30,7 +31,7 @@ class SublayerType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/l2tp-parameters/l2tp-parameters-37.csv'
 
-    def process(self, data: 'list[str]') -> 'tuple[list[str], list[str]]':
+    def process(self, data: list[str]) -> tuple[list[str], list[str]]:
         """Process CSV data.
 
         Args:

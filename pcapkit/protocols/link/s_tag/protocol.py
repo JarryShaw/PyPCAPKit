@@ -18,6 +18,8 @@ class, named after it (:issue:`2529`).
 .. [*] https://en.wikipedia.org/wiki/IEEE_802.1ad
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -50,12 +52,12 @@ class S_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["802.1ad Service VLAN Tag Type"]':
+    def name(self) -> Literal["802.1ad Service VLAN Tag Type"]:
         """Name of current protocol."""
         return '802.1ad Service VLAN Tag Type'
 
     @property
-    def alias(self) -> 'Literal["S-Tag"]':
+    def alias(self) -> Literal["S-Tag"]:
         """Acronym of corresponding protocol, IANA's name for EtherType ``0x88A8``.
 
         .. versionchanged:: 1.12.0
@@ -69,7 +71,7 @@ class S_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
     #: -- spelled out deliberately, since it is what keeps a stacked service tag
     #: and customer tag apart in the parsed info dict.
     @property
-    def info_name(self) -> 'Literal["s_tag"]':
+    def info_name(self) -> Literal["s_tag"]:
         """Key name of the :attr:`~pcapkit.protocols.protocol.Protocol.info` dict."""
         return 's_tag'
 
@@ -78,7 +80,7 @@ class S_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["S_Tag"], Literal["VLAN"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["S_Tag"], Literal["VLAN"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -90,7 +92,7 @@ class S_Tag(VLAN, schema=Schema_VLAN, data=Data_VLAN):
         return ('S_Tag', 'VLAN')
 
     @classmethod
-    def index_member(cls) -> 'Enum_EtherType':
+    def index_member(cls) -> Enum_EtherType:
         """Registry member of the protocol.
 
         Returns:

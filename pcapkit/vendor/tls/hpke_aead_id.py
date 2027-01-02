@@ -14,6 +14,7 @@ The registry is IANA's ``HPKE AEAD Identifiers`` table, a six-column CSV --
 row becomes a member.
 
 """
+from __future__ import annotations
 
 from pcapkit.vendor.tls.hpke_kem_id import HpkeKemId
 

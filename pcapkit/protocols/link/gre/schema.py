@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # mypy: disable-error-code=assignment
 """header schema for Generic Routing Encapsulation (GRE) frames"""
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -53,7 +54,7 @@ class GRE(Schema):
     #: Flags and version, whose bits 6 to 12 a sender zeroes and a receiver ignores
     #: (:rfc:`2784#section-2.3`); bits 1, 4 and 5 are as
     #: :meth:`GRE.read <pcapkit.protocols.link.gre.protocol.GRE.read>` refuses.
-    flags: 'FlagsType' = BitField(length=2, rule=must_be_zero(mask=0x03F8), namespace={
+    flags: FlagsType = BitField(length=2, rule=must_be_zero(mask=0x03F8), namespace={
         'checksum_present': (0, 1),
         'reserved_1': (1, 1),
         'key_present': (2, 1),
@@ -62,34 +63,34 @@ class GRE(Schema):
         'version': (13, 3),
     })
     #: Protocol Type -- the EtherType of the encapsulated payload.
-    protocol_type: 'Enum_EtherType' = EnumField(length=2, namespace=Enum_EtherType)
+    protocol_type: Enum_EtherType = EnumField(length=2, namespace=Enum_EtherType)
     #: Checksum, present only when ``flags.checksum_present`` is set.
-    checksum: 'Optional[int]' = ConditionalField(
+    checksum: Optional[int] = ConditionalField(
         UInt16Field(),
         lambda packet: packet['flags']['checksum_present'],
     )
     #: Reserved1, present only when ``flags.checksum_present`` is set, which a
     #: sender zeroes (:rfc:`2784#section-2.6`).
-    reserved1: 'Optional[int]' = ConditionalField(
+    reserved1: Optional[int] = ConditionalField(
         UInt16Field(rule=must_be_zero()),
         lambda packet: packet['flags']['checksum_present'],
     )
     #: Key, present only when ``flags.key_present`` is set, :rfc:`2890`.
-    key: 'Optional[int]' = ConditionalField(
+    key: Optional[int] = ConditionalField(
         UInt32Field(),
         lambda packet: packet['flags']['key_present'],
     )
     #: Sequence Number, present only when ``flags.sequence_present`` is set,
     #: :rfc:`2890`.
-    sequence_number: 'Optional[int]' = ConditionalField(
+    sequence_number: Optional[int] = ConditionalField(
         UInt32Field(),
         lambda packet: packet['flags']['sequence_present'],
     )
     #: Payload.
-    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
+    payload: bytes = PayloadField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
-        def __init__(self, flags: 'FlagsType', protocol_type: 'Enum_EtherType',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
-                     checksum: 'Optional[int]', reserved1: 'Optional[int]',  # pylint: disable=unused-argument
-                     key: 'Optional[int]', sequence_number: 'Optional[int]',  # pylint: disable=unused-argument
-                     payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument
+        def __init__(self, flags: FlagsType, protocol_type: Enum_EtherType,  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     checksum: Optional[int], reserved1: Optional[int],  # pylint: disable=unused-argument
+                     key: Optional[int], sequence_number: Optional[int],  # pylint: disable=unused-argument
+                     payload: bytes | ProtocolBase | Schema) -> None: ...  # pylint: disable=unused-argument

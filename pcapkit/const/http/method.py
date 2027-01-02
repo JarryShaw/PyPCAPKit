@@ -9,6 +9,7 @@ This module contains the constant enumeration for **HTTP Method**,
 which is automatically generated from :class:`pcapkit.vendor.http.method.Method`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -27,12 +28,12 @@ class Method(EnumRegistry, StrEnum):
 
     if TYPE_CHECKING:
         #: Safe method.
-        safe: 'bool'
+        safe: bool
         #: Idempotent method.
-        idempotent: 'bool'
+        idempotent: bool
 
-    def __new__(cls, value: 'str', safe: 'bool' = False,
-                idempotent: 'bool' = False) -> 'Type[Method]':
+    def __new__(cls, value: str, safe: bool = False,
+                idempotent: bool = False) -> Type[Method]:
         """Create a member from a registry row.
 
         Args:
@@ -49,7 +50,7 @@ class Method(EnumRegistry, StrEnum):
 
         return obj
 
-    def __repr__(self) -> 'str':
+    def __repr__(self) -> str:
         return f'<{self.__class__.__name__}.{self._value_}>'
 
     #: ACL [:rfc:`3744#section-8.1`]
@@ -174,7 +175,7 @@ class Method(EnumRegistry, StrEnum):
     VERSION_CONTROL = 'VERSION-CONTROL', False, True
 
     @classmethod
-    def _unregistered_member(cls, value: 'str', name: 'str') -> 'Method':
+    def _unregistered_member(cls, value: str, name: str) -> Method:
         """Build a member absent from this registry's own lookup tables.
 
         Leaves :attr:`safe` and :attr:`idempotent` at the same defaults
@@ -217,7 +218,7 @@ class Method(EnumRegistry, StrEnum):
         return obj
 
     @classmethod
-    def get(cls, key: 'str', default: 'Optional[str]' = None) -> 'Method':
+    def get(cls, key: str, default: Optional[str] = None) -> Method:
         """Resolve ``key`` to a member, matching the method token case-sensitively.
 
         Delegates to :meth:`~pcapkit.corekit.enum.EnumLookup.get` for the
@@ -279,7 +280,7 @@ class Method(EnumRegistry, StrEnum):
             return cls._unregistered_member(default if default is not None else key, key.upper())
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it is a :class:`str`, as :meth:`_missing_` does.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -302,7 +303,7 @@ class Method(EnumRegistry, StrEnum):
             raise EnumValueError(f'{value!r} is not a valid {cls.__name__}')
 
     @classmethod
-    def _missing_(cls, value: 'str') -> 'Method':
+    def _missing_(cls, value: str) -> Method:
         """Lookup function used when value is not found.
 
         Args:

@@ -8,6 +8,7 @@ This module contains the vendor crawler for **EAP Method Types**,
 which is automatically generating :class:`pcapkit.const.eap.method_type.MethodType`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -27,7 +28,7 @@ class MethodType(Vendor):
     #: Link to registry.
     LINK = 'https://www.iana.org/assignments/eap-numbers/eap-numbers-4.csv'
 
-    def rename(self, name: 'str', code: 'str', *, original: 'Optional[str]' = None) -> 'str':  # pylint: disable=redefined-outer-name
+    def rename(self, name: str, code: str, *, original: Optional[str] = None) -> str:  # pylint: disable=redefined-outer-name
         """Rename duplicated fields.
 
         Args:

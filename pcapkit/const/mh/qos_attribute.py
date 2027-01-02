@@ -9,6 +9,7 @@ This module contains the constant enumeration for **Quality-of-Service Attribute
 which is automatically generated from :class:`pcapkit.vendor.mh.qos_attribute.QoSAttribute`.
 
 """
+from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
@@ -66,7 +67,7 @@ class QoSAttribute(EnumRegistry, IntEnum):
     Reserved_255 = 255
 
     @classmethod
-    def _validate_value(cls, value: 'Any') -> 'None':
+    def _validate_value(cls, value: Any) -> None:
         """Reject ``value`` unless it passes the range check :meth:`_missing_` makes.
 
         Overrides :meth:`~pcapkit.corekit.enum.EnumLookup._validate_value`
@@ -90,7 +91,7 @@ class QoSAttribute(EnumRegistry, IntEnum):
             raise EnumValueError('%r is not a valid %s' % (value, cls.__name__))
 
     @classmethod
-    def _missing_(cls, value: 'int') -> 'QoSAttribute':
+    def _missing_(cls, value: int) -> QoSAttribute:
         """Lookup function used when value is not found.
 
         Args:

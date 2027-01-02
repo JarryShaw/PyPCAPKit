@@ -25,6 +25,8 @@ below:
 .. [*] https://en.wikipedia.org/wiki/Ethernet
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
@@ -109,29 +111,29 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Ethernet Protocol"]':
+    def name(self) -> Literal["Ethernet Protocol"]:
         """Name of current protocol."""
         return 'Ethernet Protocol'
 
     @property
-    def length(self) -> 'Literal[14]':
+    def length(self) -> Literal[14]:
         """Header length of current protocol."""
         return 14
 
     @property
-    def protocol(self) -> 'Enum_EtherType':
+    def protocol(self) -> Enum_EtherType:
         """Name of next layer protocol, the Length/Type field."""
         return self._info.type
 
     # source mac address
     @property
-    def src(self) -> 'str':
+    def src(self) -> str:
         """Source mac address."""
         return self._info.src
 
     # destination mac address
     @property
-    def dst(self) -> 'str':
+    def dst(self) -> str:
         """Destination mac address."""
         return self._info.dst
 
@@ -139,7 +141,7 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_Ethernet':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_Ethernet:
         """Read Ethernet Protocol.
 
         Structure of Ethernet header [:rfc:`7042`]:
@@ -202,12 +204,12 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
         return self._decode_next_layer(ethernet, _type, remaining)
 
     def make(self, *,
-             dst: 'str | bytes | bytearray' = '00:00:00:00:00:00',
-             src: 'str | bytes | bytearray' = '00:00:00:00:00:00',
-             type: 'Enum_EtherType | int' = Enum_EtherType.Internet_Protocol_version_4,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             trailer: 'bytes' = b'',
-             **kwargs: 'Any') -> 'Schema_Ethernet':
+             dst: str | bytes | bytearray = '00:00:00:00:00:00',
+             src: str | bytes | bytearray = '00:00:00:00:00:00',
+             type: Enum_EtherType | int = Enum_EtherType.Internet_Protocol_version_4,
+             payload: bytes | ProtocolBase | Schema = b'',
+             trailer: bytes = b'',
+             **kwargs: Any) -> Schema_Ethernet:
         """Make (construct) packet data.
 
         Args:
@@ -252,7 +254,7 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
         )
 
     @classmethod
-    def index_member(cls) -> 'Enum_LinkType':
+    def index_member(cls) -> Enum_LinkType:
         """Registry member of the protocol.
 
         Returns:
@@ -271,7 +273,7 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
 
-    def __length_hint__(self) -> 'Literal[14]':
+    def __length_hint__(self) -> Literal[14]:
         """Return an estimated length for the object."""
         return 14
 
@@ -280,8 +282,8 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     ##########################################################################
 
     @beholder  # type: ignore[arg-type]
-    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
-                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+    def _import_next_layer(self, proto: int, length: Optional[int] = None, *,  # type: ignore[misc]
+                           packet: Optional[dict[str, Any]] = None) -> ProtocolBase:
         """Import next layer extractor.
 
         Arguments:

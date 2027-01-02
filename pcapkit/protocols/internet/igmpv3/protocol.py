@@ -48,6 +48,8 @@ and :meth:`id` are this class's own.
 .. versionadded:: 1.6.0
 
 """
+from __future__ import annotations
+
 import ipaddress
 from typing import TYPE_CHECKING, cast
 
@@ -89,11 +91,11 @@ class _Message:
 
     """
 
-    def pack(self) -> 'bytes':
+    def pack(self) -> bytes:
         """Octets of the message."""
         return self.schema.pack()
 
-    def __init__(self, schema: 'Schema_IGMPv3') -> 'None':
+    def __init__(self, schema: Schema_IGMPv3) -> None:
         #: Header schema of the message.
         self.schema = schema
         #: Checksum field of its body.
@@ -118,22 +120,22 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
     ##########################################################################
 
     @property
-    def name(self) -> 'Literal["Internet Group Management Protocol version 3"]':  # type: ignore[override]
+    def name(self) -> Literal["Internet Group Management Protocol version 3"]:  # type: ignore[override]
         """Name of corresponding protocol."""
         return 'Internet Group Management Protocol version 3'
 
     @property
-    def version(self) -> 'Literal[3]':
+    def version(self) -> Literal[3]:
         """IGMP version this class reads, ``3``."""
         return 3
 
     @property
-    def alias(self) -> 'Literal["IGMPv3"]':
+    def alias(self) -> Literal["IGMPv3"]:
         """Acronym of corresponding protocol."""
         return 'IGMPv3'
 
     @property
-    def length(self) -> 'int':
+    def length(self) -> int:
         """Header length of current protocol.
 
         Every message starts with an 8-octet header. A Query may carry the
@@ -151,7 +153,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["IGMPv3"]]':  # type: ignore[override]
+    def id(cls) -> tuple[Literal["IGMPv3"]]:  # type: ignore[override]
         """Index ID of the protocol.
 
         :rfc:`3376` names the protocol ``IGMPv3``, carrying its own version.
@@ -162,7 +164,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         """
         return ('IGMPv3',)
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_IGMPv3':
+    def read(self, length: Optional[int] = None, **kwargs: Any) -> Data_IGMPv3:
         """Read Internet Group Management Protocol version 3.
 
         Args:
@@ -271,24 +273,24 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         return self._decode_next_layer(igmp, None, len(trailing))
 
     def make(self, *,
-             type: 'Enum_Type | int' = Enum_Type.IGMP_Membership_Query,  # pylint: disable=redefined-builtin
-             max_resp_code: 'Optional[int]' = None,
-             max_resp_time: 'int' = 0,
-             checksum: 'Optional[bytes]' = None,
-             group: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-             resv: 'int' = 0,
-             s_flag: 'bool' = False,
-             qrv: 'int' = 0,
-             qqic: 'Optional[int]' = None,
-             qqi: 'Optional[int]' = None,
-             sources: 'Optional[Iterable[IPv4Address | str | bytes | int]]' = None,
-             num_sources: 'Optional[int]' = None,
-             reserved_1: 'int' = 0,
-             reserved_2: 'bytes' = b'\x00\x00',
-             num_group_records: 'Optional[int]' = None,
-             records: 'Optional[Iterable[dict[str, Any] | Data_GroupRecord]]' = None,
-             payload: 'bytes | ProtocolBase | Schema' = b'',
-             **kwargs: 'Any') -> 'Schema_IGMPv3':
+             type: Enum_Type | int = Enum_Type.IGMP_Membership_Query,  # pylint: disable=redefined-builtin
+             max_resp_code: Optional[int] = None,
+             max_resp_time: int = 0,
+             checksum: Optional[bytes] = None,
+             group: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+             resv: int = 0,
+             s_flag: bool = False,
+             qrv: int = 0,
+             qqic: Optional[int] = None,
+             qqi: Optional[int] = None,
+             sources: Optional[Iterable[IPv4Address | str | bytes | int]] = None,
+             num_sources: Optional[int] = None,
+             reserved_1: int = 0,
+             reserved_2: bytes = b'\x00\x00',
+             num_group_records: Optional[int] = None,
+             records: Optional[Iterable[dict[str, Any] | Data_GroupRecord]] = None,
+             payload: bytes | ProtocolBase | Schema = b'',
+             **kwargs: Any) -> Schema_IGMPv3:
         """Make (construct) packet data.
 
         Building a Query (the default) always writes the source-list
@@ -472,7 +474,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
     ##########################################################################
 
     @classmethod
-    def _make_data(cls, data: 'Data_IGMPv3') -> 'dict[str, Any]':  # type: ignore[override]
+    def _make_data(cls, data: Data_IGMPv3) -> dict[str, Any]:  # type: ignore[override]
         """Create key-value pairs from ``data`` for protocol construction.
 
         Args:
@@ -534,7 +536,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             'payload': cls._make_payload(data),
         }
 
-    def _check_group_records(self, schema: 'Schema_IGMPv3', length: 'int') -> 'None':
+    def _check_group_records(self, schema: Schema_IGMPv3, length: int) -> None:
         """Check a Report's group records against the octets its message holds.
 
         Args:
@@ -607,14 +609,14 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         if verdict == Verdict.REFUSE or not cut:
             report(message, verdict=verdict)
 
-    def _make_group_record(self, record: 'Optional[Data_GroupRecord]' = None, *,  # pylint: disable=unused-argument
-                           record_type: 'Enum_RecordType | int' = Enum_RecordType.MODE_IS_INCLUDE,
-                           aux_data_len: 'Optional[int]' = None,
-                           num_sources: 'Optional[int]' = None,
-                           multicast_address: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec: B104
-                           sources: 'Optional[Iterable[IPv4Address | str | bytes | int]]' = None,
-                           aux_data: 'bytes' = b'',
-                           **kwargs: 'Any') -> 'Schema_GroupRecord':
+    def _make_group_record(self, record: Optional[Data_GroupRecord] = None, *,  # pylint: disable=unused-argument
+                           record_type: Enum_RecordType | int = Enum_RecordType.MODE_IS_INCLUDE,
+                           aux_data_len: Optional[int] = None,
+                           num_sources: Optional[int] = None,
+                           multicast_address: IPv4Address | str | bytes | int = '0.0.0.0',  # nosec: B104
+                           sources: Optional[Iterable[IPv4Address | str | bytes | int]] = None,
+                           aux_data: bytes = b'',
+                           **kwargs: Any) -> Schema_GroupRecord:
         """Make an IGMPv3 group record (:rfc:`3376#section-4.2.4`).
 
         Args:

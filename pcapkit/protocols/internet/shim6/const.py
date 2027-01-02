@@ -4,6 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
 
 __all__ = ['SHIM6_FIXED_LENGTH', 'SHIM6_CONTEXT_TAG_TYPES', 'SHIM6_OPTION_HEADER_LENGTH']
 

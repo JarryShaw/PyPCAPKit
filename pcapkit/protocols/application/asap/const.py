@@ -4,6 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
+from __future__ import annotations
 
 __all__ = ['ASAP_TYPES', 'ASAP_FLAGS', 'ASAP_SERVER_ID', 'ASAP_ANNOUNCE_TRANSPORTS']
 

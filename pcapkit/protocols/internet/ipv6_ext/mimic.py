@@ -8,6 +8,8 @@ tables for IPv6-Ext, which :func:`~pcapkit.utilities.conformance.engine_verdict`
 .. versionadded:: 1.13.0
 
 """
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ipv6.option import Option as Enum_Option
@@ -26,7 +28,7 @@ _SCAPY_FIXED_OPTIONS = (Enum_Option.Router_Alert, Enum_Option.RPL_Option_0x63, E
                         Enum_Option.Home_Address)
 
 
-def _lio_short(option: 'Schema', mismatch: 'LengthMismatch') -> 'bool':
+def _lio_short(option: Schema, mismatch: LengthMismatch) -> bool:
     """Whether an option is a Line Identification option whose fields run past its Length.
 
     Wireshark's ``dissect_opt_lio`` clamps its Line ID to the Length silently,
@@ -36,8 +38,8 @@ def _lio_short(option: 'Schema', mismatch: 'LengthMismatch') -> 'bool':
     return option['type'] == Enum_Option.Line_Identification_Option and mismatch.fields > mismatch.declared
 
 
-def _wireshark_framed(option: 'Schema',  # pylint: disable=unused-argument
-                      mismatch: 'LengthMismatch') -> 'bool':
+def _wireshark_framed(option: Schema,  # pylint: disable=unused-argument
+                      mismatch: LengthMismatch) -> bool:
     """Whether Wireshark frames an option shorter than its fields by them, within the header.
 
     Fields past the header would take octets of the next one, which reads them

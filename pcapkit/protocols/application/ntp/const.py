@@ -4,6 +4,8 @@
 .. versionadded:: 1.11.0
 
 """
+from __future__ import annotations
+
 __all__ = [
     'NTP_VERSIONS', 'NTP_CONTROL_MODE', 'NTP_PRIVATE_MODE',
     'NTP_HEADER_LENGTH', 'NTP_CONTROL_HEADER_LENGTH',
