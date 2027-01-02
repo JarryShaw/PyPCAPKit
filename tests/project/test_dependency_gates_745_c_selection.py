@@ -729,6 +729,11 @@ class DependencyGateScanKeptTests(DependencyGateScanCase):
     def test_importing_the_cases_kept_the_real_suite_before_any_test_read_it(self) -> None:
         """What :mod:`tests.project._dependency_gate_cases` reads on import, at collection, is the real suite's every
         summary, kept, so that a test asking for one in another process scans nothing inside its own time limit."""
+        kept = _dependency_gates.SCAN_CACHE / _dependency_gates.scan_key()
+        self.assertEqual(sorted(path.name for path in kept.glob('*.pickle')),
+                         sorted(f'{name}.pickle' for name in _dependency_gates.SUMMARIES),
+                         'the summaries are not kept for the tree as it is now: a test that writes a directory or a '
+                         '*.py file into the checkout, such as a flow tracer on its default ./tmp, moves the key')
         with contextlib.ExitStack() as stack:
             for name in _dependency_gates.SUMMARIES:
                 reader = getattr(_dependency_gates, name)

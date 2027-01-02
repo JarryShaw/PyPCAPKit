@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import tempfile
 import unittest
 
 from tests._support import sample_path
@@ -12,6 +13,14 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class RuntimeExtractionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        # A flow tracer makes its ./tmp output root as it is built: here, not in the checkout (#4443).
+        tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(tmp.cleanup)
+        cwd = os.getcwd()
+        os.chdir(tmp.name)
+        self.addCleanup(os.chdir, cwd)
+
     def test_extract_reads_small_pcap_sample(self) -> None:
         from pcapkit.interface import extract
 
@@ -46,6 +55,7 @@ class RuntimeExtractionTests(unittest.TestCase):
         self.assertEqual(type(reassemble('IPv6')).__name__, 'IPv6')
         self.assertEqual(type(reassemble('TCP')).__name__, 'TCP')
         self.assertEqual(type(trace('TCP')).__name__, 'TCP')
+        self.assertTrue(os.path.isdir('tmp'), 'the default output root is not made in the working directory')
 
 
 if __name__ == '__main__':

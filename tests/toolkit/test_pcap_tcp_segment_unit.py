@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import os
 import struct
+import tempfile
 import unittest
 import warnings
 from typing import TYPE_CHECKING
@@ -139,6 +141,12 @@ class TCPSegmentAdapterTests(unittest.TestCase):
         # Extracting resolves the descriptors in Extractor.__traceflow__ in place; a private
         # import, put back on restore, keeps the shared ones lazy.
         reimport_once_per_class(self, restore=True)
+        # A flow tracer makes its ./tmp output root as it is built: here, not in the checkout (#4443).
+        tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(tmp.cleanup)
+        cwd = os.getcwd()
+        os.chdir(tmp.name)
+        self.addCleanup(os.chdir, cwd)
 
     def _records(self, capture: 'bytes', **kwargs: 'Any') -> 'tuple[Any, Any, Any]':
         """``(traced flows, flow tracing record, reassembly record)`` of the one frame."""
