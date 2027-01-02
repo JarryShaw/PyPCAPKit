@@ -34,7 +34,7 @@ class CompatTests(unittest.TestCase):
         #4493's 3.10 ports, which differ by interpreter version.
         """
         self.assertEqual(self.compat.__all__, ['scoped_set', 'THREAD_INHERIT_CONTEXT', 'StrEnum', 'IntEnum',
-                                               'localcontext', 'add_note'])
+                                               'IntFlag', 'localcontext', 'add_note'])
         for name in ('ModuleNotFoundError', 'Collection', 'cached_property', 'pathlib'):
             with self.subTest(name=name):
                 self.assertNotIn(name, vars(self.compat))
@@ -61,9 +61,9 @@ class CompatTests(unittest.TestCase):
         """GitHub issue #3699: the ``sys.version_info`` gates are #4277's and #4402's at 3.14, and #4493's at 3.11."""
         text = (pathlib.Path(__file__).resolve().parents[2] / 'pcapkit' / 'utilities' / 'compat.py').read_text(
             encoding='utf-8')
-        self.assertEqual(text.count('version_info'), 6)
+        self.assertEqual(text.count('version_info'), 7)
         self.assertEqual(text.count('if sys.version_info >= (3, 14):'), 2)
-        self.assertEqual(text.count('if sys.version_info >= (3, 11):'), 4)
+        self.assertEqual(text.count('if sys.version_info >= (3, 11):'), 5)
 
 
 if __name__ == '__main__':

@@ -7,7 +7,7 @@ Version Compatibility
 backports to Python 3.11 to 3.13 the context-manager token
 :meth:`ContextVar.set <contextvars.ContextVar.set>` returns from 3.14
 (:issue:`4277`), :data:`THREAD_INHERIT_CONTEXT` (:issue:`4402`), and the Python 3.11
-names below, which it ports to 3.10 (:issue:`4493`). On PyPy, importing it
+names below, with stand-ins for 3.10 (:issue:`4493`). On PyPy, importing it
 works around |aenum|_ failing to import because its ``aenum._common`` binds no
 ``NoneType``, by binding the name there and importing |aenum|_ again
 (:issue:`1958`). :mod:`pcapkit.utilities.exceptions` imports it first, so the
@@ -76,6 +76,53 @@ workaround runs before any module imports |aenum|_.
    :class:`enum.IntEnum` from Python 3.11, and below it a subclass whose :func:`str`
    gives a member's :class:`int` value, as 3.11's does, where 3.10's gives
    ``'Class.NAME'``.
+
+   .. versionadded:: 1.13.0
+
+.. class:: IntFlag
+
+   :class:`enum.IntFlag` from Python 3.11, and |aenum|_'s below it, which names a
+   composite value and gives its :func:`repr` as 3.11's does, as ``'A|C'`` and
+   ``<Bits.A|C: 5>``, where 3.10's :class:`enum.IntFlag` gives :data:`None` and the
+   members in reverse, bar a case below. For a class ``C``, with HTTP/2's ``HEADERS``
+   flags (bits 0, 2, 3 and 5) where a bullet names them, |aenum|_'s differs from 3.11's
+   in these ways:
+
+   * A negative value from ``-64`` to ``-1``, 64 being the power of two above ``C``'s
+     highest bit, keeps only its members' bits, and so does ``~`` of a value below 64:
+     ``~C.END_STREAM`` is 44 and ``C(-1)`` is 45, where 3.11's are 62 and 63.
+   * ``C(0) in value`` is :data:`False`, where 3.11's is :data:`True`. An :class:`int`,
+     such as another class's :class:`int` member, ``in`` a value gives a :class:`bool`,
+     where 3.11's raises :exc:`TypeError`.
+   * ``x in C`` is :data:`True` for a value of ``C`` that is not a member, such as a
+     composite, a zero or an undeclared bit, and for another class's :class:`int` member
+     whose value ``C`` already holds, as a member's or one built before, where 3.11's is
+     :data:`False`. For an object that is not an enum member, such as an :class:`int`, a
+     :class:`str` or :data:`None`, it gives a :class:`bool`, where 3.11's raises
+     :exc:`TypeError`.
+   * ``C['END_STREAM|PADDED']``, or any other member names joined by ``|``, gives their
+     value, where 3.11's raises :exc:`KeyError`. A hashable key that is not a
+     :class:`str` raises :exc:`KeyError` only if ``'|' in key`` is :data:`False`, as for
+     a :class:`tuple` of names, where 3.11's always does: ``C[1]`` and ``C[None]`` raise
+     :exc:`TypeError`.
+   * Calling a class with no members gives a value for an :class:`int`, as ``E(0)``
+     gives ``<E: 0>``, and raises :exc:`ValueError` otherwise, where 3.11's always
+     raises :exc:`TypeError`.
+   * A member set to ``enum.auto()`` raises :exc:`TypeError` as the class is created,
+     where 3.11's takes it. |aenum|_'s ``auto()`` works.
+   * The name and :func:`repr` of a value holding a bit that no single-bit member has
+     include a member of several bits only if it shares no bit with a single-bit member,
+     with the rest as a number, where 3.11's include every member of several bits the
+     value holds: with members ``A = 1`` and ``AC = 5``, ``C(7)`` is named ``'A|6'``,
+     where 3.11's is ``'A|AC|2'``.
+   * Iterating a value skips each bit that only members of several bits have, where
+     3.11's gives ``C(bit)`` for it once that value has been built, and :data:`None`
+     before.
+   * A class is not a subclass of :class:`enum.IntFlag`, though it is of
+     :class:`enum.Flag` and :class:`int`.
+   * A class's :func:`repr` is ``<aenum 'C'>`` and its ``__members__`` an
+     :class:`~collections.OrderedDict`, where 3.11's are ``<flag 'C'>`` and a
+     :class:`types.MappingProxyType`.
 
    .. versionadded:: 1.13.0
 

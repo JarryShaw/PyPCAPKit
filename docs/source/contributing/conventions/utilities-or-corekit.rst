@@ -46,10 +46,11 @@ or ``hasattr`` call naming its attribute in a string literal, where the receiver
 builtin class or a module the file binds with an ``import`` statement, or where the
 attribute is one the test lists with the interpreter version that added it, unless the
 test exempts the call. Code needing :class:`~pcapkit.utilities.compat.StrEnum`,
-:class:`~pcapkit.utilities.compat.IntEnum`,
+:class:`~pcapkit.utilities.compat.IntEnum`, :class:`~pcapkit.utilities.compat.IntFlag`,
 :func:`~pcapkit.utilities.compat.localcontext` or
 :func:`~pcapkit.utilities.compat.add_note` imports it from ``compat``, which gives
-3.11's behaviour on 3.10 as well (:issue:`4493`). A helper that must behave the same
+3.11's behaviour on 3.10 as well, bar the differences its page lists for ``IntFlag``
+(:issue:`4493`). A helper that must behave the same
 on every platform is neither a compatibility implementation nor a re-export, so it
 gets its own module: :func:`~pcapkit.utilities.datetime.fromtimestamp` is in
 :mod:`pcapkit.utilities.datetime`, ruled in review of the timestamp fix for

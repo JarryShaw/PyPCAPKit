@@ -1,17 +1,18 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #4493: :mod:`pcapkit.utilities.compat` ports 3.11's enumerations and helpers to 3.10.
 
-``StrEnum``, ``IntEnum``, ``localcontext`` and ``add_note`` are the standard-library
-objects from 3.11, and ports below it. Each case runs twice: on the running
-interpreter's ``compat``, and on its 3.10 branch, loaded under a faked
-:data:`sys.version_info`, so a 3.11+ leg checks that the ports behave as the
-standard-library objects do. The sweep checks that no :mod:`pcapkit` module
-reaches past ``compat`` for them.
+``StrEnum``, ``IntEnum``, ``IntFlag``, ``localcontext`` and ``add_note`` are the
+standard-library objects from 3.11, and below it ports, aenum's for ``IntFlag``. Each
+case runs twice: on the running interpreter's ``compat``, and on its 3.10 branch,
+loaded under a faked :data:`sys.version_info`, so a 3.11+ leg checks that the ports
+behave as the standard-library objects do. The sweep checks that no :mod:`pcapkit`
+module reaches past ``compat`` for them.
 
 """
 from __future__ import annotations
 
 import ast
+import collections
 import decimal
 import enum
 import pathlib
@@ -99,6 +100,24 @@ class _PortCases:
         self.assertIs(Status(1), Status.INVALID)
         self.assertIsInstance(Status.INVALID, enum.IntEnum)
 
+    # IntFlag
+
+    def test_int_flag_names_a_composite_as_3_11_does(self) -> None:
+        class Base(Lookup, self.compat.IntFlag):
+            """Memberless, as HTTP/2's ``FrameType.Flags`` is."""
+
+        class Bits(Base):
+            A = 1
+            B = 2
+            C = 4
+
+        both = Bits.A | Bits.C
+        self.assertEqual(Bits.names(), ['A', 'B', 'C'])
+        self.assertEqual(both.name, 'A|C')
+        self.assertEqual(repr(both), '<Bits.A|C: 5>')
+        self.assertEqual(int(both), 5)
+        self.assertIs(Bits(5), both)
+
     # localcontext
 
     def test_localcontext_sets_each_keyword_on_a_copy(self) -> None:
@@ -175,7 +194,7 @@ class RunningInterpreterTests(_PortCases, unittest.TestCase):
 
     @unittest.skipIf(sys.version_info < (3, 11), 'below 3.11 compat holds the ports, as PortTests checks')
     def test_the_standard_library_objects_from_3_11(self) -> None:
-        for name, stdlib in (('StrEnum', enum.StrEnum), ('IntEnum', enum.IntEnum),
+        for name, stdlib in (('StrEnum', enum.StrEnum), ('IntEnum', enum.IntEnum), ('IntFlag', enum.IntFlag),
                              ('localcontext', decimal.localcontext), ('add_note', BaseException.add_note)):
             with self.subTest(name=name):
                 self.assertIs(getattr(self.compat, name), stdlib)
@@ -192,9 +211,79 @@ class PortTests(_PortCases, unittest.TestCase):
         self.assertEqual(self.compat.StrEnum.__module__, 'pcapkit.utilities.compat')
         self.assertTrue(issubclass(self.compat.IntEnum, enum.IntEnum))
         self.assertIsNot(self.compat.IntEnum, enum.IntEnum)
-        for name in ('localcontext', 'add_note'):
+        for name in ('IntFlag', 'localcontext', 'add_note'):
             with self.subTest(name=name):
                 self.assertEqual(getattr(self.compat, name).__module__, 'pcapkit.utilities.compat')
+
+    def test_int_flag_port_is_aenums_with_its_differences(self) -> None:
+        """Each way its docstring says it differs from 3.11's, in the order it lists them."""
+        self.assertEqual(self.compat.IntFlag.__mro__[1].__module__.split('.')[0], 'aenum')
+
+        class C(self.compat.IntFlag):
+            END_STREAM = 0x1
+            END_HEADERS = 0x4
+            PADDED = 0x8
+            PRIORITY = 0x20
+
+        class Other(self.compat.IntFlag):
+            X = 1
+            Y = 2
+
+        class E(self.compat.IntFlag):
+            """Memberless."""
+
+        class Multi(self.compat.IntFlag):
+            A = 1
+            AC = 5
+
+        # Before anything builds C(2), which ``2 in value`` below does.
+        self.assertIs(Other.Y in C, False)
+        value = C.END_STREAM | C.PADDED
+        self.assertEqual(int(~C.END_STREAM), 44)
+        self.assertEqual(int(C(-1)), 45)
+        self.assertEqual(int(C(-64)), 0)
+        self.assertEqual((int(C(-65)), int(~C(0x40))), (63, 63))
+        self.assertIs(C(0) in value, False)
+        self.assertIs(1 in value, True)
+        self.assertIs(2 in value, False)
+        self.assertIs(Other.X in value, True)
+        for item in (value, C(0), C(2), C(0x40), Other.X, Other.Y, 1):
+            with self.subTest(item=item):
+                self.assertIs(item in C, True)
+        for item in ('x', 'END_STREAM', 1.5, b'x', None, object(), [1]):
+            with self.subTest(item=item):
+                self.assertIs(item in C, False)
+        self.assertIs(C['END_STREAM|PADDED'], value)
+        self.assertIs(C['PADDED|END_STREAM'], value)
+        for key in (1, None):
+            with self.subTest(key=key), self.assertRaises(TypeError):
+                C[key]  # pylint: disable=pointless-statement
+        with self.assertRaises(KeyError):
+            C[('END_STREAM',)]  # pylint: disable=pointless-statement
+        self.assertEqual(repr(E(0)), '<E: 0>')
+        self.assertIsInstance(E(-1), E)
+        with self.assertRaises(ValueError):
+            E('x')
+        with self.assertRaises(TypeError):
+            class Auto(self.compat.IntFlag):  # pylint: disable=unused-variable
+                A = enum.auto()
+
+        # NOTE: imported here, after compat's PyPy fix (#1958), without which a PyPy 3.10 cannot import it.
+        import aenum  # pylint: disable=import-outside-toplevel
+
+        class AenumAuto(self.compat.IntFlag):
+            A = aenum.auto()
+            B = aenum.auto()
+
+        self.assertEqual([int(member) for member in AenumAuto], [1, 2])
+        self.assertEqual((Multi(7).name, repr(Multi(7))), ('A|6', '<Multi.A|6: 7>'))
+        self.assertEqual(list(Multi.AC), [Multi.A])
+        self.assertEqual(list(Multi(4)), [])
+        self.assertFalse(issubclass(C, enum.IntFlag))
+        self.assertTrue(issubclass(C, enum.Flag))
+        self.assertTrue(issubclass(C, int))
+        self.assertEqual(repr(C), "<aenum 'C'>")
+        self.assertIs(type(C.__members__), collections.OrderedDict)
 
     def test_int_enum_port_carries_3_11s_str(self) -> None:
         """On 3.11+ ``enum.IntEnum`` already has it, so only the port's own class shows it does too."""
@@ -232,7 +321,7 @@ class PortTests(_PortCases, unittest.TestCase):
 
 
 #: The standard-library names a :mod:`pcapkit` module takes from ``compat`` instead.
-PORTED = {'enum': frozenset({'StrEnum', 'IntEnum'}), 'decimal': frozenset({'localcontext'})}
+PORTED = {'enum': frozenset({'StrEnum', 'IntEnum', 'IntFlag'}), 'decimal': frozenset({'localcontext'})}
 
 
 def _runtime_nodes(tree: 'ast.Module') -> 'list[ast.AST]':
@@ -259,7 +348,7 @@ class NoBypassTests(unittest.TestCase):
             rel = path.relative_to(ROOT).as_posix()
             text = path.read_text(encoding='utf-8')
             if rel == 'pcapkit/utilities/compat.py' or not any(
-                    word in text for word in ('StrEnum', 'IntEnum', 'localcontext', 'add_note')):
+                    word in text for word in ('StrEnum', 'IntEnum', 'IntFlag', 'localcontext', 'add_note')):
                 continue
             tree = ast.parse(text, rel)
             modules = {alias.asname or alias.name: alias.name for node in ast.walk(tree)
