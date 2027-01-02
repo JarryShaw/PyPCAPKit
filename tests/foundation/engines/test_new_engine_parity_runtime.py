@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import os
+import tempfile
 import unittest
 from unittest import mock
 
@@ -67,6 +69,14 @@ HAS_PYPCAPFILE = _importable('pcapfile.savefile', 'pcapfile.linklayer')
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class NewEngineParityTests(unittest.TestCase):
+    def setUp(self) -> None:
+        # Extractor makes a flow tracer's ./tmp before the engine runs: here, not in the checkout (#4443).
+        tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(tmp.cleanup)
+        cwd = os.getcwd()
+        os.chdir(tmp.name)
+        self.addCleanup(os.chdir, cwd)
+
     def extract(self, engine: str, capture: str, **kwargs):
         """Extract a capture, asserting that the requested engine really ran.
 

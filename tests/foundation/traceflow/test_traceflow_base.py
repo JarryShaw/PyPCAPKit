@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import pathlib
 import sys
 import tempfile
@@ -22,6 +23,12 @@ class TraceFlowBaseTests(unittest.TestCase):
         # Registers dumpers in TraceFlowBase.__output__ and replaces its 'json' entry; a private
         # import, put back on restore, keeps the shared registry as shipped.
         reimport_once_per_class(self, restore=True)
+        # A flow tracer makes its ./tmp output root as it is built: here, not in the checkout (#4443).
+        tmp = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
+        self.addCleanup(tmp.cleanup)
+        cwd = os.getcwd()
+        os.chdir(tmp.name)
+        self.addCleanup(os.chdir, cwd)
 
     def test_register_dumper_make_fout_and_metadata_fallbacks(self) -> None:
         from pcapkit.corekit.infoclass import Info, info_final
