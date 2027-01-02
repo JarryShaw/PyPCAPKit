@@ -1001,7 +1001,8 @@ Light Pull Requests (:issue:`2243`)
 
 A docs-only or test-only pull request runs only the jobs its files can affect, by the
 owner's ruling on :issue:`2243`: a docs-only one the docs build and ``Lint``, a
-test-only one the tests on ``latest`` and ``Lint``. A push to ``main`` or ``develop``,
+test-only one the tests on ``latest``, ``Lint`` and, by the owner's ruling on
+:issue:`4495`, every ``Compat`` leg. A push to ``main`` or ``develop``,
 the schedule and every other event run everything, and ``Required checks passed``
 stays required on both paths.
 
@@ -1078,7 +1079,7 @@ one runs everything:
      - ❌ skipped
    * - ``python-compatibility.yml``: ``compatibility``
      - ✅ [#compat-legs]_
-     - ✅ [#compat-legs]_
+     - ✅ every leg, in full (:issue:`4495`)
    * - ``codeql-analysis.yml``
      - ❌ not run
      - ❌ not run
@@ -1114,13 +1115,15 @@ way. A conditionally skipped job reports ``Success`` (docs.github.com,
 ``if:`` expands no legs: it reports one check under its unexpanded name, such as
 ``Python ${{ matrix.python-version }}``, as the docs-only Unit Tests run
 40238795866 shows. No required context matches that name, so each ``Compat`` context
-would stay pending. Instead ``compatibility`` runs on a light diff with the matrix of
-``python_versions.py``'s ``compatibility-supported`` output, its supported legs alone,
-under their required names. Each leg runs only its ``Skip on a docs-only or test-only
-diff`` notice and the job summary's steps, since its diff leaves ``pcapkit/`` and
-``util/`` as on the base branch. The ``changes`` job there writes ``light``, which is
-``true`` on either light diff, and ``compatibility``'s ``if:`` opens with
-``!cancelled()``, so a failed ``changes`` runs every leg in full.
+would stay pending. Instead ``compatibility`` runs on a docs-only diff with the matrix
+of ``python_versions.py``'s ``compatibility-supported`` output, its supported legs
+alone, under their required names. Each leg runs only its ``Skip on a docs-only diff``
+notice and the job summary's steps, since the diff leaves ``pcapkit/``, ``util/`` and
+``tests/`` as on the base branch. A test-only diff runs every leg in full, by the
+owner's ruling on :issue:`4495`, as ``Compile the util scripts`` compiles
+:file:`tests/` too (see `Workflow Scripts (#1967)`_). The ``changes`` job there writes
+``light``, which is ``true`` on a docs-only diff alone, and ``compatibility``'s ``if:``
+opens with ``!cancelled()``, so a failed ``changes`` runs every leg in full.
 
 ``codeql-analysis.yml`` and ``deploy-pages.yml`` gate by a ``paths-ignore`` filter on
 ``pull_request`` instead, as no ruleset requires a check of theirs. A workflow a path
@@ -1333,9 +1336,10 @@ Every job holding KTLO legs works the same way:
   GitHub's default is 360, and a KTLO leg's setup-python, ``Check the tree's Python
   floor`` (:issue:`3699`), install, ``Verify package`` and ``Compile the util
   scripts`` at 2, 1, 2, 1 and 1, which leave the rest 3.
-  All but the floor check took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
-  143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
-  leg's 1.05 (job 146785337665). A supported leg's caps are its job's.
+  All but the floor check took at most 0.20, 0.18, 0.05 and 0.05 minutes (jobs 143962616236,
+  143964192637, 146785337665 and, with :file:`tests/` compiled too, 164787024251 of run
+  53212700232), and the rest 0.73 of the slowest leg's 1.05 (job 146785337665). A
+  supported leg's caps are its job's.
 
 Errors remain on a failed KTLO step, though none changes a conclusion: the
 runner's ``Process completed with exit code N.`` for a ``run:`` step, its ``has timed
@@ -2603,6 +2607,17 @@ would otherwise warn of nothing. Each leg compiles the scripts with its own pars
 under the warnings it raises, as any leg's Python may run a floor script or parse
 another for the readers above (:issue:`4294`), so the 3.8 leg holds every
 :file:`util/` script to 3.8's grammar (:issue:`4309`).
+The step then compiles every other module git tracks, outside :file:`pcapkit/` and
+:file:`util/`, the same way, with an annotation naming them (:issue:`4495`): the
+floor's leg runs the ``ALL`` tier alone (see `Test Tiers`_), so a ``LATEST``-tier
+module holding newer grammar, such as 3.12's backslash inside an f-string's
+expression, reached ``latest``'s parser alone, and neither
+``ast.parse(..., feature_version=...)`` nor vermin flags that one. The list is git's,
+and an empty one fails, as ``compileall -i`` would compile :data:`sys.path` instead.
+A :file:`util/` failure stops the step first. A test-only pull request runs it too,
+by the owner's ruling on :issue:`4495` (see `Light Pull Requests (#2243)`_). Every
+leg compiles them, those below the tree's floor included, so a module the oldest
+leg's parser rejects warns there.
 
 The scripts a person runs as well, or alone, sit beside the CI-only ones in
 :file:`util/` rather than in a directory of their own, as ruled in review of

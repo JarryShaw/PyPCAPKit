@@ -64,15 +64,17 @@ jobs:
   # #2243, the owner's option B: unit-tests.yml's `changes`, the same
   # util/classify_changes.py step. This workflow is never called, so its own
   # pull_request run is every pull_request run, and every other event, a push
-  # to main included, runs everything. `light` is `true` on a docs-only or a
-  # test-only diff, neither of which can change what this workflow checks:
-  # pcapkit/ and util/ compile and import as on the base branch.
+  # to main included, runs everything. `light` is `true` on a docs-only diff
+  # alone, which leaves pcapkit/, util/ and tests/ as on the base branch; its
+  # docs/source/conf.py compile waits for the push run. A test-only diff runs
+  # every leg in full, the owner's ruling on #4495, as `Compile the util
+  # scripts` compiles tests/ too.
   changes:
     name: Classify changed files
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      light: ${{ steps.classify.outputs.code == 'false' || steps.classify.outputs.test-only == 'true' }}
+      light: ${{ steps.classify.outputs.code == 'false' }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,12 +99,12 @@ jobs:
     # concludes `failure`, so every commit shows red (#1672). Nothing below
     # 3.8, the KTLO tier's oldest, runs (#2051).
     #
-    # #2243: the supported legs are required contexts, so a docs-only or
-    # test-only pull request still runs them, by name, but they skip every
-    # step that sets up, installs or checks, and pass. A job-level `if:` would
-    # not do: a matrix job it skips reports one check under its unexpanded
-    # name, as Unit Tests' docs-only run 40238795866 did, which matches no
-    # required context, so each would stay pending.
+    # #2243: the supported legs are required contexts, so a docs-only pull
+    # request still runs them, by name, but they skip every step that sets
+    # up, installs or checks, and pass; a test-only one runs in full (#4495).
+    # A job-level `if:` would not do: a matrix job it skips reports one check
+    # under its unexpanded name, as Unit Tests' docs-only run 40238795866 did,
+    # which matches no required context, so each would stay pending.
     # The KTLO legs, required by nothing, are left out of that matrix.
     # `!cancelled()` replaces the implicit `success()`, so a failed `changes`,
     # whose `light` is then empty, runs every leg in full.
@@ -110,10 +112,10 @@ jobs:
     # #3480: 10 minutes, where GitHub's default is 360. A job past its cap is
     # cancelled and reads red, as in unit-tests.yml's `test` (#3479), so a KTLO
     # leg's setup-python, install and two checks are capped too, at 2, 2, 1 and
-    # 1, leaving the rest 4. They took at most 0.20, 0.18, 0.05 and 0.02 minutes
-    # (jobs 143962616236, 143964192637, 146785337665 and 145522297343), and the
-    # rest 0.73 of the slowest leg's 1.05 (job 146785337665). A supported leg's
-    # caps are the job's.
+    # 1, leaving the rest 4. They took at most 0.20, 0.18, 0.05 and 0.05 minutes
+    # (jobs 143962616236, 143964192637, 146785337665 and, with tests/ compiled
+    # too, 164787024251 of run 53212700232), and the rest 0.73 of the slowest
+    # leg's 1.05 (job 146785337665). A supported leg's caps are the job's.
     name: Compat Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO)' || '' }}
     needs: [python-versions, changes]
     if: ${{ !cancelled() && needs.python-versions.result == 'success' }}
@@ -129,11 +131,12 @@ jobs:
       # ruleset 23497679 too.
       matrix: ${{ fromJSON(needs.changes.outputs.light == 'true' && needs.python-versions.outputs.compatibility-supported || needs.python-versions.outputs.compatibility) }}
     steps:
-      - name: Skip on a docs-only or test-only diff
+      - name: Skip on a docs-only diff
         if: ${{ needs.changes.outputs.light == 'true' }}
         env:
           LEG: Python ${{ matrix.python-version }}
-        run: echo "::notice title=Nothing to check on ${LEG}::A docs-only or test-only diff leaves pcapkit/ and util/ as on the base branch, so this leg passes without checking them (#2243)."
+        run: |
+          echo "::notice title=Nothing to check on ${LEG}::A docs-only diff leaves pcapkit/, util/ and tests/ as on the base branch, so this leg passes without checking them (#2243, #4495)."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
@@ -218,6 +221,13 @@ jobs:
       # It needs the leg's interpreter, not the install, so it still runs where
       # #3699's floor check skips the install: the floor scripts run on this leg
       # whatever the tree's floor. It compiles as Verify package does (#4293).
+      # #4495: then every other module git tracks, outside pcapkit/ and util/:
+      # tests/, examples/, docs/ and typings/. The floor's leg runs only the ALL
+      # tier (#1958), so it never compiled the LATEST-tier modules that held
+      # 3.12's f-strings. git lists them, too many to name, NUL-separated so no
+      # path comes back quoted; an empty list fails, as compileall would take it
+      # for sys.path. A util/ failure stops the step first, with its one
+      # annotation.
       - name: Compile the util scripts
         id: compile-util
         if: ${{ steps.python.outcome == 'success' }}
@@ -249,6 +259,20 @@ jobs:
             count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
             first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
             echo "::${ANNOTATION_LEVEL} title=util/ does not compile on ${LEG//,/%2C}::$count scripts fail to compile, the first at ${first:-an unreported place}; see this step's log."
+            exit 1
+          fi
+          modules="$RUNNER_TEMP/compileall-others.txt"
+          git ls-files -z -- '*.py' ':!pcapkit/' ':!util/' | tr '\0' '\n' > "$modules"
+          if [ ! -s "$modules" ]; then
+            echo "::${ANNOTATION_LEVEL} title=modules outside pcapkit/ and util/ do not compile on ${LEG//,/%2C}::git lists no module outside pcapkit/ and util/ to compile."
+            exit 1
+          fi
+          log="$RUNNER_TEMP/compileall-others.log"
+          if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f -i "$modules" > "$log" 2>&1; then
+            cat "$log"
+            count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
+            first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
+            echo "::${ANNOTATION_LEVEL} title=modules outside pcapkit/ and util/ do not compile on ${LEG//,/%2C}::$count modules fail to compile, the first at ${first:-an unreported place}; see this step's log."
             exit 1
           fi
 

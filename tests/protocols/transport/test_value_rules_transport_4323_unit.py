@@ -341,7 +341,8 @@ class SCTPTests(unittest.TestCase):
             for code, fields, message in cases:
                 with self.subTest(engine=engine, code=code), mimic(engine):
                     if engine is None:
-                        with self.assertRaisesRegex(ProtocolError, rf'SCTP: {message.replace("[", r"\[")}, not 0'):
+                        escaped = message.replace('[', r'\[')
+                        with self.assertRaisesRegex(ProtocolError, rf'SCTP: {escaped}, not 0'):
                             SCTP.from_fields(chunks=[(code, fields)])
                         continue
                     with collect_protocol_warnings() as messages:

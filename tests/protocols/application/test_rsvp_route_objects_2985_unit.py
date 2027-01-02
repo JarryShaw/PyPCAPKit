@@ -114,7 +114,8 @@ class TestRouteObjects(unittest.TestCase):
                 self.assertEqual(layer.info.body[2].contents, item[4:])
                 with collect_protocol_warnings():
                     self.assertEqual(RSVP.from_data(layer.info).data, octets)
-                with self.assertRaisesRegex(ProtocolError, rf'^RSVP: {message.replace("[", r"\[")}'):
+                escaped = message.replace('[', r'\[')
+                with self.assertRaisesRegex(ProtocolError, rf'^RSVP: {escaped}'):
                     RSVP.from_fields(type=1, body=octets[8:])
 
     def test_a_subobject_breaking_its_length_is_kept_as_octets(self) -> None:
