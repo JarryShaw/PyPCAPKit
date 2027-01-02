@@ -4295,6 +4295,27 @@ def _spaced(node: 'ast.AST', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]
     return _namespace_of(node)
 
 
+def _item(node: 'ast.Subscript') -> 'Optional[ast.expr]':
+    """The item of a list or tuple display holding no ``*`` that the load ``node`` takes by a constant index;
+    :data:`None` for any other subscript."""
+    index = node.slice.value if isinstance(node.slice, ast.Index) else node.slice  # type: ignore[attr-defined]
+    if (isinstance(node.ctx, ast.Load) and _displayed(node.value) and isinstance(index, ast.Constant)
+            and type(index.value) is int
+            and -len(node.value.elts) <= index.value < len(node.value.elts)):  # type: ignore[attr-defined]
+        return node.value.elts[index.value]  # type: ignore[attr-defined]
+    return None
+
+
+class _Items(ast.NodeTransformer):
+    """A tree with each :func:`_item` of a display read as that item, which :func:`_getattrs` reads its aliases
+    from, so that a name bound to one, as ``g = [getattr][0]``, is bound to it (#4511)."""
+
+    def visit_Subscript(self, node: 'ast.Subscript') -> 'ast.AST':  # noqa: N802
+        self.generic_visit(node)
+        item = _item(node)
+        return node if item is None else item
+
+
 class _Substituted(ast.NodeTransformer):
     """A ``lambda``'s body with each of its parameters, by name, replaced by what a call in place gives it."""
 
@@ -4317,6 +4338,7 @@ class _Getattrs(ast.NodeTransformer):
         bound = _bindings_of(tree)
         self.bound = {name: values[0] for name, values in bound.items() if len(values) == 1 and (
             isinstance(values[0], ast.Call) and self.made(values[0])
+            or isinstance(values[0], ast.Attribute) and values[0].attr == '__getattribute__'  # as called so (#4511)
             or isinstance(values[0], ast.Attribute) and _patch_method(
                 ast.Call(func=values[0], args=[], keywords=[]), self.patchers))}  # type: dict[str, ast.expr]
         for statement in tree.body:
@@ -4362,12 +4384,10 @@ class _Getattrs(ast.NodeTransformer):
 
     def visit_Subscript(self, node: 'ast.Subscript') -> 'ast.AST':  # noqa: N802
         self.generic_visit(node)
-        if not isinstance(node.ctx, ast.Load):
-            return node
+        item = _item(node)
+        if item is not None or not isinstance(node.ctx, ast.Load):
+            return node if item is None else item
         index = node.slice.value if isinstance(node.slice, ast.Index) else node.slice  # type: ignore[attr-defined]
-        if (_displayed(node.value) and isinstance(index, ast.Constant) and type(index.value) is int
-                and -len(node.value.elts) <= index.value < len(node.value.elts)):  # type: ignore[attr-defined]
-            return node.value.elts[index.value]  # type: ignore[attr-defined]
         spelt = _spelt(index, _RAISES)
         space = node.value
         if isinstance(space, ast.Name) and space.id in self.spaces:
@@ -4544,9 +4564,11 @@ def _getattrs(tree: 'ast.Module') -> 'ast.Module':
     DictDumper (#4239); ``functools.reduce`` of it, given ``initial=`` too, over a list or tuple display, as a
     ``getattr`` of each name in turn, over anything else as one by that, which the scan
     cannot spell; ``operator.attrgetter``, as a ``getattr`` of each part of a dotted name in turn, a tuple of those
-    for several; and ``operator.methodcaller``, as the method ``getattr`` gets, called. A ``getattr`` given a name
-    it spells reads as one given that constant. It is read once per tree, as :func:`_bindings_of` is, since no
-    reader changes one: each rewrite works on a copy."""
+    for several; ``operator.methodcaller``, as the method ``getattr`` gets, called; and ``__getattribute__``, by a
+    name bound once to it too. A ``getattr`` given a name it spells reads as one given that constant. A name is bound
+    to what an item of a list or tuple display by a constant index holds, as ``g = [getattr][0]`` binds ``g`` to
+    ``getattr``, so a call by it is rewritten as a call by that name is (#4511). It is read once per tree, as
+    :func:`_bindings_of` is, since no reader changes one: each rewrite works on a copy."""
     if not any(isinstance(node, ast.Name) and node.id in _REWRITTEN or isinstance(node, ast.Attribute)
                and node.attr in _REWRITTEN or isinstance(node, ast.alias) and node.name in _REWRITTEN
                or isinstance(node, ast.Subscript) and _displayed(node.value)
@@ -4557,6 +4579,8 @@ def _getattrs(tree: 'ast.Module') -> 'ast.Module':
                and isinstance(node.value, ast.Attribute) and 'patch' in _dotted(node.value)
                for node in _walked(tree)):
         return tree
+    if any(isinstance(node, ast.Subscript) and _item(node) is not None for node in _walked(tree)):
+        tree = _Items().visit(copy.deepcopy(tree))  # its aliases read through the items (#4511)
     return _Getattrs(tree).visit(copy.deepcopy(tree))
 
 
@@ -6443,6 +6467,11 @@ def _answering(tree: 'ast.Module', patchers: 'Mapping[str, frozenset[str]]') -> 
     return frozenset(found)
 
 
+#: The getters :func:`_patched` walks a module for however it reaches them, since one reached any way but a call
+#: of ``getattr`` by that name may get a patcher by a name the module never spells (#4511).
+_HELD = frozenset({*_MAKERS, *_GETTERS, *_STATIC, '__builtins__'})
+
+
 def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     """The names of the module itself, ``own`` the last part of its name, that ``tree`` patches through
     :mod:`unittest.mock`, ``*`` standing for any: the attribute ``patch.object`` is given with :func:`the module
@@ -6457,17 +6486,19 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     patch <_private>` any name. ``__main__`` is not taken for the module, which pytest
     never runs as a script. A ``getattr`` called any other way reads as called by that name, on a copy of ``tree``
     :func:`_getattrs` spells so; reached any way that does not read, as ``operator.attrgetter`` and
-    ``operator.methodcaller`` too (:func:`_getattr_loose`), it patches any name."""
+    ``operator.methodcaller`` too (:func:`_getattr_loose`), it patches any name, in a module that never spells
+    ``patch`` too, as ``{'g': getattr}['g'](mock, 'pa' + 'tch')`` does not (#4511)."""
     original, tree = tree, _getattrs(tree)
     tree, resolving = _resolver_chains(tree, own)
     walked = list(_walked(tree))
     if not any(isinstance(node, ast.Attribute) and 'patch' in node.attr
                or isinstance(node, (ast.Name, ast.alias, ast.Constant))
                and 'patch' in str(getattr(node, 'id', getattr(node, 'name', getattr(node, 'value', None))))
-               or isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
+               or isinstance(node, ast.Name) and node.id in _HELD or isinstance(node, ast.Attribute)
+               and node.attr in _HELD or isinstance(node, ast.alias) and node.name in _HELD  # held too (#4511)
                or isinstance(node, ast.Attribute) and node.attr == 'modules'  # handed on (#4239)
                or isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in _IMPORTERS
-               for node in walked) and not resolving:
+               for node in walked) and not resolving and not _getter_unread(tree, original):
         return frozenset()  # most modules patch nothing, and are not walked again
 
     patch = frozenset({'patch'})

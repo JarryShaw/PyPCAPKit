@@ -1870,6 +1870,56 @@ class DependencyGateScanTests(DependencyGateScanCase):
         self.assertEqual(readings(self, self.tmp_path, probe + unrelated, 'find_spec(N) is not None'),
                          (frozenset({'dpkt'}),) * 2)
 
+    def test_a_getattr_held_any_way_patches_in_a_module_never_spelling_patch(self) -> None:
+        """A ``getattr`` held in a list, tuple or dict, starred, looped over, chosen by a ternary, returned by a
+        ``lambda`` or a ``def`` the rewrite does not inline, called through ``__call__`` or got by
+        ``globals()['getattr']``, and ``builtins.getattr``, ``functools.partial``, ``operator.attrgetter``,
+        ``methodcaller`` or ``__getattribute__`` held so or bound to a name, gets ``mock.patch`` by a name built in
+        pieces, so patches any name where the module never spells ``patch``; a name bound to an item of a display
+        reads as bound to it, so one getting no patcher is read (#4511)."""
+        probe = ('import builtins\nimport functools\nimport operator\nfrom unittest import mock\n'
+                 'from importlib.util import find_spec\n')
+        target = "(__name__ + '.N', 'yaml').start()"
+        got = f"(mock, 'pa' + 'tch'){target}"
+        refused = {
+            'a list item bound': f'g = [getattr][0]\ng{got}',
+            'a tuple item bound': f'g = (len, getattr)[-1]\ng{got}',
+            'a dict item': f"{{'g': getattr}}['g']{got}",
+            'a dict item bound': f"g = {{'g': getattr}}['g']\ng{got}",
+            'a list bound, then subscripted': f'L = [getattr]\nL[0]{got}',
+            'a starred unpacking': f'*_, g = [len, getattr]\ng{got}',
+            'a loop over a tuple': f'for g in (getattr,):\n    g{got}',
+            'a ternary': f'g = getattr if mock else len\ng{got}',
+            "a lambda returning an item": f'g = lambda: [getattr][0]\ng(){got}',
+            'a def returning it after a statement': f'def g():\n    x = 1\n    return getattr\n\n\ng(){got}',
+            'a decorated def returning it': f'@functools.lru_cache\ndef g():\n    return getattr\n\n\ng(){got}',
+            '__call__': f'getattr.__call__{got}',
+            "globals()['getattr']": f"globals()['getattr']{got}",
+            "builtins' getattr as an item": f'g = [builtins.getattr][0]\ng{got}',
+            'a partial as an item': f"g = [functools.partial(getattr, mock)][0]\ng('pa' + 'tch'){target}",
+            'attrgetter as an item': f"a = [operator.attrgetter][0]\na('pa' + 'tch')(mock){target}",
+            'methodcaller as an item': ("m = [operator.methodcaller][0]\n"
+                                        "m('pa' + 'tch', __name__ + '.N', 'yaml')(mock).start()"),
+            '__getattribute__ as an item': f"g = [mock.__getattribute__][0]\ng('pa' + 'tch'){target}",
+            '__getattribute__ bound': f"g = mock.__getattribute__\ng('pa' + 'tch'){target}",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'a list item bound': "g = [getattr][0]\nx = g(builtins, 'len')",
+            "builtins' getattr as an item": "g = [builtins.getattr][0]\nx = g(builtins, 'len')",
+            'a partial as an item': "g = [functools.partial(getattr, builtins)][0]\nx = g('len')",
+            'attrgetter as an item': "a = [operator.attrgetter][0]\nx = a('len')(builtins)",
+            '__getattribute__ bound': "g = builtins.__getattribute__\nx = g('len')",
+            'a list item bound, off mock': "g = [getattr][0]\nx = g(mock, 'MagicMock')",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
     def test_a_setattr_through_a_rewritten_call_and_the_audit_rows_are_read(self) -> None:
         """A ``setattr`` of the module through a display item, ``functools.partial``, ``map``, a ``lambda`` called
         in place or a ``def`` returning it, a class's ``__setattr__`` given the module, a ``getattr`` off
